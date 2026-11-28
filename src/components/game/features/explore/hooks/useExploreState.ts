@@ -40,14 +40,29 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
     const categoriesWithAreas = Object.values(subCategoryDataMap)
       .filter((area) => area.alwaysAvailable && area.region)
       .map((area) => area.region!)
+    const unlockedAuthoredCategories = Object.entries(regionCategories)
+      .filter(([category, region]) =>
+        Boolean(
+          region.unlockRequirements?.length &&
+            userData &&
+            region.unlockRequirements.every((requirement) =>
+              checkRequirement(userData, requirement, { category }),
+            ),
+        ),
+      )
+      .map(([category]) => category)
     const rawCategories = Array.from(
-      new Set([...availableItems.map((i) => i.category), ...categoriesWithAreas]),
+      new Set([
+        ...availableItems.map((i) => i.category),
+        ...categoriesWithAreas,
+        ...unlockedAuthoredCategories,
+      ]),
     ).sort()
     if (isTakeover) {
       return rawCategories
     }
     return rawCategories.filter((cat) => cat !== '???')
-  }, [availableItems, isTakeover])
+  }, [availableItems, isTakeover, userData])
 
   const getSubCategoriesFor = (cat: string) => {
     if (!cat) return []

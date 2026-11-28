@@ -421,6 +421,14 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'trainer', id: 'elm' },
     music: '/music/johto-new-bark-town.m4a',
     description: 'A quiet coastal town and the home of Professor Elm’s laboratory.',
+    unlockRequirements: [
+      {
+        type: 'game_result',
+        targetId: 'pallet-johto-journey',
+        battleStatus: 'win',
+        count: 1,
+      },
+    ],
   },
   'Cherrygrove City': {
     category: 'Cherrygrove City',

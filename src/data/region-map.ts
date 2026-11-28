@@ -1,4 +1,4 @@
-import type { TaskIcon } from '@/data/tasks/types'
+import type { TaskCondition, TaskIcon } from '@/data/tasks/types'
 
 // prettier-ignore
 export interface RegionData {
@@ -6,6 +6,7 @@ export interface RegionData {
   image: string
   description?: string
   timeZone?: string
+  unlockRequirements?: TaskCondition[]
   icon?: TaskIcon
 }
 
@@ -43,7 +44,10 @@ export const regionCategories: Record<string, RegionData> = {
         "category": "Johto",
         "image": "/backgrounds/johto.avif",
         "timeZone": "Asia/Tokyo",
-        "icon": { type: 'pokemon', id: '251' }
+        "icon": { type: 'pokemon', id: '251' },
+        "unlockRequirements": [
+            { "type": "game_result", "targetId": "pallet-johto-journey", "battleStatus": "win", "count": 1 }
+        ]
     },
         'Hoenn': {
         "category": "Hoenn",
