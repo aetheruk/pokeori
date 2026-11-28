@@ -138,6 +138,14 @@ describe('enemy battle stat rolling', () => {
   })
 
   test('VS Seeker difficulty improves random trainer IV and EV quality', () => {
+    const speedFocusedStats = {
+      hp: 40,
+      attack: 60,
+      defense: 40,
+      'special-attack': 50,
+      'special-defense': 40,
+      speed: 100,
+    }
     const lowDifficultyIvs = resolveEnemyBattleIvs({
       enemy: enemy({}),
       level: 20,
@@ -154,12 +162,14 @@ describe('enemy battle stat rolling', () => {
       enemy: enemy({}),
       level: 20,
       difficulty: 1,
+      baseStats: speedFocusedStats,
       random: () => 0,
     })
     const highDifficultyEvs = resolveEnemyBattleEvs({
       enemy: enemy({}),
       level: 20,
       difficulty: 5,
+      baseStats: speedFocusedStats,
       random: () => 0,
     })
 

@@ -146,6 +146,37 @@ export const testSurfEntries: SurfGameConfig[] = [
     },
   },
   {
+    id: 'pallet-johto-journey',
+    name: 'A Johto Journey',
+    description: 'Let’s see if we can make it in one piece.',
+    category: 'Kanto',
+    subCategory: 'Pallet Town',
+    icon: { type: 'trainer', id: 'detective' },
+    requirements: [
+      { type: 'task_completed', targetId: 'pallet-catching-up-with-choo' },
+    ],
+    rewards: [
+      { type: 'xp', skill: 'catching', quantity: 2000, dropChance: 100 },
+    ],
+    isEligibleForReplay: true,
+    background: '/games/surf/backgrounds/kanto-coast.avif',
+    settings: {
+      speed: 205,
+      maxSpeed: 330,
+      acceleration: 2.2,
+      steeringSpeed: 380,
+      difficulty: 4,
+      sprite: '/games/surf/sprites/wooden-motorboat.png',
+      playerWidth: 90,
+      playerHeight: 112,
+      obstacleFrequency: { min: 0.9, max: 1.45 },
+      obstacles: kantoCoastObstacles,
+      scene: kantoCoastScene,
+      winScore: 1000,
+      timeLimit: 120,
+    },
+  },
+  {
     id: 'kanto-surf-catch-test',
     name: 'Kanto Surf Catch Test',
     description:
