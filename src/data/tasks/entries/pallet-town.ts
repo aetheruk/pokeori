@@ -3544,7 +3544,7 @@ export const palletTownTasks: Task[] = [
     exitModal: {
       background: '/backgrounds/lab.avif',
       title: 'Johto Bound!',
-      icon: { type: 'trainer', id: 'elm' },
+      icon: { type: 'trainer', id: 'oak' },
       message:
         'I don’t think this can wait for Oak to get back. Fortunately, New Bark Town isn’t that far away… relatively. Now there’s just the issue of either the huge mountain range or the open sea…',
       closeButtonText: 'Head to the Pier',

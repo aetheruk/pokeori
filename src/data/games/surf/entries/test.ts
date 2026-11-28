@@ -154,6 +154,13 @@ export const testSurfEntries: SurfGameConfig[] = [
     icon: { type: 'trainer', id: 'detective' },
     requirements: [
       { type: 'task_completed', targetId: 'pallet-catching-up-with-choo' },
+      {
+        type: 'game_result',
+        targetId: 'pallet-johto-journey',
+        battleStatus: 'win',
+        count: 1,
+        inverse: true,
+      },
     ],
     rewards: [
       { type: 'xp', skill: 'catching', quantity: 2000, dropChance: 100 },
