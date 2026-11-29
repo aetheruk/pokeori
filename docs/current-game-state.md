@@ -1305,7 +1305,7 @@ Mt. Moon progression begins after the Route 3 trainer chain. `mt-moon-pokemon-ce
 
 Main beats:
 
-- `magikarp-secret-deal` requires the Pokémon Center and 5,000 Pokédollars, and is framed as a suspicious Rocket-side fundraising scam near the fossil expedition. Its level 5 Rocket Ball Magikarp is a regular Pokémon with all six IVs set to 0.
+- `magikarp-secret-deal` requires the Pokémon Center and 5,000 Pokédollars, and is framed as a suspicious Rocket-side fundraising scam near the fossil expedition. Its level 5 Rocket Ball Magikarp is a Shadow Pokémon with all six IVs set to 0.
 - Mt. Moon main-path wild battles and early trainers use a level 12 player cap floor, late fossil-room Rocket fights use level 13, and the Clefairy side bosses remain level 18.
 - Progress-gated Mt. Moon trainers now reveal the next local catch/wild-battle target as battle criteria instead of hiding the trainer until the target is already met. The trainer itself still waits for the prior route beat or previous trainer so the cave does not show the whole chain at once.
 - Ladder tasks advance floors and carry story details from damaged ladders and abandoned boxes to Miguel's field notes, Rocket activity, and the final approach to the fossil chamber:
