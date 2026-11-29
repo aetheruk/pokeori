@@ -15,6 +15,10 @@ Turn-based Pokemon battle system with advanced mechanics.
 - Data: `src/data/battles/`, `src/data/powers.ts`
 
 ## Mechanics
+### Shadow Pokémon
+
+Shadow Pokémon cannot receive battle item effects, including healing, status cures, stat boosts, and Revives. Revive targeting hides fainted Shadow Pokémon, and the battle resolver rejects item effects on them. The Pokémon inspector hides all evolution prompts for Shadow Pokémon, and the server evolution action rejects them as well. Non-targeting trainer effects such as revealing the enemy stance remain usable.
+
 ### Alpha wild encounters
 
 Ordinary wild battles roll Alpha independently from rarity at 1-in-55. Alpha Pokémon have the natural level roll plus five, 252 HP EVs, one guaranteed IV fixed at 31, and five otherwise random IVs. Their nature and size are generated once. The normal maximum height and weight (+20% of species base) each receive an independent extra 0–10%; size is XXXL only when both extra rolls exceed 8%, otherwise XXL. The resolved player team limit is two, applied after lead selection; ordinary wild encounters retain their authored limit. In Alpha battles, the player's effective level cap is five levels above the highest enemy level, compared with ten levels for ordinary wild battles.

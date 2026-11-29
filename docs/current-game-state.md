@@ -93,6 +93,8 @@ Lost Origin Drapion VSTAR can use Venomous Vortex once per game to Paralyze and 
 
 Battle replacement entry effects resolve immediately. If an incoming player Pokémon is reduced to zero HP by a switch-in effect such as Storm Cloud, it faints before the player can take another action; the player must choose another reserve, or the battle ends if none remain.
 
+Shadow Pokemon cannot receive battle item effects, including healing, status cures, stat boosts, and Revives. Revive target lists omit fainted Shadow Pokemon; the shared battle item resolver enforces the rule for direct and trainer item actions. Shadow Pokemon cannot evolve: their detail view never shows evolution options, and the evolution action rejects them server-side.
+
 TCG deck building now has one deck per card series. Each deck contains 15 unique Pokémon cards and has a shared cost limit of 60; the Baby, Champions, and Masters tiers and the battle-entry `deckFormat` setting are removed. Opening deck management clears saved decks from the old tiered structure. Existing NPC opponent lists remain unchanged and are validated against the unified rules. Trainer and CardDex now offer one Add to deck flow, with the selected series, card count, and cost shown directly. All TCG battles share the same Energy pacing (5 starting, 12 maximum, +2 on Charge).
 
 The Viridian Chansey Pokemon Center Wheel is now repeatable without a daily attempt limit. Each spin costs 3 League Tickets; its existing unlocks and prize pool are unchanged.

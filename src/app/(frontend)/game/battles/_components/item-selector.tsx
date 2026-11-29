@@ -64,6 +64,7 @@ export function ItemSelector({
 
   const reviveTargets = battleState.playerTeam.filter(
     (pokemon, index) =>
+      !pokemon.isShadow &&
       pokemon.currentHp <= 0 &&
       (!activePokemonIsFainted || index === battleState.activePlayerIndex),
   )
@@ -160,10 +161,11 @@ export function ItemSelector({
 
   const canItemApply = (item: BattleInventoryItem) => {
     if (!selectedMon) return false
-    if (selectedMon.status?.id === 'vanished') return true
-
     const effect = item.battleEffect
     if (effect.type === 'revive') return reviveTargets.length > 0
+    if (selectedMon.isShadow && effect.type !== 'reveal-stance') return false
+    if (selectedMon.status?.id === 'vanished') return true
+
     if (effect.type === 'heal') {
       const missingHp = Math.max(0, selectedMon.maxHp - selectedMon.currentHp)
       if ((effect.healFull || effect.healAmount) && missingHp > 0) return true
