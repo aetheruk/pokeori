@@ -891,6 +891,7 @@ export function PokemonList({
         ? getPokemonItemUnavailableReason(
             itemToUse,
             {
+              isShadow: pokemon.isShadow,
               speciesId: pokemon.speciesId,
               formId: pokemon.formId,
               level: pokemon.level,

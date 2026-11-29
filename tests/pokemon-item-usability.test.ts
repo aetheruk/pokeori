@@ -14,6 +14,15 @@ function item(itemId: string) {
 }
 
 describe('Pokemon item usability', () => {
+  test('blocks targeted items from Shadow Pokemon', () => {
+    expect(
+      getPokemonItemUnavailableReason(item('rare-candy-m'), {
+        isShadow: true,
+        level: 5,
+      }),
+    ).toBe('Items cannot be used on Shadow Pokemon.')
+  })
+
   test('only Pokemon-targeted inventory items are shown in the Pokemon item picker', () => {
     expect(isPokemonTargetedInventoryItem(item('poke-ball'))).toBe(false)
     expect(isPokemonTargetedInventoryItem(item('battle-potion'))).toBe(false)

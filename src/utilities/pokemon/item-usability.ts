@@ -68,6 +68,7 @@ export const POKEMON_ITEM_PICKER_GROUP_LABELS: Record<
 }
 
 export type PokemonItemUseTarget = {
+  isShadow?: boolean | null
   speciesId?: number | null
   formId?: string | null
   level?: number | null
@@ -249,6 +250,10 @@ export function getPokemonItemUnavailableReason(
 ): string | null {
   if (!isPokemonTargetedInventoryItem(item)) {
     return `${item.name} cannot be used on Pokemon.`
+  }
+
+  if (pokemon.isShadow) {
+    return 'Items cannot be used on Shadow Pokemon.'
   }
 
   const skillLockReason = getItemSkillLockReason(item, skills)
