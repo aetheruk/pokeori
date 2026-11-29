@@ -122,6 +122,7 @@ export function UseItemDialog({
     setLoading(true)
     try {
       const result = await getUsableItems({
+        isShadow: pokemon.isShadow,
         speciesId: pokemon.speciesId,
         formId: pokemon.formId,
         level: levelOverride ?? currentLevel,

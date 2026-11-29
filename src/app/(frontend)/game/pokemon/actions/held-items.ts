@@ -47,6 +47,13 @@ export async function setHeldItem(
 
   const nextItemId = itemId || null
   const currentHeldItemId = pokemon.heldItemId || null
+  if (pokemon.isShadow && nextItemId) {
+    return {
+      success: false,
+      message: 'Items cannot be used on Shadow Pokemon',
+    }
+  }
+
   const nextFormId = resolveHeldItemFormId({
     speciesId: pokemon.speciesId,
     currentFormId: pokemon.formId,
