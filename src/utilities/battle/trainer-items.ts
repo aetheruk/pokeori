@@ -55,8 +55,9 @@ function shouldTryTrainerItem(params: {
   context: TrainerItemContext
 }): boolean {
   const { pokemon, item, context } = params
-  if (pokemon.currentHp <= 0) return false
-  if (!item.battleEffect) return false
+  if (pokemon.currentHp <= 0 || !item.battleEffect) return false
+  if (pokemon.isShadow && item.battleEffect.type !== 'reveal-stance')
+    return false
   if (context === 'after-player-action' && item.battleEffect.type !== 'heal') {
     return false
   }

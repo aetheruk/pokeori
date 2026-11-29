@@ -192,6 +192,12 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
       const item = items.find(candidate=>candidate.id===action.itemId)
       if (!item?.battleEffect || ['tera','z-move'].includes(item.battleEffect.type)) return {error:'Choose a usable battle item.',callback:()=>'',commit:async()=>{}}
       if (state.config?.allowedItems?.length && !state.config.allowedItems.includes(action.itemId)) return {error:'This item is not allowed in this battle.',callback:()=>'',commit:async()=>{}}
+      if (item.battleEffect.type !== 'reveal-stance') {
+        const targetIndex = action.targetPokemonIndex ?? state.activePlayerSlots?.[action.slot] ?? state.activePlayerIndex
+        const target = state.playerTeam[targetIndex]
+        if (!target) return {error:'Choose an item target.',callback:()=>'',commit:async()=>{}}
+        if (target.isShadow) return {error:'Battle items have no effect on Shadow Pokemon.',callback:()=>'',commit:async()=>{}}
+      }
       const skillError = state.chronicle ? null : getItemSkillLockReason(item,user.skills)
       if (skillError) return {error:skillError,callback:()=>'',commit:async()=>{}}
       itemCounts[action.itemId]=(itemCounts[action.itemId]??0)+1

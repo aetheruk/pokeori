@@ -44,10 +44,17 @@ export function applyBattleItemEffect(params: {
   battleEffect: BattleEffect
 }): BattleItemEffectResult {
   const { pokemon, battleEffect } = params
+  if (pokemon.isShadow && battleEffect.type !== 'reveal-stance') {
+    return {
+      applied: false,
+      message: 'Battle items have no effect on Shadow Pokemon.',
+    }
+  }
+
   const messages: string[] = []
   let applied = false
 
-  if (pokemon.status?.id === 'vanished') {
+  if (pokemon.status?.id === 'vanished' && !pokemon.isShadow) {
     pokemon.status = undefined
     messages.push(`${pokemon.name} returned to the battle!`)
     applied = true

@@ -110,6 +110,10 @@ export async function evolvePokemon(
           throw new Error('Pokemon not owned by user')
         }
 
+        if (pokemon.isShadow) {
+          return { success: false, message: 'Shadow Pokemon cannot evolve.' }
+        }
+
         // 2. Validate Evolution
         const possibleEvolutions = EVOLUTIONS[pokemon.speciesId] || []
         const currentFormInfo = getPokemonForm(pokemon.formId)

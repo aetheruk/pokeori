@@ -1089,6 +1089,8 @@ function MountedPokemonDetailsDialog({
 
             {/* Evolution Section */}
             {(() => {
+              if (pokemon.isShadow) return null
+
               const possibleEvolutions = EVOLUTIONS[pokemon.speciesId] || []
               if (possibleEvolutions.length === 0) return null
 
