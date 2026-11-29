@@ -35,6 +35,7 @@ import { specialEventTasks } from './entries/special-events'
 import { recipeManualTasks } from './entries/recipe-manuals'
 import { gymLeaderChronicleTasks } from './entries/gym-leader-chronicles'
 import { fortuneExchangeTasks } from './entries/fortune-exchange'
+import { newBarkTownTasks } from './entries/new-bark-town'
 
 export * from '../types'
 export * from '../tasks/types'
@@ -75,4 +76,5 @@ export const tasks: Task[] = [
   ...recipeManualTasks,
   ...gymLeaderChronicleTasks,
   ...fortuneExchangeTasks,
+  ...newBarkTownTasks,
 ]
