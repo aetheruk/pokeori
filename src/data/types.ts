@@ -20,11 +20,10 @@ export interface LocationEncounter {
   secret?: boolean // If true, locked preview does not reveal requirements
 }
 
-export interface LocationEncounterShield {
-  type: 'consecutive' | 'total'
-  requiredCorrectAnswers: number
-  regenSeconds?: number
-  bubbleColor?: string
+export interface LocationEncounterBarrier {
+  strength: number
+  /** Number of incorrect answers while broken before the barrier returns. */
+  regeneration?: number
 }
 
 export interface Reward {
@@ -140,7 +139,7 @@ export interface Location {
   rewards: LocationReward[]
   background?: string // Background image filename (e.g. 'forest.png', 'cave.png')
   catchRateModifier?: number // 0-255, modifies the catch rate calculation
-  shield?: LocationEncounterShield // Optional catch shield that blocks catch-rate progress until broken
+  barrier?: LocationEncounterBarrier
   fleeRate?: number // Optional 0-100 chance for the Pokemon to flee after an incorrect answer
   timer?: number // Encounter duration in seconds (default 30)
   levelRange?: { min: number; max: number } // Level range for encounters

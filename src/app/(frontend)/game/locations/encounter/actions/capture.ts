@@ -53,7 +53,6 @@ import {
   type EncounterState,
 } from './types'
 import { rollAbility, getUser } from './utils'
-import { refreshEncounterShield } from './shield'
 import { failEncounter } from './failure'
 import {
   resolveSafariFlee,
@@ -225,7 +224,6 @@ export async function attemptCapture(
     }
     return await runCaptureSettlement(user.id, clientActionId, state, async ({ payload, req, user, state, redis, setIdempotentResult }) => {
     const transaction = { payload, req, redis }
-    refreshEncounterShield(state)
 
     // Data Prefetch
     const isChronicle = !!state.chronicle
@@ -487,7 +485,7 @@ export async function attemptCapture(
 
     // Check Catch
     let caught = false
-    if (state.shield?.active) {
+    if (state.barrier?.active) {
       caught = false
     } else if (ballItemId === 'master-ball' && hardCatchRate === undefined) {
       caught = true

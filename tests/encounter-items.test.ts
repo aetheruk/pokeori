@@ -396,28 +396,28 @@ describe('encounter QTE helpers', () => {
     expect(
       shouldRollEncounterQte({
         normalQuestionsSinceLastQte: 2,
-        shieldActive: true,
+        barrierActive: true,
         random: () => 0,
       }),
     ).toBe(false)
     expect(
       shouldRollEncounterQte({
         normalQuestionsSinceLastQte: 2,
-        shieldActive: false,
+        barrierActive: false,
         random: () => 0.29,
       }),
     ).toBe(true)
     expect(
       shouldRollEncounterQte({
         normalQuestionsSinceLastQte: 2,
-        shieldActive: false,
+        barrierActive: false,
         random: () => 0.7,
       }),
     ).toBe(false)
     expect(
       shouldRollEncounterQte({
         normalQuestionsSinceLastQte: 3,
-        shieldActive: false,
+        barrierActive: false,
         random: () => 0.99,
       }),
     ).toBe(true)

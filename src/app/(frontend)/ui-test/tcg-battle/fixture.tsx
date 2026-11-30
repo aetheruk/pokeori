@@ -5,14 +5,14 @@ import { SWRConfig } from 'swr'
 import { TcgBattleGame, type TcgBattlePreviewActions } from '@/app/(frontend)/game/research/encounter/tcg-battle'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
-import { testTcgBattleGames } from '@/data/games/tcg-battle/entries/test'
+import { tcgBattleGames } from '@/data/games/tcg-battle'
 import {
   applyTcgBattleEvolution,
   type TcgBattleCardState,
   type TcgBattleState,
 } from '@/utilities/tcg/tcg-battle'
 
-const encounter = testTcgBattleGames[0]
+const encounter = tcgBattleGames[0]
 
 function card(id: string, name: string, type: string, extra: Partial<TcgBattleCardState> = {}): TcgBattleCardState {
   return {
@@ -57,7 +57,7 @@ function openingState(pvp: boolean): TcgBattleState {
   const psyduck = card('base3-53', 'Psyduck', 'Water')
   const deck = [rhyhorn, pikachu, slowpoke, slowbro, oddish, psyduck, golbat, magneton]
   return {
-    userId: 'tcg-preview', encounterId: encounter.id, format: 'standard', phase: 'battle',
+    userId: 'tcg-preview', encounterId: 'tcg-battle-ui-test', format: 'standard', phase: 'battle',
     battleMode: pvp ? 'pvp' : 'pve', turnNumber: 6, revision: 1, activeSide: pvp ? 'opponent' : 'player',
     player: {
       front: [magnemite, slowpoke], back: [golbat], discard: [], deck,

@@ -167,14 +167,14 @@ export function buildEncounterQte({
 
 export function shouldRollEncounterQte({
   normalQuestionsSinceLastQte,
-  shieldActive,
+  barrierActive,
   random = Math.random,
 }: {
   normalQuestionsSinceLastQte: number
-  shieldActive?: boolean
+  barrierActive?: boolean
   random?: () => number
 }): boolean {
-  if (shieldActive) return false
+  if (barrierActive) return false
   if (normalQuestionsSinceLastQte < ENCOUNTER_QTE_MIN_QUESTIONS) return false
   if (normalQuestionsSinceLastQte >= ENCOUNTER_QTE_FORCE_AFTER_QUESTIONS) return true
   return random() < ENCOUNTER_QTE_CHANCE

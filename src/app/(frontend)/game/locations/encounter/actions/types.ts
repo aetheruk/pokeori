@@ -1,4 +1,4 @@
-import type { LocationEncounterShield } from '@/data/locations'
+import type { LocationEncounterBarrier } from '@/data/locations'
 import type { EncounterQteState } from '@/utilities/pokemon/encounter-qte'
 import type { CaptureAimTiming } from '@/utilities/pokemon/capture-timing'
 import type { PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
@@ -6,14 +6,11 @@ import type { WeatherSnapshot } from '@/utilities/weather'
 import type { FishingKeepNetEntry } from '@/utilities/fishing/keep-net'
 import { SAFARI_ENCOUNTER_TTL_SECONDS } from '@/utilities/pokemon/safari-catch'
 
-export interface EncounterShieldState {
-  config: LocationEncounterShield
+export interface EncounterBarrierState {
+  config: LocationEncounterBarrier
   active: boolean
   correctAnswers: number
-  consecutiveCorrectAnswers: number
-  brokenCount: number
-  brokenAt?: number
-  nextRegenAt?: number
+  incorrectAnswersSinceBreak: number
 }
 
 export interface EncounterState {
@@ -46,7 +43,7 @@ export interface EncounterState {
   itemsUsed: string[]
   totalCorrectAnswers?: number
   consecutiveCorrectAnswers?: number
-  shield?: EncounterShieldState
+  barrier?: EncounterBarrierState
   fleeRate?: number
   level?: number
   levelRange?: {

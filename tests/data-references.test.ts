@@ -4145,50 +4145,6 @@ describe('static data references', () => {
     expect(route10Study?.settings.levelRange).toEqual({ min: 14, max: 18 })
   })
 
-  test('Grid Adventure Test offers five Route 1 battles with a three-win clear', () => {
-    const game = allGames.find(
-      (entry) => entry.id === 'grid-adventure-test',
-    )
-    const screens = game?.settings.screens || []
-
-    expect(game?.gameType).toBe('grid-puzzle')
-    expect(game?.settings.startScreen).toBe('entry')
-    expect(screens.map((screen) => screen.id).sort()).toEqual([
-      'entry',
-      'meadow',
-      'woodland',
-    ])
-    expect(screens.flatMap((screen) => screen.holes || [])).toHaveLength(0)
-    expect(screens.flatMap((screen) => screen.boulders || [])).toHaveLength(0)
-    expect(screens.flatMap((screen) => screen.objects || [])).toHaveLength(5)
-    expect(
-      screens.flatMap((screen) => screen.objects || []).every(
-        (object) =>
-          object.interaction?.type === 'battle' &&
-          object.interaction.targetId === 'route-1-battle',
-      ),
-    ).toBe(true)
-    expect(game?.settings.winCondition).toEqual({
-      type: 'activity-successes',
-      count: 3,
-    })
-    expect(game?.settings.lives).toBe(3)
-    expect(game?.settings.maxMoves).toBeUndefined()
-    expect(
-      screens
-        .flatMap((screen) => screen.teleporters || [])
-        .some((teleporter) => teleporter.oneWay),
-    ).toBe(true)
-    expect(
-      screens
-        .flatMap((screen) => screen.teleporters || [])
-        .some(
-          (teleporter) =>
-            teleporter.target.screen && teleporter.target.screen !== 'entry',
-        ),
-    ).toBe(true)
-  })
-
   test("Joey's Rattata Run uses score-scaled materials instead of ball milestone drops", () => {
     const game = allGames.find((entry) => entry.id === 'joeys-rattata-run')
     expect(game).toBeDefined()
@@ -6398,21 +6354,18 @@ describe('static data references', () => {
     }
   })
 
-  test('catch encounter shield and flee configs stay bounded', () => {
-    const shieldedMewtwoTests = [
-      'test-mewtwo-consecutive-shield',
-      'test-mewtwo-total-shield',
-      'test-mewtwo-regenerating-shield',
-    ]
+  test('catch encounter barrier and flee configs stay bounded', () => {
+    const barrierMewtwoTest = locations.find(
+      (entry) => entry.id === 'test-mewtwo-barrier',
+    )
 
     for (const location of locations) {
-      if (location.shield) {
-        expect(['consecutive', 'total']).toContain(location.shield.type)
-        expect(location.shield.requiredCorrectAnswers).toBeGreaterThan(0)
-        expect(location.shield.requiredCorrectAnswers).toBeLessThanOrEqual(100)
-        if (location.shield.regenSeconds !== undefined) {
-          expect(location.shield.regenSeconds).toBeGreaterThan(0)
-          expect(location.shield.regenSeconds).toBeLessThanOrEqual(600)
+      if (location.barrier) {
+        expect(location.barrier.strength).toBeGreaterThan(0)
+        expect(location.barrier.strength).toBeLessThanOrEqual(100)
+        if (location.barrier.regeneration !== undefined) {
+          expect(location.barrier.regeneration).toBeGreaterThan(0)
+          expect(location.barrier.regeneration).toBeLessThanOrEqual(100)
         }
       }
 
@@ -6422,14 +6375,15 @@ describe('static data references', () => {
       }
     }
 
-    for (const locationId of shieldedMewtwoTests) {
-      const location = locations.find((entry) => entry.id === locationId)
-      expect(location?.subCategory).toBe('Test')
-      expect(location?.encounters).toEqual([
-        { speciesId: 150, formId: '150', chance: 100 },
-      ])
-      expect(location?.shield).toBeDefined()
-    }
+    expect(locations.filter((location) => location.barrier)).toHaveLength(1)
+    expect(barrierMewtwoTest?.subCategory).toBe('Test')
+    expect(barrierMewtwoTest?.encounters).toEqual([
+      { speciesId: 150, formId: '150', chance: 100 },
+    ])
+    expect(barrierMewtwoTest?.barrier).toEqual({
+      strength: 5,
+      regeneration: 1,
+    })
   })
 
   test('Route 8 unlocks after the Fuji debrief and gates its encounters and trainers', () => {
