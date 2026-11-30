@@ -6,7 +6,7 @@ import {
 
 const baseKeyParams = {
   userId: 'user-1',
-  locationId: 'test-mewtwo-consecutive-shield',
+  locationId: 'test-mewtwo-barrier',
   startTime: 123456,
   questionId: 'mewtwo-question',
   answer: 'Mewtwo',

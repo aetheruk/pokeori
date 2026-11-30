@@ -147,18 +147,11 @@ interface EncounterData {
   duration: number
   currentCatchRate: number
   questionsAnsweredCount: number
-  shield?: {
-    type: 'consecutive' | 'total'
-    requiredCorrectAnswers: number
-    regenSeconds?: number
-    bubbleColor?: string
+  barrier?: {
+    strength: number
+    regeneration?: number
     active: boolean
-    correctAnswers: number
-    consecutiveCorrectAnswers: number
     progress: number
-    brokenCount: number
-    brokenAt?: number
-    nextRegenAt?: number
   }
   fleeRate?: number
   inventory: { itemId: string; quantity: number }[]
@@ -1083,10 +1076,10 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               ...prev,
               currentCatchRate: result.newCatchRate ?? prev.currentCatchRate,
               questionsAnsweredCount: (prev.questionsAnsweredCount || 0) + 1,
-              shield:
-                result.shield !== undefined
-                  ? result.shield || undefined
-                  : prev.shield,
+              barrier:
+                result.barrier !== undefined
+                  ? result.barrier || undefined
+                  : prev.barrier,
               expiry: result.newExpiry ?? prev.expiry,
               duration: result.newExpiry
                 ? Math.floor((result.newExpiry - prev.startTime) / 1000)
@@ -1581,8 +1574,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             updatedEncounter.currentCatchRate = result.newCatchRate
             setCatchRate(result.newCatchRate)
           }
-          if ((result as any).shield !== undefined) {
-            updatedEncounter.shield = (result as any).shield || undefined
+          if ((result as any).barrier !== undefined) {
+            updatedEncounter.barrier = (result as any).barrier || undefined
           }
 
           // Add to itemsUsed
@@ -1709,23 +1702,14 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     currentLocation?.levelRange?.min ?? encounter?.encounterLevel ?? 1
   const levelBallTargetLevel =
     currentLocation?.levelRange?.max ?? encounter?.encounterLevel ?? targetLevel
-  const shieldHasRegenerated =
-    !!encounter?.shield &&
-    !encounter.shield.active &&
-    !!encounter.shield.nextRegenAt &&
-    Date.now() >= encounter.shield.nextRegenAt
-  const shieldActive =
-    !!encounter?.shield && (encounter.shield.active || shieldHasRegenerated)
-  const shieldBubbleColor = encounter?.shield?.bubbleColor || '#67e8f9'
-  const visibleCatchRate = shieldActive ? 0 : catchRate
+  const barrierActive = encounter?.barrier?.active === true
+  const visibleCatchRate = catchRate
   const throwDisplayStageBonus =
     (phase === 'capture' || (phase === 'safari' && isSafariEncounter)) &&
     throwFeedback
       ? getThrowStageBonus(throwFeedback.quality)
       : 0
-  const adjustedCatchRate = shieldActive
-    ? 0
-    : selectedBall
+  const adjustedCatchRate = selectedBall
       ? getBallAdjustedCatchRate(
           selectedBall.id,
           species,
@@ -1982,13 +1966,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                   </motion.div>
                 )}
             </AnimatePresence>
-            {shieldActive && !isSilphScopeGhostLocked && (
+            {barrierActive && !isSilphScopeGhostLocked && (
               <motion.div
                 className="absolute -inset-2 z-10 rounded-full border-4 pointer-events-none"
                 style={{
-                  borderColor: `color-mix(in srgb, ${shieldBubbleColor} 78%, white)`,
-                  backgroundColor: `color-mix(in srgb, ${shieldBubbleColor} 16%, transparent)`,
-                  boxShadow: `0 0 34px color-mix(in srgb, ${shieldBubbleColor} 52%, transparent), inset 0 0 28px color-mix(in srgb, ${shieldBubbleColor} 30%, transparent)`,
+                  borderColor: 'color-mix(in srgb, #67e8f9 78%, white)',
+                  backgroundColor: 'color-mix(in srgb, #67e8f9 16%, transparent)',
+                  boxShadow: '0 0 34px color-mix(in srgb, #67e8f9 52%, transparent), inset 0 0 28px color-mix(in srgb, #67e8f9 30%, transparent)',
                 }}
                 initial={{ scale: 0.86, opacity: 0 }}
                 animate={{
@@ -2000,10 +1984,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                   opacity: { duration: 0.2 },
                 }}
               >
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-full border border-cyan-100/80 bg-slate-950/80 px-3 py-1 text-xs font-bold text-white shadow-lg">
+                  Barrier {encounter.barrier?.progress}/{encounter.barrier?.strength}
+                </div>
                 <div
                   className="absolute inset-3 rounded-full border"
                   style={{
-                    borderColor: `color-mix(in srgb, ${shieldBubbleColor} 34%, white)`,
+                    borderColor: 'color-mix(in srgb, #67e8f9 34%, white)',
                   }}
                 />
               </motion.div>
@@ -2198,27 +2185,29 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         <div className="relative shrink-0 border-t border-game-border bg-game-surface/96 pb-[env(safe-area-inset-bottom)] text-game-ink backdrop-blur-xl xl:col-start-1 xl:row-start-2 xl:border-t xl:border-r-0">
           <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3">
             {/* Items Button */}
-            <Button
-              type="button"
-              variant="outline"
-              className={cn(
-                'h-12 flex-1 gap-2 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/35 hover:bg-game-canvas',
-                encounterItemsRemaining <= 0 && 'opacity-50',
-              )}
-              onClick={() => setShowItemsModal(true)}
-              disabled={isCapturing || encounterItemsRemaining <= 0}
-              aria-busy={isCapturing}
-            >
-              <Backpack className="h-5 w-5 text-game-moss-strong" />
-              <span className="text-xs font-bold uppercase tracking-wider">
-                Items
-              </span>
-              {encounterItemsRemaining > 0 && (
-                <span className="ml-1 text-[10px] font-bold text-game-muted">
-                  ({encounterItemsRemaining})
+            {!encounter?.barrier && (
+              <Button
+                type="button"
+                variant="outline"
+                className={cn(
+                  'h-12 flex-1 gap-2 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/35 hover:bg-game-canvas',
+                  encounterItemsRemaining <= 0 && 'opacity-50',
+                )}
+                onClick={() => setShowItemsModal(true)}
+                disabled={isCapturing || encounterItemsRemaining <= 0}
+                aria-busy={isCapturing}
+              >
+                <Backpack className="h-5 w-5 text-game-moss-strong" />
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  Items
                 </span>
-              )}
-            </Button>
+                {encounterItemsRemaining > 0 && (
+                  <span className="ml-1 text-[10px] font-bold text-game-muted">
+                    ({encounterItemsRemaining})
+                  </span>
+                )}
+              </Button>
+            )}
 
             {/* Run Button */}
             {(() => {
@@ -2349,7 +2338,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       )}
 
       <ResponsivePanel
-        open={showItemsModal}
+        open={showItemsModal && !encounter?.barrier}
         onOpenChange={setShowItemsModal}
         title="Use Item"
         description="Choose a field tool for this encounter."

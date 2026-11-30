@@ -26,11 +26,11 @@ const hit=(slot:0|1,target:0|1):DoublesAction=>({slot,kind:'basic',stance:'power
 const enemy=[hit(0,0),hit(1,1)]
 
 describe('double battles',()=>{
-  test('authored entry points keep singles unchanged and expose friendly, ranked and Kanto Test doubles',()=>{
+  test('authored entry points keep singles unchanged and expose friendly and ranked doubles',()=>{
     expect(battles.find(b=>b.id==='pvp_friendly_test')?.format).toBeUndefined()
     expect(battles.find(b=>b.id==='pvp_friendly_doubles')?.format).toBe('double')
     expect(battles.find(b=>b.id==='pvp_ranked_doubles')?.pvp_type).toBe('ranked')
-    expect(battles.find(b=>b.id==='kanto-test-double-battle')?.enemyTeam.length).toBeGreaterThanOrEqual(4)
+    expect(battles.find(b=>b.id==='pokemon-tower-channeler-angelica')?.format).toBe('double')
   })
   test('requires one action per healthy active Pokemon and rejects duplicate slots',()=>{
     const battle=state()

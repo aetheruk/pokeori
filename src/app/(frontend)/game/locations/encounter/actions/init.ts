@@ -83,7 +83,7 @@ import {
   type EncounterState,
 } from './types'
 import { rollAbility, getUser } from './utils'
-import { refreshEncounterShield, serializeEncounterShield } from './shield'
+import { serializeEncounterBarrier } from './barrier'
 import {
   getItemSkillLockReason,
   getResearcherAbilityRolls,
@@ -334,7 +334,7 @@ export async function startEncounter(
     const requiredItem = location.requiredItem
     const background = location.background
     const specialEncounterConfig = location.specialEncounter
-    const shieldConfig = location.shield
+    const barrierConfig = location.barrier
 
     const existingState = activeEncounterState
 
@@ -814,18 +814,17 @@ export async function startEncounter(
       startTime,
       expiry,
       baseCatchRate: modifiedBaseRate,
-      currentCatchRate: shieldConfig ? 0 : modifiedBaseRate,
+      currentCatchRate: barrierConfig ? 0 : modifiedBaseRate,
       questionsAnswered: [],
       itemsUsed: encounterItemId ? [encounterItemId] : [],
       totalCorrectAnswers: 0,
       consecutiveCorrectAnswers: 0,
-      shield: shieldConfig
+      barrier: barrierConfig
         ? {
-            config: shieldConfig,
+            config: barrierConfig,
             active: true,
             correctAnswers: 0,
-            consecutiveCorrectAnswers: 0,
-            brokenCount: 0,
+            incorrectAnswersSinceBreak: 0,
           }
         : undefined,
       fleeRate:
@@ -1042,7 +1041,7 @@ export const getEncounter = cache(async () => {
   const state = (await redis.get(encounterId)) as EncounterState | null
 
   if (!state) return null
-  let stateChanged = refreshEncounterShield(state)
+  let stateChanged = false
 
   if (
     state.encounterMode === 'safari' &&
@@ -1153,7 +1152,7 @@ export const getEncounter = cache(async () => {
     duration: Math.floor((state.expiry - state.startTime) / 1000),
     currentCatchRate: state.currentCatchRate,
     questionsAnsweredCount: state.questionsAnswered?.length || 0,
-    shield: serializeEncounterShield(state),
+    barrier: serializeEncounterBarrier(state),
     fleeRate: state.fleeRate,
     inventory: inventoryArray,
     locationId: state.locationId,

@@ -105,7 +105,7 @@ const initialState: BattleState = {
     },
   ],
   status: 'ongoing',
-  battleId: 'kanto-test-double-battle',
+  battleId: 'pokemon-tower-channeler-angelica',
   config: { itemsPerBattle: 2, movesPerBattle: 4, allowSwapping: true },
   background: '/backgrounds/friend-stadium.avif',
   playerName: 'Trainer',

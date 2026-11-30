@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  type ArtAcademyGameConfig,
   allGames,
   type BrickBreakerGameConfig,
   type MagnemiteCircuitGameConfig,
@@ -451,21 +450,6 @@ describe('generated game data schemas', () => {
     expect(validateGameItem(invalidFrequency).success).toBe(false)
   })
 
-  test('Wooden Boat Surf is an 800-point finite Kanto Test course', () => {
-    const game = allGames.find((entry) => entry.id === 'wooden-boat-surf-test')
-
-    expect(game?.gameType).toBe('surf')
-    expect(game?.subCategory).toBe('Test')
-    expect(game?.icon).toEqual({ type: 'item', id: 'old-rod' })
-    expect(game?.settings.sprite).toBe(
-      '/games/surf/sprites/wooden-motorboat.png',
-    )
-    expect(game?.settings.winScore).toBe(800)
-    expect(game?.settings.timeLimit).toBe(120)
-    expect(game?.settings.endless).toBeUndefined()
-    expect(game?.settings.obstacles).toHaveLength(3)
-  })
-
   test('Surf Catch Test is an obstacle-free weighted encounter course', () => {
     const game = allGames.find(
       (entry) => entry.id === 'kanto-surf-catch-test',
@@ -609,31 +593,6 @@ describe('generated game data schemas', () => {
       finiteWithTarget.settings.winScore = 100
     }
     expect(validateGameItem(finiteWithTarget).success).toBe(true)
-  })
-
-  test('Art Academy has a configurable Test study entry', () => {
-    const game = allGames.find((entry) => entry.id === 'art-academy-test')
-    const settings = game?.settings as
-      | ArtAcademyGameConfig['settings']
-      | undefined
-
-    expect(game?.gameType).toBe('art-academy')
-    expect(game?.subCategory).toBe('Test')
-    expect(game?.icon).toEqual({ type: 'pokemon', id: '25' })
-    expect(settings).toEqual({
-      formId: '25',
-      timeLimit: 180,
-      successThreshold: 50,
-      paletteSize: 8,
-    })
-
-    const invalidThreshold = JSON.parse(JSON.stringify(game))
-    invalidThreshold.settings.successThreshold = 29
-    expect(validateGameItem(invalidThreshold).success).toBe(false)
-
-    const invalidPalette = JSON.parse(JSON.stringify(game))
-    invalidPalette.settings.paletteSize = 17
-    expect(validateGameItem(invalidPalette).success).toBe(false)
   })
 
   test('Art Academy scoring considers only reference sprite pixels', () => {

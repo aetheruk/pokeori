@@ -1,7 +1,7 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
-import { testUndergroundMiningEntries } from '@/data/games/underground-mining/entries/test'
+import { undergroundMiningTestFixture } from './underground-mining-test-entry'
 import {
   createUndergroundMiningRound,
   getUndergroundMiningPublicRound,
@@ -168,7 +168,7 @@ const { submitUndergroundMiningStrike } = await import(
 const { completeGameActivity } = await import(
   '@/app/(frontend)/game/_shared/activity-actions'
 )
-const base = testUndergroundMiningEntries[0]
+const base = undergroundMiningTestFixture
 let nextStart = Date.now()
 
 function newSession(

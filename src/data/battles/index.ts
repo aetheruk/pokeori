@@ -37,7 +37,6 @@ import { pvpBattles } from './entries/pvp'
 import { secretBattles } from './entries/secret'
 import { specialEventBattles } from './entries/special-events'
 import { gymLeaderChronicleBattles } from './entries/gym-leader-chronicles'
-import { testBattles } from './entries/test'
 import { BATTLE_LEVEL_CAP_OVERRIDES } from './level-cap-overrides'
 
 export * from '../types'
@@ -79,7 +78,6 @@ const authoredBattles: BattleConfig[] = [
   ...secretBattles,
   ...specialEventBattles,
   ...gymLeaderChronicleBattles,
-  ...testBattles,
 ]
 
 /**

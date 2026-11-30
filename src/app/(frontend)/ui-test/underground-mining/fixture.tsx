@@ -10,7 +10,7 @@ import { GameActionRecovery } from '@/components/game/shared/GameActionRecovery'
 import { Button } from '@/components/ui/button'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
-import { testUndergroundMiningEntries } from '@/data/games/underground-mining/entries/test'
+import { undergroundMiningTestFixture } from '../../../../../tests/fixtures/underground-mining-test-entry'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
 import type { RequirementData } from '@/utilities/requirements'
 import {
@@ -26,10 +26,10 @@ const items = [
   { itemId: 'thunder-stone', name: 'Thunder Stone', x: 8, y: 7 },
 ]
 const baseEncounter = {
-  ...testUndergroundMiningEntries[0],
+  ...undergroundMiningTestFixture,
   name: 'Underground Mining Preview',
   settings: {
-    ...testUndergroundMiningEntries[0].settings,
+    ...undergroundMiningTestFixture.settings,
     treasureCount: { min: 3, max: 3 },
     lootPool: items.map((item) => ({
       itemId: item.itemId,
