@@ -15,6 +15,11 @@ import { voyages } from '@/data/voyages'
 import { TYPE_MATERIAL_CONFIG } from '@/utilities/artisan/material-drops'
 import { getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import {
+  getFieldObservationEvBerries,
+  getFieldObservationHealingBerries,
+  getFieldObservationNuts,
+} from '@/utilities/research/berry-drops'
+import {
   checkRequirement,
   type RequirementData,
 } from '@/utilities/requirements'
@@ -53,26 +58,7 @@ type RewardSource = {
 
 const CARD_CRYSTALIZER_ITEM_ID = 'card-crystalizer'
 const BASE_GEM_IDS = new Set(
-  [
-    'normal',
-    'fire',
-    'water',
-    'electric',
-    'grass',
-    'ice',
-    'fighting',
-    'poison',
-    'ground',
-    'flying',
-    'psychic',
-    'bug',
-    'rock',
-    'ghost',
-    'dragon',
-    'steel',
-    'dark',
-    'fairy',
-  ].map((type) => `${type}-gem`),
+  Object.keys(TYPE_MATERIAL_CONFIG).map((type) => `${type}-gem`),
 )
 
 function randomInt(random: () => number, min: number, max: number): number {
@@ -549,54 +535,46 @@ function buildCandidates(
   }
 
   const itemById = new Map(items.map((item) => [item.id, item]))
-  for (const source of rewardSources) {
-    for (const reward of source.rewards) {
-      if (reward.type !== 'item' || typeof reward.targetId !== 'string')
-        continue
-      if ((reward.dropChance ?? 100) < 100) continue
-      const item = itemById.get(reward.targetId)
-      if (!item) continue
+  const researcherLevel = getSkillLevel(
+    (userData.user as any).skills,
+    'researching',
+  )
+  const availableBerryIds = new Set([
+    ...getFieldObservationNuts(researcherLevel),
+    ...getFieldObservationHealingBerries(researcherLevel),
+    ...getFieldObservationEvBerries(researcherLevel),
+  ])
+  for (const itemId of availableBerryIds) {
+    const item = itemById.get(itemId)
+    if (!item || item.category !== 'berry') continue
 
-      if (BASE_GEM_IDS.has(item.id)) {
-        const count = randomInt(random, 1, 3)
-        candidates.push({
-          family: 'gem-delivery',
-          templateId: 'deliver-gem',
-          signature: `gem:${item.id}`,
-          name: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'}`,
-          description: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'} to the daily researcher. These will be consumed.`,
-          icon: { type: 'item', id: item.id },
-          criteria: [
-            { type: 'item_owned', targetId: item.id, count, consume: true },
-          ],
-          sourceHint: source.hint,
-        })
-      }
-
-      if (item.category === 'berry') {
-        const count = randomInt(random, 2, 4)
-        candidates.push({
-          family: 'berry-delivery',
-          templateId: 'deliver-berry',
-          signature: `berry:${item.id}`,
-          name: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'}`,
-          description: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'} to the daily researcher. These will be consumed.`,
-          icon: { type: 'item', id: item.id },
-          criteria: [
-            { type: 'item_owned', targetId: item.id, count, consume: true },
-          ],
-          sourceHint: source.hint,
-        })
-      }
-    }
+    const count = randomInt(random, 2, 4)
+    candidates.push({
+      family: 'berry-delivery',
+      templateId: 'deliver-berry',
+      signature: `berry:${item.id}`,
+      name: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'}`,
+      description: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'} to the daily researcher. These will be consumed.`,
+      icon: { type: 'item', id: item.id },
+      criteria: [
+        { type: 'item_owned', targetId: item.id, count, consume: true },
+      ],
+      sourceHint: `Available through Field Observation at Researcher level ${researcherLevel}.`,
+    })
   }
 
+  const gemTypeEncounters = new Map<string, (typeof encounters)[number]>()
   for (const entry of encounters) {
-    // Capture material rewards select one type for dual-type Pokemon. Restrict
-    // delivery sources to single-type encounters so the displayed material is
-    // genuinely guaranteed by the hinted catch.
+    // Restrict to single-type encounters so both type gems and capture
+    // materials are guaranteed by the hinted catch.
     if ((entry.species?.types || []).length !== 1) continue
     const type = entry.species?.types?.[0]?.toLowerCase()
+    if (!type) continue
+
+    if (BASE_GEM_IDS.has(`${type}-gem`)) {
+      gemTypeEncounters.set(type, entry)
+    }
+
     const materialFamily = type ? TYPE_MATERIAL_CONFIG[type]?.family : undefined
     if (!materialFamily) continue
     const itemId = `${materialFamily}-t1`
@@ -614,6 +592,26 @@ function buildCandidates(
         { type: 'item_owned', targetId: item.id, count, consume: true },
       ],
       sourceHint: `Guaranteed when catching Pokemon at ${entry.location.name}`,
+    })
+  }
+
+  for (const [type, entry] of gemTypeEncounters) {
+    const itemId = `${type}-gem`
+    const item = itemById.get(itemId)
+    if (!item) continue
+
+    const count = randomInt(random, 1, 3)
+    candidates.push({
+      family: 'gem-delivery',
+      templateId: 'deliver-gem',
+      signature: `gem:${item.id}`,
+      name: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'}`,
+      description: `Deliver ${count} ${item.name}${count === 1 ? '' : 's'} to the daily researcher. These will be consumed.`,
+      icon: { type: 'item', id: item.id },
+      criteria: [
+        { type: 'item_owned', targetId: item.id, count, consume: true },
+      ],
+      sourceHint: `Guaranteed when catching ${titleCase(type)} Pokemon at ${entry.location.name}`,
     })
   }
 
