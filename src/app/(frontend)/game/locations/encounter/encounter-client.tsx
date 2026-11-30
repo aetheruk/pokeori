@@ -1984,9 +1984,6 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                   opacity: { duration: 0.2 },
                 }}
               >
-                <div className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-full border border-cyan-100/80 bg-slate-950/80 px-3 py-1 text-xs font-bold text-white shadow-lg">
-                  Barrier {encounter.barrier?.progress}/{encounter.barrier?.strength}
-                </div>
                 <div
                   className="absolute inset-3 rounded-full border"
                   style={{
@@ -2185,29 +2182,35 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         <div className="relative shrink-0 border-t border-game-border bg-game-surface/96 pb-[env(safe-area-inset-bottom)] text-game-ink backdrop-blur-xl xl:col-start-1 xl:row-start-2 xl:border-t xl:border-r-0">
           <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3">
             {/* Items Button */}
-            {!encounter?.barrier && (
-              <Button
-                type="button"
-                variant="outline"
-                className={cn(
-                  'h-12 flex-1 gap-2 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/35 hover:bg-game-canvas',
-                  encounterItemsRemaining <= 0 && 'opacity-50',
-                )}
-                onClick={() => setShowItemsModal(true)}
-                disabled={isCapturing || encounterItemsRemaining <= 0}
-                aria-busy={isCapturing}
-              >
-                <Backpack className="h-5 w-5 text-game-moss-strong" />
-                <span className="text-xs font-bold uppercase tracking-wider">
-                  Items
+            <Button
+              type="button"
+              variant="outline"
+              className={cn(
+                'h-12 flex-1 gap-2 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/35 hover:bg-game-canvas',
+                (encounter?.barrier || encounterItemsRemaining <= 0) &&
+                  'cursor-not-allowed opacity-50 grayscale hover:border-game-border hover:bg-game-surface-raised hover:text-game-muted',
+              )}
+              onClick={() => setShowItemsModal(true)}
+              disabled={
+                isCapturing || !!encounter?.barrier || encounterItemsRemaining <= 0
+              }
+              aria-busy={isCapturing}
+              title={
+                encounter?.barrier
+                  ? 'Items are unavailable while the barrier holds.'
+                  : 'Items'
+              }
+            >
+              <Backpack className="h-5 w-5 text-game-moss-strong" />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Items
+              </span>
+              {encounterItemsRemaining > 0 && (
+                <span className="ml-1 text-[10px] font-bold text-game-muted">
+                  ({encounterItemsRemaining})
                 </span>
-                {encounterItemsRemaining > 0 && (
-                  <span className="ml-1 text-[10px] font-bold text-game-muted">
-                    ({encounterItemsRemaining})
-                  </span>
-                )}
-              </Button>
-            )}
+              )}
+            </Button>
 
             {/* Run Button */}
             {(() => {

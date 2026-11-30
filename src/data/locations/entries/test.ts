@@ -2,36 +2,6 @@ import { Location } from '../../types'
 
 export const testLocations: Location[] = [
   {
-    id: 'test-safari-catching',
-    name: 'Safari Catching Test',
-    description:
-      'A controlled Safari encounter for testing the Oran Berry, Tamato Berry, and Safari Ball interactions.',
-    category: 'Kanto',
-    subCategory: 'Test',
-    icon: {
-      type: 'pokemon',
-      id: '128',
-    },
-    background: '/backgrounds/safari-reserve.avif',
-    encounterMode: 'safari',
-    timer: 90,
-    fleeRate: 14,
-    keyEncounter: true,
-    levelRange: {
-      min: 25,
-      max: 25,
-    },
-    requirements: [],
-    encounters: [
-      {
-        speciesId: 128,
-        formId: '128',
-        chance: 100,
-      },
-    ],
-    rewards: [],
-  },
-  {
     id: 'test-mewtwo-barrier',
     name: 'Mewtwo Barrier Test',
     description:
