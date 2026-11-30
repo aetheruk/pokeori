@@ -26,10 +26,118 @@ function getDailyScripRewards(date: Date) {
 }
 
 describe('daily task generator', () => {
+  test('gem deliveries rotate across types available from single-type catches', () => {
+    const otherFamilies = [
+      'catch',
+      'battle',
+      'game',
+      'field-research',
+      'fishing',
+      'artisan',
+      'shop',
+      'voyage',
+      'tcg',
+      'berry-delivery',
+      'material-delivery',
+    ].map((family) => ({
+      dailyMetadata: {
+        family,
+        signature: family,
+        templateId: family,
+        sourceHint: family,
+      },
+    })) as any
+    const gemIds = new Set<string>()
+
+    for (let initialSeed = 1; initialSeed <= 80; initialSeed += 1) {
+      let seed = initialSeed
+      const generated = generateDailyTasks(userData, {
+        previousTasks: otherFamilies,
+        random: () => {
+          seed = (seed * 48271) % 2147483647
+          return seed / 2147483647
+        },
+      })
+      const gemTask = generated.find(
+        (task) => task.dailyMetadata?.family === 'gem-delivery',
+      )
+      const itemId = gemTask?.criteria[0]?.targetId
+      if (typeof itemId === 'string') gemIds.add(itemId)
+    }
+
+    expect(gemIds.has('normal-gem')).toBe(true)
+    expect(gemIds.has('water-gem')).toBe(true)
+    expect(gemIds.size).toBeGreaterThan(4)
+  })
+
+  test('berry deliveries follow Field Observation Researcher unlocks', () => {
+    const otherFamilies = [
+      'catch',
+      'battle',
+      'game',
+      'field-research',
+      'fishing',
+      'artisan',
+      'shop',
+      'voyage',
+      'tcg',
+      'gem-delivery',
+      'material-delivery',
+    ].map((family) => ({
+      dailyMetadata: {
+        family,
+        signature: family,
+        templateId: family,
+        sourceHint: family,
+      },
+    })) as any
+    const getBerryTask = (researcherLevel: number, random: () => number) =>
+      generateDailyTasks(
+        {
+          ...userData,
+          user: { skills: { researching: { level: researcherLevel } } },
+        } as any,
+        { previousTasks: otherFamilies, random },
+      ).find((task) => task.dailyMetadata?.family === 'berry-delivery')
+
+    expect(getBerryTask(13, () => 0)).toBeUndefined()
+    expect(getBerryTask(14, () => 0)?.criteria[0]?.targetId).toBe('razz-berry')
+    expect(getBerryTask(16, () => 0.999999)?.criteria[0]?.targetId).toBe(
+      'persim-berry',
+    )
+    expect(getBerryTask(38, () => 0.999999)?.criteria[0]?.targetId).toBe(
+      'lum-berry',
+    )
+    expect(getBerryTask(42, () => 0.999999)?.criteria[0]?.targetId).toBe(
+      'tamato-berry',
+    )
+  })
+
   test('Field Research challenge titles say Research for generated and saved tasks', () => {
+    const otherFamilies = [
+      'catch',
+      'battle',
+      'game',
+      'fishing',
+      'artisan',
+      'shop',
+      'voyage',
+      'tcg',
+      'gem-delivery',
+      'berry-delivery',
+      'material-delivery',
+    ].map((family) => ({
+      dailyMetadata: {
+        family,
+        signature: family,
+        templateId: family,
+        sourceHint: family,
+      },
+    })) as any
     let seed = 2
     const generated = generateDailyTasks(userData, {
       date: new Date('2026-05-27T12:00:00'),
+      previousTasks: otherFamilies,
       random: () => {
         seed = (seed * 48271) % 2147483647
         return seed / 2147483647
