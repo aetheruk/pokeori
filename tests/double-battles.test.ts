@@ -64,6 +64,20 @@ describe('double battles',()=>{
     expect(next.turn).toBe(2)
     expect(next.presentation?.events.filter(event=>event.type==='attack'&&event.actorSide==='player')).toHaveLength(2)
   })
+  test('doubles move logs use player-facing names for stat changes',()=>{
+    const battle=state()
+    battle.playerTeam[0].battleMoveIds=['calm-mind']
+    const next=resolveDoublesTurn(
+      battle,
+      [{slot:0,kind:'move',moveId:'calm-mind'},hit(1,1)],
+      enemy,
+      ()=>0.1,
+    )
+    const log=next.history.map((entry)=>entry.message).join('\n')
+    expect(log).toContain("P0's Special Attack changed!")
+    expect(log).not.toContain('specialAttack')
+    expect(next.playerTeam[0].statStages?.specialAttack).toBe(1)
+  })
   test('Shadow Pokemon keep their doubles actions and take end-of-turn pain damage',()=>{
     const shadowBattle=state()
     shadowBattle.playerTeam[0].isShadow=true

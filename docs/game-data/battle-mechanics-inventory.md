@@ -218,6 +218,8 @@ Location encounters marked `keyEncounter: true` remain protected against encount
 
 ## Moves
 
+Battle history formats stat-stage names for display (for example, `specialAttack` appears as **Special Attack**) across player moves, doubles self/ally effects, and ability stat boosts. Eerie Impulse's description explicitly identifies its target; its battle effect remains a guaranteed two-stage Special Attack drop on the opponent.
+
 Unreleased TM stance rebalance: 43 existing moves whose effects or presentation imply rapid repeated hits, agile movement, momentum, ambush, or hit-and-run pivoting now use the Speed stance. A further 120 original Speed TMs add 104 attacks and 16 status techniques across all 18 types, with 42 distinct effect profiles and only seven direct Speed boosts. Compatible lists use same-type Speed TM learners, effect analogues, and same-type forms across evolution families; they span 998 species / 1,360 forms, with 32–289 forms per move. Compatibility does not grant every user the TM. Each TM has exactly one selected form-level Research source, for 120 grants total from 95 researcher forms; no unique-source-per-TM rule is used. The attacking TM pool is Power 256 / Speed 188 / Tech 206 / Random 10 (660 attacks total). The original moves have a move-by-move power and unlock audit in `docs/game-data/original-speed-move-balance-audit.md`, alongside the full catalog in `docs/game-data/original-speed-moves.md`.
 
 Weather-setting moves are now authored as player-usable TMs in `src/data/moves/tms/weather.ts`. Sunny Day, Rain Dance, Sandstorm, Hail, and Snowscape use canonical learner lists; all five are discovered through Castform Research Levels 1–5, while Castform itself is not assigned Snowscape.

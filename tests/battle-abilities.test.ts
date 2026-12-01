@@ -131,6 +131,9 @@ describe('canonical battle abilities', () => {
 
     expect(lightningRod.damage).toBe(0)
     expect(pikachu.statStages?.specialAttack).toBe(1)
+    expect(lightningRod.messages).toContain(
+      "Pikachu's Lightning Rod raised Special Attack!",
+    )
   })
 
   test('stat and damage ability effects participate in damage calculation', () => {

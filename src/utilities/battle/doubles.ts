@@ -33,6 +33,7 @@ import { clearDynamaxState } from './dynamax'
 import { preparePvpCombatAction, resolvePvpCombat, resolvePvpMoveAttackType, type PvpQueuedMoveForPowerUse } from './engine/pvp-turn'
 import { getDoublesAccuracyMultiplier, getDoublesDamageMultiplier, getDoublesPartnerPriorityBlock, isDoublesCommanderInactive, processDoublesPartnerEntry, processDoublesPartnerItemTransfer, processDoublesPartnerProtection, processDoublesPartnerTurnEnd, releaseDoublesCommander } from './doubles-abilities'
 import { SKETCH_MOVE_ID } from '@/utilities/pokemon/sketch'
+import { formatBattleStatName } from './stat-labels'
 import {
   recordPokemonMoveUse,
   recordPokemonStanceResult,
@@ -198,14 +199,14 @@ function applySimpleMoveEffects(state: BattleState, side: DoublesSide, actor: Ba
     if (random() * 100 >= (buff.chance ?? 100)) continue
     mon.statStages ??= { attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0, crit: 0, accuracy: 0, evasion: 0 }
     mon.statStages[buff.stat] = Math.max(-6, Math.min(6, mon.statStages[buff.stat] + buff.stages))
-    messages.push(`${mon.name}'s ${buff.stat} changed!`)
+    messages.push(`${mon.name}'s ${formatBattleStatName(buff.stat)} changed!`)
   }
   for (const debuff of move.debuffs ?? []) {
     const mon = allyBenefit ? target : debuff.target === 'self' ? actor : target
     if (random() * 100 >= (debuff.chance ?? 100)) continue
     mon.statStages ??= { attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0, crit: 0, accuracy: 0, evasion: 0 }
     mon.statStages[debuff.stat] = Math.max(-6, Math.min(6, mon.statStages[debuff.stat] + debuff.stages))
-    messages.push(`${mon.name}'s ${debuff.stat} changed!`)
+    messages.push(`${mon.name}'s ${formatBattleStatName(debuff.stat)} changed!`)
   }
   if (move.status && random() * 100 < (move.status.chance ?? 100)) {
     const mon = allyBenefit ? target : move.status.target === 'self' ? actor : target

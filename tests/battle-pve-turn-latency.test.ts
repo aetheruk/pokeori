@@ -191,6 +191,30 @@ describe('PVE turn latency', () => {
     expect(getUserInventoryMapMock).toHaveBeenCalledTimes(0)
   })
 
+  test('PVE move logs use player-facing names for stat changes', async () => {
+    const state = makeState()
+    state.playerTeam[0].assignedMoves = [{ moveId: 'eerie-impulse' }]
+    state.playerTeam[0].battleMoveIds = ['eerie-impulse']
+    state.playerTeam[0].pokemonResearchLevel = 18
+    redisStore.set(`battle:${user.id}`, state)
+    const { useMove } = await import(
+      '@/app/(frontend)/game/battles/actions/use-move'
+    )
+
+    const result = await useMove(
+      'eerie-impulse',
+      'electric',
+      'eerie-impulse-log-labels',
+    )
+
+    expect(result.success).toBe(true)
+    expect(result.state?.history[0]?.message).toContain(
+      "Charmander's Special Attack fell!",
+    )
+    expect(result.state?.history[0]?.message).not.toContain('specialAttack')
+    expect(result.state?.enemyTeam[0].statStages?.specialAttack).toBe(-2)
+  })
+
   test('power commands still load trainer inventory for validation', async () => {
     const { submitPveTurn } = await import(
       '@/app/(frontend)/game/battles/pve/submit-turn'

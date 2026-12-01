@@ -88,6 +88,7 @@ import { processBeforeMoveSecondaryStatuses } from '@/utilities/battle/secondary
 import { getEffectiveBattleTypes } from '@/utilities/battle/tera'
 import type { WeatherType } from '@/data/weather'
 import { clampStatStage } from '@/utilities/battle/stats-calc'
+import { formatBattleStatName } from '@/utilities/battle/stat-labels'
 import {
   applySecondaryStatusDamageModifiers,
   applySecondaryStatusesFromMove,
@@ -1143,7 +1144,7 @@ export async function useMove(
           }
         }
         const direction = buff.stages >= 0 ? 'rose' : 'fell'
-        message += `${targetMon.name}'s ${statKey} ${direction}! `
+        message += `${targetMon.name}'s ${formatBattleStatName(statKey)} ${direction}! `
         if (buff.stages > 0) {
           const copyMessages = applyBattleAbilityOpponentStatStageBoostCopy({
             pokemon: opposingMon,
@@ -1659,7 +1660,7 @@ export async function useMove(
             }
           }
           const direction = debuff.stages >= 0 ? 'rose' : 'fell'
-          message += ` ${targetMon.name}'s ${statKey} ${direction}!`
+          message += ` ${targetMon.name}'s ${formatBattleStatName(statKey)} ${direction}!`
           if (debuff.stages > 0) {
             const copyMessages = applyBattleAbilityOpponentStatStageBoostCopy({
               pokemon: opposingMon,
