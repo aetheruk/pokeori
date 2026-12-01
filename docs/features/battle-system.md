@@ -15,6 +15,10 @@ Turn-based Pokemon battle system with advanced mechanics.
 - Data: `src/data/battles/`, `src/data/powers.ts`
 
 ## Mechanics
+### Battle log stat labels
+
+Stat-stage changes in singles, doubles, and ability effects use player-facing stat names such as **Special Attack** and **Special Defense** rather than internal camel-case keys.
+
 ### Shadow Pokémon
 
 Shadow Pokémon cannot receive battle item effects, including healing, status cures, stat boosts, and Revives. Revive targeting hides fainted Shadow Pokémon, and the battle resolver rejects item effects on them. Outside battle, targeted Pokémon items cannot be applied to Shadow Pokémon and held items cannot be assigned to them. The Pokémon inspector hides all evolution prompts for Shadow Pokémon, and the server evolution action rejects them as well. Non-targeting trainer effects such as revealing the enemy stance remain usable.
