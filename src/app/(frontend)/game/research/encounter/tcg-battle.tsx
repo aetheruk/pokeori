@@ -70,8 +70,6 @@ import {
   getTcgBattleAbilityRetreatCost,
   isTcgBattleHealingPreventedForTarget,
   isTcgBattleRetreatBlockedByStatus,
-  getTcgBattleCardUnlockTurnForCard,
-  getTcgBattleCardUnlockTurn,
   getTcgBattleEvolutionOptions,
   getTcgBattleAvailableAttacks,
   getTcgBattleCopyAttackOptions,
@@ -342,14 +340,6 @@ function getAttackCost(
     return getEffectiveTcgBattleAttackCost(state, attack, resolvedAttacker, resolvedSide)
   }
   return attack.convertedEnergyCost ?? attack.cost?.length ?? 0
-}
-
-function isCardUnlockedByTurn(
-  card: TcgBattleCardState | undefined,
-  turnNumber: number,
-): boolean {
-  if (!card) return false
-  return turnNumber >= getTcgBattleCardUnlockTurnForCard(card)
 }
 
 function getProjectedDamage(
@@ -4749,9 +4739,7 @@ function InlineAttackButtons({
             ? 'Attack disabled'
             : !hasResolvableTarget
               ? 'No eligible target'
-              : !isCardUnlockedByTurn(selectedAttacker, state.turnNumber)
-                ? `Unlocks on round ${selectedAttacker ? getTcgBattleCardUnlockTurnForCard(selectedAttacker) : 1}`
-                : cost > state.player.energy
+              : cost > state.player.energy
                   ? `Needs ${cost - state.player.energy} more Energy`
                   : cost > attackCap
                     ? `Energy Cap is ${attackCap}`
@@ -7076,10 +7064,8 @@ function BattleCommandControls({
                 const playable = canAct && !isPending && (basicPlay || evolution)
                 const action = emergencyRotation ? 'Emergency Rotation' : lastCardBenchPlay ? 'Bench and draw 3'
                   : basicPlay ? `Play to ${basicPlayDestination}` : 'Choose Evolution target'
-                const unlockTurn = getTcgBattleCardUnlockTurn(card.cost)
                 const detail = playable ? action
                   : !canAct || isPending ? 'Wait for your turn to play this card.'
-                  : card.evolvesFrom && unlockTurn > state.turnNumber ? `Evolution unlocks on round ${unlockTurn} unless an Ability lets you evolve early.`
                   : card.evolvesFrom ? `No Pokémon can evolve into ${card.name} right now.`
                   : !canPlaceBasic ? 'Your front row and Bench are full.' : 'This card can’t be played right now.'
                 return (
@@ -7525,7 +7511,7 @@ function BattleBenchRow({ label, onCardTap, ...row }: BoardRowProps & {
 }
 
 function BoardSlots({
-  cards, side, turnNumber, eligibleTargetIds, cueSelection, damageCues, settledEvolution,
+  cards, side, eligibleTargetIds, cueSelection, damageCues, settledEvolution,
   selectedId, attackingId, compact, onTap, onPreviewStart, onPreviewEnd,
 }: BoardRowProps & {
   selectedId?: string
@@ -7540,7 +7526,6 @@ function BoardSlots({
           key={card.instanceId}
           card={card}
           side={side}
-          turnNumber={turnNumber}
           compact={compact}
           selected={selectedId === card.instanceId || cueSelection.includes(card.instanceId)}
           targetable={eligibleTargetIds.includes(card.instanceId)}
@@ -8260,7 +8245,6 @@ function EvolutionEffectPicker({
 
 function CardImageButton({
   card,
-  turnNumber,
   selected = false,
   targetable = false,
   muted = false,
@@ -8277,7 +8261,6 @@ function CardImageButton({
   onPreviewEnd,
 }: {
   card: TcgBattleCardState
-  turnNumber?: number
   selected?: boolean
   targetable?: boolean
   muted?: boolean
@@ -8296,11 +8279,6 @@ function CardImageButton({
   const interactive = Boolean(onClick || draggable || onDropCard)
   const knockedOut = card.currentHp <= 0
   const statuses = card.statusConditions || []
-  const unlockTurn = getTcgBattleCardUnlockTurnForCard(card)
-  const lockedTurnsRemaining = turnNumber
-    ? Math.max(0, unlockTurn - turnNumber)
-    : 0
-  const isLocked = lockedTurnsRemaining > 0
   const longPressTimerRef = useRef<number | null>(null)
   const suppressClickRef = useRef(false)
 
@@ -8382,9 +8360,6 @@ function CardImageButton({
     >
       {targetable && (
         <span aria-hidden="true" className={styles.targetMarker}><ArrowUp size={13} /></span>
-      )}
-      {isLocked && !knockedOut && (
-        <span title={`Unlocks on round ${unlockTurn}`} className={styles.boardLock}><LockKeyhole size={12} /><span>{unlockTurn}</span></span>
       )}
       {damageCues.map((event, index) => (
         <span key={event.id} data-hit-id={event.id} role="status" className={styles.hitNumber} style={{ top: `${45 + index * 14}%` }}>−{event.damage}</span>

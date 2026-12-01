@@ -2479,26 +2479,6 @@ export function getAllowedTcgBattleAttackCost(turnNumber: number): number {
   return 1
 }
 
-export function getTcgBattleCardUnlockTurn(cardCost: number): number {
-  if (cardCost >= 15) return 10
-  if (cardCost >= 10) return 7
-  return 1
-}
-
-export function isTcgBattleCardUnlocked(cardCost: number, turnNumber: number): boolean {
-  return turnNumber >= getTcgBattleCardUnlockTurn(cardCost)
-}
-
-export function getTcgBattleCardUnlockTurnForCard(card: Pick<TcgBattleCardSummary, 'cost' | 'subtypes'>): number {
-  const subtypeSet = new Set((card.subtypes || []).map((entry) => entry.toUpperCase()))
-  const stageTurn = subtypeSet.has('STAGE 2') ? 5 : subtypeSet.has('STAGE 1') ? 3 : 1
-  return Math.max(stageTurn, getTcgBattleCardUnlockTurn(card.cost))
-}
-
-export function isTcgBattleSummaryUnlocked(card: Pick<TcgBattleCardSummary, 'cost' | 'subtypes'>, turnNumber: number) {
-  return turnNumber >= getTcgBattleCardUnlockTurnForCard(card)
-}
-
 export function getNextTcgBattleTurnNumber(
   turnNumber: number,
   currentSide: TcgBattleSide,
@@ -35156,7 +35136,7 @@ export function getTcgBattleEvolutionOptions(
   turnNumber: number,
   sideKey: TcgBattleSide = 'player',
   opposingSide?: TcgBattleSideState,
-  playerGoesSecond?: boolean,
+  _playerGoesSecond?: boolean,
   attackEvolution = false,
 ): TcgBattleEvolutionOption[] {
   const options: TcgBattleEvolutionOption[] = []
@@ -35191,7 +35171,7 @@ export function getTcgBattleEvolutionOptions(
     if (target.currentHp <= 0) continue
     // Entry-turn Evolution is blocked for hand plays and effects alike.
     if (target.playedToBenchTurn === turnNumber || target.playedToFrontTurn === turnNumber) continue
-    // A Pokémon that evolved this turn cannot evolve again, including through an effect.
+    // A Pokémon that evolved this turn cannot evolve again until a later turn.
     if (target.evolvedTurn === turnNumber) continue
     if (!attackEvolution && asleepEvolutionLock && target.statusConditions?.includes('asleep')) continue
     if ((target.abilities || []).some((ability) => normalizeTcgBattleAbilityText(ability.text).includes("ditto can't evolve"))) continue
@@ -35318,20 +35298,6 @@ export function getTcgBattleEvolutionOptions(
         options.push({ targetId: target.instanceId, targetName: target.name, card, effect: 'pichuHeal', abilityIndex: pichuPower.abilityIndex, abilityName: pichuPower.ability.name })
         continue
       }
-      const costUnlockTurn = getTcgBattleCardUnlockTurn(card.cost)
-      const hasEarlyEvolutionPermission = (abilities: TcgCardAbility[] | undefined, isActive: boolean) =>
-        (abilities || []).some((ability) => {
-          const text = normalizeTcgBattleAbilityText(ability.text)
-          if (/as long as this pokemon is in the active spot/.test(text) && !isActive) return false
-          return /this pokemon can evolve during your first turn or the turn you play it|(?:as long as this pokemon is in the active spot, )?it can evolve during your first turn or the turn you play it|you may play this card from your hand to evolve a pokemon during your first turn or the turn you play that pokemon|burmy (?:plant|sandy|trash) cloak can evolve during the turn you play it/.test(text)
-        })
-      const sideGoesSecond = sideKey === 'player' ? playerGoesSecond === true : playerGoesSecond === undefined || playerGoesSecond === false
-      const secondPlayerEvolutionPermission = sideGoesSecond && !isTcgBattleAbilitySuppressedByShadyTail(target, [side, opposingSide || side]) && (target.abilities || []).some((ability) => normalizeTcgBattleAbilityText(ability.text).replace(/\s+/g, ' ').trim() === 'if you go second, this pokemon can evolve during your first turn.')
-      const canEvolveOnFirstTurn = turnNumber === 1 && (
-        hasEarlyEvolutionPermission(card.abilities, false) || hasEarlyEvolutionPermission(target.abilities, targetIsActive)
-        || secondPlayerEvolutionPermission
-      )
-      if (!attackEvolution && turnNumber < costUnlockTurn && !canEvolveOnFirstTurn) continue
       const frothAbility = targetIsActive && normalizeTcgBattlePokemonName(card.name) === 'azumarill'
         ? (card.abilities || []).map((ability, abilityIndex) => ({ ability, abilityIndex })).find(({ ability }) => normalizeTcgBattleAbilityText(ability.text).replace(/\s+/g, ' ').trim() === "once during your turn, when you play azumarill from your hand to evolve 1 of your active pokemon, you may use this power. each defending pokemon is now paralyzed.")
         : undefined
@@ -36062,7 +36028,6 @@ function getOpponentAttackOptions(state: TcgBattleState, attackerFilter?: string
   for (const attacker of state.opponent.front.filter((card) => card.currentHp > 0)) {
     if (attackerFilter && attacker.instanceId !== attackerFilter) continue
     if (!isTcgBattleAbilityAttackAllowed(state, 'opponent', attacker)) continue
-    if (!isTcgBattleSummaryUnlocked(attacker, state.turnNumber)) continue
     for (const [attackIndex, attack] of getTcgBattleAvailableAttacks(state, 'opponent', attacker).entries()) {
       if (isTcgBattleAttackDisabled(attacker, attackIndex)) continue
       const attackEffect = getTcgBattleAttackEffect(attack)
@@ -36128,8 +36093,7 @@ export function canTcgBattlePokemonAttack(
     isTcgBattleSideAttackLocked(state, sideKey) ||
     attacker.currentHp <= 0 ||
     (!assumeActive && !side.front.some((card) => card.instanceId === attacker.instanceId)) ||
-    !isTcgBattleAbilityAttackAllowed(state, sideKey, attacker) ||
-    !isTcgBattleSummaryUnlocked(attacker, state.turnNumber)
+    !isTcgBattleAbilityAttackAllowed(state, sideKey, attacker)
   ) return false
 
   const maxCost = getAllowedTcgBattleAttackCost(state.turnNumber)
@@ -36161,7 +36125,6 @@ export function canSideTakeTcgBattleAction(state: TcgBattleState, sideKey: TcgBa
   return side.front.some((card) =>
     card.currentHp > 0 &&
     isTcgBattleAbilityAttackAllowed(state, sideKey, card) &&
-    isTcgBattleSummaryUnlocked(card, state.turnNumber) &&
     getTcgBattleAvailableAttacks(state, sideKey, card).some((attack, attackIndex) => {
       if (isTcgBattleAttackDisabled(card, attackIndex)) return false
       const cost = getEffectiveTcgBattleAttackCost(state, attack, card, sideKey)
@@ -38938,7 +38901,8 @@ export function validateTcgBattleAttackChoice(params: {
     if (!own.back.some((card) => card.instanceId === choice.benchCardId && card.currentHp > 0)) return 'Choose a living Benched Pokémon.'
     const rule = effect.special?.find((entry) => entry.kind === 'searchDeckPokemon' && entry.evolveAttacker)
     if (rule?.kind !== 'searchDeckPokemon') return 'That attack has no Evolution search to resolve.'
-    const eligible = attacker.evolvedTurn === state.turnNumber ? [] : getAvailableTcgBattleDeckPokemon(own, rule, attacker, target)
+    const evolutionBlockedThisTurn = attacker.playedToBenchTurn === state.turnNumber || attacker.playedToFrontTurn === state.turnNumber || attacker.evolvedTurn === state.turnNumber
+    const eligible = evolutionBlockedThisTurn ? [] : getAvailableTcgBattleDeckPokemon(own, rule, attacker, target)
     if (choice.evolutionCardId && !eligible.some((card) => card.id === choice.evolutionCardId)) return 'Choose an eligible Evolution from your deck.'
     if (eligible.length > 0 && !choice.evolutionCardId) return 'Choose an Evolution for the attacking Pokémon, if one is in your deck.'
     return null
@@ -39358,7 +39322,8 @@ export function chooseTcgBattleAttackChoice(params: {
       .sort((a, b) => b.currentHp - a.currentHp)[0]
     if (!benchCard) return undefined
     const rule = effect?.special?.find((entry) => entry.kind === 'searchDeckPokemon' && entry.evolveAttacker)
-    const evolution = rule?.kind === 'searchDeckPokemon' && attacker.evolvedTurn !== state.turnNumber
+    const evolutionBlockedThisTurn = attacker.playedToBenchTurn === state.turnNumber || attacker.playedToFrontTurn === state.turnNumber || attacker.evolvedTurn === state.turnNumber
+    const evolution = rule?.kind === 'searchDeckPokemon' && !evolutionBlockedThisTurn
       ? getAvailableTcgBattleDeckPokemon(state[sideKey], rule, attacker, target)
           .sort((a, b) => getCardBattleScore(b) - getCardBattleScore(a))[0]
       : undefined

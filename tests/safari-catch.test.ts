@@ -9,20 +9,10 @@ import {
 import { getCatchStageValue } from '@/utilities/pokemon/catch-balance'
 
 describe('Safari catch actions', () => {
-  test('provides an isolated Safari visual test location', () => {
+  test('keeps the retired Safari visual test location out of the location catalog', () => {
     const location = locations.find((entry) => entry.id === 'test-safari-catching')
 
-    expect(location).toMatchObject({
-      category: 'Kanto',
-      subCategory: 'Test',
-      encounterMode: 'safari',
-      background: '/backgrounds/safari-reserve.avif',
-      requirements: [],
-    })
-    expect(location?.expeditionOnly).toBeUndefined()
-    expect(location?.encounters).toEqual([
-      { speciesId: 128, formId: '128', chance: 100 },
-    ])
+    expect(location).toBeUndefined()
     expect(SAFARI_ENCOUNTER_TTL_SECONDS).toBe(30 * 60)
     expect(SAFARI_BASE_FLEE_RATE).toBe(14)
   })

@@ -81,7 +81,6 @@ import {
   getTcgBattleAttackUsageKey,
   getTcgBattleCount,
   getValidTcgBattleTargets,
-  getTcgBattleCardUnlockTurnForCard,
   getAvailableTcgBattleDeckPokemon,
   getTcgBattleDeckSearchMaxCount,
   getOpenTcgBattleBenchSlots,
@@ -5716,10 +5715,6 @@ function applyAttack(
   if (energyCost > side.energy) throw new Error('Not enough energy.')
   if (energyCost > getAllowedTcgBattleAttackCost(state.turnNumber)) {
     throw new Error('That attack costs too much energy for this turn.')
-  }
-  const unlockTurn = getTcgBattleCardUnlockTurnForCard(attacker)
-  if (state.turnNumber < unlockTurn) {
-    throw new Error(`${attacker.name} is locked until turn ${unlockTurn}.`)
   }
   const choiceError = validateTcgBattleAttackChoice({
     state,
