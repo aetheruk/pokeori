@@ -26,10 +26,7 @@ import {
   getEffectiveTcgBattleAttackCost,
   getAllowedTcgBattleAttackCost,
   getNextTcgBattleTurnNumber,
-  getTcgBattleCardUnlockTurn,
-  getTcgBattleCardUnlockTurnForCard,
   getTcgBattleEvolutionOptions,
-  isTcgBattleCardUnlocked,
   getSupportedTcgBattleAttacks,
   getValidTcgBattleTargets,
   inferTcgBattleAttackEffect,
@@ -1232,21 +1229,12 @@ describe('TCG battle utilities', () => {
     expect(mewtwoV && calculateTcgBattleCardCost(mewtwoV)).toBe(10)
   })
 
-  test('validates test encounter opponent decks resolve to legal cards', async () => {
+  test('keeps retired TCG battle test encounters out of the activity catalog', () => {
     const tcgBattleGames = allGames.filter(
       (game): game is TcgBattleGameConfig =>
         game.gameType === 'tcg-battle' && game.subCategory === 'Test',
     )
-    expect(tcgBattleGames.length).toBe(3)
-
-    for (const game of tcgBattleGames) {
-      const opponentDeckCardIds = game.settings.opponentDeckCardIds!
-      expect(opponentDeckCardIds).toHaveLength(15)
-      const cards = await Promise.all(
-        opponentDeckCardIds.map((cardId) => buildTcgBattleCardSummary(cardId)),
-      )
-      expect(cards.every(Boolean)).toBe(true)
-    }
+    expect(tcgBattleGames).toHaveLength(0)
   })
 
   test('keeps every authored TCG opponent deck legal with its evolution lines', async () => {
@@ -1303,6 +1291,7 @@ describe('TCG battle utilities', () => {
     expect(getAllowedTcgBattleAttackCost(10)).toBe(Number.POSITIVE_INFINITY)
   })
 
+
   test('applies turn-15 selected energy cost reductions from both sides', () => {
     const attack = makeAttack({
       cost: ['Grass', 'Grass', 'Grass'],
@@ -1336,21 +1325,6 @@ describe('TCG battle utilities', () => {
     })
 
     expect(getEffectiveTcgBattleAttackCost(state, mixedAttack)).toBe(2)
-  })
-
-  test('gates high-tier cards by turn', () => {
-    expect(getTcgBattleCardUnlockTurn(1)).toBe(1)
-    expect(getTcgBattleCardUnlockTurn(5)).toBe(1)
-    expect(getTcgBattleCardUnlockTurn(10)).toBe(7)
-    expect(getTcgBattleCardUnlockTurn(15)).toBe(10)
-    expect(isTcgBattleCardUnlocked(10, 6)).toBe(false)
-    expect(isTcgBattleCardUnlocked(10, 7)).toBe(true)
-    expect(isTcgBattleCardUnlocked(15, 9)).toBe(false)
-    expect(isTcgBattleCardUnlocked(15, 10)).toBe(true)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 3, subtypes: ['Stage 1'] })).toBe(3)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 5, subtypes: ['Stage 2'] })).toBe(5)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 10, subtypes: ['Basic'] })).toBe(7)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 15, subtypes: ['Stage 2'] })).toBe(10)
   })
 
   test('advances TCG battle turns after both sides have acted', () => {

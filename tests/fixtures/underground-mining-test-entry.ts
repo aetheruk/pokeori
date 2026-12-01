@@ -22,7 +22,7 @@ const standardGemIds = [
 ]
 
 export const undergroundMiningTestFixture: UndergroundMiningConfig = {
-  id: 'underground-mining-test',
+  id: 'mt-moon-mining',
   name: 'Underground Mining Test',
   description:
     'Use a pickaxe and hammer to uncover type gems before the wall collapses.',
