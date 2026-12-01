@@ -19,6 +19,7 @@ import { STEEL_TM_MOVES } from './steel'
 import { FAIRY_TM_MOVES } from './fairy'
 import { WEATHER_TM_MOVES } from './weather'
 import { DOUBLES_TM_MOVES, DOUBLES_MOVE_OVERRIDES } from './doubles'
+import { ORIGINAL_SPEED_TM_MOVES } from './original-speed'
 
 export * from './normal'
 export * from './fire'
@@ -40,6 +41,7 @@ export * from './steel'
 export * from './fairy'
 export * from './weather'
 export * from './doubles'
+export * from './original-speed'
 
 export const TM_MOVES_BY_TYPE: Record<string, MoveConfig[]> = {
   normal: NORMAL_TM_MOVES,
@@ -118,6 +120,7 @@ const SPEED_STANCE_REAUTHORED_MOVE_IDS = new Set([
 
 export const ALL_TM_MOVES: MoveConfig[] = Object.values(TM_MOVES_BY_TYPE)
   .flat()
+  .concat(ORIGINAL_SPEED_TM_MOVES)
   .map((move) => {
     const resolvedMove = { ...move, ...DOUBLES_MOVE_OVERRIDES[move.id] }
     return SPEED_STANCE_REAUTHORED_MOVE_IDS.has(move.id)
