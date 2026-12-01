@@ -1199,6 +1199,13 @@ function scoreMove(params: {
   }
   if (move.nextDamageModifier)
     score += Math.max(-20, move.nextDamageModifier.percent) * 0.3
+  if (move.nextAccuracyBypass) score += 10
+  if (move.statStageEffect) {
+    const targetHasPositiveStages = Object.values(opponent.statStages ?? {}).some(
+      (stages) => stages > 0,
+    )
+    score += targetHasPositiveStages ? 18 : 4
+  }
   if (move.statusCure && self.status) score += 18
   if (move.partyRevive) score += 30
   if (move.switchEffect) score += 14
@@ -1314,11 +1321,15 @@ function scoreMoveForNeutralLoadout(params: {
     ) ||
     Boolean(move.interruptEnemyMove) ||
     Boolean(move.disableStance) ||
+    Boolean(move.statStageEffect) ||
     Boolean(move.secondaryStatuses?.length)
   const hasSelfEffect =
     Boolean(move.heal) ||
     Boolean(move.buffs?.some((buff) => (buff.target ?? 'self') === 'self')) ||
-    (Boolean(move.status) && (move.status?.target ?? move.target) === 'self')
+    (Boolean(move.status) && (move.status?.target ?? move.target) === 'self') ||
+    Boolean(move.nextDamageModifier) ||
+    Boolean(move.nextAccuracyBypass) ||
+    Boolean(move.statusCure)
 
   let score = hasDamage ? Math.max(24, move.damage * 40) : 0
   if (move.damageRange)
@@ -1429,11 +1440,17 @@ function isUncuratedOpponentStatusMove(move: MoveConfig): boolean {
   const debuffTargetsOpponent = move.debuffs?.some(
     (debuff) => (debuff.target ?? 'enemy') === 'enemy',
   )
+  const statStageEffectTargetsOpponent = Boolean(
+    move.statStageEffect &&
+      (move.target === 'enemy' ||
+        ('target' in move.statStageEffect && move.statStageEffect.target === 'enemy')),
+  )
 
   return Boolean(
     statusTargetsOpponent ||
       additionalStatusTargetsOpponent ||
-      debuffTargetsOpponent,
+      debuffTargetsOpponent ||
+      statStageEffectTargetsOpponent,
   )
 }
 
@@ -1537,6 +1554,7 @@ export function canEnemyPokemonUseAiMove(
       Boolean(move.itemUseEffect) ||
       Boolean(move.heldItemEffect) ||
       Boolean(move.nextDamageModifier) ||
+      Boolean(move.statStageEffect) ||
       Boolean(move.statusCure) ||
       Boolean(move.partyRevive) ||
       Boolean(move.switchEffect) ||
@@ -1547,6 +1565,7 @@ export function canEnemyPokemonUseAiMove(
       Boolean(move.itemUseEffect) ||
       Boolean(move.heldItemEffect) ||
       Boolean(move.nextDamageModifier) ||
+      Boolean(move.statStageEffect) ||
       Boolean(move.statusCure) ||
       Boolean(move.partyRevive) ||
       Boolean(move.switchEffect) ||
@@ -1569,6 +1588,8 @@ export function canEnemyPokemonUseAiMove(
       additionalStatusTargetsSelf ||
       debuffTargetsSelf ||
       Boolean(move.secondaryStatuses?.length) ||
+      Boolean(move.nextDamageModifier) ||
+      Boolean(move.nextAccuracyBypass) ||
       Boolean(move.selfDamage))
 
   if (!hasEnemyEffect && !hasSelfEffect) return false
