@@ -722,6 +722,10 @@ function ExploreListContent({
         const expeditionLabelTitle = expedition?.chronicle
           ? 'Chronicle'
           : 'Expedition'
+        const completionMessage =
+          typeof expedition?.chronicle === 'object'
+            ? expedition.chronicle.completionMessage
+            : undefined
 
         return (
           <RewardResultOverlay
@@ -732,7 +736,10 @@ function ExploreListContent({
               actions.setSelectedItem(null)
             }}
             title={`${expeditionLabel} COMPLETE`}
-            message={`${expeditionLabelTitle} rewards claimed`}
+            message={
+              completionMessage ??
+              `${expeditionLabelTitle} rewards claimed`
+            }
             icon={
               expedition?.icon || { type: 'item', id: 'mt-moon-expedition-map' }
             }

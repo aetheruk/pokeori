@@ -5,7 +5,7 @@ export const gymLeaderChronicleProcedureOrderEntries: ProcedureOrderGameConfig[]
     id: 'chronicle-v2-brock-share-the-morning',
     name: 'Share the Morning',
     description:
-      'Put the Harrison household morning in a safe order without pretending Brock can do every job alone.',
+      'Put the morning jobs in order before the twins miss school and Geodude sits on another bag.',
     category: 'Secret',
     subCategory: 'Brock Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-brock' },
@@ -36,7 +36,7 @@ export const gymLeaderChronicleProcedureOrderEntries: ProcedureOrderGameConfig[]
     id: 'chronicle-v2-erika-prepare-sumis-fragrance',
     name: "Prepare Sumi's Fragrance",
     description:
-      'Follow the safe dependencies in the fragrance method Sumi and Erika developed together.',
+      'Follow Sumi’s recipe and put her name on the finished vial.',
     category: 'Secret',
     subCategory: 'Erika Chronicle',
     icon: { type: 'pokemon', id: '44' },
@@ -67,7 +67,7 @@ export const gymLeaderChronicleProcedureOrderEntries: ProcedureOrderGameConfig[]
     id: 'chronicle-v2-blaine-emergency-shutdown',
     name: 'Emergency Shutdown',
     description:
-      'Carry out the laboratory shutdown without venting heat into an occupied corridor.',
+      'Run Nami’s shutdown checklist to cut the heat and buy time to reach the corridor.',
     category: 'Secret',
     subCategory: 'Blaine Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-blaine' },

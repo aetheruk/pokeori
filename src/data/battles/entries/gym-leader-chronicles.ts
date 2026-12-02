@@ -14,6 +14,8 @@ interface ChronicleBattleDefinition {
   icon: BattleConfig['icon']
   background: string
   enemyTeam: BattleEnemy[]
+  winMessage?: string
+  loseMessage?: string
   wild?: boolean
   maxPokemon?: number
   aiProfile?: BattleAiProfileId
@@ -22,7 +24,9 @@ interface ChronicleBattleDefinition {
 const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   brock: [
     {
-      id: 'first-challenger', name: "Taro's Challenge", description: 'Keep a first official challenge safe on a floor neither trainer can take for granted.',
+      id: 'first-challenger', name: "Taro's Practice Match", description: "Take on Taro and Mankey inside the east practice strip. Mara has the whistle.",
+      winMessage: "He came back on the first call. You saw that, right?",
+      loseMessage: "Mankey! Here! Sorry, are we still inside the rope?",
       trainerClassId: 'youngster', trainerName: 'Taro', icon: { type: 'trainer', id: 'youngster' }, background: '/backgrounds/chronicle-brock-neglected-gym.avif',
       enemyTeam: [
         { speciesId: 56, formId: '56', level: 13, aiMoves: ['low-kick', 'karate-chop', 'leer'] },
@@ -30,7 +34,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       ],
     },
     {
-      id: 'league-examiner', name: "Mara's League Examination", description: 'Demonstrate a Pewter challenge built around patience, safety and shared responsibility.',
+      id: 'league-examiner', name: "Mara's League Examination", description: "Face Mara's team on Pewter's repaired floor.",
+      winMessage: "That's the match. Now show me where I'd go if I needed to get out of here.",
+      loseMessage: "We'll start again when your team's ready. The floor isn't going anywhere.",
       trainerClassId: 'chronicle-mara', trainerName: 'Mara', icon: { type: 'trainer', id: 'chronicle-mara' }, background: '/backgrounds/chronicle-brock-neglected-gym.avif', aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 111, formId: '111', level: 15, aiMoves: ['horn-attack', 'stomp', 'tail-whip'] },
@@ -41,12 +47,14 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   misty: [
     {
-      id: 'service-gyarados', name: 'Gyarados at the Cove', description: 'Create room to rescue Horsea without mistaking Gyarados’s warning for cruelty.',
+      id: 'service-gyarados', name: "Gyarados in the Narrows", description: "Draw Gyarados away from the float so Lily can reach Horsea.",
       icon: { type: 'pokemon', id: '130' }, background: '/backgrounds/chronicle-misty-cerulean-cape.avif', wild: true, maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 130, formId: '130', level: 20, aiMoves: ['bite', 'dragon-rage', 'leer'] }],
     },
     {
-      id: 'daisys-challenge', name: "Daisy's League Trial", description: 'Meet Daisy’s adaptable water team in the formal trial for Cerulean leadership.',
+      id: 'daisys-challenge', name: "Daisy's League Trial", description: "Battle Daisy for the licence to run Cerulean's challenge programme.",
+      winMessage: "That's your match. Violet, can you get her a towel?",
+      loseMessage: "You went straight for centre. I left it open for you.",
       trainerClassId: 'chronicle-daisy', trainerName: 'Daisy', icon: { type: 'trainer', id: 'chronicle-daisy' }, background: '/backgrounds/chronicle-misty-water-theater.avif', aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 118, formId: '118', level: 21, aiMoves: ['water-gun', 'horn-attack', 'supersonic'] },
@@ -57,7 +65,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   surge: [
     {
-      id: 'makos-drill', name: "Mako's Emergency Drill", description: 'Run the shelter drill against an engineer who will exploit every rigid assumption.',
+      id: 'makos-drill', name: "Mako's Shelter Drill", description: "Take on Mako's team while Hana runs the separate shelter timer.",
+      winMessage: "That's the match. Hana's clock is still going.",
+      loseMessage: "My team's done. Ask Hana whether we're clear to reset.",
       trainerClassId: 'chronicle-mako', trainerName: 'Mako', icon: { type: 'trainer', id: 'chronicle-mako' }, background: '/backgrounds/chronicle-surge-gym-shelter.avif', aiProfile: 'advanced',
       enemyTeam: [
         { speciesId: 81, formId: '81', level: 27, aiMoves: ['thunder-shock', 'thunder-wave', 'sonic-boom'] },
@@ -65,12 +75,14 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       ],
     },
     {
-      id: 'substation-magneton', name: 'Magneton Between Fields', description: 'Stabilise the frightened Magneton without driving it into the flooded bank.',
+      id: 'substation-magneton', name: "Magneton on the Landing", description: "Get past Magneton so Mako can reach the cutoff.",
       icon: { type: 'pokemon', id: '82' }, background: '/backgrounds/chronicle-surge-blackout-streets.avif', wild: true, maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 82, formId: '82', level: 31, aiMoves: ['spark', 'thunder-wave', 'swift', 'supersonic'] }],
     },
     {
-      id: 'league-assessment', name: 'Vermilion League Assessment', description: 'Prove that controlled power includes listening when the plan must change.',
+      id: 'league-assessment', name: "Vermilion League Assessment", description: "Battle the steward after the shelter drill.",
+      winMessage: "I've got the match. Nurse Hana, can I see your score sheet as well?",
+      loseMessage: "Take a minute, Lieutenant. Same teams when you're ready.",
       trainerClassId: 'chronicle-steward', trainerName: 'League Steward', icon: { type: 'trainer', id: 'chronicle-steward' }, background: '/backgrounds/chronicle-surge-gym-shelter.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 53, formId: '53', level: 30, aiMoves: ['pay-day', 'bite', 'growl'] },
@@ -81,7 +93,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   erika: [
     {
-      id: 'exhibition-rival', name: "Celia's Exhibition Challenge", description: 'Answer Celia’s public challenge with the patient strategy the committee has underestimated.',
+      id: 'exhibition-rival', name: "Celia's Exhibition Challenge", description: "Face Celia while the committee waits for its exhibition result.",
+      winMessage: "You've got the match. I'll pick up the pots on this side.",
+      loseMessage: "Take a minute if you need one. They're all going to watch either way.",
       trainerClassId: 'chronicle-celia', trainerName: 'Celia', icon: { type: 'trainer', id: 'chronicle-celia' }, background: '/backgrounds/chronicle-erika-flower-exhibition.avif', maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [
         { speciesId: 70, formId: '70', level: 29, aiMoves: ['acid', 'sleep-powder', 'vine-whip'] },
@@ -90,7 +104,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       ],
     },
     {
-      id: 'league-steward', name: 'The Rainbow Assessment', description: 'Earn authority over the garden without pretending the opportunity came without conditions.',
+      id: 'league-steward', name: "The Rainbow Assessment", description: "Battle the steward for the challenge licence. The staff contracts are on a separate page.",
+      winMessage: "The battle requirement is met. I still need both signatures on the attachment.",
+      loseMessage: "We can keep the attachment with your application while you prepare for another match.",
       trainerClassId: 'chronicle-steward', trainerName: 'Exhibition Steward', icon: { type: 'trainer', id: 'chronicle-steward' }, background: '/backgrounds/chronicle-erika-greenhouse.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 53, formId: '53', level: 29, aiMoves: ['pay-day', 'bite', 'growl'] },
@@ -101,12 +117,16 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   koga: [
     {
-      id: 'decoy-thief', name: 'The Perfect Decoy', description: 'Test Jiro’s rehearsed confession instead of accepting the convenient ending.',
+      id: 'decoy-thief', name: "Jiro at the Bell Tower", description: "Get past Jiro before the bell. He was told to keep Koga on the roof.",
+      winMessage: "All right. Stop. I'll tell you who gave me the case.",
+      loseMessage: "Is that the bell? It can't be that late yet.",
       trainerClassId: 'super-nerd', trainerName: 'Jiro', icon: { type: 'trainer', id: 'super-nerd' }, background: '/backgrounds/chronicle-koga-fuchsia-rooftops.avif', maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 88, formId: '88', level: 30, aiMoves: ['sludge', 'acid-armor', 'disable'] }, { speciesId: 42, formId: '42', level: 28, aiMoves: ['wing-attack', 'confuse-ray', 'bite'] }],
     },
     {
-      id: 'tunnel-culprit', name: 'The Toxin Evacuation', description: 'Clear the exposed courtyard by trusting Janine’s unmarked route.',
+      id: 'tunnel-culprit', name: "Janine's Second Run", description: "With the students out, test Janine's chalk route against her team.",
+      winMessage: "You got through. I nearly had you in the gutter.",
+      loseMessage: "Same flags, Dad. Try the other side of the wall this time.",
       trainerClassId: 'chronicle-janine', trainerName: 'Janine', icon: { type: 'trainer', id: 'chronicle-janine' }, background: '/backgrounds/chronicle-koga-training-courtyard.avif', maxPokemon: 3, aiProfile: 'advanced',
       // This encounter is a mid-route poison mirror match, not the Chronicle
       // finale. Keep the poison identity, but remove the high-damage Bite /
@@ -115,48 +135,60 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       enemyTeam: [{ speciesId: 24, formId: '24', level: 30, aiMoves: ['glare', 'acid', 'poison-sting'] }, { speciesId: 110, formId: '110', level: 30, aiMoves: ['sludge', 'acid', 'smog'] }],
     },
     {
-      id: 'ren-succession', name: "Ren's Succession Match", description: 'Face the inherited method after its author changes every expected opening.',
+      id: 'ren-succession', name: "Ren's Succession Match", description: "Face Ren in the League's final assessment of the old course.",
+      winMessage: "I didn't show you that exit. Leave the marker where it is.",
+      loseMessage: "You're watching my feet. Watch where they're going.",
       trainerClassId: 'chronicle-ren', trainerName: 'Master Ren', icon: { type: 'trainer', id: 'chronicle-ren' }, background: '/backgrounds/chronicle-koga-training-courtyard.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 49, formId: '49', level: 33, aiMoves: ['psybeam', 'stun-spore', 'supersonic'] }, { speciesId: 89, formId: '89', level: 34, aiMoves: ['sludge', 'acid-armor', 'disable'] }, { speciesId: 110, formId: '110', level: 35, aiMoves: ['sludge', 'smokescreen', 'smog'] }],
     },
   ],
   sabrina: [
     {
-      id: 'unstable-porygon', name: 'Porygon Between Signals', description: 'Hold one destination stable long enough for Porygon to choose where to emerge.',
+      id: 'unstable-porygon', name: "Porygon at the Near Terminal", description: "Keep Porygon away from the cable until Orla can shut off the far receiver.",
       icon: { type: 'pokemon', id: '137' }, background: '/backgrounds/chronicle-sabrina-teleport-lab.avif', wild: true, maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 137, formId: '137', level: 38, aiMoves: ['psybeam', 'recover', 'swift', 'agility'] }],
     },
     {
-      id: 'koichis-focus-test', name: "Koichi's Focus Test", description: 'Battle under consent-led rules where pausing is a technique, not a failure.',
+      id: 'koichis-focus-test', name: "Koichi's Practice Match", description: "Take on Koichi in the dojo with the agreed stop signal.",
+      winMessage: "That'll do. Do you want the door open or shut for a minute?",
+      loseMessage: "Hands down. Want another round, or are we done for today?",
       trainerClassId: 'chronicle-koichi', trainerName: 'Koichi', icon: { type: 'trainer', id: 'chronicle-koichi' }, background: '/backgrounds/gym-fighting.avif', maxPokemon: 3, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 106, formId: '106', level: 38, aiMoves: ['rolling-kick', 'jump-kick', 'focus-energy'] }, { speciesId: 107, formId: '107', level: 38, aiMoves: ['comet-punch', 'mega-punch', 'agility'] }, { speciesId: 68, formId: '68', level: 39, aiMoves: ['karate-chop', 'submission', 'leer'] }],
     },
   ],
   blaine: [
     {
-      id: 'orins-demonstration', name: "Orin's Regulator Test", description: 'Pressure-test the automatic regulator before the rare response makes caution inconvenient.',
+      id: 'orins-demonstration', name: "Orin's Regulator Test", description: "Spar with Orin to put a load on the new regulator. Nami is taking readings.",
+      winMessage: "Got the readings. Nami, did it jump on your meter too?",
+      loseMessage: "I can use that run. I'd still like a second one if you have time.",
       trainerClassId: 'chronicle-orin', trainerName: 'Orin', icon: { type: 'trainer', id: 'chronicle-orin' }, background: '/backgrounds/chronicle-blaine-cinnabar-lab.avif', aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 82, formId: '82', level: 40, aiMoves: ['spark', 'thunder-wave', 'supersonic'] }, { speciesId: 101, formId: '101', level: 41, aiMoves: ['self-destruct', 'swift', 'screech'] }],
     },
     {
-      id: 'escaped-magmar', name: 'The Escaped Magmar', description: 'Guide the panicked Magmar from the smoke without repeating the experiment’s coercion.',
+      id: 'escaped-magmar', name: "Magmar in the Closed Wing", description: "Hold Magmar back from the wreckage until Fuji can get the recovery crew in.",
       icon: { type: 'pokemon', id: '126' }, background: '/backgrounds/chronicle-blaine-cinnabar-lab.avif', wild: true, maxPokemon: 3, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 126, formId: '126', level: 44, aiMoves: ['fire-punch', 'smokescreen', 'confuse-ray', 'fire-spin'] }],
     },
     {
-      id: 'league-assessment', name: 'The Cinnabar Assessment', description: 'Demonstrate a Fire Gym whose strongest system is its ability to stop.',
+      id: 'league-assessment', name: "The Cinnabar Assessment", description: "Face the League examiner on the Gym floor. Orin is at the stop switch.",
+      winMessage: "That's the battle portion. Orin, stay where you are. I need to check the cutoff.",
+      loseMessage: "We'll stop here. Orin, show me how you reset the floor.",
       trainerClassId: 'chronicle-steward', trainerName: 'League Examiner', icon: { type: 'trainer', id: 'chronicle-steward' }, background: '/backgrounds/chronicle-blaine-abandoned-quiz-room.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 53, formId: '53', level: 43, aiMoves: ['pay-day', 'bite', 'growl'] }, { speciesId: 71, formId: '71', level: 44, aiMoves: ['acid', 'sleep-powder', 'vine-whip'] }, { speciesId: 65, formId: '65', level: 45, aiMoves: ['confusion', 'disable', 'reflect'] }],
     },
   ],
   giovanni: [
     {
-      id: 'relief-raiders', name: "Cato's Western Toll", description: 'Protect the first relief convoy from the private force that expected to own the road.',
+      id: 'relief-raiders', name: "Cato's Western Toll", description: "Get Cato's crew away from the barrier so the last lorry can pass.",
+      winMessage: "Fine. The road's yours. You can pay for the tyres.",
+      loseMessage: "Fourth lorry stays on this side. Tell your office I waited.",
       trainerClassId: 'gamer', trainerName: 'Cato', icon: { type: 'trainer', id: 'gamer' }, background: '/backgrounds/gym-ground.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 20, formId: '20', level: 43, aiMoves: ['hyper-fang', 'quick-attack', 'focus-energy'] }, { speciesId: 24, formId: '24', level: 44, aiMoves: ['glare', 'acid', 'bite'] }, { speciesId: 57, formId: '57', level: 45, aiMoves: ['karate-chop', 'focus-energy', 'fury-swipes'] }],
     },
     {
-      id: 'league-assessment', name: "Hadrian's League Assessment", description: 'Prove that the system built around Viridian Gym can withstand an opponent you do not control.',
+      id: 'league-assessment', name: "Hadrian's League Assessment", description: "Face Hadrian for the Viridian licence. The complaints form still needs a second name.",
+      winMessage: "You pass the match. I'm leaving the second page on your desk.",
+      loseMessage: "Think it over. I'll be here when you're ready to try again.",
       trainerClassId: 'chronicle-hadrian', trainerName: 'Hadrian', icon: { type: 'trainer', id: 'chronicle-hadrian' }, background: '/backgrounds/chronicle-giovanni-viridian-office.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [{ speciesId: 67, formId: '67', level: 45, aiMoves: ['karate-chop', 'low-kick', 'focus-energy'] }, { speciesId: 57, formId: '57', level: 46, aiMoves: ['karate-chop', 'focus-energy', 'fury-swipes'] }, { speciesId: 112, formId: '112', level: 47, aiMoves: ['horn-drill', 'stomp', 'tail-whip'] }, { speciesId: 65, formId: '65', level: 47, aiMoves: ['psybeam', 'recover', 'reflect'] }],
     },
@@ -176,6 +208,8 @@ export const gymLeaderChronicleBattles: BattleConfig[] = KANTO_GYM_CHRONICLES.fl
     subCategory: `${chronicle.leaderName} Chronicle`,
     trainerClassId: battle.trainerClassId,
     trainerName: battle.trainerName,
+    winMessage: battle.winMessage,
+    loseMessage: battle.loseMessage,
     icon: battle.icon,
     background: battle.background,
     requirements: [{ type: 'task_completed', targetId: chronicle.markerId }],

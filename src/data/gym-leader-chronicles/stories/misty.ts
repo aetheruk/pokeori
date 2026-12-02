@@ -12,12 +12,12 @@ const steward = character('League Steward', trainer('chronicle-steward'))
 
 export const mistyChronicleStory: KantoGymChronicleStory = {
   sequence: [
-    scene('backstory', 'the-count-of-four', 'Out of Step', 'Misty hears a battle rhythm inside the sisters\' opening number.', theatre, [
-      narration('Cerulean Gym used to be a theatre, before any of the sisters were born. Their parents kept the old rising platforms and built a pool around them, so every family decision since has had to be both practical and dramatic.'),
-      speech(daisy, 'On four, Starmie breaks the surface. On five, you turn toward the balcony. Please do not challenge anyone in the balcony.'),
-      speech(misty, 'If Starmie waits until four, Violet\'s Seel blocks its best line. It should move on two.'),
-      speech(violet, 'The best line to what? There is no opponent. There is a chandelier.'),
-      speech(lily, 'And Mother was very clear about not battling the chandelier again.'),
+    scene('backstory', 'the-count-of-four', 'Out of Step', 'Misty hears an opening in the middle of Daisy\'s finale.', theatre, [
+      speech(daisy, 'Five, six, seven, eight. Misty, where were you on four?'),
+      speech(misty, 'Inside Starmie\'s turn. There was a gap.'),
+      speech(violet, 'There was a gap where you were meant to be standing, too.'),
+      speech(lily, 'It looked great from underwater. Mind you, I had my eyes shut.'),
+      speech(daisy, 'On four we move together. Write it on your hand if you have to.'),
     ]),
     scene('backstory', 'centre-water', 'The Youngest Sister', 'Daisy offers Misty the visible role the family understands.', theatre, [
       speech(daisy, 'You have the strongest entrance. Take centre water at Saturday\'s preview and the sponsors will finally stop asking whether you are old enough to be in the show.'),
@@ -27,12 +27,12 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(daisy, 'Without telling us. Naturally.'),
     ]),
     game('backstory', 'finale-rehearsal'),
-    scene('backstory', 'after-the-music', 'Two Kinds of Applause', 'A strong rehearsal only sharpens the disagreement over what Cerulean Gym should be.', theatre, [
-      narration('The final chord faded into the water. The empty seats made no sound, but Daisy smiled as if she could already hear Saturday\'s applause.'),
-      speech(daisy, 'That was beautiful. When you stop fighting the music, you understand it better than any of us.'),
-      speech(misty, 'I was not fighting it. I was choosing when Starmie should commit and when it should wait. That is battling, Daisy.'),
-      speech(daisy, 'You can call it battling all you want. That does not turn our home into a proving ground.'),
-      speech(misty, 'It is my home too. I should get to prove something in it.'),
+    scene('backstory', 'after-the-music', 'Two Kinds of Applause', 'Daisy wants a clean run. Misty wants the pool when the lights go down.', theatre, [
+      speech(daisy, 'That was the first clean run all week. Keep it exactly like that for Friday.'),
+      speech(misty, 'Can I have the pool tomorrow morning for a match?'),
+      speech(violet, 'After ten. I\'m fixing the left platform and I like having all my fingers.'),
+      speech(daisy, 'You\'re in the sponsor photos at ten.'),
+      speech(misty, 'Put Starmie in the middle. It never blinks.'),
     ]),
     scene('backstory', 'the-hidden-form', 'Applicant: Misty Waterflower', 'The League application reveals how long Misty has prepared in private.', theatre, [
       speech(violet, 'Six months of tide charts, challenger rules, and a budget for lifeguards. You did all this after rehearsal?'),
@@ -42,13 +42,11 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(daisy, 'The preview was built around you. You made both choices by yourself and left the collision for the rest of us.'),
     ]),
 
-    scene('development', 'a-cry-from-the-canal', 'The Sound Beneath the Doors', 'Horsea\'s distress call interrupts an argument nobody has resolved.', theatre, [
-      narration('A thin cry came through the open service doors, almost lost under the filtration fans. Misty stopped mid-sentence. Starmie turned toward the canal at the same moment.'),
-      speech(misty, 'That is a Horsea. It called twice, and something bigger answered from the Cape.'),
-      speech(lily, 'I just heard the fan belt.'),
-      speech(misty, 'No. The second note dropped when the water carried it around the sea wall.'),
-      speech(daisy, 'The League steward will leave if we are late.'),
-      speech(misty, 'Then we had better find out what is waiting on the route.'),
+    scene('development', 'a-cry-from-the-canal', 'Beyond the Stage Door', 'A cry carries into the theatre from the canal.', theatre, [
+      narration('Lily cut the music. Under the rattle of the canal gate came a thin, wet whistle.'),
+      speech(misty, 'There. Did you hear where it bounced?'),
+      speech(daisy, 'I heard something. There\'s a boat club up by the bend.'),
+      speech(violet, 'I\'ll open the outer doors. See if you can pick it out over the rest of the canal.'),
     ]),
     game('development', 'listen-across-the-water'),
     scene('development', 'the-cape-message', 'A Warning, Not a Challenge', 'Misty recognises that Gyarados is keeping boats away from an injured Horsea.', cape, [
@@ -74,20 +72,20 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(lily, 'For the record, you are much less scary when you ask.'),
     ]),
 
-    scene('conflict', 'the-ranger-boat', 'Too Many Good Intentions', 'A rescue crew\'s arrival turns the cove into the confrontation Gyarados feared.', cape, [
-      narration('The harbour ranger had not heard Misty\'s plan. Its motor came into the cove at full speed, scattering the light frames and driving Gyarados against the outer rocks.'),
-      speech(daisy, 'Misty, get back on the platform!'),
-      speech(misty, 'If I retreat now, Gyarados has to choose between us and Horsea. Starmie, make a clear lane toward open water!'),
-      speech(violet, 'The ranger is getting a net ready.'),
-      speech(misty, 'Then we stop the net before we stop Gyarados.'),
+    scene('conflict', 'the-ranger-boat', 'The Boat in the Narrows', 'A ranger boat cuts off the cove before Misty can get Horsea clear.', cape, [
+      speech(violet, 'Rope\'s through. I can hold the float from here.'),
+      speech(lily, 'Tell that boat to cut its engine! It\'s pushing the float right onto the rocks.'),
+      narration('The engine cut. Gyarados came up between the boat and the float, close enough for its tail to strike either.'),
+      speech(misty, 'Starmie. Out here, with me. Daisy, when it turns this way, count us in.'),
     ]),
     battle('conflict', 'service-gyarados'),
-    scene('conflict', 'the-horsea-rescue', 'When the Water Settles', 'The battle creates enough space to free Horsea, but costs Misty her appointment.', cape, [
-      narration('Starmie\'s final screen turned the ranger\'s net aside. Gyarados wore itself out against the current, then let Misty close enough to cut Horsea free. By the time both Pokemon reached open water, the League steward\'s launch was pulling away from the pier.'),
-      speech(misty, 'Wait! I was the trial applicant!'),
-      speech(steward, 'Your appointment ended forty minutes ago. We cannot assess a candidate who does not attend.'),
-      speech(daisy, 'She was handling an emergency the harbour team misunderstood.'),
-      speech(steward, 'Then file an incident report. It will not restore today\'s panel.'),
+    scene('conflict', 'the-horsea-rescue', 'When the Water Settles', 'The sisters bring Horsea out of the cove together.', cape, [
+      narration('Gyarados slid back into deeper water. Daisy held up four fingers, folding one at a time as the swell passed.'),
+      speech(daisy, 'And four. Go, Lily.'),
+      narration('Lily got both hands under Horsea. Violet hauled them in without letting the rope scrape the rocks.'),
+      speech(misty, 'Keep that fin in the water. Is the ranger\'s tank ready?'),
+      speech(daisy, 'It is. Your trial started eleven minutes ago.'),
+      speech(misty, 'Right. Give me a hand with the tank.'),
     ]),
     scene('conflict', 'the-preview-curtain', 'The Empty Centre', 'Back at the Gym, the sponsor preview fails without the role Daisy built around Misty.', theatre, [
       speech(lily, 'We moved Violet into centre water, but Seel kept looking for her old mark. The western fountain started a bar early and soaked the front row.'),
@@ -96,12 +94,13 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(misty, 'You mean because I left.'),
       speech(daisy, 'I mean because all four of us keep pretending our plans are family decisions after making them alone.'),
     ]),
-    scene('conflict', 'the-sisters-score', 'Not the Spare Sister', 'Old assumptions finally become explicit.', theatre, [
-      speech(misty, 'You put me centre stage when you need an entrance. The moment I want something you did not choose, I am the youngest sister who should wait.'),
-      speech(daisy, 'I became the responsible one because nobody else volunteered. Sponsors talk to me, the League talks to me, and all three of you get to call that controlling.'),
-      speech(violet, 'We call it controlling because you answer before asking whether we have an answer.'),
-      speech(lily, 'Misty does the same thing, only wetter.'),
-      speech(misty, 'Fine. I should have told you about the trial. That does not make the battle programme a childish phase.'),
+    scene('conflict', 'the-sisters-score', 'Not the Spare Sister', 'The preview went on without Misty. It didn\'t go well.', theatre, [
+      speech(daisy, 'I told the sponsors you\'d caught a cold. Then one of them asked if it was the kind you catch on a ranger boat.'),
+      speech(misty, 'You could\'ve told them what happened.'),
+      speech(daisy, 'I don\'t have a show to sell if a single empty square sinks it. I found that out in front of forty people.'),
+      speech(lily, 'I can learn Misty\'s part. I keep telling you.'),
+      speech(violet, 'And I can move the centre mark. It\'s tape, Daisy.'),
+      narration('Daisy looked at the empty mark, then peeled it up with her thumbnail.'),
     ]),
     scene('conflict', 'the-stewards-condition', 'One Trial Remains', 'The League offers a rescheduled trial only if Cerulean Gym agrees what is being assessed.', theatre, [
       speech(steward, 'The incident report supports your judgment at the Cape. It also describes a Gym with no declared operator and four different versions of what it is for.'),
@@ -111,34 +110,35 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(violet, 'Which means Daisy has to decide whether she is defending the old Gym or testing the new one.'),
     ]),
 
-    scene('contemplation', 'pool-after-closing', 'No Audience', 'Misty and Daisy speak honestly when there is nobody left to impress.', theatre, [
-      narration('After closing, Daisy sat at the edge of the pool with her stage shoes beside her. Misty joined her without an argument ready. For a while, neither sister said anything.'),
-      speech(daisy, 'When our parents handed the tour to us, everyone looked at me. I said yes before I knew what I was agreeing to. Then I kept saying yes until it sounded like authority.'),
-      speech(misty, 'When I battle, nobody treats me like stage decoration. The scoreboard does not care about smiling for sponsors. It just shows if you were good enough.'),
-      speech(daisy, 'You saved that Horsea, but you also missed your trial and ruined our preview. I am not saying you were wrong. I am saying it still cost something.'),
-      speech(misty, 'I know. I just do not regret the rescue enough to pretend I would choose differently.'),
+    scene('contemplation', 'pool-after-closing', 'No Audience', 'Daisy\'s still by the pool after the others go home.', theatre, [
+      narration('Daisy took her shoes off and wrung the water from the ribbons. Misty sat down a little farther away than usual.'),
+      speech(daisy, 'Did you put the trial date in your diary?'),
+      speech(misty, 'In pen. I was going to tell you after.'),
+      speech(daisy, 'After you won?'),
+      speech(misty, 'Probably. Would you have come?'),
+      speech(daisy, 'I would\'ve brought the girls. I\'d have complained about the seats.'),
     ]),
-    scene('contemplation', 'daisys-question', 'What Would Your Gym Teach?', 'Daisy asks Misty to define more than what she is resisting.', theatre, [
-      speech(daisy, 'Suppose you win. What does a challenger learn here, besides how hard my little sister is to push around?'),
-      speech(misty, 'They learn to read the water instead of fighting it. If you rush, the currents push you out of position. You have to adapt.'),
-      speech(daisy, 'That sounds suspiciously like choreography.'),
-      speech(misty, 'It is what I learned from choreography after I stopped resenting it.'),
-      speech(daisy, 'Then maybe you were not out of step with us after all. You just wanted a different stage.'),
+    scene('contemplation', 'daisys-question', 'The Outside Platform', 'Daisy tries one of Misty\'s challenge layouts.', theatre, [
+      speech(daisy, 'All right, I\'m a challenger. Why wouldn\'t I go straight for the middle?'),
+      speech(misty, 'Go on, then.'),
+      narration('Daisy stepped onto the centre platform. Starmie turned on its edge and sent a ripple across the underside. Daisy grabbed the rail.'),
+      speech(daisy, 'That\'s my turn from the finale.'),
+      speech(misty, 'It is if the other person doesn\'t know the steps.'),
     ]),
-    scene('contemplation', 'the-four-column-plan', 'A Gym With Two Doors', 'The sisters design separate programmes that share staff, water and responsibility.', theatre, [
-      speech(violet, 'Morning rehearsals, afternoon challenges, and no rearranging platforms without putting it on the board.'),
-      speech(lily, 'The show gets an understudy. The battle programme gets a lifeguard who is not also battling.'),
-      speech(daisy, 'Sponsor money keeps the pool running. Challenge fees keep the teams running. Neither budget quietly rescues the other.'),
-      speech(misty, 'And any sister can call a safety stop without losing her place in the argument.'),
-      narration('The plan was less elegant than Daisy\'s schedules and less direct than Misty\'s way. That is how they knew it belonged to all four of them.'),
+    scene('contemplation', 'the-four-column-plan', 'A Gym With Two Doors', 'The sisters mark out separate hours on the old show board.', theatre, [
+      speech(violet, 'Rehearsal till eleven. Challenge setup starts at noon. There\'s an hour in the middle when I\'d like to eat lunch.'),
+      speech(lily, 'I\'ll learn Misty\'s part. For the show, I mean. Don\'t give me the challenge pool.'),
+      speech(daisy, 'Who\'s paying the lifeguard?'),
+      speech(misty, 'Challenge fees. Put it in my column.'),
+      speech(daisy, 'Your column\'s already wider than mine.'),
+      narration('Violet took a cloth and moved the line half an inch toward Daisy.'),
     ]),
 
-    scene('resolution', 'trial-day', 'Daisy\'s Side of the Pool', 'Daisy accepts the role of opponent without turning the match into a family verdict.', theatre, [
-      speech(steward, 'This trial decides whether Misty can run a League challenge. It does not decide which sister values Cerulean Gym more.'),
-      speech(daisy, 'Good. I would hate to settle that with a Seaking.'),
-      speech(misty, 'You chose Seaking? You always say it splashes the lighting rig.'),
-      speech(daisy, 'There is no lighting rig today. You are not the only sister who can adapt.'),
-      speech(steward, 'Candidates ready. Begin when the water is still.'),
+    scene('resolution', 'trial-day', 'Daisy\'s Side of the Pool', 'Daisy has brought Goldeen and asked for the lights to be left on.', theatre, [
+      speech(steward, 'The trial is for the challenge programme. The theatre permit isn\'t on the table.'),
+      speech(daisy, 'Good. Goldeen and I don\'t know what we\'d do with the theatre permit.'),
+      speech(misty, 'Goldeen? I thought you were saving her for Saturday.'),
+      speech(daisy, 'She\'s been waiting for a chance to knock you off that platform since Thursday.'),
     ]),
     battle('resolution', 'daisys-challenge'),
     scene('resolution', 'the-cascade-licence', 'Leader of Cerulean Gym', 'Misty earns the role while Daisy retains a future that is not framed as defeat.', theatre, [
@@ -163,12 +163,12 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
       speech(misty, 'My Starmie is bigger than my face. I approve.'),
       speech(violet, 'Amazing. We found the exact distribution of attention that keeps this family peaceful.'),
     ]),
-    scene('reflection', 'the-next-count', 'On Four', 'Misty returns to rehearsal by choice, carrying a different understanding of the count.', theatre, [
-      speech(daisy, 'You are early. Your challenge block does not start until noon.'),
-      speech(misty, 'I know. I want to fix the turn before Saturday. Starmie commits too soon and leaves Lily without enough water for the finish.'),
-      speech(lily, 'Did our Gym Leader just choose the good of the ensemble?'),
-      speech(misty, 'Do not make me regret it. From the top. On four, we move together.'),
-      narration('The music started. Misty heard the opening a battle would offer, let it pass, and stayed with her sisters for the next count.'),
+    scene('reflection', 'the-next-count', 'On Four', 'Misty comes in before her challenge slot.', theatre, [
+      speech(daisy, 'Your pool time starts at noon.'),
+      speech(misty, 'I\'m here for the turn. Lily doesn\'t get enough water if Starmie goes when I tell it to.'),
+      speech(lily, 'I can go early.'),
+      speech(misty, 'No. I\'ll wait for you this time.'),
+      narration('Daisy started the music again.'),
     ]),
   ],
 }

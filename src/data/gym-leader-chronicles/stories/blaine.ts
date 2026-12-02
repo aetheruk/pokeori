@@ -17,13 +17,12 @@ export const blaineChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(nami,'And when that purpose is met?'),
     speech(blaine,'We shut it down.'),
   ]),
-  scene('backstory','baseline-morning','Three Sets of Numbers','A routine morning disagreement about chamber temperature, and how the team resolves it.',lab,[
-    speech(nami,'Ponyta\'s pulse says the chamber can go two degrees higher. The wall sensor says one.'),
-    speech(blaine,'Then one.'),
-    speech(fuji,'Your model predicts two.'),
-    speech(blaine,'My model does not have a pulse.'),
-    speech(nami,'I am writing that down.'),
-    narration('Their protocols were slow, redundant, and hard to sell to investors. They worked.'),
+  scene('backstory', 'baseline-morning', 'Three Sets of Numbers', 'Nami asks Blaine to read the patient as well as his instruments.', lab, [
+    narration('Nami moved the pulse clip from Magmar\'s thumb to a finger. The reading steadied.'),
+    speech(blaine, 'That puts it four points above the model.'),
+    speech(nami, 'It\'s glaring at you. That usually puts it four points above the model.'),
+    speech(blaine, 'My model does not have a pulse.'),
+    speech(fuji, 'Yes. We\'ve noticed. Put the old reading next to the new one.'),
   ]),
   game('backstory','compare-the-baselines'),
   scene('backstory','the-funded-wing','A Larger Question','The League offers funding for a Gym attached to the institute.',lab,[
@@ -33,21 +32,17 @@ export const blaineChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(nami,'The funding buys the second evacuation stair.'),
     speech(fuji,'It comes with expectations. We should be clear about which ones we won\'t meet before we sign anything.'),
   ]),
-  scene('backstory','one-more-degree','One Degree Over','Blaine runs the chamber above protocol and notes the improved response without noting the deviation.',lab,[
-    speech(blaine,'Growlithe\'s recovery plateaued. I held one degree above protocol for forty seconds and the response improved.'),
-    speech(nami,'Did you record the overrun?'),
-    speech(blaine,'I recorded the response.'),
-    speech(fuji,'Those are not the same record.'),
-    speech(blaine,'The result was better. That is worth noting.'),
+  scene('backstory', 'one-more-degree', 'One Degree Over', 'Blaine runs longer than the agreed test and files the result.', lab, [
+    narration('The timer sounded. Nami had gone to fetch the next patient. Blaine waited for one more reading before he let the chamber cool.'),
+    speech(fuji, 'Anything I should know before I sign?'),
+    speech(blaine, 'Recovery was quicker. I put it in the right column.'),
+    narration('The space for elapsed time was still blank. Blaine closed the book on the pen.'),
   ]),
 
-  scene('development','orins-demonstration','Twelve Percent','A young researcher named Orin demonstrates an automatic regulator and challenges the lab\'s safety margins.',lab,[
-    speech(orin,'Your containment loses twelve percent efficiency because every technician can shut it down.'),
-    speech(nami,'That is not a loss. That is twelve percent spent on surviving a technician\'s mistake.'),
-    speech(blaine,'All right. Show me.'),
-    speech(fuji,'After he shows all of us the failure state.'),
-    speech(orin,'You people ask the least exciting questions first.'),
-    speech(nami,'That is why we are still around for the exciting ones.'),
+  scene('development', 'orins-demonstration', 'Twelve Percent', 'Orin wants Blaine to test the regulator under the load of a practice battle.', lab, [
+    speech(orin, 'It came in twelve percent under on the bench. I\'d like to see what it does when Magneton actually has something to draw.'),
+    speech(blaine, 'Get it out on the floor, then. I\'ll give it the same opening twice so you can compare.'),
+    speech(nami, 'And I\'ll have a look at the actual readings. One of you is bound to forget.'),
   ]),
   battle('development','orins-demonstration'),
   scene('development','the-anomaly','A Result Worth Repeating','During Orin\'s test, a Magmar produces a rare thermal response that could transform recovery times.',lab,[
@@ -78,46 +73,41 @@ export const blaineChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(orin,'Magmar is calm. Baseline is clean.'),
     speech(steward,'Proceed when ready.'),
   ]),
-  scene('conflict','the-rising-line','The Answer Blaine Wants','The rare response returns and goes past its safe pattern. Nami calls stop.',lab,[
-    speech(orin,'Synchronisation at eighty percent. Higher than last time.'),
-    speech(nami,'Wall temperature is diverging. Stop.'),
-    speech(blaine,'Magmar\'s pulse is stable. Give it ten seconds.'),
-    speech(nami,'That was not our agreement.'),
-    speech(blaine,'Ten seconds could tell us whether the response corrects itself.'),
-    narration('Blaine\'s hand covered the override before he consciously decided to use it.'),
+  scene('conflict', 'the-rising-line', 'The Rising Line', 'Nami calls for shutdown when the chamber stops tracking Magmar\'s readings.', lab, [
+    speech(orin, 'There. It did that yesterday at the lower setting.'),
+    speech(nami, 'Look at the wall sensor. Blaine, stop it now.'),
+    speech(blaine, 'The two readings might come back together.'),
+    narration('Nami reached across him for the panel. The chamber seal whistled.'),
+    speech(blaine, 'Orin, help her. I\'ll get the passage clear.'),
   ]),
   game('conflict','emergency-shutdown'),
-  scene('conflict','the-failed-door','Nami\'s Last Question','The chamber ruptures and a warped fire door traps Nami in the corridor while the others get Magmar out.',lab,[
-    narration('The chamber seal ruptured. Heat rolled into the corridor and bowed the new fire door against its frame. Nami stayed at the manual wheel while the others moved Magmar through the second exit.'),
-    speech(nami,'What is the heat for, Blaine?'),
-    speech(blaine,'Nami, leave the wheel.'),
-    speech(nami,'Answer the question.'),
-    speech(blaine,'Nothing now. It is for nothing. Shut it all down.'),
-    narration('The corridor cleared. Nami did not. The alarm kept running until someone found the switch.'),
+  scene('conflict', 'the-failed-door', 'The Fire Door', 'The shutdown buys time to reach the exit, but the fire door jams.', lab, [
+    narration('The chamber went quiet for a beat. Then the glass blew into the corridor. Blaine heard the fire door catch before he saw it buckle.'),
+    speech(nami, 'Take Magmar with you. I\'ll go round.'),
+    speech(blaine, 'Nami?'),
+    narration('There was a knock from the other side of the door. Fuji pulled Blaine toward the clear passage. Magmar was still on the floor behind them.'),
   ]),
   game('conflict','evacuate-the-lab'),
-  scene('conflict','the-inquiry','Every Missing Line','The inquiry lists every decision Blaine left out of the official record.',quiz,[
-    speech(steward,'The override was not in the submitted protocol. Dr Fuji\'s objection was not there either. Nami\'s stop order was not logged until after the rupture.'),
-    speech(blaine,'I made those omissions.'),
-    speech(orin,'I knew about the switch. I should share the blame.'),
-    speech(blaine,'You did not override her stop.'),
-    speech(steward,'That is not how responsibility works. We will examine every choice, not just yours.'),
+  scene('conflict', 'the-inquiry', 'Every Missing Line', 'The inquiry compares the sign-off sheet with Nami\'s notes.', quiz, [
+    speech(steward, 'The closed sign was up when the rescue crew arrived. What time did you go back in?'),
+    speech(blaine, 'I didn\'t. They pulled me off the front step.'),
+    speech(steward, 'You wrote that there was no problem with the door.'),
+    speech(blaine, 'Nami did not sign that. Her note\'s in the back.'),
+    narration('The examiner turned past two blank pages to find it.'),
   ]),
-  scene('conflict','magmar-escapes','The Patient Left Behind','The injured Magmar runs into the damaged wing during the evacuation.',lab,[
-    narration('Magmar survived, burned along one arm. During transfer, an alarm sent it through the damaged seal and into the smoke-filled east wing.'),
-    speech(orin,'Containment team is preparing sleep rounds.'),
-    speech(blaine,'No projectiles in the smoke. It will strike toward the sound.'),
-    speech(steward,'You are suspended from the site.'),
-    speech(blaine,'Then Orin gives the commands. I can tell him what Magmar learned to fear.'),
+  scene('conflict', 'magmar-escapes', 'The Transfer', 'After the inquiry, Magmar breaks away from the recovery crew moving it off-site.', lab, [
+    narration('The recovery crew came back the following morning for Magmar. Its carrier scraped the bent door frame. It broke from its handler and backed into the scorched passage.'),
+    speech(fuji, 'I\'ll keep the stretcher here. Don\'t drive it deeper into the wing.'),
+    speech(blaine, 'Bring it a blanket. A clean one this time.'),
+    narration('Magmar struck the floor with both fists. Blaine sent Growlithe between it and the wreckage.'),
   ]),
   battle('conflict','escaped-magmar'),
-  scene('conflict','lab-closed','Cinnabar Without the Institute','The recovery programme closes. Fuji tells Blaine he can redesign the chamber but not as a way around the inquiry.',quiz,[
-    speech(fuji,'The patients are being transferred. Staff are paid through the quarter.'),
-    speech(blaine,'I can redesign the chamber.'),
-    speech(fuji,'You can. Just not as a way to skip mourning or the inquiry.'),
-    speech(blaine,'If I had listened, Nami would be here to redesign it with me.'),
-    speech(fuji,'Yes.'),
-    narration('Fuji did not soften it. Blaine was grateful, and hated him for it.'),
+  scene('conflict', 'lab-closed', 'Collection Day', 'The crew takes Magmar out and Fuji posts the closure notice.', quiz, [
+    narration('Fuji brought the stretcher across while Growlithe held the passage. This time the crew carried Magmar through the wide doors.'),
+    speech(fuji, 'The last patients go at three. The staff will still be paid Friday.'),
+    speech(blaine, 'Do you need me to put the notice up?'),
+    speech(fuji, 'It\'s up. Nami\'s sister is coming for her coat.'),
+    narration('Blaine took the coat down, then put it back on its hook.'),
   ]),
 
   scene('contemplation','years-of-questions','The Abandoned Quiz Room','Blaine fills the empty Gym wing with questions he should have asked before the demonstration.',quiz,[
@@ -127,12 +117,12 @@ export const blaineChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(orin,'There\'s a letter from the League. Another application.'),
     speech(blaine,'Tell them it\'s too soon.'),
   ]),
-  scene('contemplation','fujis-condition','Repair Is Not Erasure','Fuji agrees to advise on the new institute only if the failure stays visible in the record.',quiz,[
-    speech(fuji,'Do not name the room after Nami. Putting her name on a plaque does not make the building safer.'),
-    speech(blaine,'Then what do we preserve?'),
-    speech(fuji,'Her authority. Any trainer, technician, or Pokémon handler can end a trial. No override.'),
-    speech(blaine,'And the warped door?'),
-    speech(fuji,'Leave it behind glass. Not as punishment. As evidence.'),
+  scene('contemplation', 'fujis-condition', 'The Public Copy', 'Fuji reads Blaine\'s application for the replacement facility.', quiz, [
+    speech(fuji, 'You left the inquiry out of the visitor packet.'),
+    speech(blaine, 'There\'s a copy at the League office. I can ask for another.'),
+    speech(fuji, 'Put it beside the quiz forms. If somebody asks where the door came from, I\'d like the person on the desk to be able to show them.'),
+    speech(blaine, 'How many copies?'),
+    speech(fuji, 'Start with twenty.'),
   ]),
   scene('contemplation','magmars-choice','The Patient Returns','Magmar comes back to the rebuilt chamber but stops at the threshold.',lab,[
     narration('Magmar came back to the rebuilt chamber but stopped at the threshold. Blaine sat outside with the controls powered down.'),
@@ -156,26 +146,25 @@ export const blaineChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(blaine,'I am. But we got lucky with the results more than once. The system wasn\'t safe.'),
     speech(fuji,'That\'s almost what Nami used to say. We\'ll see tomorrow.'),
   ]),
-  scene('resolution','first-quiz','Questions Before Fire','The Gym\'s first challenge starts with a question that has no single right answer.',quiz,[
-    speech(blaine,'First question: if your Pokémon can take more heat, should it?'),
-    speech(orin,'There is no single right answer.'),
-    speech(blaine,'Exactly. If the quiz only rewards the confident answer, we\'re teaching the wrong thing.'),
-    narration('Behind the glass, the warped fire door stayed visibly jammed. Nobody called it inspiring.'),
+  scene('resolution', 'first-quiz', 'Questions Before Fire', 'The first visitor thinks the old fire door is part of the quiz.', quiz, [
+    narration('A visitor knocked on the warped fire door behind the glass. One corner still showed the original green paint.'),
+    speech(orin, 'That\'s not one of the questions.'),
+    speech(blaine, 'It can be. What do you do when the door on the plan won\'t open?'),
+    narration('The visitor turned around and started counting the other exits.'),
   ]),
 
-  scene('reflection','the-empty-station','Nami\'s Place','Staff are avoiding the empty monitoring station. Blaine asks whether it should be moved.',lab,[
-    speech(orin,'We could move the monitoring desk. Staff avoid the empty station.'),
-    speech(blaine,'Ask them. Don\'t leave it there on my account.'),
-    speech(fuji,'Nami would have complained that the station blocks the second exit.'),
-    speech(blaine,'She did complain. I have the note.'),
-    narration('They moved the desk. The absence stayed, without becoming an altar.'),
+  scene('reflection', 'the-empty-station', 'Nami\'s Place', 'Orin asks whether the old monitoring desk has to stay where it is.', lab, [
+    speech(orin, 'Nobody uses that desk. Do you mind if we move it?'),
+    speech(blaine, 'Where to?'),
+    speech(orin, 'Anywhere it doesn\'t eat half the second exit.'),
+    narration('Blaine opened the top drawer. Under the spare clips was a note in Nami\'s handwriting: MOVE THIS.'),
+    speech(blaine, 'I\'ll take the heavy end.'),
   ]),
-  scene('reflection','when-the-answer-is-stop','The Work After Knowing','The rare thermal response returns during a routine recovery. Blaine stops the chamber.',lab,[
-    narration('Months later, Magmar\'s rare response returned during an ordinary recovery. The curve climbed cleanly toward the discovery Blaine had once wanted more than caution.'),
-    speech(orin,'Wall temperature diverging.'),
-    speech(blaine,'Stop the chamber.'),
-    speech(orin,'Magmar\'s pulse is stable.'),
-    speech(blaine,'I heard you. Stop the chamber.'),
-    narration('The line dropped off the monitor. Blaine logged the response, both what happened and when it stopped.'),
+  scene('reflection', 'when-the-answer-is-stop', 'The Last Reading', 'The rare response comes back during a routine recovery session.', lab, [
+    narration('Magmar\'s pulse was steady. On the next screen, the wall temperature climbed past the angle Blaine knew by heart.'),
+    speech(orin, 'We\'re getting it again.'),
+    speech(blaine, 'Stop.'),
+    narration('Orin\'s hand was already on the button. They waited for the green light before either of them reached for the logbook.'),
+    speech(blaine, 'Write down the time, please.'),
   ]),
 ] }

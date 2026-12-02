@@ -15,18 +15,19 @@ const twins = character('The Twins', trainer('twins'))
 
 export const brockChronicleStory: KantoGymChronicleStory = {
   sequence: [
-    scene('backstory', 'the-cold-plate', 'One Place Set', 'Brock begins another morning by making Flint\'s absence look temporary.', home, [
-      narration('Before sunrise, the Harrison kitchen was already warm. Brock had five lunches open on the table, two pans on the stove, and one untouched plate by the window. The plate was getting harder to explain.'),
-      speech(forrest, 'Dad missed dinner and breakfast. Is he really working the quarry, or is that just what we are telling the little ones?'),
-      speech(brock, 'He left enough Gym work for three people. That part I can answer before school.'),
-      speech(forrest, 'That is not what I asked. You never answer what I ask.'),
+    scene('backstory', 'the-cold-plate', 'One Place Set', 'Forrest wants to know whether to set a place for Flint.', home, [
+      narration('Brock had two pans going and five lunches on the table. At the window, yesterday\'s clean plate was still upside down.'),
+      speech(forrest, 'Do I set Dad\'s out?'),
+      speech(brock, 'Put it back in the cupboard. Under the big ones, or the twins won\'t reach theirs.'),
+      speech(forrest, 'I can reach all the plates, Brock. Is he coming back?'),
+      speech(brock, 'I don\'t know. Turn the one on the left.'),
     ]),
-    scene('backstory', 'a-house-in-motion', 'The Morning List', 'The household runs because Brock has memorised every need and told nobody what it costs.', home, [
-      speech(twins, 'We cannot find the blue bag. We found two green bags and a Geodude, and he says neither one belongs to him.'),
-      speech(brock, 'Forrest, check under the bench. Twins, sit down and eat. I have medicine, lunches, the stove, and the Gym keys.'),
-      speech(forrest, 'That is four jobs after you gave me one. Give me another.'),
-      speech(brock, 'You have school.'),
-      speech(forrest, 'So do you, technically.'),
+    scene('backstory', 'a-house-in-motion', 'The Morning List', 'There\'s time to get everyone out the door if Brock lets them help.', home, [
+      speech(twins, 'We\'ve lost the blue bag. Geodude\'s sitting on something, but he won\'t say what.'),
+      speech(brock, 'Forrest, can you get him up? Don\'t lift him from the bottom. He hates that.'),
+      speech(forrest, 'I can do the lunches too.'),
+      speech(brock, 'You never remember which one can\'t have jam.'),
+      speech(twins, 'Me. I can remember.'),
     ]),
     game('backstory', 'share-the-morning'),
     scene('backstory', 'the-sugar-bowl', 'No Return Date', 'Forrest finds the note Brock has hidden beneath the sugar bowl.', home, [
@@ -44,12 +45,14 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(brock, 'I stand in the ring and make sure she does not have to ask twice.'),
     ]),
 
-    scene('development', 'mara-at-the-door', 'A Provisional Answer', 'Mara finds a capable young trainer inside an unsafe Gym.', gym, [
-      speech(mara, 'I came to inspect a licensed Gym. I found a minor holding its keys, a damaged west wall, and no responsible adult on the premises.'),
-      speech(brock, 'You found the person doing the work. I can show you the team, the challenge rules, and every repair still outstanding.'),
-      speech(mara, 'You might be doing the work, Brock, but you are still a kid. And enthusiasm does not hold up a cracked wall.'),
-      speech(brock, 'Then give me the provisional assessment. If I fail it, close the Gym. If I pass, judge the building after I fix it.'),
-      speech(mara, 'Thirty days. A safe floor, a real household plan, and a battle assessment. I will not bend one of those just because I admire the others.'),
+    scene('development', 'mara-at-the-door', 'Thirty Days', 'The Pewter inspection starts with a bucket under the viewing rail.', gym, [
+      speech(mara, 'What\'s the bucket for?'),
+      speech(brock, 'Rain comes through above the rail. I\'ve got it on the list.'),
+      speech(mara, 'And Flint?'),
+      speech(brock, 'I\'ve got the keys. Ask me whatever you need to ask him.'),
+      speech(mara, 'Fine. If that wall moves with thirty children in the gallery, where do they go?'),
+      narration('Brock looked at the west exit. The bucket was in front of it.'),
+      speech(mara, 'I\'ll give you thirty days to bring me a safe floor and an adult\'s name on that house rota. Then you can show me your team.'),
     ]),
     scene('development', 'the-letter-in-the-ledger', 'A Different Future', 'Brock\'s breeding-course offer sits unread beside the Gym accounts.', annex, [
       narration('The League annex kept copies of every application. Mara handed Brock a letter he had sent months earlier: admission to a Pokemon breeding programme in Celadon, starting in six weeks.'),
@@ -58,26 +61,29 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(mara, 'That is what you have to do. I asked what you want.'),
       speech(brock, 'Right now, what I want is to keep this family fed and under a roof.'),
     ]),
-    scene('development', 'taro-kept-his-ticket', 'The Promised Challenger', 'Taro arrives with a challenge booking Flint accepted before leaving.', gym, [
-      speech(taro, 'My ticket says today. Mum paid for the train twice because Mr Flint cancelled the first time.'),
-      speech(brock, 'The floor is marked safe inside the white line. We can battle there.'),
-      speech(mara, 'No. The inspection is not finished.'),
-      speech(taro, 'I do not need a Badge if the Gym is closed. I just need somebody to stop acting like my challenge never mattered.'),
-      speech(brock, 'It mattered. I will take responsibility for saying yes.'),
+    scene('development', 'taro-kept-his-ticket', 'The Promised Challenger', 'Taro has a paid ticket and no way to get the train fare back.', gym, [
+      speech(taro, 'It\'s got today\'s date. Mum said if I come home with another voucher she\'s coming next time.'),
+      speech(brock, 'It\'s Flint\'s handwriting, all right.'),
+      speech(mara, 'No public challenge while the inspection\'s open.'),
+      speech(taro, 'I spent six weeks getting Mankey to come back when I call. I don\'t even mind if nobody sees.'),
+      speech(brock, 'Would you sign off on a practice match? Empty gallery. East side only.'),
+      speech(mara, 'If I can stop it from the floor and your brother clears the gallery.'),
+      speech(forrest, 'There\'s one kid up there. I\'ll get her.'),
     ]),
-    scene('development', 'before-the-first-command', 'Inside the White Line', 'Brock enters the ring knowing that winning is not the only thing being judged.', gym, [
-      speech(forrest, 'The high crack moved when Onix came through the door.'),
-      speech(brock, 'Keep everyone behind the rail. If I call stop, you clear the room before you ask why.'),
-      speech(mara, 'A Leader may end a challenge for safety. That is not surrender.'),
-      speech(brock, 'Understood. Taro, we battle to two conscious Pokemon. No attacks toward the west wall.'),
+    scene('development', 'before-the-first-command', 'Inside the White Line', 'Mara clears the east practice strip for Taro\'s match.', gym, [
+      narration('Forrest cleared the gallery. Mara checked the brace a second time and moved the rope two paces farther from the west wall.'),
+      speech(mara, 'Here. Nothing beyond this rope. If you hear me whistle, recall your team.'),
+      speech(taro, 'Mankey comes on a double whistle. Will that be a problem?'),
+      speech(brock, 'No. I\'d like to hear it when we\'re done. Ready?'),
     ]),
     battle('development', 'first-challenger'),
-    scene('development', 'stone-dust', 'The Wall Answers', 'The battle ends with Onix holding up the building instead of celebrating the result.', gym, [
-      narration('Taro\'s last command hit the floor. The west brace split with a sound too small for the weight above it. Onix crossed the ring before Brock spoke and pressed his body under the falling beam.'),
-      speech(brock, 'Battle over. Forrest, clear the rail. Taro, take Geodude and do not run under the beam.'),
-      speech(mara, 'Everyone outside. This Gym is closed as of now.'),
-      speech(brock, 'Onix is still inside.'),
-      speech(mara, 'Then we get him out together. You are not becoming the second person trapped in there.'),
+    scene('development', 'stone-dust', 'The Wall Answers', 'Onix is still inside when the west brace gives.', gym, [
+      narration('Taro had one Poké Ball back on his belt when something cracked above them. Onix crossed the floor and wedged his shoulder under the beam.'),
+      speech(brock, 'Taro, east door. Forrest, count them outside.'),
+      speech(taro, 'Mankey. Here. Here!'),
+      speech(mara, 'Brock. Hands off the beam. I need a clear way out before he moves.'),
+      speech(brock, 'He\'s looking at me.'),
+      speech(mara, 'Talk to him from here, then. He can hear you.'),
     ]),
 
     scene('conflict', 'the-closure-notice', 'A Door With No Badge', 'The closure notice makes Brock\'s private crisis public.', gym, [
@@ -94,19 +100,20 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(brock, 'I did not answer.'),
       speech(forrest, 'If you ignore the letter, they give the spot to someone else. You are just letting it slip away.'),
     ]),
-    scene('conflict', 'flint-returns', 'The Key in Flint\'s Hand', 'Flint returns expecting absence to be repaired by his presence.', home, [
-      narration('Flint came back after dark, quarry dust on his coat and the old Gym key in his palm. The youngest kids reached him first. Brock stayed by the stove.'),
-      speech(flint, 'I heard about the wall. I should have been here. I can take the Gym back tomorrow and square things with the inspector.'),
-      speech(brock, 'You cannot just square things. You cannot walk back in and take over like nothing happened the second things get tough.'),
-      speech(flint, 'I failed on the circuit. I could not come home and watch all of you see that.'),
-      speech(forrest, 'So you made Brock do all of it instead.'),
+    scene('conflict', 'flint-returns', 'The Key in Flint\'s Hand', 'Flint comes to the kitchen after dark.', home, [
+      narration('The twins reached Flint before he got his coat off. He put the old Gym key on the table. It left a ring of quarry dust.'),
+      speech(flint, 'I can open up tomorrow.'),
+      speech(brock, 'No, you can\'t. The League\'s put a notice on it.'),
+      speech(flint, 'You could\'ve sent for me.'),
+      speech(brock, 'Where?'),
+      narration('Flint picked the key up again.'),
     ]),
-    scene('conflict', 'not-an-apology-yet', 'What Flint Left', 'Brock refuses the easy restoration Flint offers.', home, [
-      speech(flint, 'I am sorry. Give me the keys and I will put this right.'),
-      speech(brock, 'You are sorry now because the wall came down. Where was that when you walked out and left that note?'),
-      speech(flint, 'What do you want me to do?'),
-      speech(brock, 'Tonight? Do the dishes. Tomorrow, tell every kid where you went. Then show up the day after that. The keys stay with Mara until the assessment.'),
-      speech(forrest, 'And Brock answers Celadon before anything else gets to decide for him.'),
+    scene('conflict', 'not-an-apology-yet', 'Saturday Breakfast', 'Flint reaches for the keys. Brock hands him the school calendar.', home, [
+      speech(flint, 'I\'ll sort the wall. You can tell Mara I\'m back.'),
+      speech(brock, 'Saturday. Can you be here for breakfast?'),
+      speech(flint, 'All right. What about the Gym?'),
+      speech(brock, 'The school calendar\'s got the days the twins are off. Put your number on the back before you go.'),
+      narration('Flint turned the calendar over. There was still a number there, crossed out once in pencil and twice in pen.'),
     ]),
     scene('conflict', 'the-quarry-price', 'Stone Is Not Free', 'The quarry foreman will donate stone only if the family can safely move it.', quarry, [
       narration('The quarry had the right stone and no spare cart. Brock was counting how many pieces he could carry alone when Flint quietly put his shoulder under the first block.'),
@@ -115,11 +122,11 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(forrest, 'That almost sounded like a plan for more than one person.'),
     ]),
     game('conflict', 'bring-home-the-stone'),
-    scene('conflict', 'repair-lines', 'The Work Is Named', 'The family repairs the Gym by making every responsibility visible.', gym, [
-      speech(brock, 'Flint takes the upper brace with the foreman. Forrest checks the floor marks. I clear the fractured stone with Geodude.'),
-      speech(forrest, 'And after this, breakfast rotates. I wrote it down before you could argue.'),
-      speech(flint, 'Put me on every early shift.'),
-      speech(brock, 'No. Put yourself on the shifts you can actually keep. We have had enough promises made at full volume.'),
+    scene('conflict', 'repair-lines', 'The Salvage Pile', 'Flint needs three sound stones from the broken wall.', gym, [
+      speech(flint, 'Three of these blocks are still good. See the clean edges? Brush the dust off first so you don\'t hit one blind.'),
+      speech(brock, 'I can get them.'),
+      narration('Flint handed him the light pick and took the weight of the screen over the rubble.'),
+      speech(forrest, 'I\'ve got three piles. Good stone, scrap, and stuff Dad says is meant to look like that.'),
     ]),
     game('conflict', 'repair-the-gym-wall'),
     scene('conflict', 'the-repaired-line', 'A Scar in the Stone', 'The wall is safe, but Brock chooses not to hide where it failed.', gym, [
@@ -130,11 +137,13 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(forrest, 'Signed by everyone. Including the part where Brock is not allowed to volunteer for an empty space.'),
     ]),
 
-    scene('contemplation', 'under-the-quarry-sky', 'The Life Beyond Pewter', 'Brock admits that staying and wanting to leave can both be true at once.', quarry, [
-      speech(brock, 'When I read the course letter, I can see the nursery rooms. I can almost smell the clean bandages. Then I picture this kitchen without me, and the whole thing feels selfish.'),
-      speech(forrest, 'You taught us how to do every job around here. We would manage. You do not have to carry us forever.'),
-      speech(brock, 'You should not have to become me because I leave.'),
-      speech(forrest, 'Then do not leave like Dad did. Tell us where. Tell us when. Come back when you said you would.'),
+    scene('contemplation', 'under-the-quarry-sky', 'The Deferred Place', 'Brock and Forrest read the course letter away from the kitchen.', quarry, [
+      speech(brock, 'There\'s a room just for hatchlings. You have to warm the towels before you go in.'),
+      speech(forrest, 'You read the whole booklet, then.'),
+      speech(brock, 'Twice. I still put it in the drawer.'),
+      speech(forrest, 'Well, ring them. If they say yes, we\'ll work out the towels here.'),
+      speech(brock, 'I don\'t want you doing my shifts.'),
+      speech(forrest, 'Neither do I. Dad can have the twins before seven. They don\'t like me before seven anyway.'),
     ]),
     scene('contemplation', 'flint-at-the-table', 'A Father Without the Chair', 'Flint accepts that helping does not restore his authority.', home, [
       speech(flint, 'Mara says the League might license you. I thought I would feel replaced.'),
@@ -142,12 +151,11 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(flint, 'No. I am trying to notice when I do that. I can fix the roof and take the little ones to school. I do not need the chair back to do that.'),
       speech(brock, 'Then show up for the early shifts you said you would.'),
     ]),
-    scene('contemplation', 'the-deferral-call', 'Not No', 'Brock asks the breeding programme for time instead of surrendering his place.', annex, [
-      narration('Brock made the call from Mara\'s office because the kitchen was too loud and the Gym too quiet. He expected the programme director to say no.'),
-      speech(brock, 'I am not declining. I am asking to defer one term while I set up a safe Gym rota and train a deputy.'),
-      speech(mara, 'Say the next part.'),
-      speech(brock, 'I still want the place.'),
-      narration('The answer was not guaranteed, but it was an answer Brock had chosen before circumstances chose it for him.'),
+    scene('contemplation', 'the-deferral-call', 'Not No', 'Brock calls the breeding programme from Mara\'s office.', annex, [
+      narration('The programme had a different number from the one on the letter. Brock had written the new one on his hand in case he changed his mind walking over.'),
+      speech(brock, 'Brock Harrison. Yes, I\'ve got the letter. Is there any way I could start a term late?'),
+      narration('Mara reached for the ledger, then thought better of it and went outside.'),
+      speech(brock, 'I still want the place. I just can\'t make the sixth.'),
     ]),
 
     scene('resolution', 'mara-returns', 'The Assessment Begins', 'Mara inspects not only Brock\'s team but the structure around him.', gym, [
@@ -184,12 +192,12 @@ export const brockChronicleStory: KantoGymChronicleStory = {
       speech(forrest, 'Reading is not a household emergency. You are still off.'),
       speech(brock, 'All right. But wake me if the roof moves.'),
     ]),
-    scene('reflection', 'the-chair-is-just-a-chair', 'No Place Empty', 'Flint\'s old chair stays at the table, but nobody keeps it empty anymore.', home, [
-      narration('Flint\'s old chair stayed at the table, but nobody kept it empty anymore. Some mornings Flint sat there. Some mornings a twin piled schoolbooks on it. Once, Onix put his head through the window and took the whole loaf.'),
-      speech(flint, 'You know, I used to think that chair meant I was in charge.'),
-      speech(brock, 'It means you are closest to the stove. Turn the eggs before they burn.'),
-      speech(forrest, 'And that is how Brock became Leader: by finally delegating breakfast.'),
-      speech(brock, 'That is not going in the League record.'),
+    scene('reflection', 'the-chair-is-just-a-chair', 'No Place Empty', 'Flint finally takes an early shift.', home, [
+      narration('A twin\'s schoolbooks were on Flint\'s old chair. He slid them onto the bench and sat down.'),
+      speech(flint, 'Is this all right?'),
+      speech(brock, 'You\'re going to have to get up again in a minute.'),
+      narration('Flint reached for the books. Brock slid the pan across the stove.'),
+      speech(brock, 'The eggs, Dad.'),
     ]),
   ],
 }

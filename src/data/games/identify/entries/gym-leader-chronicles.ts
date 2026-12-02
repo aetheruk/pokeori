@@ -5,7 +5,7 @@ export const gymLeaderChronicleIdentifyEntries: IdentifyConfig[] = [
     id: 'chronicle-v2-erika-identify-the-notes',
     name: 'Identify the Notes',
     description:
-      'Identify each botanical fragrance before Erika and Sumi choose the exhibition blend.',
+      'Identify the Grass Pokémon pictured on the sample cards before the exhibition opens.',
     category: 'Secret',
     subCategory: 'Erika Chronicle',
     icon: { type: 'pokemon', id: '44' },
@@ -21,8 +21,8 @@ export const gymLeaderChronicleIdentifyEntries: IdentifyConfig[] = [
   },
   {
     id: 'chronicle-v2-koga-separate-the-toxins',
-    name: 'Separate the Toxins',
-    description: 'Identify the stolen toxin samples before the trail goes cold.',
+    name: 'Read the Damaged Labels',
+    description: 'Identify the Pokémon on the damaged sample labels so Koga can tell which bottles leaked.',
     category: 'Secret',
     subCategory: 'Koga Chronicle',
     icon: { type: 'item', id: 'antidote' },
