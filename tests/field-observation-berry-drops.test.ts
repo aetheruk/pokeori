@@ -16,7 +16,7 @@ import pokemonData from '@/data/pokemon-data'
 const FIELD_NUTS = new Set<string>(FIELD_OBSERVATION_NUTS)
 
 describe('field observation berry drops', () => {
-  test('can award no nut from a successful report', () => {
+  test('can award no Apricorn from a successful report', () => {
     const originalRandom = Math.random
     try {
       Math.random = () => 0.99
@@ -34,7 +34,7 @@ describe('field observation berry drops', () => {
     }
   })
 
-  test('awards one resolved nut reward on the 55 percent single-nut band', () => {
+  test('awards one resolved Apricorn reward on the 55 percent single-item band', () => {
     const originalRandom = Math.random
     try {
       Math.random = () => 0.84
@@ -55,7 +55,7 @@ describe('field observation berry drops', () => {
     }
   })
 
-  test('can award two or three different nut types from one report', () => {
+  test('can award two or three different Apricorn types from one report', () => {
     const originalRandom = Math.random
     try {
       const twoRolls = [0.2, 0, 0]
@@ -90,7 +90,7 @@ describe('field observation berry drops', () => {
     }
   })
 
-  test('can award up to three nut rewards before three nut types are unlocked', () => {
+  test('can award up to three Apricorn rewards before three types are unlocked', () => {
     const originalRandom = Math.random
     try {
       const oneBerryRolls = [0.05, 0, 0, 0]
@@ -125,7 +125,7 @@ describe('field observation berry drops', () => {
     }
   })
 
-  test('field research uses the shared nut pool', () => {
+  test('field research uses the shared Apricorn pool', () => {
     const originalRandom = Math.random
     const seen = new Set<string>()
     try {
@@ -156,7 +156,7 @@ describe('field observation berry drops', () => {
     expect([...seen].sort()).toEqual([...FIELD_OBSERVATION_NUTS].sort())
   })
 
-  test('razz berry is rarer than standard field research nuts', () => {
+  test('Razz Berry is rarer than standard Field Observation Apricorns', () => {
     const weightedPool = getFieldObservationNutDropWeights(14)
     const standardNut = weightedPool.find((entry) => entry.itemId === 'nut-red')
     const razzBerry = weightedPool.find(
@@ -167,7 +167,7 @@ describe('field observation berry drops', () => {
     expect(standardNut?.weight).toBeGreaterThan(razzBerry?.weight || 0)
   })
 
-  test('nuts unlock by Researcher level', () => {
+  test('Apricorns unlock by Researcher level', () => {
     expect(getFieldObservationNuts(1)).toEqual(['nut-red'])
     expect(getFieldObservationNuts(5)).toEqual(['nut-red', 'nut-purple'])
     expect(getFieldObservationNuts(14)).toContain('razz-berry')
@@ -182,7 +182,7 @@ describe('field observation berry drops', () => {
     expect(getFieldObservationNuts(40)).toEqual([...FIELD_OBSERVATION_NUTS])
   })
 
-  test('Researcher level 37 rolls the nut table a second time', () => {
+  test('Researcher level 37 rolls the Apricorn table a second time', () => {
     const originalRandom = Math.random
     try {
       const singleRoll = [0.84, 0, 0.49]

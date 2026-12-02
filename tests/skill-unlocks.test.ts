@@ -675,7 +675,7 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Additional Nut Drops',
+        label: 'Additional Apricorn Drops',
         itemId: 'nut-red',
         level: 37,
         source: 'authored',

@@ -94,7 +94,7 @@ describe('inventory placement', () => {
     }
   })
 
-  test('dye nuts are crafting materials without sell value', () => {
+  test('Apricorns are crafting materials without sell value', () => {
     for (const itemId of [
       'nut-red',
       'nut-purple',

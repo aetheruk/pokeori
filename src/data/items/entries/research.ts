@@ -3,9 +3,9 @@ import { Item } from '../types'
 export const researchItems: Item[] = [
   {
     id: 'pouch-of-nuts',
-    name: 'Pouch of Nuts',
+    name: 'Pouch of Apricorns',
     description:
-      'Open for 3–5 dye nuts in colours unlocked by your Researching level. Colours may repeat.',
+      'Open for 3–5 Apricorns in colours unlocked by your Researching level. Colours may repeat.',
     category: 'misc',
     spriteId: 'pouch-of-materials',
     effects: {

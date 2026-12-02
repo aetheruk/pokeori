@@ -77,7 +77,7 @@ const expectedPowderByCandyId: Record<
 }
 
 describe('artisan recipes', () => {
-  test('contains direct nut to dye processing recipes and dried dye recipes', () => {
+  test('contains direct Apricorn-to-dye processing recipes and dried dye recipes', () => {
     expect(
       artisanRecipes.some((recipe) => recipe.id.startsWith('extract-')),
     ).toBe(false)

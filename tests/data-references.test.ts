@@ -2535,7 +2535,7 @@ describe('static data references', () => {
     ])
   })
 
-  test('Cerulean Berry Trade sells openable ball bags and material and nut pouches', () => {
+  test('Cerulean Berry Trade sells openable ball bags and material and Apricorn pouches', () => {
     const shop = shops.find((entry) => entry.id === 'cerulean-berry-shop')
     const bundle = shop?.items.find((item) => item.id === 'poke-ball-bundle-bp')
 

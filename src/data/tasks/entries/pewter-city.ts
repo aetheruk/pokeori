@@ -1976,7 +1976,7 @@ export const pewterCityTasks: Task[] = [
     completeButtonText: 'Take Slow Stock',
     daily: true,
     description:
-      "Hey {Trainer}, thanks for helping out with my store. I've got a box of slow-moving craft stock taking up space: cracked Pokeball parts, spare solvent, and a few colored nuts from an order nobody collected. If you can use them for crafting, take them off my hands.",
+      "Hey {Trainer}, thanks for helping out with my store. I've got a box of slow-moving craft stock taking up space: cracked Pokeball parts, spare solvent, and a few coloured Apricorns from an order nobody collected. If you can use them for crafting, take them off my hands.",
     requirements: [
       {
         type: 'game_result',
