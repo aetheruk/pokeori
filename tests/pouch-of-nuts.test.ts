@@ -23,12 +23,12 @@ const userData = (researchingLevel: number) =>
     user: { skills: { researching: { level: researchingLevel } } },
   }) as any
 
-describe('Pouch of Nuts', () => {
+describe('Pouch of Apricorns', () => {
   test('unlocks at Researching 31 with a 15% Field Observation chance', () => {
     const event = fieldObservationGlobalItemEvents.find(
       (entry) => entry.id === 'global-field-observation-nut-pouch',
     )
-    if (!event) throw new Error('Missing global Pouch of Nuts event')
+    if (!event) throw new Error('Missing global Pouch of Apricorns event')
 
     expect(FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL).toBe(31)
     expect(event).toMatchObject({
@@ -64,11 +64,11 @@ describe('Pouch of Nuts', () => {
     ).toEqual([])
   })
 
-  test('uses the materials pouch sprite and opens for 3–5 dye nuts', () => {
+  test('uses the materials pouch sprite and opens for 3–5 Apricorns', () => {
     const pouch = items.find((item) => item.id === 'pouch-of-nuts')
 
     expect(pouch).toMatchObject({
-      name: 'Pouch of Nuts',
+      name: 'Pouch of Apricorns',
       spriteId: 'pouch-of-materials',
       effects: { grantRandomDyeNuts: { min: 3, max: 5 } },
     })
@@ -82,8 +82,24 @@ describe('Pouch of Nuts', () => {
     ).toMatchObject({
       skillId: 'researching',
       level: 31,
-      label: 'Pouch of Nuts',
+      label: 'Pouch of Apricorns',
     })
+  })
+
+  test('dye items are displayed as Apricorns', () => {
+    const expectedNames = {
+      'nut-red': 'Red Apricorn',
+      'nut-purple': 'Purple Apricorn',
+      'nut-green': 'Green Apricorn',
+      'nut-blue': 'Blue Apricorn',
+      'nut-yellow': 'Yellow Apricorn',
+      'nut-white': 'White Apricorn',
+      'nut-black': 'Black Apricorn',
+    }
+
+    for (const [itemId, name] of Object.entries(expectedNames)) {
+      expect(items.find((item) => item.id === itemId)?.name).toBe(name)
+    }
   })
 
   test('chooses from unlocked dye colours with replacement', () => {

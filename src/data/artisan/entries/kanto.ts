@@ -634,7 +634,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-red',
     name: 'Red Dye',
-    description: 'Crush red nuts into crafting dye.',
+    description: 'Crush red Apricorns into crafting dye.',
     artisanLevel: 1,
     costs: [{ id: 'nut-red', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-red', quantity: 1, dropChance: 100 }],
@@ -644,7 +644,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-blue',
     name: 'Blue Dye',
-    description: 'Crush blue nuts into crafting dye.',
+    description: 'Crush blue Apricorns into crafting dye.',
     artisanLevel: 21,
     costs: [{ id: 'nut-blue', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-blue', quantity: 1, dropChance: 100 }],
@@ -654,7 +654,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-yellow',
     name: 'Yellow Dye',
-    description: 'Crush yellow nuts into crafting dye.',
+    description: 'Crush yellow Apricorns into crafting dye.',
     artisanLevel: 28,
     costs: [{ id: 'nut-yellow', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-yellow', quantity: 1, dropChance: 100 }],
@@ -664,7 +664,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-green',
     name: 'Green Dye',
-    description: 'Crush green nuts into crafting dye.',
+    description: 'Crush green Apricorns into crafting dye.',
     artisanLevel: 14,
     costs: [{ id: 'nut-green', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-green', quantity: 1, dropChance: 100 }],
@@ -674,7 +674,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-purple',
     name: 'Purple Dye',
-    description: 'Crush purple nuts into crafting dye.',
+    description: 'Crush purple Apricorns into crafting dye.',
     artisanLevel: 5,
     costs: [{ id: 'nut-purple', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-purple', quantity: 1, dropChance: 100 }],
@@ -684,7 +684,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-white',
     name: 'White Dye',
-    description: 'Crush pale nuts into crafting dye.',
+    description: 'Crush pale Apricorns into crafting dye.',
     artisanLevel: 40,
     costs: [{ id: 'nut-white', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-white', quantity: 1, dropChance: 100 }],
@@ -694,7 +694,7 @@ const PAINT_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'paint-black',
     name: 'Black Dye',
-    description: 'Crush dark nuts into crafting dye.',
+    description: 'Crush dark Apricorns into crafting dye.',
     artisanLevel: 40,
     costs: [{ id: 'nut-black', amount: 1 }],
     rewards: [{ type: 'item', targetId: 'paint-black', quantity: 1, dropChance: 100 }],

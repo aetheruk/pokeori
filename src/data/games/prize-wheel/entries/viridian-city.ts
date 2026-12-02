@@ -264,7 +264,7 @@ const authoredSlots: PrizeWheelSlot[] = [
     return [
       makeItemBundleSlot({
         id: `nuts-${level}`,
-        label: '3x Each Unlocked Dye Nut',
+        label: '3x Each Unlocked Apricorn',
         itemIds: unlockedNuts.map(({ itemId }) => itemId),
         quantity: 3,
         color: '#F7E8B5',

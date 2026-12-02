@@ -144,12 +144,12 @@ const nutUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_NUT_UNLOCKS.map((unlock
     category: 'items',
     label:
       unlock.itemId === 'nut-red'
-        ? 'Dye Nuts'
+        ? 'Apricorns'
         : nut?.name || unlock.itemId,
     description:
       unlock.itemId === 'nut-red'
-        ? 'Find dye nuts in Field Observation.'
-        : `Adds ${nut?.name || 'this nut'} to nut drops.`,
+        ? 'Find Apricorns in Field Observation.'
+        : `Adds ${nut?.name || 'this Apricorn'} to Apricorn drops.`,
     source: 'authored',
     itemId: unlock.itemId,
     icon: itemIcon(unlock.itemId),
@@ -180,8 +180,8 @@ const additionalNutDropUnlock: SkillGuideUnlock = {
   skillId: 'researching',
   level: FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL,
   category: 'items',
-  label: 'Additional Nut Drops',
-  description: 'Field Observation rolls the dye nut drop table a second time.',
+  label: 'Additional Apricorn Drops',
+  description: 'Field Observation rolls the Apricorn drop table a second time.',
   source: 'authored',
   itemId: 'nut-red',
   icon: itemIcon('nut-red'),
@@ -191,9 +191,9 @@ const nutPouchUnlock: SkillGuideUnlock = {
   skillId: 'researching',
   level: FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL,
   category: 'items',
-  label: 'Pouch of Nuts',
+  label: 'Pouch of Apricorns',
   description:
-    'Field Observation has a 15% chance to yield a Pouch of Nuts. Opening it grants 3–5 dye nuts in colours unlocked by your Researching level; colours may repeat.',
+    'Field Observation has a 15% chance to yield a Pouch of Apricorns. Opening it grants 3–5 Apricorns in colours unlocked by your Researching level; colours may repeat.',
   source: 'authored',
   itemId: 'pouch-of-nuts',
   icon: itemIcon('pouch-of-nuts'),

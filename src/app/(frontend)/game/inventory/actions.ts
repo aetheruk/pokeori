@@ -429,7 +429,7 @@ export async function useConsumable(
               : null,
             gemCount > 0 ? `${gemCount} ${gemCount === 1 ? 'gem' : 'gems'}` : null,
             nutCount > 0
-              ? `${nutCount} dye ${nutCount === 1 ? 'nut' : 'nuts'}`
+              ? `${nutCount} ${nutCount === 1 ? 'Apricorn' : 'Apricorns'}`
               : null,
           ].filter(Boolean)
           return {
