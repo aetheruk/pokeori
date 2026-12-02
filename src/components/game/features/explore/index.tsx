@@ -34,6 +34,7 @@ import { ExploreHeader } from './ExploreHeader'
 import { CategoryTabs } from './CategoryTabs'
 import { AreaTabs } from './AreaTabs'
 import { ExploreGrid } from './ExploreGrid'
+import { ExploreJournal } from './ExploreJournal'
 import { FilterBar } from './FilterBar'
 import { BlackoutBackdrop } from './BlackoutBackdrop'
 import { BlackoutUnowns } from './BlackoutUnowns'
@@ -510,6 +511,14 @@ function ExploreListContent({
             'flex flex-col items-center justify-end gap-4 pt-0',
         )}
       >
+        <ExploreJournal
+          activeCategory={displayCategory}
+          userData={userData}
+          trainerName={trainerName}
+          trainerBackground={trainerBackground}
+          trainerIcon={trainerIcon}
+          playSelectSfx={actions.playSelectSfx}
+        />
         <ExploreGrid
           filteredItems={filteredItems}
           randomEvent={isTakeover ? null : randomEvent}

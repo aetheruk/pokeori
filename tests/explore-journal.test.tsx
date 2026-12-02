@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
+import {
+  ExploreJournal,
+  getJournalMessage,
+} from '@/components/game/features/explore/ExploreJournal'
+import { journalEntries } from '@/data/journal/journey-journal'
+import { tasks } from '@/data/tasks'
+import type { RequirementData } from '@/utilities/requirements'
+
+const userData = {
+  user: { id: 'journal-test' },
+  completedTasks: [{ taskId: 'tag-team' }],
+} as RequirementData
+
+const renderJournal = (activeCategory: string) =>
+  renderToStaticMarkup(
+    <ExploreJournal
+      activeCategory={activeCategory}
+      userData={userData}
+      trainerName="Test Trainer"
+      trainerBackground="/backgrounds/chansey.avif"
+      trainerIcon={{ type: 'lucide', id: 'MapPin' }}
+      playSelectSfx={() => {}}
+    />,
+  )
+
+const getMessage = (...taskIds: string[]) =>
+  getJournalMessage(taskIds.map((taskId) => ({ taskId })))
+
+describe('Explore My Journal', () => {
+  test('renders a normal task card only in Dailies and keeps its note behind the button', () => {
+    const markup = renderJournal('Dailies')
+    expect(markup).toContain('My Journal</h3>')
+    expect(markup).toContain('View task:')
+    expect(markup).toContain('/backgrounds/chansey.avif')
+    expect(markup).not.toContain('Choo gave me four leads')
+    for (const category of ['Kanto', 'Johto', '???', '']) {
+      expect(renderJournal(category)).toBe('')
+    }
+  })
+
+  test('has an opening note before any mapped task is completed', () => {
+    expect(getMessage()).toContain('First stop: Professor Oak’s lab')
+  })
+
+  test('uses authored story order regardless of the order of completed tasks', () => {
+    const message = getMessage(
+      'new-bark-a-whole-new-world',
+      'tag-team',
+      'tutorial-1',
+    )
+    expect(message).toContain('We made it to New Bark Town.')
+    expect(message).not.toContain('Oak gave me a Starter Ball')
+  })
+
+  test('keeps the Celadon briefing until Regroup is completed', () => {
+    const leads = [
+      'rooftop-mysterious-offer',
+      'a-craftsmans-secret',
+      'erikas-gossip',
+      'corporate-takeover',
+    ]
+    const briefing = getMessage('tag-team', ...leads)
+    expect(briefing).toBe(getMessage('tag-team'))
+    for (const label of ['Department Store:', 'The mansion up north:', 'Erika:', 'Game Corner:']) {
+      expect(briefing).toContain(label)
+    }
+    expect(getMessage('regroup-effort', ...leads, 'tag-team')).toContain(
+      'The leads fit together.',
+    )
+  })
+
+  test('maps nonempty entries to unique one-time tasks', () => {
+    const tasksById = new Map(tasks.map((task) => [task.id, task]))
+    const seen = new Set<string>()
+    for (const { taskId, message } of journalEntries) {
+      expect(seen.has(taskId)).toBe(false)
+      expect(tasksById.get(taskId)?.repeatable).toBe(false)
+      expect(message.trim()).not.toBe('')
+      seen.add(taskId)
+    }
+  })
+})
