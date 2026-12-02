@@ -1096,7 +1096,7 @@ describe('Chronicle gameplay balance', () => {
 
     expect(source).toContain('h-dvh min-h-0 overflow-hidden')
     expect(source).toContain('min-h-0 flex-auto overflow-y-auto overscroll-contain')
-    expect(source).toContain('shrink-0 border-t border-game-border')
+    expect(source).toContain('<footer className="shrink-0')
     expect(source).toContain('env(safe-area-inset-bottom)')
     expect(source).toContain('<GameTimer')
     expect(source).toContain('aria-label="How to play"')

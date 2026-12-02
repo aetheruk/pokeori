@@ -4,12 +4,12 @@ import type { GameDataKeys } from '@/utilities/requirements/analysis'
 
 import {
   CircleAlert,
-  CornerDownLeft,
   CircleHelp,
   GripVertical,
   ListChecks,
   ListOrdered,
 } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -21,7 +21,6 @@ import {
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -62,6 +61,7 @@ export function ProcedureOrderGame({
   initialState,
 }: ProcedureOrderGameProps) {
   useGameMusic(encounter)
+  const reduceMotion = useReducedMotion()
   const { playSfx } = useAudio()
   const { refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
@@ -215,72 +215,44 @@ export function ProcedureOrderGame({
         fill
         priority
         sizes="100vw"
-        className="object-cover opacity-80"
+        className="object-cover"
       />
-      <div className="absolute inset-0 bg-linear-to-b from-game-night-canvas/40 via-game-night-canvas/20 to-game-night-canvas/75" />
+      <div className="absolute inset-0 bg-linear-to-b from-[#172733]/35 via-[#172733]/8 to-[#172733]/65" />
 
-      <main className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-xl flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 md:justify-center md:py-6">
-        <header className="flex shrink-0 items-start justify-between gap-3 px-1 pb-3 sm:pb-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-game-night-canvas/85 sm:flex" aria-hidden="true">
-              <TaskIconDisplay icon={encounter.icon} className="size-8" />
-            </span>
-            <div className="min-w-0 [text-shadow:0_1px_6px_#172733]">
-              <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-game-night-ink">
-                {encounter.subCategory || 'Sequence puzzle'}
-              </p>
-              <h1 className="mt-0.5 break-words font-display text-xl font-bold leading-tight tracking-tight sm:text-[1.65rem]">
-                {encounter.name}
-              </h1>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <GameTimer timeLeft={timeLeft} totalTime={timeLimit} tone="scene" colorOverride={timeLeft <= 5 ? 'text-red-300' : 'text-white'} />
-            <button
-              type="button"
-              className="flex size-11 items-center justify-center rounded-full border border-white/30 bg-game-night-canvas/80 text-game-night-ink transition-colors hover:bg-game-night-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              onClick={() => setHelpOpen(true)}
-              aria-label="How to play"
-            >
-              <CircleHelp className="size-5" aria-hidden="true" />
-            </button>
-          </div>
+      <main className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-lg flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 md:py-6">
+        <h1 className="sr-only">{encounter.name}</h1>
+        <header className="flex shrink-0 items-center justify-between px-1 pb-3">
+          <GameTimer timeLeft={timeLeft} totalTime={timeLimit} tone="scene" colorOverride={timeLeft <= 5 ? 'text-red-300' : 'text-white'} />
+          <button
+            type="button"
+            className="flex size-11 items-center justify-center rounded-full border border-white/30 bg-[#1b2628]/90 text-white transition-colors hover:bg-[#29393c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            onClick={() => setHelpOpen(true)}
+            aria-label="How to play"
+          >
+            <CircleHelp className="size-5" aria-hidden="true" />
+          </button>
         </header>
 
-        <section className="flex min-h-0 shrink flex-col overflow-hidden rounded-2xl border border-game-border-strong bg-game-surface text-game-ink shadow-xl" aria-labelledby="procedure-board-title">
-          <div className="shrink-0 border-b border-game-border bg-game-surface-raised px-3 py-2.5 sm:px-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="procedure-board-title" className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-game-ink">
-                Order the steps
-              </h2>
-              <span className="shrink-0 rounded-full bg-game-teal/10 px-2.5 py-1 text-xs font-semibold text-game-teal-strong">
-                {remainingChecks} {remainingChecks === 1 ? 'check' : 'checks'} left
-              </span>
-            </div>
-            <p id="procedure-instructions" className="mt-0.5 text-xs font-medium leading-snug text-game-muted sm:text-sm">
-              {selectedCard
-                ? 'Choose a numbered position to move this step.'
-                : 'Tap a step, then tap where it should go.'}
-            </p>
-          </div>
-
+        <section className="my-auto flex min-h-0 shrink flex-col" aria-label="Sequence puzzle">
           <p className="sr-only" role="status">{announcement}</p>
-          <div className="custom-scrollbar min-h-0 flex-auto overflow-y-auto overscroll-contain px-2 py-2.5 sm:px-3">
+          <div className="custom-scrollbar min-h-0 flex-auto overflow-y-auto overscroll-contain px-1 py-1.5">
             {!gameStarted ? (
-              <p className="p-3 text-sm text-game-muted" role="status">Getting the steps ready…</p>
+              <p className="p-3 text-sm text-white" role="status">Getting the steps ready…</p>
             ) : (
               <ol className="space-y-1.5" aria-label="Ordered procedure steps" aria-describedby="procedure-instructions">
                 {cards.map((card, index) => {
                   const picked = card.id === selectedCardId
                   const dragOver = dragOverId === card.id && dragCardIdRef.current !== card.id
                   return (
-                    <li
+                    <motion.li
                       key={card.id}
+                      layout={reduceMotion ? false : 'position'}
+                      transition={{ layout: { duration: 0.18, ease: 'easeOut' } }}
                       className={cn(
-                        'group flex min-h-12 items-stretch rounded-lg border bg-game-surface-raised',
+                        'group flex min-h-12 items-stretch rounded-lg border text-[#fcf4e4] shadow-[0_2px_5px_#0e171a66]',
                         picked || dragOver
-                          ? 'border-game-teal bg-game-teal/10'
-                          : 'border-game-border',
+                          ? 'border-[#b8dfc7] bg-[#24473e]/95'
+                          : 'border-[#e9d5ac]/25 bg-[#1b2628]/92',
                       )}
                       onDragOver={(event) => {
                         if (!canReorder || dragCardIdRef.current === null) return
@@ -298,7 +270,7 @@ export function ProcedureOrderGame({
                     >
                       <button
                         type="button"
-                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg pr-2 text-left transition-colors enabled:hover:bg-game-teal/5 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-game-teal-strong sm:gap-3"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg pr-2 text-left transition-colors enabled:hover:bg-white/8 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#d1e9d2] sm:gap-3"
                         aria-label={selectedCard && !picked
                           ? `Move ${selectedCard.label} to position ${index + 1} (${card.label})`
                           : `${card.label}, position ${index + 1}`}
@@ -319,32 +291,30 @@ export function ProcedureOrderGame({
                       >
                         <span className={cn(
                           'flex w-9 shrink-0 self-stretch items-center justify-center rounded-l-[7px] font-mono text-xs font-bold tabular-nums sm:w-10',
-                          picked ? 'bg-game-teal-strong text-white' : 'bg-game-teal/8 text-game-teal-strong',
+                          picked ? 'bg-[#b8dfc7] text-[#1b362e]' : 'bg-[#38352e] text-[#f2e4ca]',
                         )} aria-hidden="true">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        <span className="flex size-8 shrink-0 items-center justify-center" aria-hidden="true">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-[#f4dbab]/30 bg-[#dac69e]" aria-hidden="true">
                           {card.icon ? (
                             <TaskIconDisplay icon={card.icon} className="size-7" />
                           ) : (
-                            <ListOrdered className="size-4 text-game-muted" />
+                            <ListOrdered className="size-4 text-[#263332]" />
                           )}
                         </span>
                         <span className="min-w-0 flex-1 py-1.5">
                           <span className="block text-sm font-semibold leading-tight">{card.label}</span>
                           {card.description ? (
-                            <span id={`procedure-card-${card.id}`} className="mt-0.5 block text-xs leading-snug text-game-muted">{card.description}</span>
+                            <span id={`procedure-card-${card.id}`} className="mt-0.5 block text-xs leading-snug text-[#e7d7b7]">{card.description}</span>
                           ) : null}
                         </span>
                         {picked ? (
-                          <span className="shrink-0 text-[0.65rem] font-bold uppercase tracking-wide text-game-teal-strong" aria-hidden="true">Selected</span>
-                        ) : selectedCard ? (
-                          <CornerDownLeft className="size-4 shrink-0 text-game-teal-strong" aria-hidden="true" />
+                          <span className="shrink-0 rounded bg-[#b8dfc7]/15 px-2 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-[#d1e9d2]" aria-hidden="true">Moving</span>
                         ) : null}
                       </button>
                       <span
                         className={cn(
-                          'hidden w-11 shrink-0 select-none items-center justify-center rounded-r-lg text-game-muted [@media(pointer:fine)]:flex',
+                          'hidden w-11 shrink-0 select-none items-center justify-center rounded-r-lg text-[#e7d7b7] [@media(pointer:fine)]:flex',
                           canReorder && 'cursor-grab active:cursor-grabbing',
                         )}
                         draggable={canReorder}
@@ -363,29 +333,37 @@ export function ProcedureOrderGame({
                       >
                         <GripVertical className="size-4" />
                       </span>
-                    </li>
+                    </motion.li>
                   )
                 })}
               </ol>
             )}
           </div>
 
-          <footer className="shrink-0 border-t border-game-border bg-game-surface-raised p-2.5 sm:px-4 sm:py-3">
+          <footer className="shrink-0 px-1 pt-2">
             {feedback ? (
-              <p className="mb-2 flex items-start gap-2 rounded-lg border border-game-danger/25 bg-game-danger/5 px-3 py-2 text-xs leading-snug text-game-danger sm:text-sm" role="status">
+              <p className="mb-2 flex items-start gap-2 rounded-lg border border-[#dc957f]/50 bg-[#30211c]/95 px-3 py-2 text-xs leading-snug text-[#ffcfba] sm:text-sm" role="status">
                 <CircleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>
             ) : null}
-            <Button
+            <div className="mb-2 flex min-h-7 items-center justify-between gap-2 rounded-lg bg-[#1b2628]/95 px-2.5 py-1 text-xs text-[#f2e4ca] sm:px-3">
+              <p id="procedure-instructions" className="leading-snug">
+                {selectedCard ? 'Choose its new slot.' : 'Choose a step, then its slot.'}
+              </p>
+              <span className="shrink-0 tabular-nums">
+                {remainingChecks} {remainingChecks === 1 ? 'check' : 'checks'} left
+              </span>
+            </div>
+            <button
               type="button"
               onClick={() => void submit()}
               disabled={!canReorder}
-              className="min-h-11 w-full gap-2 rounded-lg"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#fbebc9]/55 bg-[#e7d7b7] px-3 text-sm font-bold text-[#263332] shadow-[0_3px_8px_#0e171a66] transition-colors enabled:hover:bg-[#f6e9cb] enabled:active:bg-[#dac69e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b8dfc7] disabled:opacity-60"
             >
               <ListChecks className="size-4" aria-hidden="true" />
               {isSubmitting ? 'Checking…' : 'Check sequence'}
-            </Button>
+            </button>
           </footer>
         </section>
       </main>
