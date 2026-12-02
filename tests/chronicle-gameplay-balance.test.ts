@@ -1095,12 +1095,14 @@ describe('Chronicle gameplay balance', () => {
     ).text()
 
     expect(source).toContain('h-dvh min-h-0 overflow-hidden')
-    expect(source).toContain('min-h-0 flex-auto overflow-y-auto overscroll-contain')
+    expect(source).toContain('min-h-0 flex-1 overflow-y-auto overscroll-contain')
     expect(source).toContain('<footer className="shrink-0')
     expect(source).toContain('env(safe-area-inset-bottom)')
     expect(source).toContain('<GameTimer')
     expect(source).toContain('aria-label="How to play"')
     expect(source).toContain('aria-label="Ordered procedure steps"')
+    expect(source).toContain('useSensor(TouchSensor')
+    expect(source).toContain('sortableKeyboardCoordinates')
     expect(source).not.toContain('min-h-dvh w-full max-w-5xl')
   })
 

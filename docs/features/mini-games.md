@@ -137,7 +137,7 @@ WebKit, which may still permit history swipes despite that CSS property.
 | Match 3 | `/game/games/match3` | Crystal swaps and cascades |
 | Rhythm | `/game/games/rhythm` | Timed matching inputs; score-milestone mode still ends at the authored deadline |
 | Sliding Puzzle | `/game/games/sliding-puzzle` | Restore a picture by moving tiles |
-| Procedure Order | `/game/games/procedure-order` | Select a step and its numbered destination, or drag it with a mouse. Selected steps can also move with the keyboard arrows. Submit to check the sequence. |
+| Procedure Order | `/game/games/procedure-order` | Hold and drag a step on touch, or drag it with a mouse. On a keyboard, press Space to pick it up, use the arrow keys, and press Space to drop it. Check order submits a guess. |
 | TCG Inspection | `/game/games/tcg-inspection` | Study cards and answer inspection questions |
 | UFO Catcher | `/game/games/ufo-catcher` | Timed claw controls and prize collection |
 

@@ -1,4 +1,4 @@
-Release `0.69.43`: Procedure Order activities use a numbered board with tap-to-place controls, desktop drag handles, and a fixed timer and check action. Existing steps, valid sequences, timers, check limits, and rewards are unchanged.
+Release `0.69.43`: Procedure Order activities use sprite-led drag-and-drop tiles with a guesses chip in the HUD and a fixed Check order button. Touch, mouse, and keyboard reordering are supported. Existing steps, valid sequences, timers, check limits, and rewards are unchanged.
 
 Release `0.69.42`: All eight Gym Leader Chronicles have revised scene dialogue, activity briefs, trainer battle results, and individual opening and closing text. Janine’s battle is now a post-evacuation practice run; Misty’s sisters free Horsea once the battle clears space; Cinnabar’s Magmar encounter takes place during a later transfer. The games, encounter IDs, fixed save path, badge rituals, unlocks, battle balance, and rewards are unchanged.
 
