@@ -6,7 +6,7 @@ export const gymLeaderChronicleUndergroundMiningEntries: UndergroundMiningConfig
       id: 'chronicle-v2-brock-repair-the-gym-wall',
       name: 'Salvage the Building Stone',
       description:
-        'Uncover all three sound stones before the old wall gives way. Flint can use them for the new base.',
+        'Dig three usable stones out of the rubble before the pile collapses.',
       category: 'Secret',
       subCategory: 'Brock Chronicle',
       icon: { type: 'item', id: 'hard-stone' },
