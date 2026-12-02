@@ -85,6 +85,7 @@ function GameInfoMetricRow({
 interface GameInfoModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
   title: string | ReactNode
   description?: string | ReactNode
   sourceHint?: string
@@ -125,6 +126,7 @@ interface GameInfoModalProps {
 export function GameInfoModal({
   open,
   onOpenChange,
+  onCloseAutoFocus,
   title,
   description,
   sourceHint,
@@ -504,6 +506,7 @@ export function GameInfoModal({
     <Dialog open={open} onOpenChange={onOpenChange} modal={modal}>
       <DialogContent
         showCloseButton={false}
+        onCloseAutoFocus={onCloseAutoFocus}
         showOverlay={modal}
         onPointerDownCapture={(event) => {
           if (!modal) event.stopPropagation()

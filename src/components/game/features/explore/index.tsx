@@ -513,7 +513,11 @@ function ExploreListContent({
       >
         <ExploreJournal
           activeCategory={displayCategory}
-          completedTasks={userData.completedTasks}
+          userData={userData}
+          trainerName={trainerName}
+          trainerBackground={trainerBackground}
+          trainerIcon={trainerIcon}
+          playSelectSfx={actions.playSelectSfx}
         />
         <ExploreGrid
           filteredItems={filteredItems}

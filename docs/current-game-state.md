@@ -1,4 +1,4 @@
-Unreleased: My Journal appears above the activities on Explore’s Dailies view. It shows the furthest completed story checkpoint in authored order, with entries from Pallet Town through New Bark Town. It does not appear on normal region views or during the Saffron blackout.
+Unreleased: My Journal is a read-only activity card above Explore’s Dailies that opens the normal task-style modal using the player’s chosen background and icon. It shows the furthest completed story checkpoint in authored order, with entries from Pallet Town through New Bark Town. It does not appear on normal region views or during the Saffron blackout.
 
 Unreleased: TCG Evolution and attack timing no longer use card cost or subtype round locks. A Pokémon cannot evolve on the turn it is played into the front row or Bench, or again on the turn it evolves. Attacks remain subject to the round-based Energy cap and available shared Energy.
 
