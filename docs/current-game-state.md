@@ -1,3 +1,5 @@
+Unreleased: My Journal appears above the activities on Explore’s Dailies view. It shows the furthest completed story checkpoint in authored order, with entries from Pallet Town through New Bark Town. It does not appear on normal region views or during the Saffron blackout.
+
 Unreleased: TCG Evolution and attack timing no longer use card cost or subtype round locks. A Pokémon cannot evolve on the turn it is played into the front row or Bench, or again on the turn it evolves. Attacks remain subject to the round-based Energy cap and available shared Energy.
 
 Release `0.69.40`: Wiki Berry is added as a held berry that restores one-third of maximum HP at the low-HP trigger and confuses holders whose natures dislike dry flavor when no other main status is active. It joins Field Observation's healing berry drops and the Researching skill guide at level 70.
