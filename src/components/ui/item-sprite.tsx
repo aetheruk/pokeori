@@ -22,7 +22,7 @@ interface ItemSpriteProps {
   className?: string
   priority?: boolean
   style?: React.CSSProperties
-  normalizeVisibleBounds?: boolean
+  normalizeVisibleBounds?: boolean | 'height'
   onLoad?: React.ReactEventHandler<HTMLImageElement>
 }
 
@@ -57,7 +57,10 @@ export function ItemSprite({
 
   const handleImageLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     if (normalizeVisibleBounds) {
-      const normalizedStyle = getVisibleBoundsImageStyle(event.currentTarget)
+      const normalizedStyle = getVisibleBoundsImageStyle(
+        event.currentTarget,
+        normalizeVisibleBounds === 'height' ? 'height' : 'fit',
+      )
       if (normalizedStyle) setVisibleBoundsStyle(normalizedStyle)
     }
     onLoad?.(event)

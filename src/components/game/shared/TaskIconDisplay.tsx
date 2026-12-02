@@ -51,7 +51,7 @@ interface TaskIconDisplayProps {
   icon: TaskIcon
   className?: string
   priority?: boolean
-  normalizeVisibleBounds?: boolean
+  normalizeVisibleBounds?: boolean | 'height'
   outlineVisiblePixels?: boolean
   outlineColor?: string
 }
@@ -78,7 +78,10 @@ export function TaskIconDisplay({
       if (!normalizeVisibleBounds) return
 
       const image = event.currentTarget
-      const style = getVisibleBoundsImageStyle(image)
+      const style = getVisibleBoundsImageStyle(
+        image,
+        normalizeVisibleBounds === 'height' ? 'height' : 'fit',
+      )
       if (style) setVisibleImageStyle(style)
     },
     [normalizeVisibleBounds],

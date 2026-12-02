@@ -25,9 +25,7 @@ import type { GameDataKeys } from '@/utilities/requirements/analysis'
 
 import {
   CircleAlert,
-  CircleHelp,
   GripVertical,
-  ListChecks,
   ListOrdered,
 } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
@@ -44,13 +42,6 @@ import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { useAudio } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type {
@@ -70,9 +61,9 @@ const procedureTileClass = 'min-h-12 h-auto w-full justify-start gap-2.5 whitesp
 function ProcedureTile({ card }: { card: ProcedureOrderCard }) {
   return (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center" aria-hidden="true">
+      <span className="flex h-7 w-12 shrink-0 items-center justify-center" aria-hidden="true">
         {card.icon ? (
-          <TaskIconDisplay icon={card.icon} className="size-8" />
+          <TaskIconDisplay icon={card.icon} className="h-7 w-12" normalizeVisibleBounds="height" />
         ) : (
           <ListOrdered className="size-5 text-game-muted" />
         )}
@@ -113,7 +104,7 @@ function SortableProcedureTile({
         type="button"
         variant="outline"
         disabled={disabled}
-        className={cn(procedureTileClass, 'touch-pan-y select-none bg-game-surface-raised enabled:cursor-grab [-webkit-touch-callout:none] [&_img]:pointer-events-none')}
+        className={cn(procedureTileClass, 'touch-pan-y select-none bg-game-surface-raised/90 enabled:cursor-grab [-webkit-touch-callout:none] [&_img]:pointer-events-none')}
       >
         <ProcedureTile card={card} />
       </Button>
@@ -147,7 +138,6 @@ export function ProcedureOrderGame({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [result, setResult] = useState<any | null>(null)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [activeCardId, setActiveCardId] = useState<string | null>(null)
   const canReorder = gameStarted && !gameEnded && !isSubmitting
   const remainingChecks = Math.max(0, maxSubmissions - submissions)
@@ -277,18 +267,8 @@ export function ProcedureOrderGame({
       <main className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-lg flex-col px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 md:pt-6">
         <h1 className="sr-only">{encounter.name}</h1>
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 pb-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11 rounded-full border-game-border bg-game-surface-raised/95 shadow-sm"
-            onClick={() => setHelpOpen(true)}
-            aria-label="How to play"
-          >
-            <CircleHelp className="size-5" aria-hidden="true" />
-          </Button>
-          <GameProgressChip remaining={remainingChecks} total={maxSubmissions} />
-          <GameTimer timeLeft={timeLeft} totalTime={timeLimit} className="justify-self-end" />
+          <GameProgressChip remaining={remainingChecks} total={maxSubmissions} className="col-start-2" />
+          <GameTimer timeLeft={timeLeft} totalTime={timeLimit} className="col-start-3 justify-self-end" />
         </header>
 
         <section className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2" aria-label="Sequence puzzle">
@@ -350,35 +330,10 @@ export function ProcedureOrderGame({
             disabled={!canReorder || activeCardId !== null}
             className="w-full"
           >
-            <ListChecks className="size-4" aria-hidden="true" />
             {isSubmitting ? 'Checking…' : 'Check order'}
           </Button>
         </footer>
       </main>
-
-      <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>How to play {encounter.name}</DialogTitle>
-            <DialogDescription>{encounter.description}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 text-sm leading-relaxed text-game-ink">
-            <p>
-              Put steps that depend on each other in order. Independent steps can
-              go in either order.
-            </p>
-            <p>
-              Hold and drag a step on touch, or drag it with a mouse. On a
-              keyboard, press Space to pick it up, use the arrow keys to
-              move it, and press Space to drop it.
-            </p>
-            <p>
-              You have <strong>{maxSubmissions} guesses</strong>. Dragging a step
-              doesn’t use a guess.
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {result ? (
         <RewardResultOverlay
