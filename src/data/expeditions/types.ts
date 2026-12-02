@@ -133,6 +133,7 @@ export interface ExpeditionChroniclePokemonConfig {
 }
 
 export interface ExpeditionChronicleConfig {
+  completionMessage?: string
   playerName?: string
   playerIcon?: string
   playerTitle?: string

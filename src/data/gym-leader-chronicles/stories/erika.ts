@@ -13,34 +13,31 @@ const steward = character('Exhibition Steward', trainer('chronicle-steward'))
 
 export const erikaChronicleStory: KantoGymChronicleStory = {
   sequence: [
-    scene('backstory', 'the-calling-card', 'A Proper Future', 'Erika\'s family prepares to present her as Celadon\'s ideal young patron.', exhibition, [
-      narration('By sixteen, Erika could enter any drawing room in Celadon and know which flower had been chosen to flatter its owner. Her mother considered this an education; Erika experienced it as a language in which every sentence had already been written.'),
-      speech(mother, 'The exhibition committee will announce your patronage after the opening arrangement. Stand beside the Bellossom screen and say how honoured you are.'),
-      speech(erika, 'Am I honoured?'),
-      speech(mother, 'You will be when you understand what the appointment protects. Our family makes space for beautiful things.'),
-      speech(erika, 'And if I do not want to stand there?'),
+    scene('backstory', 'the-calling-card', 'A Proper Future', 'Erika\'s mother is setting the order for the exhibition introductions.', exhibition, [
+      speech(mother, 'You will meet the steward before the committee. Wait until he asks about the garden.'),
+      speech(erika, 'What if he asks who planted it?'),
+      speech(mother, 'Then say we have been very fortunate with our staff.'),
+      narration('Erika turned over the calling card. The back was blank.'),
     ]),
-    scene('backstory', 'sumis-bench', 'The Greenhouse Before Guests', 'Erika finds freedom in Sumi\'s working greenhouse, where plants are allowed to be useful.', greenhouse, [
-      speech(sumi, 'This batch is not elegant. Gloom\'s pollen makes the opening sharp, but it settles into something warmer after ten minutes.'),
-      speech(erika, 'It is sharp at first, but it warms up after a few minutes. I like that it takes time.'),
-      speech(sumi, 'Your mother will ask for roses.'),
-      speech(erika, 'My mother only likes roses that behave. Show me the measurements again.'),
-      narration('At Sumi\'s bench, Erika\'s careful hands were not decorative. They weighed, crushed, filtered and recorded.'),
+    scene('backstory', 'sumis-bench', 'The Greenhouse Before Guests', 'Sumi lets Erika test the blend before the guests arrive.', greenhouse, [
+      speech(sumi, 'Try that end of the strip. Give it a minute before you tell me it\'s too sharp.'),
+      speech(erika, 'Is that Gloom?'),
+      speech(sumi, 'Only at the beginning. Your mother asked for roses.'),
+      speech(erika, 'She asks for roses when she can\'t remember what she had last time. May I try the next batch?'),
+      narration('Sumi passed her the little scale, not the mixing bowl.'),
     ]),
     game('backstory', 'prepare-sumis-fragrance'),
-    scene('backstory', 'a-name-on-the-label', 'Sumi\'s Formula', 'Erika insists that the work carry its creator\'s name.', greenhouse, [
-      speech(sumi, 'The exhibition label should say House Tamamushi. It will be accepted more easily.'),
-      speech(erika, 'It should say Sumi Arai. You made the first extract and corrected my steeping time.'),
-      speech(sumi, 'I am employed by your family. Acceptance is part of how I remain employed.'),
-      speech(erika, 'Then I will explain it to Mother.'),
-      speech(sumi, 'You say that as if explanations are the difficulty.'),
+    scene('backstory', 'a-name-on-the-label', 'Sumi\'s Formula', 'There\'s room on the label for a name if Erika writes small.', greenhouse, [
+      speech(sumi, 'Four drops. The fifth makes it smell like the maid\'s cupboard.'),
+      speech(erika, 'I\'ll write that on the card.'),
+      speech(sumi, 'The bit about the drops, I hope.'),
+      narration('Erika wrote Sumi Arai under No. 4 and set the card beside the bottle to dry.'),
     ]),
-    scene('backstory', 'the-rehearsed-answer', 'How to Be Gracious', 'Erika\'s mother teaches her to turn disagreement into polished silence.', exhibition, [
-      speech(mother, 'When Celia remarks on the scent, thank her. When the steward asks who developed it, say our greenhouse. Never burden a public occasion with workshop detail.'),
-      speech(erika, 'Sumi is not workshop detail.'),
-      speech(mother, 'Of course not. She is valued staff. Valued staff do not need society guests examining their private history.'),
-      speech(erika, 'You make concealment sound like kindness.'),
-      speech(mother, 'Making a public fuss about it will only embarrass her and make a spectacle of yourself.'),
+    scene('backstory', 'the-rehearsed-answer', 'The Introduction', 'Erika\'s mother runs through what to say when the steward arrives.', exhibition, [
+      speech(mother, 'When he asks about the scent, say our greenhouse.'),
+      speech(erika, 'Will Sumi be there?'),
+      speech(mother, 'She\'s busy. You\'re welcome to thank her afterwards.'),
+      speech(erika, 'I expect I shall have time to thank her before, too.'),
     ]),
 
     scene('development', 'celias-arrival', 'The Rival Arrangement', 'Celia arrives expecting a social contest and recognises Erika\'s real interest.', exhibition, [
@@ -88,27 +85,25 @@ export const erikaChronicleStory: KantoGymChronicleStory = {
       speech(mother, 'Celia, friendly rivalry need not become vulgar.'),
       speech(celia, 'Erika can settle it. Tell them whose work is in the bottle.'),
     ]),
-    scene('conflict', 'the-silence', 'A Graceful Answer', 'Erika sees the cost of speaking and chooses a polished answer that protects the occasion.', exhibition, [
-      narration('Erika looked first at Sumi, then at her mother. Sumi\'s hands were folded so tightly that one thumb had gone white. Behind them, buyers waited with pens above order cards.'),
-      speech(mother, 'Erika?'),
-      speech(erika, 'Our greenhouse is fortunate to contain many talented hands. Today\'s edition reflects a shared tradition.'),
-      speech(celia, 'That is not an answer.'),
-      speech(erika, 'It is the answer this room will accept.'),
+    scene('conflict', 'the-silence', 'A Graceful Answer', 'The steward asks Erika to settle the question before the exhibition match.', exhibition, [
+      speech(steward, 'Miss Tamamushi. Whose formula are we presenting?'),
+      narration('Erika found Sumi by the service doors. Sumi shook her head once, hardly enough to move the ribbon at her collar.'),
+      speech(erika, 'The programme lists the house under which it was exhibited.'),
+      speech(celia, 'Yes. I can read it.'),
+      speech(erika, 'I believe we\'re keeping the referee waiting.'),
     ]),
     battle('conflict', 'exhibition-rival'),
-    scene('conflict', 'the-applause', 'Beautiful Restraint', 'Erika wins the battle and is praised for the same silence that diminishes Sumi.', exhibition, [
-      narration('Erika\'s Tangela waited through Celia\'s opening pressure, changed the field with powder and closed the match without touching the display beds. The applause arrived warm and immediate.'),
-      speech(steward, 'Extraordinary restraint. The League could ask for no finer temperament in Celadon\'s Leader.'),
-      speech(celia, 'They watched you say exactly what you meant with your Pokemon. Then they applauded you for saying nothing with your own voice.'),
-      speech(erika, 'You think I do not know that?'),
-      speech(celia, 'I think you know exactly what you are doing, and I think that is the problem.'),
+    scene('conflict', 'the-applause', 'Beautiful Restraint', 'The exhibition has its result. Celia is still waiting for an answer.', exhibition, [
+      narration('The flowers on Celia\'s side had come out of their pots. She set the nearest one upright while the steward read the scores.'),
+      speech(mother, 'Beautifully handled, Erika. The committee was quite impressed with your composure.'),
+      speech(celia, 'Which part? I was looking down for most of it.'),
+      narration('Erika picked up a loose label. It belonged to a different pot. She set it on the table between them.'),
     ]),
-    scene('conflict', 'the-warehouse-threat', 'What the Family Protects', 'Erika learns why Sumi asked her not to speak.', warehouse, [
-      speech(sumi, 'My brother\'s dye workshop rents this building from your uncle. Your mother reminded me the lease is reviewed next month.'),
-      speech(erika, 'She threatened your family because I changed a label.'),
-      speech(sumi, 'She described the network of obligations that keeps us all comfortable. No threat needed to be stated.'),
-      speech(erika, 'I can refuse the Gym appointment.'),
-      speech(sumi, 'And then someone equally well connected accepts it. Please do not turn my name into the reason you surrender every place you might one day change.'),
+    scene('conflict', 'the-warehouse-threat', 'The Warehouse Key', 'Sumi shows Erika why she shook her head.', warehouse, [
+      narration('Sumi\'s brother had left a spare warehouse key on the bench. It was still tied to this month\'s rent receipt.'),
+      speech(sumi, 'Mother\'s back room isn\'t big enough for his stock. If he loses this unit, he\'ll have to sell what he can\'t carry home.'),
+      speech(erika, 'Did she say she\'d take it?'),
+      speech(sumi, 'Your aunt came to look at the shelves this morning. She brought a tape measure.'),
     ]),
     scene('conflict', 'mothers-terms', 'The Price of the Garden', 'The Gym land is offered on terms that make Erika\'s status both leverage and restraint.', greenhouse, [
       speech(mother, 'The family will donate the garden if you accept the appointment. Sumi keeps her position. The workshop lease remains favourable.'),
@@ -118,26 +113,23 @@ export const erikaChronicleStory: KantoGymChronicleStory = {
       speech(mother, 'I am giving you influence. Refusing it to preserve your innocence would help nobody beneath you.'),
     ]),
 
-    scene('contemplation', 'among-closed-flowers', 'What Silence Preserves', 'Erika weighs which cost she can live with.', greenhouse, [
-      narration('At dusk, the greenhouse flowers closed without an audience. Erika stood in the dark for a while and did not reach a good answer.'),
-      speech(erika, 'If I speak, Sumi pays first. If I do not, Mother learns the threat works.'),
-      speech(sumi, 'Then either choice is going to cost someone. You just get to pick who.'),
-      speech(erika, 'Celia would speak.'),
-      speech(sumi, 'Celia can afford to cause a scene. Her family does not rent from yours.'),
+    scene('contemplation', 'among-closed-flowers', 'The Late Shift', 'Erika stays to water the bench Sumi was meant to finish before the exhibition.', greenhouse, [
+      speech(erika, 'Would you like me to ask Celia to drop it?'),
+      speech(sumi, 'I\'d like her to ask me next time.'),
+      narration('Erika set the watering can down. A little water ran out from under the saucer and into her cuff.'),
+      speech(sumi, 'You\'re flooding that one. Here, swap with me.'),
     ]),
-    scene('contemplation', 'celias-farewell', 'No Easy Acquittal', 'Celia refuses to condemn Erika, but also refuses to call her helpless.', exhibition, [
-      speech(celia, 'I was unfair to ask for heroism while Sumi stood in the blast line.'),
-      speech(erika, 'You were right that I hid inside a graceful answer.'),
-      speech(celia, 'Both can be true. I do not need you to be wicked to be disappointed in you.'),
-      speech(erika, 'Will you testify for my League appointment?'),
-      speech(celia, 'Yes. You are the best trainer for it. I will also tell them exactly what happened here.'),
+    scene('contemplation', 'celias-farewell', 'By the Cloakroom', 'Celia has an invitation to testify and a train to catch.', exhibition, [
+      speech(celia, 'The League wants a reference. I\'ll tell them you beat me.'),
+      speech(erika, 'And the rest?'),
+      speech(celia, 'I\'ll tell them what I did, too. I should\'ve asked Sumi before I put her in the middle of the room.'),
+      speech(erika, 'She\'ll be in the greenhouse until six, if you\'d like to tell her that yourself.'),
     ]),
-    scene('contemplation', 'the-private-label', 'A Name Beneath the Drawer', 'Erika records the truth where it cannot yet alter the public story.', greenhouse, [
-      narration('Erika wrote Sumi Arai, Formula Four in the greenhouse ledger and sealed a copy of the method beneath the specimen drawer. It was not justice. Its smallness made her ashamed, which was why she refused to call it enough.'),
-      speech(sumi, 'One day the label may be safe to show.'),
-      speech(erika, 'If that day ever comes.'),
-      speech(sumi, 'Then keep the promise where you must look at it while you work.'),
-      speech(erika, 'I can do that. I wish I had done more.'),
+    scene('contemplation', 'the-private-label', 'The Specimen Drawer', 'Sumi keeps a second copy of the formula in the greenhouse.', greenhouse, [
+      narration('Erika copied the proportions onto fresh paper. At the top she wrote Sumi Arai, Formula Four.'),
+      speech(sumi, 'You\'ve put five drops.'),
+      speech(erika, 'I have not.'),
+      narration('She looked again and changed the five to a four. Sumi put the paper in the shallow drawer with the labels.'),
     ]),
 
     scene('resolution', 'the-league-table', 'A Candidate With Conditions', 'Erika accepts the assessment without pretending the opportunity was freely chosen.', exhibition, [
@@ -148,19 +140,17 @@ export const erikaChronicleStory: KantoGymChronicleStory = {
       speech(steward, 'The League will put the conditions in writing.'),
     ]),
     battle('resolution', 'league-steward'),
-    scene('resolution', 'the-rainbow-key', 'Leader of Celadon Gym', 'Erika gains authority through the status that constrained her.', greenhouse, [
-      speech(steward, 'The Rainbow licence is granted. Your methods showed patience without passivity and control without needless force.'),
-      speech(erika, 'Those distinctions are easier in battle.'),
-      speech(mother, 'You represented the family beautifully.'),
-      speech(erika, 'I represented the Gym. That is who I am now.'),
-      narration('Her mother smiled for the photographers. Erika smiled too. Neither expression resolved the sentence between them.'),
+    scene('resolution', 'the-rainbow-key', 'Leader of Celadon Gym', 'The steward brings the licence and its signed attachment.', greenhouse, [
+      speech(steward, 'The licence is here. The staff terms are attached, as agreed.'),
+      speech(mother, 'Should we take the photograph in the garden?'),
+      speech(erika, 'In a moment. May I see the attachment, please?'),
+      narration('Her mother held the smile until the steward lowered the camera.'),
     ]),
-    scene('resolution', 'sumis-contract', 'What Changes on Paper', 'The new contract protects Sumi\'s future work but cannot repair the exhibition.', greenhouse, [
-      speech(sumi, 'The League contract names me chief horticultural technician. My formulas remain mine unless I assign them.'),
-      speech(erika, 'Formula Four is excluded. Mother would not yield it.'),
-      speech(sumi, 'I know.'),
-      speech(erika, 'I need you to know I did not decide that was acceptable.'),
-      speech(sumi, 'Then stop dwelling on the one we lost and build the next one properly.'),
+    scene('resolution', 'sumis-contract', 'Sumi\'s Copy', 'Two copies of the new contract arrive, neither covering Formula Four.', greenhouse, [
+      speech(sumi, 'It says I own anything I make from Monday.'),
+      speech(erika, 'Yes. I tried to get Friday included.'),
+      speech(sumi, 'I know. Have you brought a pen?'),
+      narration('Erika offered the good one from her coat. Sumi took her own from the soil tray and handed Erika the sheet marked COPY.'),
     ]),
 
     scene('reflection', 'the-hidden-bottle', 'The Unspoken Bloom', 'Erika keeps the original formula as a private reminder of what her composure cost.', greenhouse, [
@@ -170,12 +160,12 @@ export const erikaChronicleStory: KantoGymChronicleStory = {
       speech(celia, 'So you will wait again.'),
       speech(erika, 'Yes. I am not asking you to find that admirable.'),
     ]),
-    scene('reflection', 'after-closing', 'A Garden That Remembers', 'The memory ends without granting Erika the courage she did not choose.', greenhouse, [
-      narration('After closing, Erika checked each bench and wrote every assistant\'s name beside the work completed that day. The practice became ordinary enough that nobody called it reform.'),
-      speech(sumi, 'The night-blooming cereus may open tomorrow.'),
-      speech(erika, 'Will anyone be here to see it?'),
-      speech(sumi, 'It will open whether we are here or not.'),
-      narration('Erika turned off the public lights but left one lamp above the specimen drawer. She had become a Leader. She had not become free.'),
+    scene('reflection', 'after-closing', 'A Garden That Remembers', 'Erika and Sumi close the greenhouse for the night.', greenhouse, [
+      narration('Erika finished the daybook. Beside each bench she wrote the names of the people who had worked it.'),
+      speech(sumi, 'If you come in early tomorrow, you might catch the cereus.'),
+      speech(erika, 'How early?'),
+      speech(sumi, 'Early enough that there won\'t be anybody to explain it to.'),
+      narration('Erika put the daybook away. The lamp above the specimen drawer stayed on.'),
     ]),
   ],
 }

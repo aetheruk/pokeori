@@ -5,7 +5,7 @@ export const gymLeaderChronicleVoltorbGridEntries: VoltorbGridGameConfig[] = [
     id: 'chronicle-v2-surge-cross-the-substation',
     name: 'Cross the Substation',
     description:
-      'Clear only the necessary debris and reach the emergency exit without catching stranded Pokémon in a discharge.',
+      'Clear a route to the landing. Keep Magnemite and Niko’s Pikachu out of the discharge.',
     category: 'Secret', subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '100' },
     background: '/backgrounds/chronicle-surge-blackout-streets.avif',

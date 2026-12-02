@@ -1,6 +1,6 @@
-# Kanto Gym Leader Chronicles: Current Copy Inventory
+# Kanto Gym Leader Chronicles: Pre-0.69.42 Copy Inventory
 
-> Working reference for the planned Chronicle rewrite. Copy is transcribed from the current authored data and ordered by Kanto badge progression. Source identifiers are retained so revised lines can be mapped back to the game.
+> Historical transcript retained for comparison with the 0.69.42 editorial pass. For live scene copy, see [the authored stories](../../src/data/gym-leader-chronicles/stories); badge hooks and reward-screen closings are in [the Chronicle definitions](../../src/data/gym-leader-chronicles.ts). Activity IDs are retained here for cross-reference.
 
 ## Shared interaction copy
 

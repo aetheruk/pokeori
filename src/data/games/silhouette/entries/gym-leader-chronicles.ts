@@ -4,7 +4,7 @@ export const gymLeaderChronicleSilhouetteEntries: SilhouetteConfig[] = [
   {
     id: 'chronicle-v2-koga-read-the-shadow-marks',
     name: 'Read the Shadow Marks',
-    description: 'Identify the Pokemon in Ren\'s training exercises, the ones Koga can name without thinking.',
+    description: 'Name the Pokémon in Ren’s shadow drill before he resets the flags.',
     category: 'Secret',
     subCategory: 'Koga Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-koga' },
@@ -21,9 +21,9 @@ export const gymLeaderChronicleSilhouetteEntries: SilhouetteConfig[] = [
   },
   {
     id: 'chronicle-v2-sabrina-find-the-true-shape',
-    name: 'Find the True Shape',
+    name: 'Read the Receiver',
     description:
-      'Separate Porygon’s real signal from the Pokémon shapes caught in the psychic feedback.',
+      'Name the Pokémon on Orla’s monitor one at a time. Something is casting a second shadow.',
     category: 'Secret',
     subCategory: 'Sabrina Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-sabrina' },

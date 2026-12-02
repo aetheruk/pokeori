@@ -12,12 +12,11 @@ const hadrian = character('Hadrian', trainer('chronicle-hadrian'))
 const housekeeper = character('Mrs Vale', trainer('maid'))
 
 export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
-  scene('backstory','breakfast-ledger','The City as a Balance Sheet','Giovanni tracks the western road closure while Silver reminds him about an evening he promised.',home,[
-    narration('Viridian\'s western road had been closed for three winters. Merchants paid twice for eastern transport, the League called repairs uneconomical, and Giovanni kept every rejected petition in a leather folder beside the breakfast table.'),
-    speech(silver,'My tournament starts at six. You said front row, then dinner at eight.'),
-    speech(giovanni,'I remember.'),
-    speech(silver,'You also have the freight meeting. Meetings usually win.'),
-    speech(giovanni,'Not tonight.'),
+  scene('backstory', 'breakfast-ledger', 'Breakfast Ledger', 'Silver wants a time he can put on his tournament form.', home, [
+    speech(silver, 'There are two tickets. Is yours going to say Giovanni or Dad?'),
+    speech(giovanni, 'Giovanni. Mrs Vale can collect mine with yours. What time?'),
+    speech(silver, 'Final\'s at seven. Dinner at eight. You knew that yesterday.'),
+    narration('Giovanni wrote eight in the margin next to the western road\'s repair estimate.'),
   ]),
   scene('backstory','the-western-contract','A Road Nobody Wants','Giovanni negotiates the terms for reopening the western road, including a condition that favours Viridian residents.',office,[
     speech(hadrian,'The League will lease the road but cannot fund the reconstruction. Whoever repairs it gets the freight rights for ten years.'),
@@ -34,11 +33,12 @@ export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(silver,'Will you say that from the front row?'),
     speech(giovanni,'From the front row.'),
   ]),
-  scene('backstory','ariana-at-the-door','The Other Organisation','Ariana explains how the private network behind Giovanni fits with the road project.',office,[
-    speech(ariana,'Cato\'s crews control the quarry approach. The League thinks they are independent raiders.'),
-    speech(giovanni,'They are independent enough to be a problem and dependent enough to take instructions.'),
-    speech(ariana,'If the road opens publicly, our freight network gets a legitimate spine.'),
-    speech(giovanni,'Good. Both point the same direction for once.'),
+  scene('backstory', 'ariana-at-the-door', 'The Second List', 'Ariana knows whose trucks can make it over the western pass.', office, [
+    speech(ariana, 'The council\'s list has six lorries. Two of them have been on blocks since spring.'),
+    speech(giovanni, 'What can you get me?'),
+    speech(ariana, 'Four that start. Drivers want paying even if the council calls it a donation.'),
+    speech(giovanni, 'Put them on my account.'),
+    speech(ariana, 'They\'re already on your account. I\'m asking which set of books.'),
   ]),
 
   scene('development','the-blocked-pass','Stone on the Western Road','Giovanni puts Rhyhorn on the western road where cameras can see it while the real work happens out of frame.',road,[
@@ -56,20 +56,19 @@ export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(hadrian,'Viridian sees you as the only person who finishes what institutions start.'),
     speech(ariana,'And a licensed arena gives private traffic a respectable reason to enter the city.'),
   ]),
-  scene('development','cato-collects','The Toll Beyond the Cameras','Cato demands payment that Giovanni never agreed to.',road,[
-    speech(cato,'My crews cleared the pass. Now your new merchants use our approaches without paying.'),
-    speech(giovanni,'They pay the published toll.'),
-    speech(cato,'The published toll belongs to the League.'),
-    speech(giovanni,'Your compensation bought obedience, not ownership.'),
-    speech(cato,'Then maybe the second convoy meets a less obedient road.'),
+  scene('development', 'cato-collects', 'The Western Toll', 'Cato won\'t move his crew until Giovanni deals with the extra charge.', road, [
+    speech(cato, 'First three lorries have paid. The fourth can go when your driver makes up the difference.'),
+    speech(giovanni, 'What difference?'),
+    speech(cato, 'Two tyres gone. My lads have been out here since five. Your office said to take reasonable expenses.'),
+    speech(giovanni, 'Send the tyres to my office. Move the barrier.'),
+    narration('Cato sent Raticate under the barrier and left his hand resting on the gate.'),
   ]),
   battle('development','relief-raiders'),
-  scene('development','a-cleaner-story','The Raider Defeated','Giovanni turns the confrontation with Cato into a public demonstration of civic leadership.',office,[
-    speech(hadrian,'You protected the convoy yourself. The council\'s Gym vote is now unanimous.'),
-    speech(giovanni,'Cato underestimated the city\'s resolve.'),
-    speech(ariana,'Cato underestimated your willingness to erase an asset once it embarrassed you.'),
-    speech(giovanni,'Do you object?'),
-    speech(ariana,'The press release is good.'),
+  scene('development', 'a-cleaner-story', 'The Press Copy', 'Giovanni approves the public account before the drivers are paid.', office, [
+    speech(ariana, 'I\'ve got four drivers waiting for their money and two of Cato\'s boys asking which version you\'re telling.'),
+    speech(giovanni, 'Pay the drivers. Tell the paper the road is open.'),
+    speech(ariana, 'They\'ll ask who blocked it.'),
+    speech(giovanni, 'Then tell them who opened it.'),
   ]),
 
   scene('conflict','gym-assessment-date','Two Appointments','The final Gym assessment is scheduled on the same evening as Silver\'s tournament.',office,[
@@ -87,33 +86,34 @@ export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(silver,'You said that before my last match too.'),
     speech(giovanni,'Front row. Dinner at eight. I gave you my word.'),
   ]),
-  scene('conflict','the-assessment','Viridian\'s Candidate','Hadrian tests Giovanni\'s understanding of what a Gym Leader owes challengers.',office,[
-    speech(hadrian,'A Leader serves challengers whether their arrival is profitable, convenient, or politically useful.'),
-    speech(giovanni,'Reliable systems make money. Unreliable ones cost twice what you save.'),
-    speech(hadrian,'That answer is about incentives. I asked about duty.'),
-    speech(giovanni,'Good intentions do not keep roads open or feed cities. Solid logistics do.'),
+  scene('conflict', 'the-assessment', 'Viridian\'s Candidate', 'Hadrian wants a name for the Gym\'s complaints form before the battle.', office, [
+    speech(hadrian, 'A driver told me he paid for the road twice. Where does a challenger go if they think they\'ve been charged twice here?'),
+    speech(giovanni, 'They come to me.'),
+    speech(hadrian, 'I already have a box for your name. I need a different name in this one.'),
+    narration('Giovanni slid the form aside to make room for his Poké Balls.'),
+    speech(giovanni, 'Shall we see whether you need the second page?'),
   ]),
   battle('conflict','league-assessment'),
-  scene('conflict','six-ten','The Meeting That Cannot Wait','Ariana brings the depot crisis to Giovanni as he is about to leave for Silver\'s tournament.',office,[
-    speech(ariana,'The southern depot owners moved their vote to seven. Petrel can take shared control if you send him.'),
-    speech(giovanni,'Then tell him not to.'),
-    speech(ariana,'He does not scare them enough.'),
-    speech(giovanni,'The tournament hall is fifteen minutes away. The meeting needs ten.'),
-    speech(ariana,'They won\'t hold.'),
+  scene('conflict', 'six-ten', 'The Depot Keys', 'Ariana brings an immediate choice as Giovanni is about to leave.', office, [
+    speech(ariana, 'The west drivers won\'t unload. They want someone from our end to sign for the stock.'),
+    speech(giovanni, 'Send Petrel.'),
+    speech(ariana, 'I tried. He\'d have to give them a copy of the depot keys.'),
+    narration('Giovanni took his coat off the back of the chair and stood with it over one arm.'),
+    speech(giovanni, 'How long?'),
+    speech(ariana, 'If you want the keys back tonight, longer than you\'ve got.'),
   ]),
-  scene('conflict','the-ten-minute-choice','Seven O\'Clock','Giovanni stays for the depot meeting. The tournament final starts without him.',office,[
-    narration('The depot owners arrived with three lawyers and a contract twice as long as promised. Giovanni\'s driver kept the engine running below.'),
-    speech(giovanni,'Strike the shared-access clause and we are done here.'),
-    speech(ariana,'They will walk.'),
-    speech(giovanni,'Then they walk away from the only western road.'),
-    narration('At the tournament hall, the first-round bell became the semifinal bell.'),
+  scene('conflict', 'the-ten-minute-choice', 'Seven O\'Clock', 'Giovanni keeps his driver waiting downstairs.', office, [
+    narration('The driver rang twice. Giovanni turned the desk phone face down and went back to the clause the depot owners had added.'),
+    speech(ariana, 'I can finish this. I\'ll have to let them keep a set of keys.'),
+    speech(giovanni, 'No. Read me the part about shared access again.'),
+    narration('The car was still outside at seven. At the tournament hall, the marshal cleared Silver\'s empty guest chair out of the aisle.'),
   ]),
-  scene('conflict','front-row-empty','The Promise Becomes Past Tense','Giovanni arrives home after Silver\'s final has already ended.',home,[
-    narration('The dining clock read ten twenty-three. A runner-up trophy stood beside Giovanni\'s untouched place. Silver\'s dinner had been covered and carried away.'),
-    speech(housekeeper,'He asked me not to wake him when you got back.'),
-    speech(giovanni,'Did he see the car arrive?'),
-    speech(housekeeper,'He stopped looking after the final.'),
-    speech(giovanni,'Order the winner\'s trophy. Better workmanship. His name engraved.'),
+  scene('conflict', 'front-row-empty', 'Twenty-Three Past Ten', 'Mrs Vale has cleared one place at the table.', home, [
+    narration('The dining clock read ten twenty-three. A runner-up trophy stood next to the notice for the municipal bins.'),
+    speech(housekeeper, 'He asked me not to wake him.'),
+    speech(giovanni, 'Did they give him that?'),
+    speech(housekeeper, 'Yes. He asked me to leave it here for you to see.'),
+    narration('Giovanni turned the trophy round to look for the engraver\'s mark.'),
   ]),
   scene('conflict','that-is-not-mine','A Replacement for Presence','Silver refuses the trophy Giovanni ordered.',home,[
     speech(silver,'That trophy is not mine.'),
@@ -125,35 +125,33 @@ export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(silver,'You cleared Thursday too.'),
   ]),
 
-  scene('contemplation','the-ledger-entry','One Missed Evening','The western road earns its first full quarter and Giovanni has nothing to put against the moment Silver stopped waiting.',office,[
-    narration('The western road earned its first full quarter of revenue. The southern depots signed. Viridian Gym opened on schedule. Giovanni\'s ledger had no column for the moment Silver stopped looking at the door.'),
-    speech(ariana,'You got everything you wanted.'),
-    speech(giovanni,'The boy disagrees.'),
-    speech(ariana,'He\'s twelve.'),
-    speech(giovanni,'No. He just knows when his father breaks a promise.'),
+  scene('contemplation', 'the-ledger-entry', 'Before the Doors Open', 'The road accounts are in profit before the Gym takes its first booking.', office, [
+    narration('The first full quarter of the road came in above forecast. Viridian Gym was still waiting for its opening date.'),
+    speech(housekeeper, 'Do you want me to leave the tournament ticket on your desk?'),
+    speech(giovanni, 'Put it with the invitation.'),
+    speech(housekeeper, 'It is with the invitation. I\'m asking whether you\'d like the desk cleared.'),
   ]),
-  scene('contemplation','hadrians-warning','What a Gym Magnifies','Hadrian tells Giovanni that licensing the Gym is not unqualified praise.',office,[
-    speech(hadrian,'You will be an effective Leader. That is not unqualified praise.'),
-    speech(giovanni,'You licensed the Gym.'),
-    speech(hadrian,'Because Viridian needs the institution you built. It will magnify whatever you practise inside it: discipline, patience, or the belief that results excuse methods.'),
-    speech(giovanni,'You think one missed tournament reveals my method?'),
-    speech(hadrian,'I think your first instinct was to buy him off with an expensive trophy.'),
+  scene('contemplation', 'hadrians-warning', 'A Second Name', 'Hadrian comes back for the unsigned complaints form.', office, [
+    speech(hadrian, 'The League can issue your licence. I still need a second name on this form.'),
+    speech(giovanni, 'Who did you have in mind?'),
+    speech(hadrian, 'Someone who can answer a complaint without telling you who made it.'),
+    narration('Hadrian laid a pen on the last page. Giovanni left it there until Hadrian had gone.'),
   ]),
-  scene('contemplation','outside-silvers-door','An Apology Without Entry','Giovanni apologises through Silver\'s closed door.',home,[
-    speech(giovanni,'I chose the meeting. I knew I might miss the final, and I told myself I could control the delay. I was wrong.'),
-    speech(silver,'Are you sorry, or do you want me to open the door?'),
-    speech(giovanni,'Both.'),
-    speech(silver,'I don\'t want to talk about it tonight.'),
-    narration('Giovanni stood outside longer than necessary, as if patience could become presence retroactively.'),
+  scene('contemplation', 'outside-silvers-door', 'An Apology Without Entry', 'Giovanni stops outside Silver\'s room without bringing anything to offer.', home, [
+    speech(giovanni, 'I could have left the office. I stayed.'),
+    narration('The music on the other side of the door stopped.'),
+    speech(giovanni, 'I said ten minutes. By then I knew it wasn\'t going to be ten.'),
+    speech(silver, 'I have school tomorrow.'),
+    speech(giovanni, 'All right. Good night.'),
+    narration('He waited a moment for the music to start again, then went downstairs.'),
   ]),
 
-  scene('resolution','opening-day','Leader of Viridian Gym','Viridian Gym opens. Silver does not attend.',office,[
-    narration('Viridian Gym opened beneath banners celebrating the western road. Merchants, League officials, and families filled the hall. Silver did not attend.'),
-    speech(hadrian,'Do you accept the duties of Leader?'),
-    speech(giovanni,'I accept responsibility for every result produced under this roof.'),
-    speech(hadrian,'And every method?'),
-    speech(giovanni,'Those most of all.'),
-    narration('The answer was excellent. Giovanni knew how little an excellent answer guarantees.'),
+  scene('resolution', 'opening-day', 'Leader of Viridian Gym', 'Hadrian checks the complaints desk on opening day.', office, [
+    narration('The first visitors queued past a stack of unopened programmes. Silver\'s copy was still in the drawer upstairs.'),
+    speech(hadrian, 'Is that your name on the second desk?'),
+    speech(giovanni, 'It\'s the referee\'s. The League has his number.'),
+    speech(hadrian, 'Good. So do I.'),
+    narration('Giovanni unlocked the front doors. He kept the upstairs key.'),
   ]),
   scene('resolution','first-challenger','The Earth Badge Standard','Giovanni designs the Gym\'s challenge around position and pressure rather than brute force.',office,[
     speech(giovanni,'Ground is position, not just weight. You win by knowing which way out is still open after the obvious one closes.'),
@@ -179,11 +177,10 @@ export const giovanniChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(giovanni,'Then we will take it back later.'),
     narration('Silver lost in the semifinal. Giovanni stayed through the presentation.'),
   ]),
-  scene('reflection','dinner-at-eight','Success and Failure','Silver notices Giovanni stayed even after the loss.',home,[
-    speech(silver,'You stayed even after I lost.'),
-    speech(giovanni,'The promise was attendance, not victory.'),
-    speech(silver,'You sound proud of getting that sentence right.'),
-    speech(giovanni,'I told you I would be there, Silver. That is all there is to it.'),
-    narration('At eight, they ate together. The runner-up trophy from the first tournament stayed on Silver\'s shelf. The replacement stayed boxed in Giovanni\'s office: a perfect object for an evening that had never happened.'),
+  scene('reflection', 'dinner-at-eight', 'The Box Upstairs', 'Silver talks about his match while Mrs Vale serves dinner.', home, [
+    speech(silver, 'You stayed after I lost.'),
+    speech(giovanni, 'I saw the girl on the far side switch her lead. Did you?'),
+    speech(silver, 'Not until the second time. Pass the salt.'),
+    narration('Upstairs, Silver\'s chipped trophy stood on the shelf. In Giovanni\'s office, the replacement was still in its box.'),
   ]),
 ] }

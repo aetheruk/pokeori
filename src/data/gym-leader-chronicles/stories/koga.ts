@@ -11,27 +11,27 @@ const jiro = character('Jiro', trainer('super-nerd'))
 const student = character('Student', trainer('ninja-boy'))
 
 export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
-  scene('backstory','the-copied-step','The Inherited Course','Ren corrects Koga\'s technique while Janine asks why one step in the route works the way it does.',court,[
-    narration('Every flagstone in the Fuchsia courtyard carried a lesson older than its students. Koga could cross them blindfolded because Master Ren had corrected the same seven steps until they felt like instinct.'),
-    speech(ren,'We do not change the course during exercise. If you want to argue a step, you do it here, with me, before we start.'),
-    speech(koga,'First shadow, low wall, false opening, retreat. Again.'),
-    speech(janine,'Why is the third opening false?'),
-    speech(koga,'Because the course says it is.'),
+  scene('backstory', 'the-copied-step', 'The Inherited Course', 'Janine notices a shortcut Ren\'s marked course doesn\'t allow.', court, [
+    narration('Ren reset the chalk after every run. Koga could tell which step he\'d missed by how long it took him to put the mark back.'),
+    speech(ren, 'Again. At the third stone, leave the opening.'),
+    speech(janine, 'Why? I can see the gate from there.'),
+    speech(koga, 'So can whoever\'s waiting at the gate.'),
+    speech(janine, 'Then why have you put the retreat right under the window?'),
+    narration('Ren held out the chalk to Koga. He didn\'t look toward the window.'),
   ]),
   game('backstory','read-the-shadow-marks'),
-  scene('backstory','janines-mark','A Question in Chalk','Janine draws an alternative route on the flagstones. Koga wipes it off.',court,[
-    speech(janine,'If the wind comes from the west, the powder crosses the retreat line. This stone is safer.'),
-    speech(koga,'During the exercise, you follow the set route.'),
-    speech(janine,'Even when the set route is wrong?'),
-    speech(ren,'Especially then. The test needs consistent conditions or it means nothing.'),
-    narration('Koga wiped away Janine\'s chalk mark. Its outline stayed in the stone dust.'),
+  scene('backstory', 'janines-mark', 'A Question in Chalk', 'Janine draws a route on the sheltered side of the courtyard.', court, [
+    speech(janine, 'Look where the last powder landed. The same thing\'ll happen today if we start on that side.'),
+    speech(koga, 'The assessment starts in five minutes. Get back to your marker.'),
+    speech(janine, 'I\'ll leave this one here for after.'),
+    narration('When Ren came out, Koga rubbed away the extra mark with the side of his foot.'),
   ]),
-  scene('backstory','the-succession-scroll','A Name Already Written','Ren shows Koga a succession document that was prepared without consulting Janine.',shop,[
-    speech(ren,'The League will license Fuchsia Gym soon. Your name keeps the method intact.'),
-    speech(koga,'Janine has the sharper field sense.'),
-    speech(ren,'She would want to change too much. A Leader has to keep things stable.'),
-    speech(koga,'And if a stable answer is wrong?'),
-    speech(ren,'Then the student failed to carry it out correctly.'),
+  scene('backstory', 'the-succession-scroll', 'A Name Already Written', 'Ren brings Koga an application with half the boxes already filled.', shop, [
+    speech(ren, 'The League form. I\'ve filled in the bits that don\'t change.'),
+    speech(koga, 'You\'ve filled in the next Leader.'),
+    speech(ren, 'I had to put somebody. If they grant the licence, it\'ll keep the dispensary open another year.'),
+    speech(koga, 'Janine could run the course.'),
+    speech(ren, 'Janine can run anything. Can she teach eight children to come back by the same gate before I have to count them in the dark?'),
   ]),
 
   scene('development','missing-case','The Empty Cabinet','A case of restricted antidote precursors disappears from the apothecary.',shop,[
@@ -49,28 +49,27 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(koga,'Then we cross far enough to see who is waiting, not far enough to walk into them.'),
   ]),
   game('development','cross-the-unmarked-roofs'),
-  scene('development','jiro-in-the-bell-tower','The Perfect Decoy','Jiro is waiting at the bell tower with an empty case and a confession that does not hold up.',roofs,[
-    speech(jiro,'You caught me. I wanted to sell the formula. The case is there.'),
-    speech(janine,'It is clean inside. You carried this after someone took the bottles out.'),
-    speech(koga,'Your confession does not name a buyer, a route, or a price.'),
-    speech(jiro,'I am confessing. Is that not what you came for?'),
-    speech(koga,'No. A confession needs to say something true.'),
+  scene('development', 'jiro-in-the-bell-tower', 'The Perfect Decoy', 'Jiro has an empty case and an order to keep Koga where he is.', roofs, [
+    speech(jiro, 'I took it to sell the formula. There. That\'s the line.'),
+    speech(janine, 'The lining\'s clean. There weren\'t any bottles in that case.'),
+    speech(koga, 'Who are you expecting?'),
+    speech(jiro, 'I\'m supposed to keep you here until the bell.'),
+    narration('Jiro grabbed a ball before Koga could reach the stairs.'),
   ]),
   battle('development','decoy-thief'),
-  scene('development','the-paid-decoy','A Debt Forgiven','Jiro admits that Master Ren arranged the whole theft to test Koga\'s loyalty.',shop,[
-    speech(jiro,'Master Ren cleared my family\'s medicine debt. I carried the empty case and waited where his route ends.'),
-    speech(janine,'The real bottles never left the estate.'),
-    speech(koga,'This was a succession examination.'),
-    speech(jiro,'He said a worthy heir would follow the method, catch me, and stop asking questions.'),
-    speech(janine,'So the part where you kept asking is the only part he did not want.'),
+  scene('development', 'the-paid-decoy', 'A Debt Forgiven', 'The case was empty long before Jiro climbed the stairs.', shop, [
+    speech(jiro, 'My dad runs the ferry. Missed three weeks with his leg. Ren said he\'d cross the medicine off our bill if I did this.'),
+    speech(janine, 'Did he say where the bottles were?'),
+    speech(jiro, 'I never saw them. He gave me the case like this.'),
+    speech(koga, 'Go home. Don\'t take the main gate. He\'ll be watching the main gate.'),
   ]),
 
-  scene('conflict','rens-explanation','The Planted Mistake','Ren tells Koga the fake theft is a tradition and that Koga was supposed to return the case quietly.',court,[
-    speech(ren,'Every heir faces a false theft. The decoy tests precision. The hidden case tests discretion. You were meant to return it quietly.'),
-    speech(koga,'You made a desperate man confess to a crime he did not commit.'),
-    speech(ren,'I cleared his debt. He agreed.'),
-    speech(janine,'You took advantage of a sick family, Ren. That is not an agreement.'),
-    speech(ren,'I did not ask for a lecture from a student.'),
+  scene('conflict', 'rens-explanation', 'The Planted Mistake', 'Ren expects Koga to finish the same test he once took himself.', court, [
+    speech(ren, 'I was sent after a stolen ledger. When I got back, my teacher handed me the actual one. No harm done.'),
+    speech(koga, 'I just battled a boy on a roof who thinks his father\'s medicine depends on keeping me there.'),
+    speech(ren, 'I paid for the medicine before I gave him the case.'),
+    speech(janine, 'Did you tell him?'),
+    narration('Ren tucked the succession form back into his sleeve.'),
   ]),
   scene('conflict','the-sealed-bottles','The Wrong Mixture','One of the hidden bottles has cracked and the contents are mixing.',shop,[
     narration('Behind the false wall, one bottle had cracked against its brace. Two clear precursors ran together across the tray, releasing a sweet vapour that numbed Koga\'s tongue.'),
@@ -80,21 +79,20 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(koga,'Tell me the components from the top. I will work backwards from the reaction.'),
   ]),
   game('conflict','separate-the-toxins'),
-  scene('conflict','courtyard-exposure','The Course Fails','Vapour from the cracked bottle reaches the western retreat line that Janine flagged as unsafe.',court,[
-    narration('The ventilation shutters carried the vapour into the courtyard. It settled along the western retreat line. Students on the old course moved straight toward it.'),
-    speech(janine,'Use my route! Low wall, then the shaded gutter!'),
-    speech(ren,'Hold the line. Do not break formation.'),
-    speech(koga,'Students, follow Janine. Her route is clear.'),
-    speech(ren,'Countermand me now and your succession is over.'),
-    speech(koga,'Then it ends with everyone breathing.'),
+  scene('conflict', 'courtyard-exposure', 'The Chalk Route', 'Janine leads the students off the western line.', court, [
+    narration('The shutters vented into the courtyard. The students turned for the western line before anyone gave the order.'),
+    speech(janine, 'Over the low wall! Get down to the gutter. I\'ll count you.'),
+    speech(ren, 'Stay in formation.'),
+    speech(koga, 'With Janine. Now.'),
+    narration('By dusk the courtyard was clear. Janine reset the practice flags on her route. Two of the students came back to watch.'),
+    speech(janine, 'Show me what happens if someone\'s in the gutter already. You take the chalk line. I\'ll try to cut you off.'),
   ]),
   battle('conflict','tunnel-culprit'),
-  scene('conflict','after-the-evacuation','The Price of Being Right','Janine\'s route kept everyone safe. Koga tells her he should have listened sooner.',court,[
-    speech(koga,'Your route held. I should have listened when you explained it, not just let you mark the stone and wiped it off.'),
-    speech(janine,'Testing something is not the same as trusting the person who said it.'),
-    speech(koga,'No. It is not.'),
-    speech(ren,'Don\'t apologise to a student because the wind happened to favour her.'),
-    speech(koga,'The wind was coming from the west. She knew that two weeks ago.'),
+  scene('conflict', 'after-the-evacuation', 'Second Run', 'Janine resets a flag after her practice match with Koga.', court, [
+    speech(janine, 'You got through. Took you two turns longer than I thought.'),
+    speech(koga, 'I kept looking for the old marker.'),
+    narration('Janine handed him the chalk. The spot where he\'d wiped it away was still pale.'),
+    speech(koga, 'Next time you make a mark, leave it there. Even if I tell you to rub it out.'),
   ]),
   scene('conflict','ren-closes-the-school','The Blank Scroll','Ren revokes Koga\'s succession and says the school has no future without his name behind it.',shop,[
     speech(ren,'Without our family method, the League will reject this Gym. I am withdrawing the property, the curriculum, and the name.'),
@@ -110,18 +108,19 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(koga,'You will help design the League course.'),
     speech(janine,'Put me on review, not design. If I help build it I will not spot what is wrong with it.'),
   ]),
-  scene('contemplation','jiros-statement','A Witness With a Choice','Koga asks Jiro to give an account to the League and tells him he does not have to make it sound better than it was.',shop,[
-    speech(koga,'The League needs to hear what happened. You do not have to say anything more than that.'),
-    speech(jiro,'Why trust a confession from someone who lied?'),
-    speech(koga,'Because understanding why you lied helps us show what Ren did.'),
-    speech(jiro,'Write that I did it because my family owed him. Don\'t put anything in there about courage.'),
+  scene('contemplation', 'jiros-statement', 'The Boy from the Ferry', 'Jiro decides what he wants the League to put in writing.', shop, [
+    speech(jiro, 'They\'ll read it at the dispensary, won\'t they?'),
+    speech(koga, 'The examiner said she\'d take your statement sealed. I can wait outside.'),
+    speech(jiro, 'Will you stay till I get to the part about the bill?'),
+    speech(koga, 'Yes.'),
+    narration('Jiro took the pen. Koga turned the paper so they could both reach it.'),
   ]),
-  scene('contemplation','koga-before-ren','The Method and the Man','Koga tells Ren what he is keeping from his training and what he is not.',court,[
-    speech(koga,'The method is good. I am keeping it.'),
-    speech(ren,'The League will not recognise a school without my endorsement.'),
-    speech(koga,'I spoke to them last week. They have questions about the succession test and Jiro\'s family.'),
-    speech(ren,'Then we have nothing more to discuss.'),
-    speech(koga,'No. We never really did.'),
+  scene('contemplation', 'koga-before-ren', 'The Ring Key', 'Koga asks Ren to officiate the old school\'s last match.', court, [
+    speech(koga, 'I\'ve rented the courtyard by the tannery. The junior class starts Monday.'),
+    speech(ren, 'The stones there are uneven.'),
+    speech(koga, 'They\'ve been out to measure them. I came for the ring key. The League wants to see the course we both know before we hand this one back.'),
+    speech(ren, 'I\'ll open it. I won\'t stand at the gate and wave you through.'),
+    speech(koga, 'I didn\'t ask you to.'),
   ]),
 
   scene('resolution','succession-match','The Unwritten Path','Ren changes his opening formation and the League watches as Koga has to abandon his prepared sequence.',court,[
@@ -139,12 +138,12 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     narration('The League licence named Koga as Leader and required an independent safety board. Ren signed as witness, not master.'),
     speech(koga,'The first course starts tomorrow. Every route gets reviewed against the actual conditions before anyone calls it correct.'),
   ]),
-  scene('resolution','janines-first-class','A Course With Erasers','Janine teaches the opening lesson and leaves the last section of the route unmarked.',court,[
-    speech(janine,'Your task is to cross the courtyard. Halfway through, I will change one condition.'),
-    speech(student,'Which condition?'),
-    narration('The students stared at the blank final section. Koga set pieces of chalk beside the starting line.'),
-    speech(koga,'You may mark a route. You may erase it. You may ask why the person before you chose differently.'),
-    speech(janine,'Check the conditions before you commit to a route. That is all.'),
+  scene('resolution', 'janines-first-class', 'A Course With Erasers', 'Janine leaves the last section of the course unmarked.', court, [
+    speech(student, 'You missed one at the end.'),
+    speech(janine, 'I did. How would you get back from there?'),
+    narration('The student leaned across the chalk line to look. Koga set a piece of chalk on the near wall.'),
+    speech(student, 'Can I go round twice?'),
+    speech(janine, 'If you tell us why the second time.'),
   ]),
 
   scene('reflection','rens-last-lesson','What Is Preserved','Ren visits the school a year later and asks whether the new approach made the students stronger.',shop,[
@@ -155,11 +154,10 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(ren,'That sounds like what I used to say.'),
     speech(koga,'Probably. Ask me in ten years.'),
   ]),
-  scene('reflection','chalk-in-the-rain','The Daughter\'s Method','Janine draws a new route in the courtyard and asks Koga to find the flaw.',court,[
-    narration('Rain washed Janine\'s latest route off the courtyard. The next morning she drew another, shifted two stones, and asked Koga to find the flaw.'),
-    speech(koga,'The eastern landing is exposed.'),
-    speech(janine,'Only if the wind changes.'),
-    speech(koga,'It always does.'),
-    narration('Koga wrote it in the training log. Janine updated it again two days later without mentioning it until he asked.'),
+  scene('reflection', 'chalk-in-the-rain', 'The Daughter\'s Method', 'Janine brings Koga out to the courtyard after the rain.', court, [
+    narration('Rain had taken most of the chalk with it. Janine left one white mark at the eastern landing.'),
+    speech(koga, 'That one will go as soon as the wind changes.'),
+    speech(janine, 'Good. Now try it without the mark.'),
+    narration('Koga took the chalk out of his sleeve, set it on the wall and climbed.'),
   ]),
 ] }
