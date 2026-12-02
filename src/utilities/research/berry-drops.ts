@@ -22,6 +22,7 @@ export const FIELD_OBSERVATION_HEALING_BERRY_UNLOCKS = [
   { itemId: 'persim-berry', level: 16 },
   { itemId: 'sitrus-berry', level: 38 },
   { itemId: 'lum-berry', level: 38 },
+  { itemId: 'wiki-berry', level: 70 },
 ] as const
 
 export const FIELD_OBSERVATION_EV_BERRY_UNLOCKS = [

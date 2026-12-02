@@ -700,6 +700,14 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
+        itemId: 'wiki-berry',
+        label: 'Wiki Berry',
+        level: 70,
+        source: 'authored',
+      }),
+    )
+    expect(researcherGuide).toContainEqual(
+      expect.objectContaining({
         label: 'EV-Reducing Berries',
         itemId: 'pomeg-berry',
         level: 42,

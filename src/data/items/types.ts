@@ -50,6 +50,7 @@ export interface BattleEffect {
     | 'reward-multiplier'
     | 'item-charge'
   healAmount?: number // For potions - flat HP restore
+  healPercent?: number // Percentage of the holder's max HP restored by a held effect
   reviveHpPercent?: number // For Revive-style items used on a fainted Pokemon
   healFull?: boolean // For Max Potion - restore to full
   buffStat?: BattleStatType | 'crit' // Which stat to buff
@@ -111,6 +112,7 @@ export interface HeldItemConfig {
   consumeOnUse: boolean
   consumeChance?: number
   consumeTrigger?: 'activation' | 'battle-win' | 'attack'
+  confuseIfNatureDislikes?: 'dry'
   effect: BattleEffect
 }
 

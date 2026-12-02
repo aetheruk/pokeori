@@ -372,6 +372,64 @@ describe('battle item effects', () => {
     ])
   })
 
+  test('Wiki Berry heals one third and confuses holders that dislike dry flavor', () => {
+    const pokemon = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    const result = applyHeldItemIfTriggered(pokemon, 'hp', () => 0.25)
+
+    expect(result.applied).toBe(true)
+    expect(result.message).toContain('Bulbasaur was healed for 40 HP!')
+    expect(result.message).toContain('became confused from the dry taste')
+    expect(pokemon.currentHp).toBe(70)
+    expect(pokemon.status).toEqual({ id: 'confusion', counter: 3 })
+    expect(pokemon.heldItem).toBeUndefined()
+  })
+
+  test('Ripen doubles Wiki Berry healing and Own Tempo prevents its confusion', () => {
+    const ripen = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      ability: 'ripen',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+    const ownTempo = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      ability: 'own_tempo',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    applyHeldItemIfTriggered(ripen, 'hp', () => 0)
+    const ownTempoResult = applyHeldItemIfTriggered(ownTempo, 'hp', () => 0)
+
+    expect(ripen.currentHp).toBe(110)
+    expect(ripen.status).toEqual({ id: 'confusion', counter: 2 })
+    expect(ownTempoResult.applied).toBe(true)
+    expect(ownTempo.currentHp).toBe(70)
+    expect(ownTempo.status).toBeUndefined()
+  })
+
+  test('Wiki Berry does not confuse holders whose natures like dry flavor', () => {
+    const pokemon = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'modest',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    applyHeldItemIfTriggered(pokemon, 'hp', () => 0)
+
+    expect(pokemon.currentHp).toBe(70)
+    expect(pokemon.status).toBeUndefined()
+  })
+
   test('Ripen doubles automatic held berry healing', () => {
     const pokemon = makeBattlePokemon({
       currentHp: 30,

@@ -1,5 +1,7 @@
 Unreleased: TCG Evolution and attack timing no longer use card cost or subtype round locks. A Pokémon cannot evolve on the turn it is played into the front row or Bench, or again on the turn it evolves. Attacks remain subject to the round-based Energy cap and available shared Energy.
 
+Release `0.69.40`: Wiki Berry is added as a held berry that restores one-third of maximum HP at the low-HP trigger and confuses holders whose natures dislike dry flavor when no other main status is active. It joins Field Observation's healing berry drops and the Researching skill guide at level 70.
+
 TCG Energy remains a side-wide pool; cards do not occupy Energy zones in deck, hand, or discard. Modeled Energy searches and recoveries add the printed Energy type and count to the pool, subject to its cap. Starmie's Water Energy recovery uses this mapping. Concealed Cards and the Fire Energy draw Powers on Salazzle and Ninetales spend one matching shared-pool unit rather than requiring a hand Energy card. Effects that track individual attached Energy remain outside this pool-only mapping.
 
 Unreleased: Removed redundant test entries for TCG battles and Booster Inspection, the Kanto double battle, Art Academy, Coin Pusher, Celadon grid, Grid Adventure, the wooden boat Surf test, and Underground Mining; their live versions remain available.
