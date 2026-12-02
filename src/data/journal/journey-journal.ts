@@ -1,0 +1,258 @@
+// My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
+// The final completed task in this order supplies the current entry.
+export const journalEntries = [
+  // Pallet Town and the road to Pewter
+  {
+    taskId: 'tutorial-1',
+    message: "Oak gave me a Starter Ball and told me I could choose a partner from any of the nine regions. I thought picking one would be the easy bit.",
+  },
+  {
+    taskId: 'tutorial-16',
+    message: "I’ve made it through Oak’s orientation. He wants me to get to know the people at the lab and add a few more entries to my Pokédex. I can start with what’s right here in Pallet.",
+  },
+  {
+    taskId: 'explore-1',
+    message: "Oak reckons I should head north. Given that his other suggestion involved swimming, north it is. First stop: Viridian City.",
+  },
+  {
+    taskId: 'explore-viridian',
+    message: "Viridian has a Poké Mart and a Gym that looks like it hasn’t opened in a while. I’ll look around town before heading into the forest.",
+  },
+  {
+    taskId: 'buggy-4-discovery',
+    message: "The Buggy 4 know the way out of Viridian Forest. They’ll show me if I beat them. I suppose asking for directions was never going to be that easy.",
+  },
+  {
+    taskId: 'viridian-exit',
+    message: "The Buggy 4 kept their word. I’m out of the forest and headed for Pewter City.",
+  },
+  {
+    taskId: 'explore-pewter',
+    message: "That’s Brock in Pewter. Time to see how my team does against an actual Gym Leader.",
+  },
+  {
+    taskId: 'pewter-roadblock',
+    message: "I’ve got my Boulder Badge. The man blocking the road admitted there was never a landslide. I’m trying to be gracious about that. Route 3 and Mt. Moon are open now.",
+  },
+  // Mt. Moon, Cerulean and Vermilion
+  {
+    taskId: 'mt-moon-fossils',
+    message: "I helped Miguel get Team Rocket off his back in Mt. Moon. He was there to study fossils for the museum; I still don’t know what they were after. Right now, I’d settle for daylight.",
+  },
+  {
+    taskId: 'mt-moon-exit',
+    message: "I’m out of Mt. Moon. Team Rocket were tearing the place apart looking for something. I’ve got a feeling that won’t be the last I see of them.",
+  },
+  {
+    taskId: 'route-4-scared-scientist',
+    message: "I ran into a researcher from Oak’s lab on Route 4. He needs data on Ekans and would rather be anywhere else. I’ll see what I can find before I head into Cerulean.",
+  },
+  {
+    taskId: 'explore-cerulean-city',
+    message: "Made it to Cerulean. I want to see what’s happening at Nugget Bridge and take on Misty while I’m here.",
+  },
+  {
+    taskId: 'nugget-bridge-end',
+    message: "I got through Nugget Bridge and Route 24 is open. That Rocket recruitment pitch was a bit much for a bridge crossing. I’ll see where the road north leads.",
+  },
+  {
+    taskId: 'robbed-house',
+    message: "I looked around the place that was robbed. There’s a tunnel straight through the wall. Whoever did it wasn’t worried about leaving a mess.",
+  },
+  {
+    taskId: 'cerulean-city-complete',
+    message: "I’ve got the Cascade Badge and I’m done in Cerulean for now. The road south runs past the Day Care and through the Underground Path. Vermilion next.",
+  },
+  {
+    taskId: 'underground-path-route-5',
+    message: "I’m through the Underground Path. It was almost suspiciously uneventful. Now for Route 6 and Vermilion.",
+  },
+  {
+    taskId: 'explore-vermilion-city',
+    message: "Made it to Vermilion. The docks are packed, and that ship is enormous. I should find Lt. Surge if I want a shot at the Gym.",
+  },
+  {
+    taskId: 'chaos-at-the-coast',
+    message: "The S.S. Anne has lost power and Surge can’t leave until it’s fixed. He wants me aboard to keep the restless Trainers busy while he finishes the repairs.",
+  },
+  {
+    taskId: 'vermilion-gym-shrub',
+    message: "The S.S. Anne is running again, and Cut got me past the shrub outside Surge’s Gym. I can finally take him up on that battle.",
+  },
+  {
+    taskId: 'route-9-shrub',
+    message: "Surge’s Thunder Badge let me use Cut to open the road east from Cerulean. Route 9 should take me towards Rock Tunnel.",
+  },
+  {
+    taskId: 'route-9-hiker-warning',
+    message: "I tried the mountain pass and ended up in a ditch. A Hiker offered me spare boots that need patching up. I’ll sort out the gear before I try that again.",
+  },
+  {
+    taskId: 'route-9-assemble-hiker-outfit',
+    message: "I’ve got the boots, trail clothes and gloves together. Time to try the Route 9 pass properly equipped.",
+  },
+  {
+    taskId: 'route-10-rock-and-hard-place',
+    message: "I made it over the pass, only to find a landslide on Route 10. The Hiker wants three Voltorb to clear it. I have questions. He specifically told me not to ask them.",
+  },
+  {
+    taskId: 'reaching-rock-tunnel',
+    message: "The road is clear and I’ve reached Rock Tunnel. I should stop by the Pokémon Center before going in. That entrance is dark enough from out here.",
+  },
+  {
+    taskId: 'rock-tunnel-light-the-way',
+    message: "Flash lit up the tunnel. I can see where I’m going now, which is an improvement. I still have to find the way through all these ladders.",
+  },
+  {
+    taskId: 'rock-tunnel-exit',
+    message: "I’m out of Rock Tunnel. There’s daylight, fresh air and a town ahead. Lavender looks like a good place to get my bearings.",
+  },
+  // Lavender and the first visit to Pokémon Tower
+  {
+    taskId: 'lavender-missing-mountain',
+    message: "A youngster in Lavender asked me to find Mr. Fuji and gave me his spare glasses. I’ll ask around and start at Pokémon Tower.",
+  },
+  {
+    taskId: 'pkmn-tower-channeling-2',
+    message: "The girl at the Tower left me the Book of Channeling and some Memory Incense. I can try to bring out a memory from Fuji’s glasses. I’ll need a partner and the right offering.",
+  },
+  {
+    taskId: 'fuji-glasses-memory-revealed',
+    message: "The glasses answered the ritual. There’s a memory in there. I need to see it through before I go back to the youngster.",
+  },
+  {
+    taskId: 'lavender-fuji-memory-debrief',
+    message: "I told the youngster what I saw in Fuji’s memory: Team Rocket, a machine, and Fuji getting hurt. Nobody saw him on the road south. I’ll take what I know to Police HQ in Celadon.",
+  },
+  // Celadon and the Saffron turn
+  {
+    taskId: 'police-hq',
+    message: "The officer at Celadon HQ didn’t believe a word about the Tower. I’m not going to find Fuji by trying to tell him the same story twice.",
+  },
+  {
+    taskId: 'rocket-problem-wrapup',
+    message: "Detective Ray Choo saw what happened at HQ. He’s been looking into Rocket himself, and we’ve agreed to work together. First he wants to see what my team can do.",
+  },
+  {
+    taskId: 'tag-team',
+    message: "Choo gave me four leads in Celadon. I can follow them in any order.\n\n• Department Store: Rocket owns it, and the stock has changed. I’ll see what they’re selling now.\n• The mansion up north: Choo thinks it might tell me where Rocket’s money comes from.\n• Erika: If something’s happening in Celadon, she’s probably heard about it.\n• Game Corner: If I play well enough, I might get into the high-stakes room and hear what the Rocket admins are saying.\n\nOnce I’ve followed all four, I’ll meet Choo again.",
+  },
+  {
+    taskId: 'regroup-effort',
+    message: "The leads fit together. Rocket is squeezing the supply of Evolution Stones and Poké Balls, and Game Corner money points towards Silph Co. We still don’t know what Shadow Force is. Before we move on, Choo wants me to make a Fire Stone for his Growlithe.",
+  },
+  {
+    taskId: 'a-stone-for-a-friend',
+    message: "I made a Fire Stone and Choo’s Growlithe evolved. We’re heading to Sabrina’s Gym in Saffron next. Choo thinks she can help us reach the Tower summit, and we can look into Silph Co while we’re there.",
+  },
+  {
+    taskId: 'celadon-timeline-divergence',
+    message: "I was in Saffron. Now I’m back in Celadon, and Choo hasn’t left yet. I told him about the ambush. We have a chance to get to the poison first, and I still need to go back to Pokémon Tower.",
+  },
+  {
+    taskId: 'celadon-poison-dead-drop',
+    message: "I took the sealed poison from the drop behind the Department Store. Choo thinks Koga can tell us what’s in it. We’ll have to find a way south to Fuchsia.",
+  },
+  {
+    taskId: 'pokemon-tower-return-with-choo',
+    message: "I went back to the Tower with Choo and called out to Kita. The mist parted towards the stairs. Whatever’s waiting, at least I’m not going up there alone.",
+  },
+  {
+    taskId: 'pokemon-tower-summit-azure-flute',
+    message: "Kita’s spirit is at peace. Someone left me an Azure Flute at the summit, and Choo reckons it can wake the Snorlax on the road south. I know where to try it.",
+  },
+  // The road south and Fuchsia
+  {
+    taskId: 'on-to-fuchsia-city',
+    message: "We’re past the Snorlax on Silence Bridge and on the road to Fuchsia. There’s still a fair way to go. I hope Koga is there when we arrive.",
+  },
+  {
+    taskId: 'route-14-biker-intro',
+    message: "The Junkyard Crew won’t let me through Route 14. Talking didn’t get me far. I’ll have to deal with the crew if I want to reach Route 15.",
+  },
+  {
+    taskId: 'route-14-bikers-cleared',
+    message: "The Junkyard Crew packed up and cleared the road. Route 15 is open. Choo and I can finally get moving again.",
+  },
+  {
+    taskId: 'explore-fuchsia-city',
+    message: "We’ve made it to Fuchsia. I need to find Koga and get him to look at the poison. The Gym seems like the place to start.",
+  },
+  {
+    taskId: 'fuchsia-gym-search-for-koga',
+    message: "The Gym attendant says Koga and Janine left for the Safari Zone before sunrise. I’ll ask at the gate.",
+  },
+  {
+    taskId: 'safari-zone-report-to-ray',
+    message: "The Ranger can’t let me search without a Researcher’s Pass. Choo is staying to ask a few more questions while I find out how to join the Institute.",
+  },
+  {
+    taskId: 'fuchsia-research-institute-membership',
+    message: "I passed the Institute’s assessment and I’ve got my Researcher’s Pass. Back to the Safari gate. Maybe the Ranger can tell us where Koga and Janine started.",
+  },
+  {
+    taskId: 'safari-clue-last-sign-out',
+    message: "The sign-out record puts Koga and Janine in Safari Central before dawn. Neither signed out. We’ll start the survey there and follow whatever turns up.",
+  },
+  {
+    taskId: 'safari-clue-reed-twice',
+    message: "Someone tied a reed to the fence post on purpose. It points east. That’s where I’ll search next.",
+  },
+  {
+    taskId: 'safari-clue-powder-boardwalk',
+    message: "Antidote powder on the boardwalk. The trail runs west, so that’s where I’m going.",
+  },
+  {
+    taskId: 'safari-clue-purple-thread',
+    message: "I found purple training thread caught in the brush. The bent branch beside it points north. One more habitat to check.",
+  },
+  {
+    taskId: 'safari-zone-cant-find-them',
+    message: "The trail ended at an empty observation blind. No Koga, no Janine, and no tracks going out. Choo wants to check the Gym again.",
+  },
+  {
+    taskId: 'fuchsia-gym-trial-ready',
+    message: "They’d been back for hours. Ninjas. Janine says Koga will hear me out if I make it through his Gym, invisible walls, poison and all.",
+  },
+  {
+    taskId: 'fuchsia-koga-study-toxin',
+    message: "Koga took the sealed vial to study. Janine gave me a Safari Catching Permit while we wait. I can join the Grand Expedition, then come back to see what he’s found.",
+  },
+  {
+    taskId: 'safari-strength-check-on-koga',
+    message: "I’ve come back from the Safari expedition. It’s time to check in with Koga and see what he found in the vial.",
+  },
+  {
+    taskId: 'fuchsia-koga-unknown-compound',
+    message: "Koga found Toxicroak toxin and another compound that twists Pokémon energy. He can make an antidote for the toxin, but he needs a fresh Chansey egg. I’ll ask the Institute where to look.",
+  },
+  {
+    taskId: 'fuchsia-research-institute-chansey-request',
+    message: "The Institute says Chansey has been visiting the central reeds. I’ll take it slow, keep my camera ready and try to earn its trust.",
+  },
+  {
+    taskId: 'safari-chansey-makes-friends',
+    message: "Chansey trusted me enough to give me an egg, then slipped back into the reeds. I’ll take the egg straight to Koga’s lab.",
+  },
+  {
+    taskId: 'safari-catch-partner-chansey',
+    message: "I drank Koga’s antidote. At least the Toxicroak toxin can’t catch me out again. We still don’t know what Rocket is doing to Pokémon, and the antidote won’t help them.",
+  },
+  {
+    taskId: 'fuchsia-what-now',
+    message: "Choo told me why he’s been chasing Rocket for so long. His wife went missing while working for them. Our leads are starting to fit together, but we need someone we can trust. We’re going back to Pallet to find Oak.",
+  },
+  // Back to Pallet and across to Johto
+  {
+    taskId: 'pallet-an-acorn-to-an-oak',
+    message: "Oak left in a hurry to see Professor Elm in New Bark Town. Choo asked me to meet him by the pier, outside the house with the turquoise fence.",
+  },
+  {
+    taskId: 'pallet-catching-up-with-choo',
+    message: "Choo has been fixing up a boat in his garden. He says it’s seaworthy. Mostly. We’ve loaded the supplies, and we’re taking it to Johto.",
+  },
+  {
+    taskId: 'new-bark-a-whole-new-world',
+    message: "We made it to New Bark Town. A red-haired lad at the harbour pointed us past the Pokémon Center to Elm’s Lab. That’s where we’ll look for Oak.",
+  },
+] as const
