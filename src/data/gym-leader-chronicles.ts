@@ -35,7 +35,7 @@ export const KANTO_GYM_CHRONICLES = [
     key: 'brock', leaderName: 'Brock', badgeItemId: 'badge-kanto-boulder', badgeName: 'Boulder Badge',
     markerId: 'boulder-badge-memory-revealed', expeditionId: 'brock-boulder-badge-chronicle',
     title: 'The Empty Chair', playerTitle: "Pewter's Eldest Son", trainerIconId: 'gym-kanto-brock',
-    hook: 'Flint left a note and the Gym keys. By morning, there are five lunches to pack and a League inspector on her way.',
+    hook: 'Flint’s been gone a week. Brock’s getting the kids ready for school and trying to keep Pewter Gym open.',
     closing: 'Back in Pewter, somebody else is making breakfast.',
     trainerSprite: '/sprites/trainers/gym/kanto/brock.avif', background: '/backgrounds/chronicle-brock-family-kitchen.avif',
     energyType: 'rock', energyAmount: 49, channelerMinLevel: 5, explorerXp: 3000,

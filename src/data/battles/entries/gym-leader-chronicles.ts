@@ -35,8 +35,8 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
     },
     {
       id: 'league-examiner', name: "Mara's League Examination", description: "Face Mara's team on Pewter's repaired floor.",
-      winMessage: "That's the match. Now show me where I'd go if I needed to get out of here.",
-      loseMessage: "We'll start again when your team's ready. The floor isn't going anywhere.",
+      winMessage: "Good match, Brock. Call your team back and come over when you're ready.",
+      loseMessage: "Give your team a minute, Brock. Let me know when you're ready to try again.",
       trainerClassId: 'chronicle-mara', trainerName: 'Mara', icon: { type: 'trainer', id: 'chronicle-mara' }, background: '/backgrounds/chronicle-brock-neglected-gym.avif', aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 111, formId: '111', level: 15, aiMoves: ['horn-attack', 'stomp', 'tail-whip'] },
