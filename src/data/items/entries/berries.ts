@@ -36,6 +36,24 @@ export const berryItems: Item[] = [
       },
     },
   },
+  {
+    id: 'wiki-berry',
+    name: 'Wiki Berry',
+    description:
+      'If held, this Berry restores one-third of its holder’s maximum HP when its HP gets low. Pokémon that dislike dry flavors become confused when they eat it.',
+    category: 'berry',
+    spriteId: 'berries/wiki',
+    berryPower: 30,
+    heldConfig: {
+      trigger: { type: 'hp-at-or-below', thresholdPercent: 25 },
+      consumeOnUse: true,
+      confuseIfNatureDislikes: 'dry',
+      effect: {
+        type: 'heal',
+        healPercent: 100 / 3,
+      },
+    },
+  },
 
   // Status Berries
   {

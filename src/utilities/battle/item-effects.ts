@@ -87,15 +87,21 @@ export function applyBattleItemEffect(params: {
       }
     }
 
-    if (battleEffect.healAmount) {
-      const actualHeal = Math.min(
-        battleEffect.healAmount,
-        pokemon.maxHp - pokemon.currentHp,
-      )
+    const healAmount =
+      battleEffect.healAmount ??
+      (battleEffect.healPercent !== undefined
+        ? Math.max(
+            1,
+            Math.floor((pokemon.maxHp * battleEffect.healPercent) / 100),
+          )
+        : undefined)
+
+    if (healAmount !== undefined && healAmount > 0) {
+      const actualHeal = Math.min(healAmount, pokemon.maxHp - pokemon.currentHp)
       if (actualHeal > 0) {
         pokemon.currentHp = Math.min(
           pokemon.maxHp,
-          pokemon.currentHp + battleEffect.healAmount,
+          pokemon.currentHp + healAmount,
         )
         messages.push(`${pokemon.name} was healed for ${actualHeal} HP!`)
         applied = true
@@ -117,7 +123,11 @@ export function applyBattleItemEffect(params: {
 
     if (applied) return { applied: true, message: formatMessages(messages) }
 
-    if (battleEffect.healFull || battleEffect.healAmount) {
+    if (
+      battleEffect.healFull ||
+      battleEffect.healAmount ||
+      battleEffect.healPercent !== undefined
+    ) {
       return {
         applied: false,
         message: `${pokemon.name} is already at full HP.`,

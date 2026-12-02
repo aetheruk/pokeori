@@ -230,8 +230,12 @@ describe('field observation berry drops', () => {
       'sitrus-berry',
       'lum-berry',
     ])
+    expect(getFieldObservationHealingBerries(69)).not.toContain('wiki-berry')
+    expect(getFieldObservationHealingBerries(70)).toContain('wiki-berry')
     expect(getFieldObservationHealingBerries(42)).toEqual(
-      FIELD_OBSERVATION_HEALING_BERRY_UNLOCKS.map((unlock) => unlock.itemId),
+      FIELD_OBSERVATION_HEALING_BERRY_UNLOCKS.filter(
+        (unlock) => unlock.level <= 42,
+      ).map((unlock) => unlock.itemId),
     )
     expect(getFieldObservationHealingBerries(42)).not.toContain('pomeg-berry')
   })

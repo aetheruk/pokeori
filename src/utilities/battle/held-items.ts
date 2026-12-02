@@ -1,4 +1,5 @@
 import type { BattlePokemon, BattleState } from './types'
+import { NATURES } from '@/data/natures'
 import { items } from '@/data/items'
 import type { HeldItemConfig } from '@/data/items'
 import { applyBattleItemEffect } from './item-effects'
@@ -8,6 +9,7 @@ import {
   getBattleConsumedBerryRestoreChance,
   getBattleBerryEffectMultiplier,
   getBattleBerryTriggerThresholdPercent,
+  blocksBattleStatusByAbility,
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
 import type { WeatherType } from '@/data/weather'
@@ -146,21 +148,50 @@ function applyBerryEffectMultiplier(
   item: NonNullable<ReturnType<typeof getHeldItemDefinition>>,
 ): HeldItemConfig['effect'] {
   const effect = item.heldConfig.effect
-  if (
-    item.category !== 'berry' ||
-    effect.type !== 'heal' ||
-    !effect.healAmount
-  ) {
+  if (item.category !== 'berry' || effect.type !== 'heal') {
     return effect
   }
 
+  const baseHealAmount =
+    effect.healAmount ??
+    (effect.healPercent !== undefined
+      ? Math.max(1, Math.floor((pokemon.maxHp * effect.healPercent) / 100))
+      : undefined)
+  if (baseHealAmount === undefined) return effect
+
   const multiplier = getBattleBerryEffectMultiplier(pokemon)
-  if (multiplier === 1) return effect
+  if (multiplier === 1 && effect.healAmount !== undefined) return effect
 
   return {
     ...effect,
-    healAmount: Math.max(1, Math.floor(effect.healAmount * multiplier)),
+    healAmount: Math.max(1, Math.floor(baseHealAmount * multiplier)),
+    healPercent: undefined,
   }
+}
+
+function applyBerryTasteConfusion(
+  pokemon: BattlePokemon,
+  item: NonNullable<ReturnType<typeof getHeldItemDefinition>>,
+  random: () => number,
+): string {
+  const natureName = pokemon.nature?.toLowerCase() as
+    | keyof typeof NATURES
+    | undefined
+  if (
+    item.heldConfig.confuseIfNatureDislikes !== 'dry' ||
+    !natureName ||
+    NATURES[natureName]?.decreased !== 'specialAttack' ||
+    pokemon.status ||
+    blocksBattleStatusByAbility(pokemon, 'confusion')
+  ) {
+    return ''
+  }
+
+  pokemon.status = {
+    id: 'confusion',
+    counter: Math.floor(random() * 4) + 2,
+  }
+  return `${pokemon.name} became confused from the dry taste of its ${item.name}! [icon:status:confusion]`
 }
 
 export function applyHeldItemIfTriggered(
@@ -182,6 +213,8 @@ export function applyHeldItemIfTriggered(
     return { applied: false, message: '' }
   }
 
+  const tasteMessage = applyBerryTasteConfusion(pokemon, item, random)
+
   if (item.heldConfig.consumeOnUse) {
     if (shouldConsumeHeldItem(item.heldConfig, random)) {
       markHeldItemConsumed(pokemon, item)
@@ -200,6 +233,7 @@ export function applyHeldItemIfTriggered(
     message: [
       `${pokemon.name} used its ${item.name}!`,
       effectResult.message,
+      tasteMessage,
       ...abilityMessages,
     ]
       .filter(Boolean)
