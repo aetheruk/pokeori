@@ -40,6 +40,7 @@ import {
   submitGameAnswer,
 } from '@/utilities/games/client-action-recovery'
 import { GameTimer } from '@/components/game/shared/game-timer'
+import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
@@ -64,35 +65,26 @@ interface ProcedureOrderGameProps {
   initialState?: any
 }
 
-function ProcedureTile({
-  card,
-  lifted = false,
-}: {
-  card: ProcedureOrderCard
-  lifted?: boolean
-}) {
+const procedureTileClass = 'min-h-12 h-auto w-full justify-start gap-2.5 whitespace-normal px-3 py-1.5 text-left'
+
+function ProcedureTile({ card }: { card: ProcedureOrderCard }) {
   return (
-    <span className={cn(
-      'flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 py-1.5 text-left text-white',
-      lifted
-        ? 'border-white/60 bg-[#344e59] shadow-lg'
-        : 'border-white/15 bg-[#22353d]/94 shadow-sm',
-    )}>
+    <>
       <span className="flex size-8 shrink-0 items-center justify-center" aria-hidden="true">
         {card.icon ? (
-          <TaskIconDisplay icon={card.icon} className="size-8 drop-shadow-[0_2px_2px_#101c25]" />
+          <TaskIconDisplay icon={card.icon} className="size-8" />
         ) : (
-          <ListOrdered className="size-5 text-white/70" />
+          <ListOrdered className="size-5 text-game-muted" />
         )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold leading-tight sm:text-base">{card.label}</span>
         {card.description ? (
-          <span className="mt-0.5 block text-xs leading-snug text-white/75">{card.description}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-game-muted">{card.description}</span>
         ) : null}
       </span>
-      <GripVertical className="size-5 shrink-0 text-white/50" aria-hidden="true" />
-    </span>
+      <GripVertical className="size-4 shrink-0 text-game-muted" aria-hidden="true" />
+    </>
   )
 }
 
@@ -114,16 +106,17 @@ function SortableProcedureTile({
       className={cn(isDragging && 'opacity-25')}
       style={{ transform: CSS.Transform.toString(transform), transition: reduceMotion ? undefined : transition }}
     >
-      <button
+      <Button
         {...attributes}
         {...listeners}
         ref={setActivatorNodeRef}
         type="button"
+        variant="outline"
         disabled={disabled}
-        className="block w-full touch-pan-y select-none rounded-xl text-left enabled:cursor-grab focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [-webkit-touch-callout:none] [&_img]:pointer-events-none"
+        className={cn(procedureTileClass, 'touch-pan-y select-none bg-game-surface-raised enabled:cursor-grab [-webkit-touch-callout:none] [&_img]:pointer-events-none')}
       >
         <ProcedureTile card={card} />
-      </button>
+      </Button>
     </li>
   )
 }
@@ -270,7 +263,7 @@ export function ProcedureOrderGame({
   }
 
   return (
-    <div className="relative h-dvh min-h-0 overflow-hidden bg-game-night-canvas text-game-night-ink">
+    <div className="game-activity-chrome relative h-dvh min-h-0 overflow-hidden bg-game-canvas text-game-ink">
       <Image
         src={encounter.background || '/backgrounds/forest.avif'}
         alt=""
@@ -279,28 +272,28 @@ export function ProcedureOrderGame({
         sizes="100vw"
         className="object-cover"
       />
-      <div className="absolute inset-0 bg-linear-to-b from-[#172733]/35 via-[#172733]/8 to-[#172733]/65" />
+      <div className="absolute inset-0 bg-game-canvas/40" />
 
       <main className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-lg flex-col px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 md:pt-6">
         <h1 className="sr-only">{encounter.name}</h1>
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-1 pb-2">
-          <button
+          <Button
             type="button"
-            className="flex size-11 items-center justify-center rounded-full border border-white/25 bg-[#22353d]/90 text-white transition-colors hover:bg-[#344e59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            variant="outline"
+            size="icon"
+            className="size-11 rounded-full border-game-border bg-game-surface-raised/95 shadow-sm"
             onClick={() => setHelpOpen(true)}
             aria-label="How to play"
           >
             <CircleHelp className="size-5" aria-hidden="true" />
-          </button>
-          <p className="rounded-full border border-game-border bg-game-surface-raised px-3.5 py-2 text-xs font-bold tabular-nums text-game-ink shadow-sm">
-            {remainingChecks} {remainingChecks === 1 ? 'guess' : 'guesses'} left
-          </p>
-          <GameTimer timeLeft={timeLeft} totalTime={timeLimit} tone="scene" colorOverride={timeLeft <= 5 ? 'text-red-300' : 'text-white'} className="justify-self-end" />
+          </Button>
+          <GameProgressChip remaining={remainingChecks} total={maxSubmissions} />
+          <GameTimer timeLeft={timeLeft} totalTime={timeLimit} className="justify-self-end" />
         </header>
 
         <section className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2" aria-label="Sequence puzzle">
           {!gameStarted ? (
-            <p className="p-3 text-sm text-white" role="status">Getting the steps ready…</p>
+            <p className="p-3 text-sm text-game-ink" role="status">Getting the steps ready…</p>
           ) : (
             <DndContext
               sensors={sensors}
@@ -333,7 +326,11 @@ export function ProcedureOrderGame({
                 </div>
               </SortableContext>
               <DragOverlay adjustScale={false} dropAnimation={null}>
-                {activeCard ? <div aria-hidden="true"><ProcedureTile card={activeCard} lifted /></div> : null}
+                {activeCard ? (
+                  <Button asChild variant="outline" className={cn(procedureTileClass, 'border-game-border-strong bg-game-surface-raised shadow-lg')}>
+                    <div aria-hidden="true"><ProcedureTile card={activeCard} /></div>
+                  </Button>
+                ) : null}
               </DragOverlay>
             </DndContext>
           )}
@@ -341,16 +338,17 @@ export function ProcedureOrderGame({
 
         <footer className="shrink-0 px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:pb-6">
           {feedback ? (
-            <p className="mb-2 flex items-start gap-2 rounded-lg border border-red-200/25 bg-[#283239]/95 px-3 py-2 text-xs leading-snug text-white sm:text-sm" role="status">
-              <CircleAlert className="mt-px size-4 shrink-0 text-red-200" aria-hidden="true" />
+            <p className="mb-2 flex items-start gap-2 rounded-md border border-game-border bg-game-surface-raised px-3 py-2 text-xs leading-snug text-game-danger sm:text-sm" role="status">
+              <CircleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
               <span>{feedback}</span>
             </p>
           ) : null}
           <Button
             type="button"
+            size="lg"
             onClick={() => void submit()}
             disabled={!canReorder || activeCardId !== null}
-            className="min-h-11 w-full shadow-md"
+            className="w-full"
           >
             <ListChecks className="size-4" aria-hidden="true" />
             {isSubmitting ? 'Checking…' : 'Check order'}
