@@ -4,7 +4,7 @@ export const gymLeaderChronicleCryEntries: CryConfig[] = [
   {
     id: 'chronicle-v2-misty-listen-across-the-water',
     name: 'Calls Beyond the Stage Door',
-    description: 'Identify the Pokémon calling along the canal, including the Horsea Misty heard from the stage.',
+    description: 'Pick out the Pokémon calls along the canal and listen for the cry Misty heard from the theatre.',
     category: 'Secret',
     subCategory: 'Misty Chronicle',
     icon: { type: 'pokemon', id: '116' },

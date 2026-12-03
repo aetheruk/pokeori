@@ -47,14 +47,14 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   misty: [
     {
-      id: 'service-gyarados', name: "Gyarados in the Narrows", description: "Draw Gyarados away from the float so Lily can reach Horsea.",
+      id: 'service-gyarados', name: "Gyarados in the Narrows", description: "Keep Gyarados out in the narrows while Lily cuts Horsea free.",
       icon: { type: 'pokemon', id: '130' }, background: '/backgrounds/chronicle-misty-cerulean-cape.avif', wild: true, maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 130, formId: '130', level: 20, aiMoves: ['bite', 'dragon-rage', 'leer'] }],
     },
     {
-      id: 'daisys-challenge', name: "Daisy's League Trial", description: "Battle Daisy for the licence to run Cerulean's challenge programme.",
-      winMessage: "That's your match. Violet, can you get her a towel?",
-      loseMessage: "You went straight for centre. I left it open for you.",
+      id: 'daisys-challenge', name: "Daisy's League Trial", description: "Face Daisy in Misty’s League trial at the Cerulean pool.",
+      winMessage: "You got me. Violet, did you see what she did with Starmie?",
+      loseMessage: "You took the middle as soon as I backed off. Think about why I gave it to you.",
       trainerClassId: 'chronicle-daisy', trainerName: 'Daisy', icon: { type: 'trainer', id: 'chronicle-daisy' }, background: '/backgrounds/chronicle-misty-water-theater.avif', aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 118, formId: '118', level: 21, aiMoves: ['water-gun', 'horn-attack', 'supersonic'] },

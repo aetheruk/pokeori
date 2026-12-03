@@ -394,11 +394,16 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
   })
 
   test('signature narrative outcomes remain authored', () => {
-    const misty = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.misty)
+    const misty = KANTO_GYM_CHRONICLE_STORIES.misty.sequence
     const erika = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.erika)
     const blaine = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.blaine)
-    expect(misty).toContain('Two Honest Posters')
-    expect(misty.toLowerCase()).not.toContain('pump')
+    expect(misty).toContainEqual(expect.objectContaining({
+      id: 'two-posters',
+      type: 'scene',
+      phase: 'reflection',
+      description: expect.stringMatching(/show and the Gym challenges/),
+    }))
+    expect(JSON.stringify(misty).toLowerCase()).not.toContain('pump')
     expect(erika).toContain('Sumi Arai, Formula Four')
     expect(erika).toContain("Sumi's brother still leases the warehouse")
     expect(blaine).toContain('Nami did not')
