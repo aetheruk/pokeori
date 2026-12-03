@@ -31,8 +31,11 @@ export const loadGameEvents = cache(async () => {
       }) as GameEventDefinition,
   )
 })
-export async function eligibleGameEvents(user: User) {
-  const events = await loadGameEvents()
+export async function eligibleGameEvents(
+  user: User,
+  schedule?: GameEventDefinition[],
+) {
+  const events = schedule ?? await loadGameEvents()
   if (!events.length) return events
   const data = await getGameUserData(
     user,

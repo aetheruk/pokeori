@@ -37,6 +37,7 @@ import {
   releaseActionLock,
 } from '@/utilities/game-integrity'
 import { runEconomyAction } from '@/utilities/economy/transactions'
+import { getGameRequestContext } from '@/utilities/game-request-context'
 import { eventCatalog } from './catalog'
 import {
   eventContentSchemas,
@@ -445,17 +446,37 @@ export async function changeGameEvent(
   }
 }
 export async function getPlayerEvents() {
-  const { payload, user } = await context(false)
-  const events = await eligibleGameEvents(user)
+  // Reuse Explore's authenticated request instead of authenticating a second time.
+  const { payload, user: authenticated } = await getGameRequestContext()
+  if (!authenticated) throw new Error('Please sign in')
+
+  const rate = await checkActionRateLimit(authenticated.id, 'event-list', 60, 60)
+  if (!rate.allowed) throw new Error('Please wait before trying again')
+
   const allEvents = await loadGameEvents()
+  // Nothing can appear or be claimed in Explore without a published event in
+  // the schedule (which includes the claim grace period for ended events).
+  if (allEvents.length === 0) {
+    return { participation: [], announcements: [], content: [] }
+  }
+
+  const [events, participation] = await Promise.all([
+    payload
+      .findByID({
+        collection: 'users',
+        id: authenticated.id,
+        depth: 0,
+      })
+      .then((user) => eligibleGameEvents(user, allEvents)),
+    payload.find({
+      collection: 'event-participation',
+      where: { user: { equals: authenticated.id } },
+      sort: '-acceptedAt',
+      limit: 200,
+      depth: 0,
+    }),
+  ])
   const now = Date.now()
-  const participation = await payload.find({
-    collection: 'event-participation',
-    where: { user: { equals: user.id } },
-    sort: '-acceptedAt',
-    limit: 200,
-    depth: 0,
-  })
   const content = (Object.keys(eventCatalog) as EventKind[]).flatMap((kind) =>
     resolveEventCatalog(kind, eventCatalog[kind], events, now)
       .filter((entry) => entry.eventContexts?.length)

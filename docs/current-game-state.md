@@ -1,3 +1,5 @@
+Release `0.69.46`: The bottom navigation immediately highlights the requested tab while the next screen loads, without changing which tab is marked current. Explore skips player-specific event lookups when no events are published in the current or recent schedule, and parallelizes event checks otherwise. Active Events remains in the initial layout when available.
+
 Release `0.69.45`: Explore recovers when a weather refresh hits a MongoDB write conflict. It checks for weather saved by the competing request, retries once if needed, and uses the last saved snapshot rather than failing to load if both writes conflict. Transactional reward actions still use their existing retry path.
 
 Release `0.69.44`: Brock’s Chronicle clarifies why Flint left, what brings him back, and how he starts helping again. Revised dialogue and activity briefs connect the kitchen, quarry, and Gym; Mara’s inspection concerns only the Gym. Scene IDs, activity order, rules, and rewards are unchanged.

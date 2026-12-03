@@ -1,5 +1,11 @@
 # Navigation performance
 
+## Mobile refinement (0.69.46)
+
+On mobile, a pending destination gets a subtle, immediate highlight with no animation. The current tab remains semantically current until the route commits; the desktop delay and existing touch-intent prefetch policy are unchanged. We do not preload all six authenticated pages on startup.
+
+Explore keeps its server-provided event card rather than letting it push the activity list down after the player starts interacting. Event loading shares Explore's request authentication, skips the player/participation queries if the published schedule is empty (including the ended event claim window), and otherwise loads eligibility and participation concurrently. This reduces work without moving activity availability off the initial snapshot. These are critical-path changes, not a benchmark of the iOS PWA.
+
 Unreleased 0.42.21 uses full-page Link prefetching for the five primary destinations (Trainer, Explore, Pokémon, Artisan, Dex) and Trainer's Open Bag link. Next.js prepares their server-rendered content and client modules before the player selects them. A completed, valid prefetch can render without waiting for a route request on click. Prefetching adds background server work and downloads; it is limited to these dashboard links, rather than all activity links.
 
 Explore also resolves its Active Events snapshot alongside the server-rendered route data and hydrates the event hook from that result. The events card and VS Seeker card derived from the same initial player snapshot are present on the first list render, so they do not shift already-visible sections after mount. Client refreshes continue for current event timing and participation state.
