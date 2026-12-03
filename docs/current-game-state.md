@@ -1,3 +1,5 @@
+Release `0.69.48`: Misty’s Chronicle no longer calls the Gyarados at Cerulean Cape red. The scene now matches the standard Gyarados used in the battle.
+
 Release `0.69.47`: Misty’s Chronicle follows one clear Saturday from the rescheduled League trial through the rescue and missed sponsor preview. Misty, Daisy, Violet, and Lily have distinct voices and jobs in the rescue. Revised activity briefs, trial battle lines, and badge-memory copy match the scenes. Stage IDs, order, teams, minigame rules, unlocks, and rewards are unchanged.
 
 Release `0.69.46`: The bottom navigation immediately highlights the requested tab while the next screen loads, without changing which tab is marked current. Explore skips player-specific event lookups when no events are published in the current or recent schedule, and parallelizes event checks otherwise. Active Events remains in the initial layout when available.

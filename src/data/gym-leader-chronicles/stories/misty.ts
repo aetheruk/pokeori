@@ -50,7 +50,7 @@ export const mistyChronicleStory: KantoGymChronicleStory = {
     ]),
     game('development', 'listen-across-the-water'),
     scene('development', 'the-cape-message', 'Boats at the Cove', "Gyarados won't let the boats near the rocks.", cape, [
-      narration("A red Gyarados slapped the water in front of a skiff. The skiff turned. Gyarados let it go. Then, behind the rocks, came the same thin cry."),
+      narration("A Gyarados slapped the water in front of a skiff. The skiff turned. Gyarados let it go. Then, behind the rocks, came the same thin cry."),
       speech(violet, "Is that thing going after the boats?"),
       speech(misty, "Look at it. Soon as they turn away, it leaves them alone."),
       speech(daisy, "It's keeping them out of the cove. Can you see the Horsea?"),
