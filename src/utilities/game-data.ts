@@ -12,7 +12,7 @@ import {
   toSlimUser,
 } from '@/utilities/user-state'
 import { deriveStoryStateFromTasks } from '@/utilities/story-state'
-import { ensureUserWeatherSlot } from '@/utilities/weather'
+import { ensureUserWeatherSlot, ensureUserWeatherSlotForRead } from '@/utilities/weather'
 import { normalizeKidModeExpeditionSteps } from '@/utilities/expeditions/path-builder'
 import { loadExplorePokemonReadModel } from '@/utilities/pokemon/explore-read-model'
 import { getStoryTaskRowsForUser } from '@/utilities/game-request-context'
@@ -107,16 +107,12 @@ export async function getGameUserData(
     return getStoryTaskRowsForUser(payload, user.id, options.req ? requestOptions : undefined)
   }
 
-  const loadWeather = async () =>
-    shouldFetch('weather')
-      ? await ensureUserWeatherSlot(
-          payload as any,
-          user as User,
-          new Date(),
-          Math.random,
-          options.req,
-        )
-      : null
+  const loadWeather = async () => {
+    if (!shouldFetch('weather')) return null
+    return options.req
+      ? ensureUserWeatherSlot(payload, user, new Date(), Math.random, options.req)
+      : ensureUserWeatherSlotForRead(payload, user)
+  }
 
   const loadExpedition = async () => {
     let activeExpedition: ActiveExpeditionData | null = null
