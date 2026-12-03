@@ -256,7 +256,7 @@ export function GameNavigation() {
                   <item.icon className="h-8 w-8" />
                 )}
               </span>
-              <NavigationPending />
+              <NavigationPending mobile />
             </Link>
           )
         })}
