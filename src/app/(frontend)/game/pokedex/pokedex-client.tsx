@@ -93,6 +93,7 @@ import { getVisibleBoundsImageStyle } from '@/utilities/visible-image-bounds'
 import {
   getMaxResearchLevelForXp,
   getPokemonResearchLevelTmUnlocks,
+  isResearchTmUnlocked,
   MAX_RESEARCH_LEVEL,
   RESEARCH_LEVEL_REWARDS,
   RESEARCH_LEVEL_THRESHOLDS,
@@ -1319,10 +1320,7 @@ function ResearchSection({
                   <ResearchTmUnlockCard
                     key={`${unlock.level}-${unlock.itemId}`}
                     unlock={unlock}
-                    isUnlocked={
-                      researchLevel >= unlock.level ||
-                      (inventoryMap[unlock.itemId] || 0) > 0
-                    }
+                    isUnlocked={isResearchTmUnlocked(unlock, researchLevel, inventoryMap)}
                   />
                 ))}
               </div>

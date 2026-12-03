@@ -19,6 +19,7 @@ import {
   getPokemonResearchLevelItemRewards,
   getPokemonResearchLevelTmUnlocks,
   getRecoverableResearchTmRewards,
+  hasPendingResearchTmUnlock,
   shouldAwardFieldObservationResearchXp,
 } from '@/utilities/research/research-levels'
 import {
@@ -262,6 +263,20 @@ describe('skill unlock helpers', () => {
       level: 1,
       itemId: 'tm-sketch',
     })
+  })
+
+  test('the Box marks only research TMs not yet unlocked or owned', () => {
+    expect(hasPendingResearchTmUnlock('1', 0, {})).toBe(true)
+    expect(hasPendingResearchTmUnlock('1', 0, { 'tm-leafage': 1 })).toBe(true)
+    expect(hasPendingResearchTmUnlock('1', 0, {
+      'tm-leafage': 1,
+      'tm-razor-leaf': 1,
+      'tm-vine-whip': 1,
+    })).toBe(false)
+    expect(hasPendingResearchTmUnlock('1', 1, {})).toBe(false)
+    expect(hasPendingResearchTmUnlock('235', 0, {})).toBe(true)
+    expect(hasPendingResearchTmUnlock('235', 1, {})).toBe(false)
+    expect(hasPendingResearchTmUnlock('not-an-authored-form', 0, {})).toBe(false)
   })
 
   test('pokemon research level TM unlock notes list all authored TMs for a form', () => {
