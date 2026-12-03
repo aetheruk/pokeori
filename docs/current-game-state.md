@@ -1,3 +1,5 @@
+Release `0.69.45`: Explore recovers when a weather refresh hits a MongoDB write conflict. It checks for weather saved by the competing request, retries once if needed, and uses the last saved snapshot rather than failing to load if both writes conflict. Transactional reward actions still use their existing retry path.
+
 Release `0.69.44`: Brock’s Chronicle clarifies why Flint left, what brings him back, and how he starts helping again. Revised dialogue and activity briefs connect the kitchen, quarry, and Gym; Mara’s inspection concerns only the Gym. Scene IDs, activity order, rules, and rewards are unchanged.
 
 Release `0.69.43`: Procedure Order activities use sprite-led drag-and-drop tiles with a guesses chip in the HUD and a fixed Check order button. Touch, mouse, and keyboard reordering are supported. Existing steps, valid sequences, timers, check limits, and rewards are unchanged.
