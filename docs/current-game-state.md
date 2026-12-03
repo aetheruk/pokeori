@@ -1,3 +1,5 @@
+Release `0.69.49`: Identified Pokémon in the Box show a small Normal TM sprite at the bottom centre of their tile if their form has a research TM the player hasn't earned and doesn't already own.
+
 Release `0.69.48`: Misty’s Chronicle no longer calls the Gyarados at Cerulean Cape red. The scene now matches the standard Gyarados used in the battle.
 
 Release `0.69.47`: Misty’s Chronicle follows one clear Saturday from the rescheduled League trial through the rescue and missed sponsor preview. Misty, Daisy, Violet, and Lily have distinct voices and jobs in the rescue. Revised activity briefs, trial battle lines, and badge-memory copy match the scenes. Stage IDs, order, teams, minigame rules, unlocks, and rewards are unchanged.

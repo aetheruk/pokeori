@@ -97,6 +97,7 @@ import {
   isPokemonTargetedInventoryItem,
 } from '@/utilities/pokemon/item-usability'
 import { getPokemonLevelCap } from '@/utilities/pokemon/experience'
+import { hasPendingResearchTmUnlock } from '@/utilities/research/research-levels'
 import {
   applyItemToPokemon,
   createBox,
@@ -177,6 +178,15 @@ export function PokemonList({
         (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
       ),
     [gameData?.inventory],
+  )
+  const researchLevelByForm = useMemo(
+    () => new Map(
+      gameData?.pokedex?.map((entry) => [
+        `${entry.speciesId}:${entry.formId}`,
+        entry.researchLevel ?? 0,
+      ]),
+    ),
+    [gameData?.pokedex],
   )
 
   const [pokemonList, setPokemonList] = useState<Pokemon[]>(
@@ -874,6 +884,7 @@ export function PokemonList({
     options?: {
       showRosterBadge?: boolean
       disableHoldMenu?: boolean
+      showMoveResearchBadge?: boolean
     },
   ) => {
     const species = (pokemonData as PokemonData).find(
@@ -918,6 +929,16 @@ export function PokemonList({
     const isBulkReleaseSelectable = canBulkReleasePokemon(pokemon)
     const isCardInteractive =
       pokemon.identified || isBulkReleaseMode || !!rosterSelection
+    const showMoveResearchBadge = Boolean(
+      options?.showMoveResearchBadge &&
+        pokemon.identified &&
+        gameData &&
+        hasPendingResearchTmUnlock(
+          pokemon.formId,
+          researchLevelByForm.get(`${pokemon.speciesId}:${pokemon.formId}`) ?? 0,
+          inventoryMap,
+        ),
+    )
     const markings = [
       {
         key: 'markingSquare',
@@ -942,11 +963,12 @@ export function PokemonList({
     ] as const
     const cardContent = (
       <Card
-        title={name}
+        title={showMoveResearchBadge ? `${name}: Moves left to research` : name}
         data-haptic-disabled="true"
         role={isCardInteractive ? 'button' : undefined}
         tabIndex={isCardInteractive ? 0 : undefined}
         aria-label={isCardInteractive ? name : undefined}
+        aria-description={showMoveResearchBadge ? 'Moves left to research' : undefined}
         className={cn(
           'game-focus-ring group relative aspect-square flex items-center justify-center overflow-hidden border border-game-card-border bg-game-surface-raised p-1.5 transition-colors',
           pokemon.locked
@@ -1077,6 +1099,16 @@ export function PokemonList({
               )}
             />
           ) : null,
+        )}
+        {showMoveResearchBadge && (
+          <Image
+            src="/sprites/items/tm/tm-normal.avif"
+            alt=""
+            width={12}
+            height={12}
+            unoptimized
+            className="pixelated pointer-events-none absolute bottom-1 left-1/2 z-30 h-3 w-3 -translate-x-1/2 drop-shadow-sm"
+          />
         )}
         {pokemonBackground && (
           <div
@@ -1337,7 +1369,7 @@ export function PokemonList({
                       key={p.id}
                       className="relative aspect-square w-full select-none touch-manipulation"
                     >
-                      {renderPokemonCard(p)}
+                      {renderPokemonCard(p, { showMoveResearchBadge: true })}
                     </div>
                   ))}
                 </div>
