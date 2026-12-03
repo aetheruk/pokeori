@@ -3,9 +3,9 @@ import type { SlidingPuzzleConfig } from '../types'
 export const gymLeaderChronicleSlidingPuzzleGames: SlidingPuzzleConfig[] = [
   {
     id: 'chronicle-v2-misty-chart-the-cove',
-    name: 'Horsea’s Position',
+    name: 'Behind the Rocks',
     description:
-      'Put the Horsea marker back together so Violet can show the others where to lower the float.',
+      'Reassemble the picture of Horsea to mark where Violet should lower the float.',
     category: 'Secret', subCategory: 'Misty Chronicle',
     icon: { type: 'pokemon', id: '116' },
     background: '/backgrounds/chronicle-misty-cerulean-cape.avif',
