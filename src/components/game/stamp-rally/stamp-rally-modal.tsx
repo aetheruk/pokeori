@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, Sparkles } from 'lucide-react'
 import { claimPokemonStamp } from '@/app/(frontend)/game/stamp-rally/actions'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
@@ -13,7 +12,7 @@ import {
 import { getUtcDateKey } from '@/utilities/date-utils'
 import { StampCardView } from './stamp-card'
 import { StampBonusGuide } from './stamp-bonus-guide'
-import { StampRallyBalance, StampRallyFrame } from './stamp-rally-frame'
+import { StampRallyFrame } from './stamp-rally-frame'
 
 type ClaimSuccess = Extract<Awaited<ReturnType<typeof claimPokemonStamp>>, { ok: true }>
 
@@ -21,12 +20,10 @@ export function StampRallyModal({
   onClose,
   onClaimed,
   state,
-  balance,
 }: {
   onClose: () => void
   onClaimed: () => void
   state: StampRallyState | null
-  balance: number
 }) {
   const [day, setDay] = useState(() => getUtcDateKey(new Date()))
   const [result, setResult] = useState<ClaimSuccess | null>(null)
@@ -73,8 +70,7 @@ export function StampRallyModal({
   const payout = result?.payout
   const displayCard = result?.completedCard ?? current?.card ?? null
   const actionText = pending ? 'Stamping…'
-    : payout ? 'Done'
-    : !available ? 'Back to Explore'
+    : payout || !available ? 'Leave'
     : current ? 'Claim today’s stamp'
     : 'Get my Stamp Card'
   return (
@@ -96,52 +92,33 @@ export function StampRallyModal({
         </Button>
       }
     >
-      {payout ? (
-        <div role="status" className="flex items-center gap-3 rounded-xl border border-game-ochre/25 bg-game-ochre/[0.085] px-3.5 py-3 text-game-ink">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-game-surface-raised">
-            <CurrencySprite currencyId={POKE_MILES_ID} width={25} height={25} alt=" " />
-          </div>
-          <div>
-            <p className="text-lg font-extrabold leading-tight tracking-tight">+{payout.total.toLocaleString()} PokéMiles</p>
-            <p className="mt-0.5 text-xs text-game-muted">A fresh card is ready for your next visit.</p>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <p role={result ? 'status' : undefined} className="inline-flex items-center gap-1.5 text-sm font-bold text-game-ink">
-            {result?.stamp.shiny ? <Sparkles aria-hidden="true" className="size-4 text-game-ochre" /> : !available && <CircleCheck aria-hidden="true" className="size-4 text-game-ochre" />}
-            {result ? (
-              <span>{result.stamp.shiny ? 'Shiny ' : 'New stamp: '}<span className="capitalize">{result.stamp.name}</span></span>
-            ) : (
-              available ? 'Today’s stamp is ready' : 'Today’s stamp collected'
-            )}
-          </p>
-          <StampRallyBalance balance={result?.balance ?? balance} />
-        </div>
-      )}
       <StampCardView card={displayCard} celebratingIndex={result && displayCard ? displayCard.stamps.length - 1 : undefined} />
       {payout ? (
-        <div className="space-y-3 px-1 text-sm text-game-ink">
-          <dl className="space-y-1.5 tabular-nums">
-            <div className="flex justify-between gap-3"><dt>Completed card</dt><dd>{payout.base.toLocaleString()}</dd></div>
+        <div className="space-y-3 text-sm text-game-ink">
+          <div role="status" className="flex items-center gap-3 rounded-xl border border-game-ochre/25 bg-game-ochre/[0.085] px-3.5 py-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-game-surface-raised">
+              <CurrencySprite currencyId={POKE_MILES_ID} width={25} height={25} alt=" " />
+            </div>
+            <div>
+              <p className="text-lg font-extrabold leading-tight tracking-tight">+{payout.total.toLocaleString()} PokéMiles</p>
+              <p className="mt-0.5 text-xs text-game-muted">A fresh card is ready for your next visit.</p>
+            </div>
+          </div>
+          <dl className="space-y-1.5 px-1 tabular-nums">
+            {payout.base > 0 && (
+              <div className="flex justify-between gap-3"><dt>Standard reward</dt><dd>{payout.base.toLocaleString()}</dd></div>
+            )}
             {payout.typeBonus > 0 && (
-              <div className="flex justify-between gap-3"><dt className="capitalize">{payout.matchingType} ×{payout.matchingCount}</dt><dd>+{payout.typeBonus.toLocaleString()}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="capitalize">{payout.matchingType} ×{payout.matchingCount}</dt><dd>{payout.typeBonus.toLocaleString()}</dd></div>
             )}
             {payout.shinyCount > 0 && (
               <div className="flex justify-between gap-3"><dt>Shiny stamps ×{payout.shinyCount}</dt><dd>+{payout.shinyBonus.toLocaleString()}</dd></div>
             )}
           </dl>
-          <div className="border-t border-game-card-border/65 pt-2.5">
-            <StampRallyBalance balance={result.balance} />
-          </div>
         </div>
       ) : (
         <>
-          {!current ? (
-            <p className="px-1 text-xs text-game-muted">Your first stamp comes with the card. Fill it at your own pace.</p>
-          ) : !available ? (
-            <p className="px-1 text-xs text-game-muted">Your next stamp is available after the daily reset.</p>
-          ) : null}
+          {result && <p role="status" className="sr-only">New {result.stamp.shiny ? 'shiny ' : ''}stamp: {result.stamp.name}</p>}
           <StampBonusGuide card={displayCard} />
         </>
       )}

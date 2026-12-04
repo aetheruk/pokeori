@@ -9,9 +9,9 @@ export const STAMP_RALLY_ICON: TaskIcon = { type: 'item', id: STAMP_CARD_ITEM_ID
 export const STAMPS_PER_CARD = 5
 export const SHINY_STAMP_ODDS = 50
 export const STAMP_CARD_BASE_REWARD = 100
-export const STAMP_TYPE_REWARD_3 = 200
+export const STAMP_TYPE_REWARD_3 = 250
 export const STAMP_TYPE_REWARD_5 = 1_000
-export const STAMP_SHINY_REWARD = 250
+export const STAMP_SHINY_REWARD = 500
 
 export type PokemonStamp = {
   formId: string
@@ -52,21 +52,25 @@ export function getStampTypeCounts(stamps: readonly PokemonStamp[]) {
   )
 }
 
-export function getStampCardPayout(stamps: readonly PokemonStamp[]) {
-  if (stamps.length !== STAMPS_PER_CARD) return null
+export function getStampRewards(stamps: readonly PokemonStamp[]) {
   const [bestType, count] = getStampTypeCounts(stamps)[0] ?? ['', 0]
   const typeBonus = count === 5 ? STAMP_TYPE_REWARD_5 : count >= 3 ? STAMP_TYPE_REWARD_3 : 0
   const shinyCount = stamps.filter(({ shiny }) => shiny).length
   const shinyBonus = STAMP_SHINY_REWARD * shinyCount
+  const base = typeBonus || shinyBonus ? 0 : STAMP_CARD_BASE_REWARD
   return {
-    base: STAMP_CARD_BASE_REWARD,
+    base,
     typeBonus,
     matchingType: typeBonus > 0 ? bestType : null,
     matchingCount: count,
     shinyCount,
     shinyBonus,
-    total: STAMP_CARD_BASE_REWARD + typeBonus + shinyBonus,
+    total: base + typeBonus + shinyBonus,
   }
+}
+
+export function getStampCardPayout(stamps: readonly PokemonStamp[]) {
+  return stamps.length === STAMPS_PER_CARD ? getStampRewards(stamps) : null
 }
 
 export function isStampClaimAvailable(state: StampRallyState | null, day: string) {

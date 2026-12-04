@@ -1,3 +1,5 @@
+Release `0.69.54`: The Stamp Rally uses sprite-only seals, a centred start date and four reward chips. A full card pays 100 PokéMiles only if no other reward applies, 250 for three or four stamps sharing a type or 1,000 for five, plus 500 per shiny stamp where applicable.
+
 Release `0.69.53`: The Johto Stamp Rally opens at the New Bark Pokémon Center alongside Route 29. A non-expiring Stamp Card in Key Items earns one random seen Pokémon stamp per daily reset; the fifth stamp automatically pays PokéMiles and starts a fresh card. Matching types and shiny stamps add bonuses. There is no PokéMiles shop yet.
 
 Release `0.69.52`: A secret Marill encounter on Route 29 leads to Ethan and Lyra in New Bark Town, ending in a level-50 trainer battle with two secret trainer icon rewards.

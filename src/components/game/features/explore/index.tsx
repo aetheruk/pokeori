@@ -19,7 +19,6 @@ import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
 import {
   getStampRallyState,
-  POKE_MILES_ID,
   STAMP_RALLY_ACTIVITY_ID,
   STAMP_RALLY_BACKGROUND,
   STAMP_RALLY_ICON,
@@ -583,7 +582,6 @@ function ExploreListContent({
         <Suspense fallback={null}>
           <StampRallyModal
             state={stampState}
-            balance={userData.user.currency?.[POKE_MILES_ID] ?? 0}
             onClose={() => setShowStampRally(false)}
             onClaimed={() => { void refreshUser().catch(console.error) }}
           />
