@@ -11,17 +11,43 @@ test('Box eggs retain their origin artwork and the hatch caption survives the fl
   await expect(eggs.last().locator('..').locator('img[src*="forest"]').first()).toBeVisible()
   await eggs.last().tap()
   const details = page.getByRole('dialog', { name: 'Mystery Egg' })
-  await expect(details.getByRole('timer')).toBeVisible()
+  const timer = details.getByRole('timer')
+  await expect(timer).toBeVisible()
+  await expect(timer).toHaveCSS('background-color', 'rgb(250, 249, 244)')
+  await expect(details.getByRole('heading')).toHaveClass(/sr-only/)
   await expect(details.getByRole('button', { name: /^Hatch/ })).toHaveCount(0)
   await details.getByRole('button', { name: 'Close' }).tap()
   await eggs.first().tap()
   await expect(details.getByRole('timer')).toHaveCount(0)
-  await expect(details.getByRole('heading')).toHaveText('Mystery Egg')
-  await details.getByRole('button', { name: 'Hatch · 50 Crystals' }).tap()
-  const caption = page.getByRole('dialog', { name: 'An Egg is hatching' }).getByRole('status')
-  await expect(caption).toHaveCSS('color', 'rgb(249, 249, 249)')
-  await expect(caption).toHaveCSS('background-color', 'rgb(23, 39, 51)')
-  await expect(caption).toHaveText('Oh?')
-  await expect(caption).toBeInViewport()
+  const hatch = details.getByRole('button', { name: 'Hatch · 50 Crystals' })
+  await expect(hatch.locator('img')).toBeVisible()
+  await expect(hatch).not.toContainText('Crystals')
+  // Observe the flash instead of polling for a caption that lasts only 340 ms.
+  const flash = await page.evaluateHandle(() => ({
+    result: new Promise<{ color: string; background: string; onScreen: boolean } | null>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const caption = document.querySelector('[data-slot="dialog-content"] [role="status"]')
+        if (caption?.textContent !== 'Oh?') return
+        const style = getComputedStyle(caption)
+        const bounds = caption.getBoundingClientRect()
+        observer.disconnect()
+        clearTimeout(timeout)
+        resolve({
+          color: style.color,
+          background: style.backgroundColor,
+          onScreen: bounds.width > 0 && bounds.height > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight,
+        })
+      })
+      const timeout = setTimeout(() => { observer.disconnect(); resolve(null) }, 6000)
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true })
+    }),
+  }))
+  await hatch.tap()
+  expect(await flash.evaluate(value => value.result)).toEqual({
+    color: 'rgb(249, 249, 249)',
+    background: 'rgb(23, 39, 51)',
+    onScreen: true,
+  })
+  await flash.dispose()
   await expect(page.getByText('Egg hatched.', { exact: true })).toBeAttached()
 })

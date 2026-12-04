@@ -1,10 +1,10 @@
 'use client'
 
-import { Timer } from 'lucide-react'
+import { Timer, X } from 'lucide-react'
+import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { type CSSProperties, useEffect, useEffectEvent, useState } from 'react'
 import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import { BoxTileBackground } from './box-tile-background'
@@ -17,6 +17,9 @@ export type BoxEgg = {
   sourceLocation?: string | null
   sourceBackground?: string | null
 }
+
+const eggDialogPill =
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-[#172733]/15 bg-[#faf9f4] px-3.5 text-xs text-[#172733] shadow-md'
 
 export function EggCard({
   egg,
@@ -53,36 +56,57 @@ export function EggCard({
           className="game-focus-ring absolute inset-0 z-10 w-full cursor-pointer rounded-xl"
         />
       </div>
-      <DialogContent className="w-[calc(100%_-_2rem)] max-w-[340px] gap-4 p-5 sm:max-w-[340px]">
-        <DialogTitle className="px-8 text-center text-xl font-black">Mystery Egg</DialogTitle>
+      <DialogContent
+        showCloseButton={false}
+        className="aspect-square w-[min(calc(100%_-_2rem),calc(100dvh_-_2rem),340px)] max-w-none gap-0 overflow-hidden rounded-2xl border-white/25 !p-0 sm:max-w-none"
+      >
+        <DialogTitle className="sr-only">Mystery Egg</DialogTitle>
         <DialogDescription className="sr-only">
           {egg.sourceLocation ? `An unhatched Pokémon Egg from ${egg.sourceLocation}.` : 'An unhatched Pokémon Egg.'}
         </DialogDescription>
-        <div className="relative mx-auto aspect-square w-full max-w-[240px] overflow-hidden rounded-xl border border-game-card-border bg-game-surface-raised">
-          <BoxTileBackground path={egg.sourceBackground} sizes="240px" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className={cn('size-2/3', !ready && 'pokeori-egg-wobble')} style={wobbleStyle}>
-              <PokemonRarityEggSprite rarity={egg.rarity} alt="" className="size-full" sizes="160px" />
-            </div>
+        <BoxTileBackground path={egg.sourceBackground} sizes="340px" />
+        <div className="absolute inset-0 grid place-items-center">
+          <div className={cn('size-[58%]', !ready && 'pokeori-egg-wobble')} style={wobbleStyle}>
+            <PokemonRarityEggSprite rarity={egg.rarity} alt="" className="size-full" sizes="198px" />
           </div>
-          {!ready && (
-            <div className="absolute inset-x-0 bottom-3 flex justify-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#172733] px-2.5 py-1 text-xs text-white shadow-sm" role="timer" aria-label="Time until the egg is ready to hatch">
-                <Timer className="size-3.5" aria-hidden="true" />
-                <span className="font-mono tabular-nums">{timeLeft}</span>
-              </div>
+        </div>
+        <DialogClose
+          aria-label="Close"
+          className="game-focus-ring group/close absolute right-1 top-1 grid size-11 cursor-pointer place-items-center rounded-full"
+        >
+          <span className="grid size-8 place-items-center rounded-full border border-[#172733]/15 bg-[#faf9f4] text-[#172733] shadow-md group-hover/close:bg-[#edece5]">
+            <X className="size-4" aria-hidden="true" />
+          </span>
+        </DialogClose>
+        <div className="absolute inset-x-0 bottom-3 flex h-11 items-center justify-center">
+          {ready ? (
+            <button
+              type="button"
+              aria-label={hatchingEggId === egg.id ? 'Preparing hatch…' : 'Hatch · 50 Crystals'}
+              className="game-focus-ring group/hatch grid min-h-11 cursor-pointer place-items-center rounded-full disabled:cursor-wait disabled:opacity-75"
+              disabled={hatchingEggId === egg.id}
+              onClick={() => onHatch(egg)}
+            >
+              <span className={cn(eggDialogPill, 'font-bold group-hover/hatch:bg-[#edece5]')}>
+                {hatchingEggId === egg.id ? 'Preparing hatch…' : (
+                  <>
+                    <span>Hatch</span>
+                    <span className="text-[#172733]/45" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <CurrencySprite currencyId="crystals" width={20} height={20} className="shrink-0" />
+                      50
+                    </span>
+                  </>
+                )}
+              </span>
+            </button>
+          ) : (
+            <div className={eggDialogPill} role="timer" aria-label="Time until the egg is ready to hatch">
+              <Timer className="size-3.5" aria-hidden="true" />
+              <span className="font-mono tabular-nums">{timeLeft}</span>
             </div>
           )}
         </div>
-        {ready && (
-          <Button
-            className="min-h-11 w-full bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
-            disabled={hatchingEggId === egg.id}
-            onClick={() => onHatch(egg)}
-          >
-            {hatchingEggId === egg.id ? 'Preparing hatch…' : 'Hatch · 50 Crystals'}
-          </Button>
-        )}
       </DialogContent>
     </Dialog>
   )
