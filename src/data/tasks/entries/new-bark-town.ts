@@ -1,5 +1,10 @@
 import type { Task } from '../../types'
-import { lyraChallengeTaskId, route29Background, route29MarillTaskId } from '../../route-29'
+import { lyraChallengeTaskId, route29Background, route29MarillTaskId, route29Requirements } from '../../route-29'
+import {
+  STAMP_RALLY_BACKGROUND,
+  STAMP_RALLY_ICON,
+  STAMP_RALLY_INTRO_ID,
+} from '../../stamp-rally'
 
 const newBarkBackground = '/backgrounds/johto-new-bark-town.avif'
 const elmLabBackground = '/backgrounds/lab.avif'
@@ -8,6 +13,7 @@ const chooIcon = { type: 'trainer', id: 'detective' } as const
 const marillIcon = { type: 'pokemon', id: '183' } as const
 const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
+const attendantIcon = { type: 'trainer', id: 'nurse' } as const
 const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
@@ -151,6 +157,40 @@ export const newBarkTownTasks: Task[] = [
         'So much for finding Oak at the lab. At least he’s nearby. It’s quieter out here than it was in Kanto. For the first time in a while, I don’t feel like I have to keep looking over my shoulder.',
       closeButtonText: 'On to Route 29',
     },
+  },
+  {
+    id: STAMP_RALLY_INTRO_ID,
+    name: 'The Stamp Rally',
+    description: 'The attendant at the Pokémon Center is setting out a stack of little cards.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: STAMP_RALLY_BACKGROUND,
+    icon: STAMP_RALLY_ICON,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    requirements: route29Requirements,
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        title: 'Pokémon Center Attendant',
+        background: STAMP_RALLY_BACKGROUND,
+        icon: attendantIcon,
+        message: 'Got a minute? We’ve started a stamp rally. Someone came in yesterday just to see if they’d get another Wooper. They did, actually.',
+        buttons: [{ text: 'How does it work?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        title: 'Pokémon Center Attendant',
+        background: STAMP_RALLY_BACKGROUND,
+        icon: attendantIcon,
+        message: 'Pick up a card here and we’ll put a random Pokémon you’ve seen on it, one stamp a day. Five stamps gets you PokéMiles. Matching types and shiny stamps are worth a little extra. No rush, though. The card won’t run out.',
+        buttons: [{ text: 'I’ll give it a go', type: 'success' }],
+      },
+    ],
   },
   {
     id: route29MarillTaskId,

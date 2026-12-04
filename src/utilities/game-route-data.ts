@@ -25,6 +25,7 @@ export const GAME_ROUTE_USER_SELECT = {
   skills: true,
   guilds: true,
   currency: true,
+  stampRally: true,
   maxPokemon: true,
   maxBoxes: true,
   boxes: true,

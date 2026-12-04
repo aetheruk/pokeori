@@ -262,7 +262,20 @@ export interface User {
     'prof-scrip'?: number | null;
     'league-ticket'?: number | null;
     'safari-notes'?: number | null;
+    'poke-miles'?: number | null;
   };
+  /**
+   * Active Johto Stamp Card and the last UTC claim day.
+   */
+  stampRally?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Maximum number of Pokemon this user can hold
    */
@@ -563,6 +576,9 @@ export interface Pokemon {
    * Number of opposing Pokemon this Pokemon has knocked out in battles.
    */
   battleKOs?: number | null;
+  /**
+   * Level last reached by gaining experience from a battle. Used for battle-level evolution requirements.
+   */
   battleLevelUpLevel?: number | null;
   /**
    * Number of damaging super effective hits this Pokemon has landed in battles.
@@ -1249,7 +1265,9 @@ export interface UsersSelect<T extends boolean = true> {
         'prof-scrip'?: T;
         'league-ticket'?: T;
         'safari-notes'?: T;
+        'poke-miles'?: T;
       };
+  stampRally?: T;
   maxPokemon?: T;
   maxBoxes?: T;
   boxes?:

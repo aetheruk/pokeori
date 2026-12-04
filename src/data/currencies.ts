@@ -1,3 +1,5 @@
+import { POKE_MILES_ID } from './stamp-rally'
+
 export interface Currency {
   id: string
   name: string
@@ -45,6 +47,11 @@ export const currencies: Currency[] = [
     id: 'league-ticket',
     name: 'League Tickets',
     iconId: 'league-ticket',
+  },
+  {
+    id: POKE_MILES_ID,
+    name: 'PokéMiles',
+    iconId: 'gim-coin',
   },
 ]
 

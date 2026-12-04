@@ -15,6 +15,7 @@ import { getSkill } from '@/data/skills/definitions'
 import { getCurrency } from '@/data/currencies'
 import type { TaskIcon } from '@/data/tasks/types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
+import { STAMP_RALLY_ACTIVITY_ID, STAMP_RALLY_ICON } from '@/data/stamp-rally'
 
 interface ExploreCardProps {
   entry: ExploreDisplayItem
@@ -75,6 +76,7 @@ const getSkillActionIcon = (
 })
 
 const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
+  if (modeItem.id === STAMP_RALLY_ACTIVITY_ID) return STAMP_RALLY_ICON
   if (modeItem.type === 'voyage') {
     return getSkillActionIcon('catching')
   }
@@ -197,6 +199,7 @@ function ExploreCardComponent({
   const isRepeatableTask =
     item.type === 'task' && Boolean((item.originalData as any).repeatable)
   const getModeLabel = (modeItem: ExploreItem) => {
+    if (modeItem.id === STAMP_RALLY_ACTIVITY_ID) return 'Open Stamp Rally'
     if (modeItem.type === 'events') return 'View events'
     if (modeItem.type === 'shop') return 'Browse shop'
     if (modeItem.type === 'voyage') return 'View voyage'

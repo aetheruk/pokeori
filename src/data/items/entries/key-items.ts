@@ -1,5 +1,6 @@
 import { Item } from '../types'
 import { DEED_POLL_ITEM_ID, FUJI_GLASSES_ITEM_ID } from '../special-item-ids'
+import { STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   FISHER_SECRET_BOOKS,
@@ -307,6 +308,15 @@ const reinsOfUnity: Item = {
 
 export const keyItems: Item[] = [
   ...spiritChannelingItems,
+  {
+    id: STAMP_CARD_ITEM_ID,
+    name: 'Stamp Card',
+    description: 'A New Bark Pokémon Center card. Collect five Pokémon stamps to earn PokéMiles.',
+    category: 'key',
+    spriteId: 'certificate',
+    unique: true,
+    consume: false,
+  },
   {
     id: DEED_POLL_ITEM_ID,
     name: 'Deed Poll',

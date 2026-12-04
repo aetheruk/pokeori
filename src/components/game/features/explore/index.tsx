@@ -17,6 +17,15 @@ import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
 import { cn } from '@/lib/utils'
 import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
+import {
+  getStampRallyState,
+  POKE_MILES_ID,
+  STAMP_RALLY_ACTIVITY_ID,
+  STAMP_RALLY_BACKGROUND,
+  STAMP_RALLY_ICON,
+  STAMP_RALLY_INTRO_ID,
+  STAMPS_PER_CARD,
+} from '@/data/stamp-rally'
 
 // Hooks
 import { useExploreState } from './hooks/useExploreState'
@@ -91,6 +100,12 @@ const ExploreDetailsModal = lazy(() =>
   })),
 )
 
+const StampRallyModal = lazy(() =>
+  import('@/components/game/stamp-rally/stamp-rally-modal').then((module) => ({
+    default: module.StampRallyModal,
+  })),
+)
+
 // Helper to get region data
 const getRegionData = (
   activeCategory: string,
@@ -157,6 +172,7 @@ function ExploreListContent({
   const eventItems = (playerEvents.data?.content || []) as ExploreItem[]
   const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
+  const [showStampRally, setShowStampRally] = useState(false)
   const [blackoutShaking, setBlackoutShaking] = useState(false)
   const [goldenTapCount, setGoldenTapCount] = useState(0)
   const [goldenFlash, setGoldenFlash] = useState(false)
@@ -219,6 +235,26 @@ function ExploreListContent({
     displaySubCategory,
     eventItems,
   )
+  const stampState = getStampRallyState(userData.user.stampRally)
+  const showStampActivity = displayCategory === 'Johto' &&
+    displaySubCategory === 'New Bark Town' &&
+    userData.completedTasks.some((entry) => entry.taskId === STAMP_RALLY_INTRO_ID && (entry.count ?? 1) > 0)
+  const stampCount = stampState?.card.stamps.length
+  const displayedItems = useMemo<ExploreItem[]>(() => {
+    if (!showStampActivity) return filteredItems
+    return [{
+      id: STAMP_RALLY_ACTIVITY_ID,
+      type: 'task',
+      name: 'Stamp Rally',
+      description: stampCount === undefined
+        ? 'Pick up a Stamp Card at the Pokémon Center.'
+        : `${stampCount}/${STAMPS_PER_CARD} stamps on your card.`,
+      category: 'Johto',
+      subCategory: 'New Bark Town',
+      icon: STAMP_RALLY_ICON,
+      originalData: { background: STAMP_RALLY_BACKGROUND, repeatable: true },
+    }, ...filteredItems]
+  }, [filteredItems, showStampActivity, stampCount])
 
   // 4. Actions & Modals State
   const actions = useExploreActions(userData, refreshUser)
@@ -520,7 +556,7 @@ function ExploreListContent({
           playSelectSfx={actions.playSelectSfx}
         />
         <ExploreGrid
-          filteredItems={filteredItems}
+          filteredItems={displayedItems}
           randomEvent={isTakeover ? null : randomEvent}
           vsSeekerEvent={isTakeover ? null : vsSeekerEvent}
           eventsCard={eventsCard}
@@ -536,9 +572,23 @@ function ExploreListContent({
           onAction={actions.handleAction}
           playSelectSfx={actions.playSelectSfx}
           setActiveShop={actions.setActiveShop}
-          setSelectedItem={actions.setSelectedItem}
+          setSelectedItem={(item) => {
+            if (item.id === STAMP_RALLY_ACTIVITY_ID) setShowStampRally(true)
+            else actions.setSelectedItem(item)
+          }}
         />
       </div>
+
+      {showStampActivity && showStampRally && (
+        <Suspense fallback={null}>
+          <StampRallyModal
+            state={stampState}
+            balance={userData.user.currency?.[POKE_MILES_ID] ?? 0}
+            onClose={() => setShowStampRally(false)}
+            onClaimed={() => { void refreshUser().catch(console.error) }}
+          />
+        </Suspense>
+      )}
 
       {/* Filter Bar */}
       {!isTakeover && (
