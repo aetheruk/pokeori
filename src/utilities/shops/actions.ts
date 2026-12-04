@@ -34,6 +34,12 @@ export interface PurchaseItemResult {
   purchaseData?: ShopPurchaseData
 }
 
+class ShopEggCapacityError extends Error {
+  constructor() {
+    super('There’s no room for another Egg. Make room in your Pokémon Box or hatch an Egg first.')
+  }
+}
+
 export async function purchaseShopItem(
   shopId: string,
   itemId: string,
@@ -54,7 +60,7 @@ export async function purchaseShopItem(
         requestId: clientActionId,
         payload,
       },
-      async ({ req }) => {
+      async ({ payload: transactionalPayload, req }) => {
         const shop = await getEffectiveContent('shop', shopId, user)
         if (!shop) return { success: false, message: 'Shop is no longer available' }
         const item = shop.items.find(entry => entry.id === itemId)
@@ -158,11 +164,23 @@ export async function purchaseShopItem(
           ...reward,
           dropChance: 100,
         }))
+        let expectedEggs = 0
+        for (const reward of rewardsToGrant) {
+          if (reward.type !== 'egg') continue
+          const quantity = reward.quantity ?? 1
+          if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1) {
+            throw new Error(`Invalid egg quantity for shop offer ${shop.id}:${item.id}`)
+          }
+          expectedEggs += quantity
+        }
         const { summary } = await grantRewards(user.id, rewardsToGrant, {
           skipDropChance: true,
-          payload,
+          payload: transactionalPayload,
           req,
         })
+
+        // Egg rewards can be skipped at capacity. Abort instead of charging for an ungranted egg.
+        if ((summary.eggs?.length ?? 0) < expectedEggs) throw new ShopEggCapacityError()
 
         await recordDailyActivityProgress(
           user.id,
@@ -187,6 +205,7 @@ export async function purchaseShopItem(
     }
     return result
   } catch (error) {
+    if (error instanceof ShopEggCapacityError) return { success: false, message: error.message }
     console.error('Shop purchase transaction failed', error)
     return { success: false, message: getEconomyActionErrorMessage(error) }
   }
