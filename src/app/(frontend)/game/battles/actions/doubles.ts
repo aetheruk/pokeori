@@ -12,7 +12,7 @@ import { getUser } from '../helpers/user'
 import { runBattleActionWithGuard } from '../helpers/action-guard'
 import { queuePvpMoveAndResolveTurn } from '../pvp/turn-sync'
 import { handleWin } from '../helpers/win-handler'
-import { handleBattleLoss } from '../helpers/loss-handler'
+import { handleBattleDraw, handleBattleLoss } from '../helpers/loss-handler'
 import { persistConsumedHeldItems } from '../helpers/held-items'
 import { prepareDoublesSpecials } from './doubles-special'
 import { getSharedBattleUserIds, toPerspectivePvpState } from '../pvp/state-utils'
@@ -118,6 +118,7 @@ export async function submitDoublesActions(actions: DoublesAction[], clientActio
     const config = getBattleConfigForState(state)
     if ((state.status as string) === 'won' && config) await handleWin(state,user,config)
     if ((state.status as string) === 'lost') await handleBattleLoss(state,user,config)
+    if ((state.status as string) === 'draw') await handleBattleDraw(state,user,config)
     if (state.status !== 'ongoing') state.isEligibleForReplay = false
     await persistConsumedHeldItems(state)
     await redis.set(`battle:${user.id}`,state,{ex:BATTLE_TTL})

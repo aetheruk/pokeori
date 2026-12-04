@@ -1,3 +1,4 @@
+import { RESEARCHERS_LENS_ID, RESEARCHERS_LENS_NAME } from '@/data/researchers-lens'
 import type { Item, PokemonTypeName } from '../types'
 
 const TYPE_HELD_ITEM_FAMILIES: Array<{
@@ -707,6 +708,21 @@ export const battleItems: Item[] = [
     },
     enemyBattleUse: {
       chance: 0,
+    },
+  },
+  {
+    id: RESEARCHERS_LENS_ID,
+    name: RESEARCHERS_LENS_NAME,
+    description: 'A wearable battle recorder. Doubles the holder’s Pokémon Research XP on wins. Has a 3% chance to break after each battle it takes part in.',
+    category: 'battle',
+    spriteId: 'scope-lens',
+    hueRotate: 120,
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      effect: { type: 'reward-multiplier', rewardType: 'pokemon-research-xp', rewardMultiplier: 2 },
+      consumeOnUse: true,
+      consumeTrigger: 'battle-end',
+      consumeChance: 3,
     },
   },
   // Tera Shards (one for each type)

@@ -382,7 +382,8 @@ describe('generated data integrity', () => {
         heldConfig?.effect.type === 'stance-damage-multiplier' ||
         heldConfig?.effect.type === 'held-stat-multiplier' ||
         heldConfig?.effect.type === 'crit-chance-multiplier' ||
-        heldConfig?.effect.type === 'reward-multiplier' ||
+        (heldConfig?.effect.type === 'reward-multiplier' &&
+          heldConfig.effect.rewardType !== 'pokemon-research-xp') ||
         heldConfig?.effect.type === 'item-charge' ||
         (heldConfig?.effect.type === 'type-damage-boost' &&
           !item.id.startsWith('unstable-') &&
@@ -416,7 +417,7 @@ describe('generated data integrity', () => {
         expect(heldConfig.consumeChance, item.id).toBeLessThanOrEqual(100)
       }
       if (heldConfig?.consumeTrigger !== undefined) {
-        expect(['activation', 'battle-win', 'attack'], item.id).toContain(
+        expect(['activation', 'battle-win', 'battle-end', 'attack'], item.id).toContain(
           heldConfig.consumeTrigger,
         )
       }

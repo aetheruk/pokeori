@@ -1,3 +1,5 @@
+Release `0.69.59`: After meeting Elm, New Bark Town’s optional **A Genius Invention** and **Scraps for Science!** tasks trade 50 Metal Scrap and 50 Electric Components for 5,000 PokéDollars and unlock the level 43 Researcher’s Lens recipe. The held recorder doubles its participating holder’s Pokémon Research XP on PvE wins and can break after a completed PvE battle.
+
 Release `0.69.58`: Egg details fill the dialog with the find-location artwork and no visible title. The light countdown pill becomes the Hatch button with a crystal sprite and the existing 50-Crystal cost. Incubation and hatch rules are unchanged.
 
 Release `0.69.57`: Box eggs use their find-location artwork on the same square tiles as Pokémon, without grid labels. The Mystery Egg dialog keeps the timer or Hatch action without the duplicate status rows. Hatch captions stay legible through the animation flash.

@@ -161,3 +161,7 @@ Damage calculation uses a shared 50 BP baseline for normal stance attacks and 1x
 - Add battle replay system
 - Implement double battles
 - Add more battle formats (rotation, triple)
+
+### Researcher’s Lens
+
+An equipped Researcher’s Lens raises the normal 1 Pokémon Research XP to 2 for its own eligible participating holder on a PvE win. It does not boost wild-target research, bench Pokémon, or the Researching skill. It has a 3% break roll per participating, still-equipped holder after a PvE win, loss, or draw (excluding Chronicles and reward-disabled battles), even when the boosted XP was awarded on that same win. A break removes the equipped copy, leaves bag spares alone, and appears in the battle result notices. The original, stance-revealing Battle Observer is unchanged.
