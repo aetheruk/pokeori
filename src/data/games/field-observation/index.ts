@@ -16,6 +16,7 @@ import { pokemonTowerFieldObservationEntries } from './entries/pokemon-tower'
 import { celadonCityFieldObservationEntries } from './entries/celadon-city'
 import { fuchsiaCityFieldObservationEntries } from './entries/fuchsia-city'
 import { safariZoneFieldObservationEntries } from './entries/safari-zone'
+import { route29FieldObservationEntries } from './entries/route-29'
 
 export const fieldObservationGames: FieldObservationConfig[] = [
   ...palletTownFieldObservationEntries,
@@ -33,4 +34,5 @@ export const fieldObservationGames: FieldObservationConfig[] = [
   ...celadonCityFieldObservationEntries,
   ...fuchsiaCityFieldObservationEntries,
   ...safariZoneFieldObservationEntries,
+  ...route29FieldObservationEntries,
 ]

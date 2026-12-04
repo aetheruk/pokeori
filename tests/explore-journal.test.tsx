@@ -71,6 +71,13 @@ describe('Explore My Journal', () => {
     )
   })
 
+  test('points the player to Route 29 only after speaking to Elm', () => {
+    expect(getMessage('new-bark-a-whole-new-world')).not.toContain('Mr. Pokémon')
+    expect(getMessage('new-bark-the-pokemon-professor', 'new-bark-a-whole-new-world')).toContain(
+      'take Route 29 west to Cherrygrove',
+    )
+  })
+
   test('maps nonempty entries to unique one-time tasks', () => {
     const tasksById = new Map(tasks.map((task) => [task.id, task]))
     const seen = new Set<string>()

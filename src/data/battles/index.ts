@@ -33,6 +33,7 @@ import { pokemonMansionBattles } from './entries/pokemon-mansion'
 import { victoryRoadBattles } from './entries/victory-road'
 import { indigoPlateauBattles } from './entries/indigo-plateau'
 import { ceruleanCaveBattles } from './entries/cerulean-cave'
+import { route29Battles } from './entries/route-29'
 import { pvpBattles } from './entries/pvp'
 import { secretBattles } from './entries/secret'
 import { specialEventBattles } from './entries/special-events'
@@ -74,6 +75,7 @@ const authoredBattles: BattleConfig[] = [
   ...victoryRoadBattles,
   ...indigoPlateauBattles,
   ...ceruleanCaveBattles,
+  ...route29Battles,
   ...pvpBattles,
   ...secretBattles,
   ...specialEventBattles,
