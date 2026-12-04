@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StampCardView } from '@/components/game/stamp-rally/stamp-card'
+import { StampBonusGuide } from '@/components/game/stamp-rally/stamp-bonus-guide'
 import { getCurrency } from '@/data/currencies'
 import { getItemSpriteUrl } from '@/data/items/utils'
 import { route29Requirements } from '@/data/route-29'
@@ -65,7 +66,7 @@ test('the intro follows the Route 29 gate and the card artwork and currency are 
   const intro = newBarkTownTasks.find(({ id }) => id === STAMP_RALLY_INTRO_ID)
   expect(intro).toMatchObject({ category: 'Johto', subCategory: 'New Bark Town', requirements: route29Requirements })
   expect(getItemSpriteUrl(STAMP_CARD_ITEM_ID)).toBe('/sprites/items/certificate.avif')
-  expect(getCurrency(POKE_MILES_ID)?.name).toBe('PokéMiles')
+  expect(getCurrency(POKE_MILES_ID)).toMatchObject({ name: 'PokéMiles', iconId: 'certificate' })
 })
 
 test('shiny roll is independent from the species roll and has exactly one winning draw in 50', () => {
@@ -86,6 +87,17 @@ test('card view shows the shiny artwork, stamp types, and the remaining slots', 
   expect(markup).toContain('/sprites/pokemon/home/shiny/16.avif')
   expect(markup).toContain('Stamp 5: empty')
   expect(markup).toContain('normal ×2')
+})
+
+test('bonus guide shows the payout tiers and marks only the best type match plus shiny', () => {
+  const markup = renderToStaticMarkup(<StampBonusGuide card={{
+    startedOn: '2026-12-04',
+    stamps: [{ ...pidgey, shiny: true }, pidgey, rattata],
+  }} />)
+  expect(markup).toContain('+200')
+  expect(markup).toContain('+1,000')
+  expect(markup).toContain('+250')
+  expect(markup.match(/matched on this card/g)).toHaveLength(2)
 })
 
 test('server claim rejects locked players and settles the card, inventory and PokéMiles exactly once', () => {

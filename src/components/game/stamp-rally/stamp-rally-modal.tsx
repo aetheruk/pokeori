@@ -12,6 +12,7 @@ import {
 } from '@/data/stamp-rally'
 import { getUtcDateKey } from '@/utilities/date-utils'
 import { StampCardView } from './stamp-card'
+import { StampBonusGuide } from './stamp-bonus-guide'
 import { StampRallyBalance, StampRallyFrame } from './stamp-rally-frame'
 
 type ClaimSuccess = Extract<Awaited<ReturnType<typeof claimPokemonStamp>>, { ok: true }>
@@ -135,18 +136,14 @@ export function StampRallyModal({
           </div>
         </div>
       ) : (
-        <div className="px-1 text-xs leading-relaxed text-game-muted">
+        <>
           {!current ? (
-            <p>Your first stamp comes with the card. Fill it at your own pace.</p>
+            <p className="px-1 text-xs text-game-muted">Your first stamp comes with the card. Fill it at your own pace.</p>
           ) : !available ? (
-            <p>Your next stamp is available after the daily reset.</p>
+            <p className="px-1 text-xs text-game-muted">Your next stamp is available after the daily reset.</p>
           ) : null}
-          <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            <div className="flex items-baseline gap-1"><dt>3 of a type</dt><dd className="font-bold text-game-ink">+200</dd></div>
-            <div className="flex items-baseline gap-1"><dt>5 of a type</dt><dd className="font-bold text-game-ink">+1,000</dd></div>
-            <div className="flex items-baseline gap-1"><dt>Each shiny</dt><dd className="font-bold text-game-ink">+250</dd></div>
-          </dl>
-        </div>
+          <StampBonusGuide card={displayCard} />
+        </>
       )}
       {error && <p role="alert" className="px-1 text-sm text-game-danger">{error}</p>}
     </StampRallyFrame>

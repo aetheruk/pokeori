@@ -51,7 +51,7 @@ export const currencies: Currency[] = [
   {
     id: POKE_MILES_ID,
     name: 'PokéMiles',
-    iconId: 'gim-coin',
+    iconId: 'certificate',
   },
 ]
 
