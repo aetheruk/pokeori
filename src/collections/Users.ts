@@ -2,6 +2,7 @@ import type { CollectionConfig, Field } from 'payload'
 import { skills } from '../data/skills/index'
 import superAdminCheck, { adminOrSelf } from '@/utilities/access'
 import { GAME_AUTH_TOKEN_EXPIRATION_SECONDS } from '@/utilities/auth/session-policy'
+import { POKE_MILES_ID } from '@/data/stamp-rally'
 
 // Game actions validate ownership/costs and use the trusted Local API. The
 // generic REST/GraphQL API must not bypass those checks by writing user state.
@@ -228,7 +229,18 @@ export const Users: CollectionConfig = {
           type: 'number',
           defaultValue: 0,
         },
+        {
+          name: POKE_MILES_ID,
+          type: 'number',
+          defaultValue: 0,
+          min: 0,
+        },
       ],
+    },
+    {
+      name: 'stampRally',
+      type: 'json',
+      admin: { description: 'Active Johto Stamp Card and the last UTC claim day.' },
     },
     {
       name: 'maxPokemon',

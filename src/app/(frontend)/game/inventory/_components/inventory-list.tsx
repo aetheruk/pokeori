@@ -22,6 +22,7 @@ import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
+import { StampCardInventoryModal } from '@/components/game/stamp-rally/stamp-rally-frame'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
@@ -40,6 +41,7 @@ import {
   type InventoryDisplaySubCategory,
 } from '@/data/items/types'
 import { getMove } from '@/data/moves'
+import { getStampRallyState, POKE_MILES_ID, STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
 import type { MoveConfig } from '@/data/moves/types'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
@@ -704,6 +706,7 @@ export function InventoryList() {
     : false
   const hasChannelingBook = (inventoryMap[BOOK_OF_CHANNELING_ITEM_ID] || 0) > 0
   const selectedItemIsBook = selectedItem?.category === 'books'
+  const selectedStampCard = selectedItem?.id === STAMP_CARD_ITEM_ID
   const selectedItemDescription = getInventoryItemDescription(
     selectedItem,
     hasChannelingBook,
@@ -998,8 +1001,15 @@ export function InventoryList() {
         )}
       </div>
 
+      {selectedStampCard && (
+        <StampCardInventoryModal
+          card={getStampRallyState(user?.stampRally)?.card ?? null}
+          balance={user?.currency?.[POKE_MILES_ID] ?? 0}
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
       <GameInfoModal
-        open={!!selectedItem}
+        open={!!selectedItem && !selectedStampCard}
         onOpenChange={(open) => !open && setSelectedItem(null)}
         title={selectedItem?.name || ''}
         description={
