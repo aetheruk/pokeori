@@ -9,11 +9,10 @@ import { rollLuredEncounter } from '@/utilities/pokemon/encounter-spawn'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const category = 'Johto'
-const subCategory = 'Route 29'
+const subCategory = 'New Bark Town'
 const arrival = 'new-bark-a-whole-new-world'
 const elm = 'new-bark-the-pokemon-professor'
 const elmTask = tasks.find((task) => task.id === elm)!
-const route = subCategories[subCategory]
 const battle = battles.find((entry) => entry.id === 'route-29-battle')!
 const catching = locations.find((entry) => entry.id === 'route-29-catch')!
 const field = fieldObservationGames.find((entry) => entry.id === 'route-29-field-observation')!
@@ -27,7 +26,7 @@ const done = (...taskIds: string[]) => ({
 })
 
 describe('Johto’s first main-story handoff', () => {
-  test('requires the New Bark conversation, then unlocks the map and all three activities', () => {
+  test('groups Route 29 under New Bark Town and gates all three activities on Elm', () => {
     expect(check(elmTask.requirements)).toBe(false)
     expect(check(elmTask.requirements, done(arrival))).toBe(true)
     expect(elmTask.repeatable).toBe(false)
@@ -45,8 +44,8 @@ describe('Johto’s first main-story handoff', () => {
       expect(check(entry.requirements, done(arrival))).toBe(false)
       expect(check(entry.requirements, done(arrival, elm))).toBe(true)
     }
-    expect(check(route.unlockRequirements, done(arrival))).toBe(false)
-    expect(check(route.unlockRequirements, done(arrival, elm))).toBe(true)
+    expect(subCategories[subCategory]?.region).toBe(category)
+    expect(subCategories['Route 29']).toBeUndefined()
   })
 
   test('the base level range is 25–32 for all three activities', () => {

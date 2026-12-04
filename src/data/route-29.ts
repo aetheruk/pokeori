@@ -10,7 +10,7 @@ export const route29Activity = {
   name: 'Route 29',
   description: 'Follow the grassy path west from New Bark Town towards Cherrygrove City.',
   category: 'Johto',
-  subCategory: 'Route 29',
+  subCategory: 'New Bark Town',
   icon: route29Icon,
   background: route29Background,
   requirements: route29Requirements,

@@ -1,6 +1,5 @@
 import type { TaskCondition, TaskIcon } from '@/data/tasks/types'
 import type { WeatherSlotMap } from '@/data/weather'
-import { route29Background, route29Icon, route29Requirements } from './route-29'
 
 export interface RegionData {
   category: string
@@ -430,16 +429,6 @@ export const subCategories: Record<string, RegionData> = {
         count: 1,
       },
     ],
-  },
-  'Route 29': {
-    category: 'Route 29',
-    region: 'Johto',
-    order: 15,
-    image: route29Background,
-    icon: route29Icon,
-    music: '/music/johto-new-bark-town.m4a',
-    description: 'A grassy trail connecting New Bark Town and Cherrygrove City.',
-    unlockRequirements: route29Requirements,
   },
   'Cherrygrove City': {
     category: 'Cherrygrove City',
