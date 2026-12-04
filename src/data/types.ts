@@ -159,6 +159,8 @@ export interface BattleEnemy {
   rarityChances?: PokemonRarityChances
   speciesId: number
   formId?: string
+  /** Relative spawn weight for wild encounters; omitted entries default to 1. */
+  chance?: number
   level: number | { min: number; max: number }
   name?: string // Optional override
   requirements?: TaskCondition[]

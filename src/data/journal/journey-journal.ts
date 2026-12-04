@@ -255,4 +255,8 @@ export const journalEntries = [
     taskId: 'new-bark-a-whole-new-world',
     message: "We made it to New Bark Town. A red-haired lad at the harbour pointed us past the Pokémon Center to Elm’s Lab. That’s where we’ll look for Oak.",
   },
+  {
+    taskId: 'new-bark-the-pokemon-professor',
+    message: "Elm says Oak is visiting Mr. Pokémon. We can take Route 29 west to Cherrygrove, then look for his house just north of town.",
+  },
 ] as const

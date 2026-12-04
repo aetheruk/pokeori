@@ -1,0 +1,21 @@
+import { route29Activity, route29Encounters, route29LevelRange } from '../../../route-29'
+import type { FieldObservationConfig } from '../types'
+
+export const route29FieldObservationEntries: FieldObservationConfig[] = [
+  {
+    ...route29Activity,
+    id: 'route-29-field-observation',
+    settings: {
+      pokemonPool: route29Encounters.map(({ speciesId, formId, chance, requirements }) => ({
+        speciesId,
+        formId,
+        weight: chance,
+        requirements,
+      })),
+      levelRange: route29LevelRange,
+      timeLimit: 12,
+      answerTimeLimit: 12,
+      difficulty: 2,
+    },
+  },
+]
