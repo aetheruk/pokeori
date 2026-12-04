@@ -1,5 +1,10 @@
 import { items } from '@/data/items'
 import { artisanRecipes } from '@/data/artisan'
+import {
+  RESEARCHERS_LENS_ARTISAN_LEVEL,
+  RESEARCHERS_LENS_ID,
+  RESEARCHERS_LENS_NAME,
+} from '@/data/researchers-lens'
 import type { TaskIcon } from '@/data/tasks/types'
 import {
   BATTLE_POWER_UNLOCK_LEVELS,
@@ -461,6 +466,16 @@ export const authoredSkillGuideUnlocks: SkillGuideUnlock[] = [
     source: 'authored',
     itemId: 'neutral-stone',
     icon: itemIcon('neutral-stone'),
+  },
+  {
+    skillId: 'artisan',
+    level: RESEARCHERS_LENS_ARTISAN_LEVEL,
+    category: 'items',
+    label: RESEARCHERS_LENS_NAME,
+    description: 'Craft a battle recorder after completing Scraps for Science! at Elm’s Lab.',
+    source: 'authored',
+    itemId: RESEARCHERS_LENS_ID,
+    icon: itemIcon(RESEARCHERS_LENS_ID),
   },
   ...fieldObservationResearchUnlocks,
   ...fieldObservationMaterialUnlocks,

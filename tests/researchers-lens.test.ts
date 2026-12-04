@@ -6,6 +6,7 @@ import { getArtisanRecipe } from '@/data/artisan'
 import { items } from '@/data/items'
 import { getItemHueRotate, getItemSpriteUrl } from '@/data/items/utils'
 import { GENIUS_INVENTION_TASK_ID, RESEARCHERS_LENS_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '@/data/researchers-lens'
+import { getSkillGuideUnlocks } from '@/data/skills/guide'
 import { newBarkTownTasks } from '@/data/tasks/entries/new-bark-town'
 import type { User } from '@/payload-types'
 import { rollResearchObserverBreaks } from '@/utilities/battle/research-observer'
@@ -28,7 +29,7 @@ function makeResearchBattle(status: 'won' | 'lost' = 'won') {
 }
 
 describe('New Bark’s Researcher’s Lens', () => {
-  test('the two tasks lead from Elm to a visible level 43 held recipe without changing the original observer', () => {
+  test('the two tasks lead from Elm to a visible level 46 held recipe without changing the original observer', () => {
     const intro = newBarkTownTasks.find((task) => task.id === GENIUS_INVENTION_TASK_ID)
     const handIn = newBarkTownTasks.find((task) => task.id === SCRAPS_FOR_SCIENCE_TASK_ID)
     const recipe = getArtisanRecipe('craft-researchers-lens')
@@ -47,7 +48,7 @@ describe('New Bark’s Researcher’s Lens', () => {
     })
     expect(recipe).toMatchObject({
       category: 'held',
-      artisanLevel: 43,
+      artisanLevel: 46,
       requirements: [{ type: 'task_completed', targetId: SCRAPS_FOR_SCIENCE_TASK_ID }],
       costs: [{ id: 'metal-scrap-t1', amount: 15 }, { id: 'electric-component-t1', amount: 15 }],
       rewards: [{ type: 'item', targetId: lens.id, quantity: 1 }],
@@ -56,6 +57,16 @@ describe('New Bark’s Researcher’s Lens', () => {
     expect(getArtisanRecipe('craft-battle-observer')?.artisanLevel).toBe(3)
     expect(getItemSpriteUrl(lens.id)).toBe(getItemSpriteUrl('battle-observer'))
     expect(getItemHueRotate(lens.id)).toBe(120)
+  })
+
+  test('lists the gated recipe once in the Artisan Skill Guide at level 46', () => {
+    const entries = getSkillGuideUnlocks('artisan').filter((entry) => entry.itemId === lens.id)
+    expect(entries).toEqual([expect.objectContaining({
+      level: 46,
+      label: lens.name,
+      description: expect.stringContaining('Scraps for Science!'),
+      icon: { type: 'item', id: lens.id },
+    })])
   })
 
   test('doubles only the participating holder’s own Research XP on a regular PvE win', () => {
