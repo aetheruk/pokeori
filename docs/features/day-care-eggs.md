@@ -1,6 +1,6 @@
 # Day Care Eggs
 
-Eggs are server-owned `user-eggs` records rather than Pokémon records. This prevents an egg from being used in battles, teams, voyages, item targeting, or release flows before it hatches. Each egg stores a rarity, defaulting to Normal. The Pokémon Box shows normal-sized square tiles with the origin artwork when available and a centred Mystery Egg label. Opening the tile shows the same scene and either a countdown chip or a Hatch button.
+Eggs are server-owned `user-eggs` records rather than Pokémon records. This prevents an egg from being used in battles, teams, voyages, item targeting, or release flows before it hatches. Each egg stores a rarity, defaulting to Normal. The Pokémon Box shows normal-sized square tiles with the origin artwork when available and no visible label. Opening the tile shows a Mystery Egg heading, the same scene and either a countdown chip or a Hatch button.
 
 Unlocking requires the completed `day-care-egg-program` task and Researcher level 32. A successful Field Observation can reveal one egg bubble with a 1-in-16 roll. Eggs found this way have an independent 1-in-256 chance to be Shiny. Both rolls require the user's Pokemon Box capacity (Pokemon plus active eggs) not to be full and fewer than 10 active eggs. The bubble must be collected during the observation; uncollected rolls are not silently granted on the result screen. The Field Observation's background, region, and location are retained and applied to the Pokemon when it hatches.
 

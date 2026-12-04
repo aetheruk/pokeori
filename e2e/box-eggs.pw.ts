@@ -6,6 +6,7 @@ test('Box eggs retain their origin artwork and the hatch caption survives the fl
   await page.goto('/ui-test/box-eggs')
   const eggs = page.getByRole('button', { name: 'Mystery Egg', exact: true })
   await expect(eggs).toHaveCount(2)
+  await expect(page.getByText('Mystery Egg', { exact: true })).toHaveCount(0)
   await expect(eggs.first().locator('..').locator('img[src*="pokemon-center"]').first()).toBeVisible()
   await expect(eggs.last().locator('..').locator('img[src*="forest"]').first()).toBeVisible()
   await eggs.last().tap()

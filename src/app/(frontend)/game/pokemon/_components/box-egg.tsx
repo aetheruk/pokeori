@@ -40,8 +40,7 @@ export function EggCard({
 
   return (
     <Dialog>
-      <div className="group relative w-full text-center">
-        <p className="mb-1 text-[10px] leading-3 font-bold text-game-ink sm:text-xs">Mystery Egg</p>
+      <div className="group relative w-full">
         <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-game-card-border bg-game-surface-raised shadow-[0_8px_24px_rgb(75_62_39_/_0.08)] transition-colors group-hover:border-game-moss/45">
           <BoxTileBackground path={egg.sourceBackground} />
           <div className="absolute inset-0 grid place-items-center p-2">
