@@ -39,7 +39,7 @@ describe('shop requirements', () => {
     expect(shop.items.map(({ name, cost }) => [name, cost])).toEqual([
       ['Premier Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 100 }]],
       ['Pokémon Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 200 }]],
-      ['Shiny Pokémon Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 5_000 }]],
+      ['Unusual Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 5_000 }]],
       ['Master Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 50_000 }]],
     ])
     expect(shop.items.map(({ rewards }) => rewards.map(({ type, targetId, eggData }) =>
@@ -59,6 +59,16 @@ describe('shop requirements', () => {
       stderr: 'pipe',
     })
     expect(result.stdout.toString() + result.stderr.toString()).toContain('PokéMiles shop settlement passed')
+    expect(result.exitCode).toBe(0)
+  })
+
+  test('the shop renders the Unusual Egg with the shiny sprite treatment', () => {
+    const result = Bun.spawnSync({
+      cmd: [process.execPath, 'tests/fixtures/poke-miles-shop-appearance.tsx'],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    expect(result.stdout.toString() + result.stderr.toString()).toContain('PokéMiles shop appearance passed')
     expect(result.exitCode).toBe(0)
   })
 

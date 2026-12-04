@@ -35,7 +35,7 @@ export const newBarkTownShops: ShopConfig[] = [
       },
       {
         id: 'poke-miles-shiny-pokemon-egg',
-        name: 'Shiny Pokémon Egg',
+        name: 'Unusual Egg',
         icon: eggIcon,
         cost: [{ type: 'currency', id: POKE_MILES_ID, amount: 5_000 }],
         rewards: [{ type: 'egg', quantity: 1, eggData: { ...eggOrigin, rarity: 'shiny' } }],

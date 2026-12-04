@@ -20,6 +20,7 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import { toast } from 'sonner'
 import { purchaseShopItem, PurchaseItemResult } from '@/utilities/shops/actions'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { cn } from '@/lib/utils'
@@ -204,6 +205,7 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
             const purchaseData = shopPurchases[item.id]
             const outOfStock = isOutOfStock(item, purchaseData)
             const itemCurrencyId = item.cost.find((cost) => cost.type === 'currency')?.id
+            const eggReward = item.rewards.find((reward) => reward.type === 'egg')
 
             // Check Can Afford
             let canAfford = true
@@ -242,7 +244,14 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
                 />
 
                 <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center">
-                  {item.icon ? (
+                  {eggReward ? (
+                    <PokemonRarityEggSprite
+                      rarity={eggReward.eggData?.rarity}
+                      alt=""
+                      className="size-10"
+                      sizes="40px"
+                    />
+                  ) : item.icon ? (
                     <TaskIconDisplay
                       icon={item.icon}
                       normalizeVisibleBounds
