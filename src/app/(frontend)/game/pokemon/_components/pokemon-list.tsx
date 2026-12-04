@@ -13,7 +13,6 @@ import {
   Plus,
   Square,
   Swords,
-  Timer,
   Trash2,
   Triangle,
 } from 'lucide-react'
@@ -39,7 +38,6 @@ import { CSS } from '@dnd-kit/utilities'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type PropsWithChildren,
   useCallback,
@@ -54,7 +52,6 @@ import { toast } from 'sonner'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
@@ -77,15 +74,11 @@ import { useUser } from '@/context/UserContext'
 import { items } from '@/data/items'
 import type { PokemonData } from '@/data/pokemon-data'
 import pokemonData from '@/data/pokemon-data'
-import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import type { Pokemon } from '@/payload-types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
-import {
-  getPokemonRarityEffect,
-  resolvePokemonRarity,
-} from '@/utilities/pokemon/rarity-effects'
+import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import {
   isValidBattleTeamPosition,
   MAX_BATTLE_TEAM_SIZE,
@@ -111,6 +104,8 @@ import {
   setPokemonRosterRole,
 } from '../actions'
 import { PokemonDetailsDialog } from './pokemon-details-dialog'
+import { EggCard, EggHatchOverlay, type BoxEgg } from './box-egg'
+import { BoxTileBackground } from './box-tile-background'
 import { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
 import { getPokemonBoxInitialState } from '../actions/box'
 
@@ -118,29 +113,9 @@ const POKEMON_BOX_PAGE_SIZE = 18
 const BOX_DROP_ZONE_ID = 'pokemon-box-drop-zone'
 const PARTNER_DRAG_PREFIX = 'partner:'
 
-function normalizePokemonBackgroundPath(path?: string | null) {
-  if (!path) return null
-
-  const filename = path.split('/').pop()
-  if (!filename) return null
-
-  return `/backgrounds/${filename
-    .replace(/\.(png|jpe?g|webp)$/i, '.avif')
-    .replaceAll('_', '-')}`
-}
-
 type RosterSelection =
   | { role: 'battle-team' }
   | { role: 'companion' }
-
-type BoxEgg = {
-  id: string
-  foundAt: string
-  hatchAt: string
-  rarity?: string | null
-  sourceLocation?: string | null
-  sourceBackground?: string | null
-}
 
 type InitialPokemonBoxState = {
   docs: Pokemon[]
@@ -892,9 +867,6 @@ export function PokemonList({
     )
     const form = species?.forms.find((f) => f.id === pokemon.formId)
     const name = pokemon.name || form?.name || 'Unknown'
-    const pokemonBackground = normalizePokemonBackgroundPath(
-      (pokemon as Pokemon & { background?: string | null }).background,
-    )
     const selectedItemUnavailableReason =
       itemToUse &&
       pokemon.identified &&
@@ -1110,21 +1082,7 @@ export function PokemonList({
             className="pixelated pointer-events-none absolute bottom-1 left-1/2 z-30 h-3 w-3 -translate-x-1/2 drop-shadow-sm"
           />
         )}
-        {pokemonBackground && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit] bg-game-surface"
-          >
-            <Image
-              src={pokemonBackground}
-              alt=""
-              fill
-              sizes="(max-width: 768px) 16vw, 120px"
-              className="object-cover opacity-75"
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-game-surface/15 via-transparent to-game-ink/35" />
-          </div>
-        )}
+        <BoxTileBackground path={pokemon.background} />
         <div className="absolute inset-0 flex items-center justify-center p-2">
           <PokemonRaritySprite
             formId={pokemon.formId}
@@ -1355,11 +1313,11 @@ export function PokemonList({
           <PokemonBoxDropZone className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-6 w-full max-w-7xl mx-auto custom-scrollbar xl:min-w-0 xl:max-w-none">
             <div className="w-full flex-1">
               <div className="min-h-[40vh] p-4">
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
+                <div className="grid grid-cols-4 items-end gap-2 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
                   {visibleEggs.map((egg) => (
                     <div
                       key={`egg-${egg.id}`}
-                      className="relative aspect-square w-full select-none touch-manipulation"
+                      className="w-full min-w-0 select-none touch-manipulation"
                     >
                       {renderEggCard(egg)}
                     </div>
@@ -1957,249 +1915,6 @@ export function PokemonList({
         />
       )}
     </div>
-  )
-}
-
-function EggCard({
-  egg,
-  hatchingEggId,
-  onHatch,
-}: {
-  egg: BoxEgg
-  hatchingEggId: string | null
-  onHatch: (egg: BoxEgg) => void | Promise<void>
-}) {
-  const { formatted: timeLeft, timeLeft: timeLeftMs } = useCountdown(
-    egg.hatchAt,
-  )
-  const rarity = resolvePokemonRarity({ rarity: egg.rarity })
-  const rarityEffect = getPokemonRarityEffect(rarity)
-  const isVariantEgg = rarity !== 'normal'
-  const hatchAtMs = new Date(egg.hatchAt).getTime()
-  const foundAtMs = new Date(egg.foundAt).getTime()
-  const ready = hatchAtMs <= Date.now()
-  const timeRemainingMs = Math.max(0, timeLeftMs, hatchAtMs - Date.now())
-  const totalDurationMs = Math.max(1, hatchAtMs - foundAtMs)
-  const warmingProgress = ready
-    ? 1
-    : Math.min(1, Math.max(0, 1 - timeRemainingMs / totalDurationMs))
-  const wobbleUrgency = Math.min(1, warmingProgress)
-  const wobbleStyle = {
-    '--egg-wobble-angle': `${1.5 + wobbleUrgency * 5}deg`,
-    '--egg-wobble-shift': `${1 + wobbleUrgency * 4}px`,
-    '--egg-wobble-duration': `${Math.max(0.42, 1.35 - wobbleUrgency * 0.85)}s`,
-  } as CSSProperties
-  const progressPercent = Math.round(warmingProgress * 100)
-  const progressCircumference = 2 * Math.PI * 43
-  const progressOffset = progressCircumference * (1 - warmingProgress)
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Card className="game-focus-ring group relative aspect-square h-full w-full cursor-pointer border border-game-card-border bg-game-surface-raised p-1.5 transition-colors hover:border-game-moss/45 hover:bg-game-surface">
-          <PokemonRarityEggSprite
-            rarity={rarity}
-            alt={
-              isVariantEgg ? `${rarityEffect.label} Pokemon Egg` : 'Pokemon Egg'
-            }
-            className="h-full w-full"
-            imageClassName="h-full w-full"
-          />
-        </Card>
-      </DialogTrigger>
-      <DialogContent className="max-w-[380px] gap-0 overflow-hidden border-game-border bg-game-surface-raised p-0 text-game-ink sm:max-w-[380px]">
-        <DialogHeader className="border-b border-game-border px-5 pb-4 pt-5">
-          <p className="game-field-label">Day-care find</p>
-          <DialogTitle className="font-serif text-2xl">
-            {isVariantEgg ? `${rarityEffect.label} Egg` : 'A mystery egg'}
-          </DialogTitle>
-          <DialogDescription>
-            An unhatched{isVariantEgg ? ` ${rarityEffect.label}` : ''} Pokémon
-            egg
-            {egg.sourceLocation ? ` found at ${egg.sourceLocation}` : ''}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 p-5">
-          <div className="rounded-xl border border-game-border bg-game-canvas px-4 py-5 text-center">
-            <div className="relative mx-auto h-52 w-52" aria-hidden="true">
-              <svg
-                className="absolute inset-0 h-full w-full -rotate-90 text-game-border-strong"
-                viewBox="0 0 100 100"
-                fill="none"
-              >
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="43"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <circle
-                  className="text-game-ochre transition-[stroke-dashoffset] duration-700 ease-out"
-                  cx="50"
-                  cy="50"
-                  r="43"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray={progressCircumference}
-                  strokeDashoffset={progressOffset}
-                />
-              </svg>
-              <div className="absolute inset-5 flex items-center justify-center rounded-full bg-game-surface-raised">
-                <div
-                  className={cn(!ready && 'pokeori-egg-wobble')}
-                  style={wobbleStyle}
-                >
-                  <PokemonRarityEggSprite
-                    rarity={rarity}
-                    alt={
-                      isVariantEgg
-                        ? `${rarityEffect.label} Pokemon Egg`
-                        : 'Mystery Pokemon Egg'
-                    }
-                    className="h-36 w-36"
-                    imageClassName="h-full w-full"
-                    sizes="144px"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3" role="status" aria-live="polite">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-game-muted">
-                {ready ? 'Ready to hatch' : 'Warming up'}
-              </p>
-              <div className="mt-1 flex items-center justify-center gap-2 text-game-ink">
-                <Timer className="h-5 w-5 text-game-moss" aria-hidden="true" />
-                <span className="font-mono text-2xl font-semibold tabular-nums">
-                  {ready ? '00:00:00' : timeLeft}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="space-y-2"
-            role="progressbar"
-            aria-label="Egg warming progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent}
-          >
-            <div className="flex items-center justify-between text-xs text-game-muted">
-              <span>{ready ? 'The shell is warm' : 'Warming the shell'}</span>
-              <span className="font-mono tabular-nums">{progressPercent}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-game-canvas">
-              <div
-                className="h-full rounded-full bg-game-ochre transition-[width] duration-700 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="border-t border-game-border px-5 py-4">
-          {ready ? (
-            <Button
-              className="min-h-11 w-full bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
-              disabled={hatchingEggId === egg.id}
-              onClick={() => onHatch(egg)}
-            >
-              {hatchingEggId === egg.id
-                ? 'Preparing hatch…'
-                : 'Hatch · 50 Crystals'}
-            </Button>
-          ) : (
-            <p className="w-full text-center text-sm text-game-muted">
-              Return when the timer reaches zero to hatch this egg.
-            </p>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function EggHatchOverlay({
-  rarity,
-  onComplete,
-}: {
-  rarity?: string | null
-  onComplete: () => void
-}) {
-  const [phase, setPhase] = useState<'warm' | 'cracking' | 'flash' | 'reveal'>(
-    'warm',
-  )
-  useEffect(() => {
-    const cracking = setTimeout(() => setPhase('cracking'), 900)
-    const flash = setTimeout(() => setPhase('flash'), 2050)
-    const reveal = setTimeout(() => setPhase('reveal'), 2390)
-    const done = setTimeout(onComplete, 3020)
-    return () => {
-      clearTimeout(cracking)
-      clearTimeout(flash)
-      clearTimeout(reveal)
-      clearTimeout(done)
-    }
-  }, [onComplete])
-  return (
-    <Dialog open onOpenChange={() => undefined}>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-        className="game-night !fixed !inset-0 z-[100] m-0 flex !h-[100dvh] !min-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 items-center justify-center overflow-hidden rounded-none border-none bg-game-night-canvas p-0"
-      >
-        <DialogTitle className="sr-only">An Egg is hatching</DialogTitle>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgb(80_112_77_/_0.24),transparent_42%)]" />
-        <div
-          className={cn(
-            'relative z-10 flex flex-col items-center transition-[transform,opacity] duration-500 ease-out',
-            phase === 'cracking' && 'scale-105',
-            phase === 'flash' && 'scale-125 opacity-0',
-            phase === 'reveal' && 'scale-110 opacity-100',
-          )}
-        >
-          <div
-            className={cn(
-              phase === 'warm' && 'pokeori-egg-wobble',
-              phase === 'cracking' && 'pokeori-egg-hatch-wobble',
-            )}
-            style={
-              {
-                '--egg-wobble-angle': '2deg',
-                '--egg-wobble-shift': '2px',
-                '--egg-wobble-duration': '1.1s',
-              } as CSSProperties
-            }
-          >
-            <PokemonRarityEggSprite
-              rarity={rarity}
-              alt="Hatching Egg"
-              className="h-64 w-64"
-              imageClassName="h-full w-full"
-              sizes="256px"
-            />
-          </div>
-          <p className="mt-8 min-h-10 text-center font-serif text-3xl text-game-cream">
-            {phase === 'warm' && 'Something is stirring…'}
-            {phase === 'cracking' && 'It’s going to hatch!'}
-            {phase === 'flash' && 'Oh?'}
-            {phase === 'reveal' && 'A new friend is emerging…'}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-0 z-20 bg-[#fffaf0] opacity-0 transition-opacity duration-300',
-            phase === 'flash' && 'opacity-100',
-          )}
-          aria-hidden="true"
-        />
-      </DialogContent>
-    </Dialog>
   )
 }
 
