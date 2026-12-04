@@ -6,6 +6,7 @@ import {
   buildArtisanMaterialRewards,
   buildBrokenBallRewards,
 } from '@/utilities/artisan/material-drops'
+import { getResearchObserver } from '@/utilities/battle/research-observer'
 import { getInvolvedPlayerPokemon } from '@/utilities/battle/participants'
 import {
   calculatePokemonContentSkillXp,
@@ -164,10 +165,13 @@ export function buildBattleWinRewards(
       pokemon.battleAbilityState?.originalTransform?.formId ||
       pokemon.formId
     if (!researchFormId) continue
+    const observer = isPlayerVersusPlayer || state.chronicle || battleConfig.disableRewards
+      ? null
+      : getResearchObserver(pokemon)
     rewardsToGrant.push({
       type: 'pokemon_research_xp',
       targetId: researchFormId,
-      quantity: BATTLE_PARTICIPANT_RESEARCH_XP,
+      quantity: BATTLE_PARTICIPANT_RESEARCH_XP * (observer?.heldConfig.effect.rewardMultiplier ?? 1),
       dropChance: 100,
     })
   }

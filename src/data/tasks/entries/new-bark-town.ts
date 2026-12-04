@@ -1,4 +1,5 @@
 import type { Task } from '../../types'
+import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import { lyraChallengeTaskId, route29Background, route29MarillTaskId, route29Requirements } from '../../route-29'
 import {
   STAMP_RALLY_BACKGROUND,
@@ -14,6 +15,7 @@ const marillIcon = { type: 'pokemon', id: '183' } as const
 const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
 const attendantIcon = { type: 'trainer', id: 'nurse' } as const
+const researcherIcon = { type: 'trainer', id: 'researcher-m' } as const
 const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
@@ -318,6 +320,133 @@ export const newBarkTownTasks: Task[] = [
       icon: lyraIcon,
       message: 'My first trainer battle in Johto! If Lyra’s headed for Victory Road, she’s already got eight badges. This could be tough.',
       closeButtonText: 'Get Ready',
+    },
+  },
+  {
+    id: GENIUS_INVENTION_TASK_ID,
+    name: 'A Genius Invention',
+    description: 'A researcher at Elm’s Lab is rummaging through piles of wires and components.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: researcherIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'What are you up to?',
+    requirements: route29Requirements,
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'Oh, hey. Sorry about the mess. I’m building a prototype out of spare parts. No funding, you see. I could’ve sworn I had the bits I needed in here.',
+        buttons: [{ text: 'Need help?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'If you’re offering! Any loose electrical components or bits of metal would help. I can sort through them and see what fits.',
+        buttons: [{ text: 'What are you making?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'Top secret. I’ll make you a deal, though. Bring me the parts and you can be the first to see it working.',
+        buttons: [{ text: 'Sounds good!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: elmLabBackground,
+      title: 'A Good Feeling',
+      icon: researcherIcon,
+      message: 'Could be nothing, but I’ve got a good feeling about this. I’ll see what spare parts I’ve got.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: SCRAPS_FOR_SCIENCE_TASK_ID,
+    name: 'Scraps for Science!',
+    description: 'I wonder if any of this stuff is what he’s looking for. I sure hope so…',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: { type: 'item', id: 'electric-component-t1' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Does this help?',
+    requirements: [{ type: 'task_completed', targetId: GENIUS_INVENTION_TASK_ID }],
+    criteria: [
+      { type: 'item_owned', targetId: 'metal-scrap-t1', count: 50, consume: true },
+      { type: 'item_owned', targetId: 'electric-component-t1', count: 50, consume: true },
+    ],
+    rewards: [{ type: 'currency', targetId: 'pokedollars', quantity: 5000, dropChance: 100 }],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'The researcher rummages through the pile, picking out a few pieces and setting them on the bench.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'That’s the connector I needed! Here, hold this a second. If I put that there… yes! Look, the light’s on!',
+        buttons: [{ text: 'Sooo, what is it?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'A battle recorder!',
+        buttons: [{ text: 'Like a camera?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'Not quite. I study how Pokémon use their moves. The trouble is, if you stand close enough to see how a Flamethrower starts, you’re close enough to find out how it ends.',
+        buttons: [{ text: 'I bet!', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'Clip it onto a Pokémon and it records the details while they battle. I reckon I could get twice as much research done. Assuming it holds up in a real fight, anyway.',
+        buttons: [{ text: 'Neat!', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6,
+        background: elmLabBackground,
+        title: 'Researcher',
+        icon: researcherIcon,
+        message: 'I’d still be digging through that pile if you hadn’t turned up. Here, let me pay you for your time.',
+        buttons: [{ text: 'Thanks!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: elmLabBackground,
+      title: 'Researcher’s Lens Recipe Unlocked',
+      icon: { type: 'item', id: RESEARCHERS_LENS_ID },
+      message: 'Five thousand PokéDollars for some old scrap. Not bad. I got a good look at how he put it together, too. I reckon I could make one myself.',
+      closeButtonText: 'Continue',
     },
   },
 ]

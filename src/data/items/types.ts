@@ -75,7 +75,7 @@ export interface BattleEffect {
   heldStat?: PokemonStatType // Battle stat multiplied by a permanent held effect
   statMultiplier?: number // Multiplier applied to heldStat
   inactiveWhenTransformed?: boolean // Suppresses the effect after the holder transforms
-  rewardType?: 'wild-battle-candy' // Reward category affected by a held multiplier
+  rewardType?: 'wild-battle-candy' | 'pokemon-research-xp' // Reward category affected by a held multiplier
   rewardMultiplier?: number // Multiplier applied to the configured reward category
   rewardChance?: number // Chance for a configured reward multiplier to activate
   chargeOn?: 'hit-by-type' | 'damage-during-time' // How a held charge item gains charge
@@ -111,7 +111,7 @@ export interface HeldItemConfig {
   trigger: HeldItemTrigger
   consumeOnUse: boolean
   consumeChance?: number
-  consumeTrigger?: 'activation' | 'battle-win' | 'attack'
+  consumeTrigger?: 'activation' | 'battle-win' | 'battle-end' | 'attack'
   confuseIfNatureDislikes?: 'dry'
   effect: BattleEffect
 }

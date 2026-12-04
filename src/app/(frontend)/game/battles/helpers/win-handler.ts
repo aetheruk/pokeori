@@ -13,6 +13,7 @@ import {
   incrementUserActivityResult,
   registerUserSketchedMove,
 } from '@/utilities/user-state'
+import { persistResearchObserverBreaks } from './research-observer-settlement'
 import { buildBattleWinRewards } from './win-rewards'
 import {
   persistConsumedHeldItems,
@@ -77,6 +78,9 @@ export async function handleWin(
         req,
       })
       await settleBattleWin(nextState, freshUser, battleConfig, payload, req)
+      if (!battleConfig.pvp && !battleConfig.disableRewards) {
+        await persistResearchObserverBreaks(nextState, user.id, payload, req)
+      }
       await persistConsumedHeldItems(nextState, payload)
       return nextState
     },
