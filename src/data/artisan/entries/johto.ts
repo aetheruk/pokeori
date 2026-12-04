@@ -1,4 +1,5 @@
 import {
+  RESEARCHERS_LENS_ARTISAN_LEVEL,
   RESEARCHERS_LENS_ID,
   RESEARCHERS_LENS_NAME,
   SCRAPS_FOR_SCIENCE_TASK_ID,
@@ -11,7 +12,7 @@ export const johtoArtisanRecipes: ArtisanRecipe[] = [
     name: RESEARCHERS_LENS_NAME,
     description: 'Fit the wiring and metal housing together to build the lab’s wearable battle recorder.',
     category: 'held',
-    artisanLevel: 43,
+    artisanLevel: RESEARCHERS_LENS_ARTISAN_LEVEL,
     requirements: [{ type: 'task_completed', targetId: SCRAPS_FOR_SCIENCE_TASK_ID }],
     costs: [
       { id: 'metal-scrap-t1', amount: 15 },

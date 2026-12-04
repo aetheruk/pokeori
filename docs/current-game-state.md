@@ -1,3 +1,5 @@
+Release `0.69.60`: The Researcher’s Lens recipe requires Artisan level 46 and appears at that level in the Artisan Skill Guide. **Scraps for Science!** is still required to unlock the recipe.
+
 Release `0.69.59`: After meeting Elm, New Bark Town’s optional **A Genius Invention** and **Scraps for Science!** tasks trade 50 Metal Scrap and 50 Electric Components for 5,000 PokéDollars and unlock the level 43 Researcher’s Lens recipe. The held recorder doubles its participating holder’s Pokémon Research XP on PvE wins and can break after a completed PvE battle.
 
 Release `0.69.58`: Egg details fill the dialog with the find-location artwork and no visible title. The light countdown pill becomes the Hatch button with a crystal sprite and the existing 50-Crystal cost. Incubation and hatch rules are unchanged.
