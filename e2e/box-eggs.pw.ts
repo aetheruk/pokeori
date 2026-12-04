@@ -1,0 +1,27 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true })
+
+test('Box eggs retain their origin artwork and the hatch caption survives the flash', async ({ page }) => {
+  await page.goto('/ui-test/box-eggs')
+  const eggs = page.getByRole('button', { name: 'Mystery Egg', exact: true })
+  await expect(eggs).toHaveCount(2)
+  await expect(page.getByText('Mystery Egg', { exact: true })).toHaveCount(0)
+  await expect(eggs.first().locator('..').locator('img[src*="pokemon-center"]').first()).toBeVisible()
+  await expect(eggs.last().locator('..').locator('img[src*="forest"]').first()).toBeVisible()
+  await eggs.last().tap()
+  const details = page.getByRole('dialog', { name: 'Mystery Egg' })
+  await expect(details.getByRole('timer')).toBeVisible()
+  await expect(details.getByRole('button', { name: /^Hatch/ })).toHaveCount(0)
+  await details.getByRole('button', { name: 'Close' }).tap()
+  await eggs.first().tap()
+  await expect(details.getByRole('timer')).toHaveCount(0)
+  await expect(details.getByRole('heading')).toHaveText('Mystery Egg')
+  await details.getByRole('button', { name: 'Hatch · 50 Crystals' }).tap()
+  const caption = page.getByRole('dialog', { name: 'An Egg is hatching' }).getByRole('status')
+  await expect(caption).toHaveCSS('color', 'rgb(249, 249, 249)')
+  await expect(caption).toHaveCSS('background-color', 'rgb(23, 39, 51)')
+  await expect(caption).toHaveText('Oh?')
+  await expect(caption).toBeInViewport()
+  await expect(page.getByText('Egg hatched.', { exact: true })).toBeAttached()
+})

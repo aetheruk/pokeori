@@ -1,3 +1,5 @@
+Release `0.69.57`: Box eggs use their find-location artwork on the same square tiles as Pokémon, without grid labels. The Mystery Egg dialog keeps the timer or Hatch action without the duplicate status rows. Hatch captions stay legible through the animation flash.
+
 Release `0.69.56`: The PokéMiles Shop calls its shiny egg the Unusual Egg and uses the Box’s shiny egg sprite treatment. The price and hatch outcome are unchanged.
 
 Release `0.69.55`: After the Stamp Rally introduction, the New Bark Pokémon Center has a PokéMiles Shop. It sells a Premier Ball (100), Pokémon Egg (200), Shiny Pokémon Egg (5,000), and Master Ball (50,000), in ascending price order. Eggs use the existing Box incubation and hatching rules; the shop does not charge for an egg it cannot grant.
