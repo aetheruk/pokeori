@@ -28,6 +28,7 @@ import { pokemonMansionShops } from './entries/pokemon-mansion'
 import { victoryRoadShops } from './entries/victory-road'
 import { indigoPlateauShops } from './entries/indigo-plateau'
 import { ceruleanCaveShops } from './entries/cerulean-cave'
+import { newBarkTownShops } from './entries/new-bark-town'
 
 export * from './types'
 
@@ -60,4 +61,5 @@ export const shops: ShopConfig[] = [
   ...victoryRoadShops,
   ...indigoPlateauShops,
   ...ceruleanCaveShops,
+  ...newBarkTownShops,
 ]

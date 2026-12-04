@@ -3,6 +3,7 @@ import type { ShopConfig } from '@/data/shops/types'
 import type { RequirementData } from '@/utilities/requirements'
 import { tasks } from '@/data/tasks'
 import { shops } from '@/data/shops'
+import { POKE_MILES_ID, STAMP_RALLY_INTRO_ID } from '@/data/stamp-rally'
 import {
   checkShopItemRequirements,
   checkShopRequirements,
@@ -23,6 +24,44 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('shop requirements', () => {
+  test('the New Bark PokéMiles shop unlocks after the rally intro and lists offers cheapest first', () => {
+    const shop = shops.find(({ id }) => id === 'new-bark-poke-miles-shop')!
+    expect(shop).toMatchObject({ category: 'Johto', subCategory: 'New Bark Town' })
+    expect(checkShopRequirements(baseRequirementData, shop)).toBe(false)
+    expect(checkShopRequirements({
+      ...baseRequirementData,
+      completedTasks: [{
+        taskId: STAMP_RALLY_INTRO_ID,
+        completedAt: '2026-12-04T17:00:00.000Z',
+        count: 1,
+      }],
+    }, shop)).toBe(true)
+    expect(shop.items.map(({ name, cost }) => [name, cost])).toEqual([
+      ['Premier Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 100 }]],
+      ['Pokémon Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 200 }]],
+      ['Shiny Pokémon Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 5_000 }]],
+      ['Master Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 50_000 }]],
+    ])
+    expect(shop.items.map(({ rewards }) => rewards.map(({ type, targetId, eggData }) =>
+      [type, targetId ?? eggData?.rarity],
+    ))).toEqual([
+      [['item', 'premier-ball']],
+      [['egg', 'normal']],
+      [['egg', 'shiny']],
+      [['item', 'master-ball']],
+    ])
+  })
+
+  test('PokéMiles egg purchase rolls back if the Box cannot accept an egg', () => {
+    const result = Bun.spawnSync({
+      cmd: [process.execPath, 'tests/fixtures/poke-miles-shop-settlement.ts'],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    expect(result.stdout.toString() + result.stderr.toString()).toContain('PokéMiles shop settlement passed')
+    expect(result.exitCode).toBe(0)
+  })
+
   test('Underground promo cards open as a rank-gated shop', () => {
     const shop = shops.find(
       (entry) => entry.id === 'underground-society-promo-counter',
