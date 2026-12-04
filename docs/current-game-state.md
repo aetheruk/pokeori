@@ -1,3 +1,5 @@
+Release `0.69.52`: A secret Marill encounter on Route 29 leads to Ethan and Lyra in New Bark Town, ending in a level-50 trainer battle with two secret trainer icon rewards.
+
 Release `0.69.51`: Route 29’s Catch, Battle, and Field Observation activities appear under New Bark Town instead of a separate Johto area. Unlock requirements, encounter levels, and spawn odds are unchanged.
 
 Release `0.69.50`: Professor Elm points the player toward Mr. Pokémon’s house in a new main-story task. Completing it updates My Journal and opens Route 29 for catching, wild battles, and Field Observation.
@@ -1624,6 +1626,8 @@ Route 15 unlocks after `route-15-choo-rest` (_Catching His Breath_), Detective C
 - `new-bark-town-harbor` unlocks after `new-bark-a-whole-new-world`. Its Old, Good, and Super Rod pools use the Johto G/S/C tables: level 10 Magikarp/Tentacool, level 20 Magikarp/Tentacool/Chinchou/Shellder, and level 40 Chinchou/Shellder/Tentacruel/Lanturn.
 - `new-bark-the-pokemon-professor` (_The Pokémon Professor_) follows _A Whole New World_. Elm tells Choo and the player that Oak is visiting Mr. Pokémon north of Cherrygrove. Completing the conversation updates My Journal and unlocks Route 29’s activities under Explore → Johto → New Bark Town. Cherrygrove and Mr. Pokémon’s house remain unauthored.
 - Route 29’s catch, wild battle, and Field Observation activities share a level 25–32 base pool: 35% Pidgey, 35% Rattata, and 30% Sentret from 06:00 to 17:59 or 30% Hoothoot from 18:00 to 05:59 on the Johto clock.
+- Successful Route 29 catches and Field Observation each have a 15% chance to auto-complete the hidden `route-29-not-my-pokemon` task; wild battle wins have a 5% chance. Its Marill scene plays once and opens _Ethan’s Adventure_, then _Lyra’s Late Appearance!_ in New Bark Town. The gym badges and Ho-Oh are dialogue, not unlock requirements.
+- Accepting Lyra’s practice match opens `new-bark-lyra-battle`, a one-time singles fight with up to three player Pokémon against level-50 Donphan, Meganium, and Vaporeon with authored IVs, EVs and natures. Losses allow a rematch. Winning unlocks the Ethan and Lyra trainer icons, hidden before the win. This side story doesn’t advance the main-story journal.
 
 ## Known Future Gates
 

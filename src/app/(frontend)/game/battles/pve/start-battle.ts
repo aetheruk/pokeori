@@ -687,7 +687,7 @@ export async function startBattleFromConfig(
             gender: enemy.gender || rollPokemonGender(enemy.speciesId),
             stats: null,
             isAlpha,
-            nature: alphaStats?.nature,
+            nature: alphaStats?.nature ?? enemy.nature,
             height: alphaStats?.height,
             weight: alphaStats?.weight,
             size: alphaStats?.size,
@@ -715,7 +715,15 @@ export async function startBattleFromConfig(
             aiMoves: enemy.aiMoves,
           } as unknown as Pokemon
 
-          const initialized = initializeBattlePokemon(mockPokemon)
+          const initialized = initializeBattlePokemon(
+            mockPokemon,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { applyAuthoredNature: Boolean(enemy.nature && !alphaStats) },
+          )
           initialized.aiMoves = enemy.aiMoves
           if (rarityLegacyFields.isShadow) {
             initialized.isShadow = true
