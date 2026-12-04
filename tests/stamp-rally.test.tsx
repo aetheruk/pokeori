@@ -21,6 +21,7 @@ const pidgey: PokemonStamp = { formId: '16', name: 'Pidgey', types: ['normal', '
 const rattata: PokemonStamp = { formId: '19', name: 'Rattata', types: ['normal'], shiny: false }
 const wooper: PokemonStamp = { formId: '194', name: 'Wooper', types: ['water', 'ground'], shiny: false }
 const marill: PokemonStamp = { formId: '183', name: 'Marill', types: ['water', 'fairy'], shiny: false }
+const pikachu: PokemonStamp = { formId: '25', name: 'Pikachu', types: ['electric'], shiny: false }
 
 test('card does not expire and the fifth stamp replaces it without allowing a second stamp that day', () => {
   const first = advanceStampCard(null, '2026-12-04', pidgey)!
@@ -29,23 +30,23 @@ test('card does not expire and the fifth stamp replaces it without allowing a se
   let result = first
   for (const day of days) result = advanceStampCard(result.state, day, pidgey)!
   expect(result.completedCard).toEqual({ startedOn: '2026-12-04', stamps: Array(5).fill(pidgey) })
-  expect(result.payout?.total).toBe(1_100)
+  expect(result.payout?.total).toBe(1_000)
   expect(result.state.card).toEqual({ startedOn: '2027-01-10', stamps: [] })
   expect(advanceStampCard(result.state, '2027-01-10', pidgey)).toBeNull()
   expect(advanceStampCard(result.state, '2027-01-09', pidgey)).toBeNull()
   expect(advanceStampCard(result.state, '2027-01-11', pidgey)?.state.card.stamps).toEqual([pidgey])
 })
 
-test('dual types count once each and only the top bonus stacks with all shinies', () => {
+test('only the top type reward stacks with shinies, never the standard reward', () => {
   const shinyPidgey = { ...pidgey, shiny: true }
   const mixed = [shinyPidgey, pidgey, rattata, marill, wooper]
   expect(getStampTypeCounts(mixed).slice(0, 3)).toEqual([['normal', 3], ['flying', 2], ['water', 2]])
-  expect(getStampCardPayout(mixed)).toMatchObject({ base: 100, typeBonus: 200, shinyBonus: 250, total: 550 })
-  expect(getStampCardPayout([pidgey, pidgey, pidgey, wooper, marill])?.total).toBe(300)
-  expect(getStampCardPayout([pidgey, rattata, wooper, marill,
-    { formId: '25', name: 'Pikachu', types: ['electric'], shiny: false },
-  ])?.total).toBe(100)
-  expect(getStampCardPayout([shinyPidgey, shinyPidgey, pidgey, pidgey, pidgey])?.total).toBe(1_600)
+  expect(getStampCardPayout(mixed)).toMatchObject({ base: 0, typeBonus: 250, shinyBonus: 500, total: 750 })
+  expect(getStampCardPayout([pidgey, pidgey, pidgey, wooper, marill])?.total).toBe(250)
+  expect(getStampCardPayout([pidgey, pidgey, pidgey, rattata, marill])?.total).toBe(250)
+  expect(getStampCardPayout([pidgey, rattata, wooper, marill, pikachu])?.total).toBe(100)
+  expect(getStampCardPayout([shinyPidgey, rattata, wooper, marill, pikachu])?.total).toBe(500)
+  expect(getStampCardPayout([shinyPidgey, shinyPidgey, pidgey, pidgey, pidgey])?.total).toBe(2_000)
   expect(getStampCardPayout(mixed.slice(0, 4))).toBeNull()
   expect(getStampTypeCounts([{ ...pidgey, types: ['normal', 'normal'] }])).toEqual([['normal', 1]])
 })
@@ -78,26 +79,37 @@ test('shiny roll is independent from the species roll and has exactly one winnin
   expect(rollPokemonStamp([], high)).toBeNull()
 })
 
-test('card view shows the shiny artwork, stamp types, and the remaining slots', () => {
+test('card view is sprite-only, with an accessible label and centred start date', () => {
   const markup = renderToStaticMarkup(
     <StampCardView card={{ startedOn: '2026-12-04', stamps: [{ ...pidgey, shiny: true }, rattata] }} />,
   )
   expect(markup).toContain('2/5 stamps')
-  expect(markup).toContain('Shiny Pidgey')
+  expect(markup).toContain('aria-label="Stamp 1: Shiny Pidgey, normal and flying"')
   expect(markup).toContain('/sprites/pokemon/home/shiny/16.avif')
   expect(markup).toContain('Stamp 5: empty')
-  expect(markup).toContain('normal ×2')
+  expect(markup).toContain('dateTime="2026-12-04"')
+  expect(markup).not.toContain('>Pidgey<')
+  expect(markup).not.toContain('>normal<')
 })
 
-test('bonus guide shows the payout tiers and marks only the best type match plus shiny', () => {
+test('reward guide ticks either the fallback or the applicable bonuses', () => {
   const markup = renderToStaticMarkup(<StampBonusGuide card={{
     startedOn: '2026-12-04',
     stamps: [{ ...pidgey, shiny: true }, pidgey, rattata],
   }} />)
-  expect(markup).toContain('+200')
-  expect(markup).toContain('+1,000')
-  expect(markup).toContain('+250')
+  expect(markup).toContain('>100<')
+  expect(markup).toContain('>250<')
+  expect(markup).toContain('>1,000<')
+  expect(markup).toContain('>+500<')
+  expect(markup).not.toContain('Only the highest type bonus applies')
+  expect(markup).not.toContain('Standard reward<span')
   expect(markup.match(/matched on this card/g)).toHaveLength(2)
+  const standard = renderToStaticMarkup(<StampBonusGuide card={{
+    startedOn: '2026-12-04',
+    stamps: [pidgey, rattata],
+  }} />)
+  expect(standard).toContain('Standard reward<span')
+  expect(standard.match(/matched on this card/g)).toHaveLength(1)
 })
 
 test('server claim rejects locked players and settles the card, inventory and PokéMiles exactly once', () => {
