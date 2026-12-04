@@ -15,72 +15,107 @@ const cardDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
-export function StampCardView({ card }: { card: StampCard | null }) {
+// Use quiet ink tints so the sprites stay the focus. The type name is always visible.
+const typeInk: Record<string, string> = {
+  normal: 'bg-game-card-border/45 text-game-ink',
+  flying: 'bg-game-stance-blue/15 text-game-stance-blue-strong',
+  water: 'bg-game-stance-blue/15 text-game-stance-blue-strong',
+  grass: 'bg-game-research/15 text-game-research-strong',
+  bug: 'bg-game-research/15 text-game-research-strong',
+  ground: 'bg-game-battle-orange/15 text-game-battle-orange-strong',
+  rock: 'bg-game-battle-orange/15 text-game-battle-orange-strong',
+  fire: 'bg-game-battle-orange/15 text-game-battle-orange-strong',
+}
+
+export function StampCardView({
+  card,
+  celebratingIndex,
+}: {
+  card: StampCard | null
+  celebratingIndex?: number
+}) {
   const stamps = card?.stamps ?? []
-  const matches = getStampTypeCounts(stamps).filter(([, count]) => count > 1)
+  const types = getStampTypeCounts(stamps).filter(([, count]) => count > 1)
+  const typeMatch = types[0]
+  const shinyCount = stamps.filter((stamp) => stamp.shiny).length
 
   return (
-    <section aria-label="Stamp Card" className="space-y-3 rounded-lg border border-game-card-border bg-game-surface-raised p-3">
-      <div className="flex flex-wrap items-center justify-between gap-1 text-sm">
-        <span className="font-bold text-game-ink">{stamps.length}/{STAMPS_PER_CARD} stamps</span>
-        {card && (
-          <span className="text-xs text-game-muted">Started {cardDate.format(new Date(card.startedOn))}</span>
-        )}
+    <section aria-label="Stamp Card" className="overflow-hidden rounded-2xl border border-game-card-border bg-game-surface-raised shadow-[0_3px_12px_rgb(34_50_44_/_0.08)]">
+      <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-2 bg-game-ochre/[0.055] px-4 py-3.5 sm:px-5">
+        <div>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[0.17em] text-game-muted">Johto Pokémon Center</span>
+          <span className="block text-lg font-extrabold leading-tight tracking-tight text-game-ink">Stamp Card</span>
+        </div>
+        <span className="rounded-full bg-game-charcoal px-2.5 py-1 text-[11px] font-bold tabular-nums text-game-cream">{stamps.length}/{STAMPS_PER_CARD} stamps</span>
       </div>
-      <ol aria-label="Pokémon stamps" className="grid grid-cols-5 gap-1 sm:gap-2">
+      <div aria-hidden="true" className="relative border-t border-dashed border-game-card-border">
+        <span className="absolute -left-[6px] -top-[6px] size-3 rounded-full border-r border-game-card-border bg-game-canvas" />
+        <span className="absolute -right-[6px] -top-[6px] size-3 rounded-full border-l border-game-card-border bg-game-canvas" />
+      </div>
+      <ol aria-label="Pokémon stamps" className="grid grid-cols-5 gap-1.5 px-3 pb-4 pt-5 sm:gap-3 sm:px-5">
         {Array.from({ length: STAMPS_PER_CARD }, (_, index) => {
           const stamp = stamps[index]
+          const label = stamp
+            ? `Stamp ${index + 1}: ${stamp.shiny ? 'Shiny ' : ''}${stamp.name}, ${stamp.types.join(' and ')}`
+            : `Stamp ${index + 1}: empty`
           return (
-            <li
-              key={index}
-              aria-label={stamp
-                ? `Stamp ${index + 1}: ${stamp.shiny ? 'Shiny ' : ''}${stamp.name}, ${stamp.types.join(' and ')}`
-                : `Stamp ${index + 1}: empty`}
-              className={cn(
-                'relative flex min-w-0 flex-col items-center rounded-md border px-0.5 py-1.5 text-center',
+            <li key={index} aria-label={label} className="flex min-w-0 flex-col items-center text-center">
+              <div className={cn(
+                'relative flex aspect-square w-full max-w-[64px] items-center justify-center rounded-full border',
                 stamp
-                  ? stamp.shiny
-                    ? 'border-game-ochre bg-game-ochre/10'
-                    : 'border-game-card-border bg-game-surface'
-                  : 'border-dashed border-game-card-border text-game-muted',
-              )}
-            >
-              {stamp ? (
-                <>
-                  <Image
-                    src={getBundledPokemonSpriteUrl({ formId: stamp.formId, shiny: stamp.shiny })}
-                    alt=""
-                    width={44}
-                    height={44}
-                    unoptimized
-                    className="aspect-square w-full max-w-11 object-contain"
-                  />
-                  {stamp.shiny && <Sparkles aria-hidden="true" className="absolute right-0.5 top-0.5 size-3.5 text-game-ochre" />}
-                  <span className="w-full break-words text-[10px] font-bold capitalize leading-tight">{stamp.name}</span>
-                  <div className="mt-1 flex flex-col items-center gap-0.5">
-                    {[...new Set(stamp.types)].map((type) => (
-                      <span key={type} className="rounded bg-game-card-border/50 px-1 text-[9px] font-semibold capitalize leading-tight text-game-ink">
-                        {type}
+                  ? 'border-game-card-border bg-game-canvas/65 ring-1 ring-inset ring-game-card-border/45'
+                  : 'border-dashed border-game-card-border/90 bg-game-canvas/40',
+                stamp?.shiny && 'border-game-ochre/65 bg-game-ochre/10 ring-game-ochre/20',
+                celebratingIndex === index && 'ring-2 ring-game-ochre/80',
+              )}>
+                {stamp ? (
+                  <>
+                    <Image
+                      src={getBundledPokemonSpriteUrl({ formId: stamp.formId, shiny: stamp.shiny })}
+                      alt=""
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className="size-[78%] object-contain"
+                    />
+                    {stamp.shiny && (
+                      <span className="absolute -right-0.5 -top-0.5 grid size-[18px] place-items-center rounded-full border border-game-ochre/30 bg-game-surface-raised text-game-ochre">
+                        <Sparkles aria-hidden="true" className="size-3" />
                       </span>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <span className="flex min-h-14 items-center justify-center">
-                  <Stamp aria-hidden="true" className="size-4 opacity-50" />
-                </span>
+                    )}
+                  </>
+                ) : (
+                  <Stamp aria-hidden="true" className="size-4 text-game-muted/60" />
+                )}
+              </div>
+              <span title={stamp?.name} className="mt-1.5 w-full truncate text-[10px] font-bold capitalize leading-4 text-game-ink sm:text-xs">
+                {stamp?.name || <span aria-hidden="true" className="font-medium text-game-muted">Empty</span>}
+              </span>
+              {stamp && (
+                <div className="mt-0.5 flex flex-col items-center gap-0.5">
+                  {[...new Set(stamp.types)].map((type) => (
+                    <span key={type} className={cn(
+                      'rounded px-1 py-px text-[9px] font-semibold capitalize leading-none sm:text-[10px]',
+                      typeInk[type] ?? typeInk.normal,
+                    )}>{type}</span>
+                  ))}
+                </div>
               )}
             </li>
           )
         })}
       </ol>
-      {matches.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {matches.map(([type, count]) => (
-            <span key={type} className="rounded-full border border-game-card-border px-2 py-0.5 text-xs font-semibold capitalize text-game-ink">
-              {type} ×{count}
-            </span>
-          ))}
+      {(card || typeMatch || shinyCount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-game-card-border/65 px-4 py-2.5 text-[11px] text-game-muted sm:px-5">
+          {card && <span>Started {cardDate.format(new Date(card.startedOn))}</span>}
+          <div className="flex flex-wrap items-center gap-2.5 font-semibold text-game-ink">
+            {typeMatch && <span className="capitalize">{typeMatch[0]} ×{typeMatch[1]}</span>}
+            {shinyCount > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Sparkles aria-hidden="true" className="size-3 text-game-ochre" /> Shiny ×{shinyCount}
+              </span>
+            )}
+          </div>
         </div>
       )}
     </section>
