@@ -71,6 +71,7 @@ Use targeted tests when possible, then run `typecheck` and `lint` for cross-file
 ## Data Authoring Notes
 
 - Static entries usually live in per-area files under `src/data/<system>/entries`.
+- Keep numbered route activities under their associated town or existing Explore area. Use the route name on the activity cards; don’t add a separate area for each new route.
 - Imported but empty future Kanto area files are normal.
 - `requirements` control visibility/unlock. `criteria` control entry/completion/cost.
 - `hide` and `overrides` are used to replace older Explore entries.

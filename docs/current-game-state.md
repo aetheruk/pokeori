@@ -1,3 +1,5 @@
+Release `0.69.51`: Route 29’s Catch, Battle, and Field Observation activities appear under New Bark Town instead of a separate Johto area. Unlock requirements, encounter levels, and spawn odds are unchanged.
+
 Release `0.69.50`: Professor Elm points the player toward Mr. Pokémon’s house in a new main-story task. Completing it updates My Journal and opens Route 29 for catching, wild battles, and Field Observation.
 
 Release `0.69.49`: Identified Pokémon in the Box show a small Normal TM sprite at the bottom centre of their tile if their form has a research TM the player hasn't earned and doesn't already own.
@@ -1620,7 +1622,7 @@ Route 15 unlocks after `route-15-choo-rest` (_Catching His Breath_), Detective C
 - `pallet-catching-up-with-choo` (_Catching up with Choo_) follows `pallet-an-acorn-to-an-oak`. Ray welcomes the player to his home in Pallet Town, explains he grew up near Oak’s Lab, and reveals the boat he has been restoring in his garden. After the conversation and 500 Explorer XP reward, the `pallet-johto-journey` Surf game appears in Pallet Town. Its 120-second wooden-boat course requires 1,000 points to win; failed runs end normally and remain retryable. Winning awards 2,000 Explorer XP, removes the game from Explore, and unlocks Johto and New Bark Town.
 - `new-bark-a-whole-new-world` (_A Whole New World_) appears after a winning `pallet-johto-journey` run. Choo asks a red-haired stranger for directions to Elm’s Lab, then leads the player onward. The task’s secret `item_owned` criterion consumes one Shadow Crystal on completion while showing only `???` / “Secret Requirement” in the criteria UI, preserving the later reveal that Silver took it.
 - `new-bark-town-harbor` unlocks after `new-bark-a-whole-new-world`. Its Old, Good, and Super Rod pools use the Johto G/S/C tables: level 10 Magikarp/Tentacool, level 20 Magikarp/Tentacool/Chinchou/Shellder, and level 40 Chinchou/Shellder/Tentacruel/Lanturn.
-- `new-bark-the-pokemon-professor` (_The Pokémon Professor_) follows _A Whole New World_. Elm tells Choo and the player that Oak is visiting Mr. Pokémon north of Cherrygrove. Completing the conversation updates My Journal and unlocks Route 29 on the Johto map, between New Bark Town and Cherrygrove. Cherrygrove and Mr. Pokémon’s house remain unauthored.
+- `new-bark-the-pokemon-professor` (_The Pokémon Professor_) follows _A Whole New World_. Elm tells Choo and the player that Oak is visiting Mr. Pokémon north of Cherrygrove. Completing the conversation updates My Journal and unlocks Route 29’s activities under Explore → Johto → New Bark Town. Cherrygrove and Mr. Pokémon’s house remain unauthored.
 - Route 29’s catch, wild battle, and Field Observation activities share a level 25–32 base pool: 35% Pidgey, 35% Rattata, and 30% Sentret from 06:00 to 17:59 or 30% Hoothoot from 18:00 to 05:59 on the Johto clock.
 
 ## Known Future Gates
