@@ -53,13 +53,17 @@ mock.module('payload', () => ({
   getPayload: mock(async () => payloadMock),
 }))
 
-mock.module('@/utilities/weather', () => ({
-  ensureUserWeatherSlot: mock(async () => ({
+mock.module('@/utilities/weather', () => {
+  const ensureWeather = mock(async () => ({
     slot: 1,
     updatedAt: new Date().toISOString(),
-  })),
-  resolveRequirementWeather: mock(() => 'clear'),
-}))
+  }))
+  return {
+    ensureUserWeatherSlot: ensureWeather,
+    ensureUserWeatherSlotForRead: ensureWeather,
+    resolveRequirementWeather: mock(() => 'clear'),
+  }
+})
 
 const actualUserState = await import('@/utilities/user-state')
 
@@ -105,6 +109,22 @@ describe('task_complete reward cascading', () => {
     setPokedexMapMock.mockClear()
     setCompletedTasksMapMock.mockClear()
     setTcgMapMock.mockClear()
+  })
+
+  test('the secret Route 29 reward persists Marill and plays its scene only once', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { route29MarillReward, route29MarillTaskId } = await import('@/data/route-29')
+    const rewards = [route29MarillReward(15)]
+    const options = { ...transactionOptions, skipDropChance: true }
+
+    const first = await grantRewards('user-1', rewards, options)
+    expect(completedTasksState[route29MarillTaskId]?.count).toBe(1)
+    expect(first.summary.tasksCompleted).toEqual([])
+    expect(first.summary.taskExitModals?.map((modal) => modal.title)).toEqual(['Not My Pokémon'])
+
+    const second = await grantRewards('user-1', rewards, options)
+    expect(completedTasksState[route29MarillTaskId]?.count).toBe(1)
+    expect(second.summary.taskExitModals || []).toEqual([])
   })
 
   test('grants rewards owned by a task completed from an activity reward', async () => {

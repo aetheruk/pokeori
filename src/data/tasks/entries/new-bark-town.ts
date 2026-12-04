@@ -1,9 +1,14 @@
 import type { Task } from '../../types'
+import { lyraChallengeTaskId, route29Background, route29MarillTaskId } from '../../route-29'
 
 const newBarkBackground = '/backgrounds/johto-new-bark-town.avif'
 const elmLabBackground = '/backgrounds/lab.avif'
 const elmIcon = { type: 'trainer', id: 'elm' } as const
 const chooIcon = { type: 'trainer', id: 'detective' } as const
+const marillIcon = { type: 'pokemon', id: '183' } as const
+const ethanIcon = { type: 'trainer', id: 'ethan' } as const
+const lyraIcon = { type: 'trainer', id: 'lyra' } as const
+const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
   {
@@ -145,6 +150,134 @@ export const newBarkTownTasks: Task[] = [
       message:
         'So much for finding Oak at the lab. At least he’s nearby. It’s quieter out here than it was in Kanto. For the first time in a while, I don’t feel like I have to keep looking over my shoulder.',
       closeButtonText: 'On to Route 29',
+    },
+  },
+  {
+    id: route29MarillTaskId,
+    name: 'Not My Pokémon',
+    description: 'A Marill mistakes you for its trainer on Route 29.',
+    category: 'Secret',
+    subCategory: 'New Bark Town',
+    background: route29Background,
+    icon: marillIcon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [],
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      background: route29Background,
+      title: 'Not My Pokémon',
+      icon: marillIcon,
+      message:
+        'A Marill runs right up to you. Then it looks up, realises you’re not its trainer and darts off towards New Bark Town.',
+      closeButtonText: 'Back to New Bark Town',
+    },
+  },
+  {
+    id: ethanTaskId,
+    name: 'Ethan’s Adventure',
+    description: 'Ah, the Marill found its trainer!',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: newBarkBackground,
+    icon: ethanIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Say Hi',
+    requirements: [{ type: 'task_completed', targetId: route29MarillTaskId }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: newBarkBackground,
+        title: 'Ethan',
+        icon: ethanIcon,
+        message: 'Hey there! Sorry if my Marill caused you any bother.',
+        buttons: [{ text: 'Not at all', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: newBarkBackground,
+        title: 'Ethan',
+        icon: ethanIcon,
+        message:
+          'Hey, are you a Trainer too? I got my last Johto badge a while back. I thought I’d take on the Elite Four next, but have you seen how far away the League is?',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: newBarkBackground,
+        title: 'Ethan',
+        icon: ethanIcon,
+        message:
+          'Besides, there’s still loads I want to see in Johto. If I could do one thing, I’d fly with Ho-Oh. Of course, I’d have to find it first. Assuming it’s even real.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: newBarkBackground,
+        title: 'Ethan',
+        icon: ethanIcon,
+        message: 'Sorry, I get a bit carried away. Come on, Marill. Good luck on your journey!',
+        buttons: [{ text: 'You too!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: newBarkBackground,
+      title: 'Ho-Oh',
+      icon: { type: 'pokemon', id: '250' },
+      message:
+        'I think I’ve heard of Ho-Oh. The stories say it can bring Pokémon back from the dead. I wonder where Ethan’s going to look for it.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: lyraChallengeTaskId,
+    name: 'Lyra’s Late Appearance!',
+    description: 'There’s a girl looking around like she’s lost something. I wonder if she needs help.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: newBarkBackground,
+    icon: lyraIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Hello, need help?',
+    requirements: [{ type: 'task_completed', targetId: ethanTaskId }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: newBarkBackground,
+        title: 'Lyra',
+        icon: lyraIcon,
+        message:
+          'Oh, hey! I’m fine, thanks. I’m supposed to meet my friend Ethan. I’m a bit late, though. You haven’t seen him, have you?',
+        buttons: [{ text: 'Erm… he just left', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: newBarkBackground,
+        title: 'Lyra',
+        icon: lyraIcon,
+        message:
+          'He left?! Of course he did. We were meant to get a practice battle in before I leave for Victory Road. Hang on, you’re a Trainer. Fancy a battle? League rules. Three Pokémon each.',
+        buttons: [{ text: 'You’re on!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: newBarkBackground,
+      title: 'A Challenge from Lyra',
+      icon: lyraIcon,
+      message: 'My first trainer battle in Johto! If Lyra’s headed for Victory Road, she’s already got eight badges. This could be tough.',
+      closeButtonText: 'Get Ready',
     },
   },
 ]

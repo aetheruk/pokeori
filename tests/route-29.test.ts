@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { locations } from '@/data/locations'
+import { getIcon } from '@/data/user'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
@@ -53,6 +54,37 @@ describe('Johto’s first main-story handoff', () => {
     expect(catching.levelRange).toEqual(levelRange)
     expect(field.settings.levelRange).toEqual(levelRange)
     for (const enemy of battle.enemyTeam) expect(enemy.level).toEqual(levelRange)
+  })
+
+  test('the once-only Marill scene leads to Ethan, Lyra and a retryable trainer battle', () => {
+    const marill = 'route-29-not-my-pokemon'
+    for (const [entry, odds] of [[catching, 15], [field, 15], [battle, 5]] as const) {
+      expect(entry.rewards).toContainEqual({
+        type: 'task_complete', targetId: marill, dropChance: odds, secret: true,
+      })
+    }
+    const marillTask = tasks.find((entry) => entry.id === marill)!
+    expect(marillTask).toMatchObject({ secret: true, repeatable: false, completionTrigger: 'auto' })
+    expect(marillTask.exitModal).toMatchObject({ title: 'Not My Pokémon', icon: { type: 'pokemon', id: '183' } })
+    const ethan = tasks.find((entry) => entry.id === 'new-bark-ethans-adventure')!
+    const lyra = tasks.find((entry) => entry.id === 'new-bark-lyras-late-appearance')!
+    const lyraBattle = battles.find((entry) => entry.id === 'new-bark-lyra-battle')!
+    for (const [entry, prerequisite] of [[ethan, marill], [lyra, ethan.id], [lyraBattle, lyra.id]] as const) {
+      expect([entry.category, entry.subCategory]).toEqual([category, subCategory])
+      const stats = { battleResults: [] } as Partial<RequirementData>
+      expect(check(entry.requirements, { ...stats, ...done() })).toBe(false)
+      expect(check(entry.requirements, { ...stats, ...done(prerequisite) })).toBe(true)
+    }
+    expect(lyraBattle.requirements).toContainEqual({
+      type: 'battle_result', targetId: lyraBattle.id, battleStatus: 'win', inverse: true,
+    })
+    expect(lyraBattle.maxPokemon).toBe(3)
+    expect(lyraBattle.winMessage).toBeTruthy()
+    expect(lyraBattle.loseMessage).toBeTruthy()
+    expect(lyraBattle.rewards).toEqual(['trainer-ethan', 'trainer-lyra'].map((targetId) => ({
+      type: 'icon', targetId, dropChance: 100, secret: true,
+    })))
+    for (const reward of lyraBattle.rewards) expect(getIcon(String(reward.targetId))).toBeDefined()
   })
 
   // Johto uses Asia/Tokyo (UTC+9), not the server's local clock.

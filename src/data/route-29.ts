@@ -1,4 +1,14 @@
-import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
+import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
+
+export const route29MarillTaskId = 'route-29-not-my-pokemon'
+export const lyraChallengeTaskId = 'new-bark-lyras-late-appearance'
+
+export const route29MarillReward = (dropChance: number): Reward => ({
+  type: 'task_complete',
+  targetId: route29MarillTaskId,
+  dropChance,
+  secret: true,
+})
 
 export const route29Background = '/backgrounds/grassy-route.avif'
 export const route29Icon: TaskIcon = { type: 'local', id: '/sprites/tall_grass-v2.avif' }

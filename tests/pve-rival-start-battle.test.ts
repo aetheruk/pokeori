@@ -343,4 +343,31 @@ describe('PVE battle start', () => {
     expect(result.success).toBe(true)
     expect(result.state?.enemyName).toBe('Celia')
   })
+
+  test('starts Lyra with three level-50 Pokémon and applies their authored natures and stats', async () => {
+    const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+    const { newBarkTownBattles } = await import('@/data/battles/entries/new-bark-town')
+    const config = newBarkTownBattles[0]
+    const normal = await startBattleFromConfig(playerUser, {
+      ...config,
+      enemyTeam: config.enemyTeam.map((enemy) => ({ ...enemy, nature: undefined })),
+    })
+    redisStore.clear()
+    const result = await startBattleFromConfig(playerUser, config)
+    expect(normal.success).toBe(true)
+    expect(result.success).toBe(true)
+    const team = result.state!.enemyTeam
+    const neutral = normal.state!.enemyTeam
+    expect(team.map(({ speciesId, level, nature }) => [speciesId, level, nature])).toEqual([
+      [232, 50, 'adamant'], [154, 50, 'bold'], [134, 50, 'modest'],
+    ])
+    for (const [index, pokemon] of team.entries()) {
+      expect(pokemon.ivs).toEqual(config.enemyTeam[index].ivs)
+      expect(pokemon.evs).toEqual(config.enemyTeam[index].evs)
+    }
+    expect(team[0].stats.attack).toBe(Math.floor(neutral[0].stats.attack * 1.1))
+    expect(team[0].stats.specialAttack).toBe(Math.floor(neutral[0].stats.specialAttack * 0.9))
+    expect(team[1].stats.defense).toBe(Math.floor(neutral[1].stats.defense * 1.1))
+    expect(team[2].stats.specialAttack).toBe(Math.floor(neutral[2].stats.specialAttack * 1.1))
+  })
 })

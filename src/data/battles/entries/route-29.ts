@@ -1,4 +1,4 @@
-import { route29Activity, route29Encounters, route29LevelRange } from '../../route-29'
+import { route29Activity, route29Encounters, route29LevelRange, route29MarillReward } from '../../route-29'
 import type { BattleConfig } from '../../types'
 
 export const route29Battles: BattleConfig[] = [
@@ -16,5 +16,6 @@ export const route29Battles: BattleConfig[] = [
       level: route29LevelRange,
     })),
     enemyAttackTelegraphChance: 2,
+    rewards: [route29MarillReward(5)],
   },
 ]
