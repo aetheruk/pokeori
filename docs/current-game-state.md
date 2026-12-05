@@ -1,3 +1,5 @@
+Release `0.69.66`: Headbutt uses an illustrated tree icon on the Explore action and in the minigame instead of the generic TM sprite. The TM ownership requirement and gameplay are unchanged.
+
 Release `0.69.65`: Task dialogue buttons wrap long trainer replies and closing labels on narrow screens without changing dialogue or progression.
 
 Release `0.69.64`: **Return of the Bug God** now appears in Cherrygrove after **Showing You the Ropes**, alongside the Poké Mart and shore fishing, provided the player has completed Viridian’s **Bug Out**. Owning the reusable Headbutt TM is still needed to finish the tutorial. The task ID and Route 29 Headbutt unlock are unchanged, so anyone who finished the tutorial before the move keeps access.
