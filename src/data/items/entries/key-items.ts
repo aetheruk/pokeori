@@ -1,6 +1,7 @@
 import { Item } from '../types'
 import { DEED_POLL_ITEM_ID, FUJI_GLASSES_ITEM_ID } from '../special-item-ids'
 import { STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
+import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   FISHER_SECRET_BOOKS,
@@ -890,6 +891,24 @@ export const keyItems: Item[] = [
     description: 'A piece of amber that contains the genetic material of an ancient Pokémon.',
     category: 'key',
     spriteId: 'old-amber',
+  },
+  {
+    id: GOLDEN_APRICORN_ID,
+    name: 'Golden Apricorn',
+    description: 'A remarkably rare Apricorn with a golden sheen, found by headbutting a tree.',
+    category: 'key',
+    spriteId: 'materials/nut-yellow',
+    spriteFilter: 'saturate(1.15) brightness(1.08)',
+    unique: true,
+  },
+  {
+    id: SILVER_APRICORN_ID,
+    name: 'Silver Apricorn',
+    description: 'A remarkably rare Apricorn with a silvery sheen, found by headbutting a tree.',
+    category: 'key',
+    spriteId: 'materials/nut-white',
+    spriteFilter: 'grayscale(1) contrast(1.12) brightness(1.08)',
+    unique: true,
   },
   // Scales
 

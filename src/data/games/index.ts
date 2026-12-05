@@ -365,6 +365,7 @@ export interface GameSettings {
   }
   sky?: string
   fishingSprite?: string
+  gatheringMode?: 'headbutt'
   waterAnimationSpeed?: number
   safariCapture?: {
     balls: number

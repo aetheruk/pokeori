@@ -36,6 +36,7 @@ import { useAudio } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { items } from '@/data/items'
 import { getCurrency } from '@/data/currencies'
+import { HEADBUTT_TM_ID } from '@/data/headbutt'
 import type {
   FishingGameConfig,
   FishingSceneConfig,
@@ -396,11 +397,46 @@ type GamePhase =
   | 'missed'
   | 'early'
 
+function HeadbuttScene({ background, shaking }: { background?: string; shaking: boolean }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      <Image
+        src={background || '/backgrounds/grassy-route.avif'}
+        alt=""
+        fill
+        unoptimized
+        className="object-cover"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/65" />
+      <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
+        <Image
+          src="/sprites/headbutt-tree.svg"
+          loading="eager"
+          alt=""
+          width={192}
+          height={192}
+          unoptimized
+          className={cn(
+            'h-[min(34dvh,12rem)] w-[min(34dvh,12rem)] object-contain pixelated drop-shadow-xl',
+            shaking && 'origin-bottom motion-safe:animate-[headbutt_tree_shake_0.14s_ease-in-out_infinite]',
+          )}
+        />
+        {shaking && (
+          <div className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-sm font-bold text-game-ink shadow-md" role="status">
+            Now!
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function FishingGame({ encounter }: FishingGameProps) {
   useGameMusic(encounter)
   const { playSfx } = useAudio()
   const router = useRouter()
   const { refreshUser, gameData } = useUser()
+  const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
 
   const sceneConfig = useMemo<FishingSceneConfig>(
     () =>
@@ -430,8 +466,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
   )
 
   // State
-  const [selectedRod, setSelectedRod] = useState<RodType | null>(null)
-  const [phase, setPhase] = useState<GamePhase>('select-rod')
+  const [selectedRod, setSelectedRod] = useState<RodType | null>(isHeadbutt ? 'old' : null)
+  const [phase, setPhase] = useState<GamePhase>(isHeadbutt ? 'idle' : 'select-rod')
   const phaseRef = useRef(phase)
   phaseRef.current = phase
 
@@ -456,6 +492,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
   const [isStartingNetCatch, setIsStartingNetCatch] = useState(false)
 
   // Refs
+  const castTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const appearTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reactionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -463,6 +500,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
   // Cleanup
   useEffect(() => {
     return () => {
+      if (castTimeoutRef.current) clearTimeout(castTimeoutRef.current)
       if (timerRef.current) clearInterval(timerRef.current)
       if (appearTimeoutRef.current) clearTimeout(appearTimeoutRef.current)
       if (reactionTimeoutRef.current) clearTimeout(reactionTimeoutRef.current)
@@ -490,8 +528,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
     setHookedData(null)
 
     // Simulate cast animation time
-    setTimeout(async () => {
-      setPhase('waiting')
+    castTimeoutRef.current = setTimeout(async () => {
+      if (!isHeadbutt) setPhase('waiting')
       const res = await castFishingLine(selectedRod)
       if (!res.success) {
         if (res.recoverToExplore) {
@@ -508,6 +546,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
       setReactionTime(res.reactionTime ?? 2000)
       setNibbleSymbol(res.symbol || null)
       setKeepNet(res.keepNet || [])
+      if (isHeadbutt) setPhase('waiting')
 
       // Interval only updates the countdown for UI, does NOT control logic
       const updateTimer = () => {
@@ -533,8 +572,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
           return prev
         })
       }, delay)
-    }, 600) // Cast animation duration
-  }, [router, selectedRod])
+    }, isHeadbutt ? 0 : 600) // Cast animation duration
+  }, [isHeadbutt, router, selectedRod])
 
   // Phase change side-effects
   useEffect(() => {
@@ -722,7 +761,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
 
   // Rod item ID mapping
   const rodItemIds: Record<RodType, string> = {
-    old: 'old-rod',
+    old: isHeadbutt ? HEADBUTT_TM_ID : 'old-rod',
     good: 'good-rod',
     super: 'super-rod',
   }
@@ -770,19 +809,23 @@ export function FishingGame({ encounter }: FishingGameProps) {
         } as CSSProperties
       }
     >
-      <FishingScene
-        encounter={encounter}
-        scene={sceneConfig}
-        phase={phase}
-        selectedRod={selectedRod}
-      />
+      {isHeadbutt ? (
+        <HeadbuttScene background={encounter.background} shaking={phase === 'nibble'} />
+      ) : (
+        <FishingScene
+          encounter={encounter}
+          scene={sceneConfig}
+          phase={phase}
+          selectedRod={selectedRod}
+        />
+      )}
 
       {/* Header UI */}
       <div className="absolute left-0 right-0 top-0 z-50 flex items-start px-0 pt-[max(1rem,env(safe-area-inset-top))] pointer-events-none">
         {/* Rod and keep-net icon strip */}
         {selectedRod && phase !== 'select-rod' && (
           <section
-            aria-label="Fishing rod and keep net"
+            aria-label={isHeadbutt ? 'Headbutt and keep net' : 'Fishing rod and keep net'}
             className="pointer-events-auto flex w-full items-center gap-2 border-b border-game-night-border/60 bg-game-night-surface/80 px-3 py-2 shadow-lg backdrop-blur-md"
           >
             <ItemSprite itemId={rodItemIds[selectedRod]} alt="" width={28} height={28} />
@@ -829,7 +872,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
           <DialogHeader>
             <DialogTitle className="font-display">Catch from your net?</DialogTitle>
             <DialogDescription>
-              Start a normal fishing catch with this Pokémon. It leaves the net
+              Start a {isHeadbutt ? 'catch' : 'normal fishing catch'} with this Pokémon. It leaves the net
               for the attempt; the rest of your keep-net contents follow the
               usual catch rules.
             </DialogDescription>
@@ -876,13 +919,13 @@ export function FishingGame({ encounter }: FishingGameProps) {
       <RewardResultOverlay
         result={takeResult}
         icon={takeResultIcon || undefined}
-        iconAlt="Fishing contents"
+        iconAlt={isHeadbutt ? 'Tree find' : 'Fishing contents'}
         onClose={() => {
           setTakeResult(null)
           setTakeResultIcon(null)
           router.push('/game/explore')
         }}
-        title="Fishing reward"
+        title={isHeadbutt ? 'Headbutt reward' : 'Fishing reward'}
       />
 
       <Dialog
@@ -893,7 +936,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
       >
         <DialogContent className="game-paper-background border-game-border bg-game-surface text-game-ink sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-display">Leave fishing?</DialogTitle>
+            <DialogTitle className="font-display">{isHeadbutt ? 'Leave the trees?' : 'Leave fishing?'}</DialogTitle>
             <DialogDescription>
               By taking this item, you forfeit your keep net. To claim all items
               in your keep net, you’ll need to successfully capture a Pokémon.
@@ -976,7 +1019,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
         )}
 
         {/* BOBBER ANIMATION */}
-        {selectedRod &&
+        {!isHeadbutt && selectedRod &&
           [
             'casting',
             'waiting',
@@ -1056,7 +1099,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
             aria-live="polite"
           >
             <span className="text-3xl font-black text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
-              GOT AWAY...
+              {isHeadbutt ? 'MISSED THE SHAKE…' : 'GOT AWAY...'}
             </span>
           </div>
         )}
@@ -1245,7 +1288,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                 ? handleRecast
                 : handleAction
             }
-            onTouchStart={(e) => {
+            onTouchStart={isHeadbutt ? undefined : (e) => {
               if (phase === 'casting') return
               e.preventDefault()
               if (phase === 'missed' || phase === 'early') {
@@ -1256,10 +1299,9 @@ export function FishingGame({ encounter }: FishingGameProps) {
             }}
             disabled={phase === 'casting'}
           >
-            {phase === 'idle' && 'CAST'}
+            {phase === 'idle' && (isHeadbutt ? 'Watch the tree' : 'CAST')}
             {phase === 'casting' && '...'}
-            {phase === 'waiting' && 'HOOK!'}
-            {phase === 'nibble' && 'HOOK!'}
+            {(phase === 'waiting' || phase === 'nibble') && (isHeadbutt ? 'Headbutt' : 'HOOK!')}
             {(phase === 'missed' || phase === 'early') && 'TRY AGAIN'}
           </Button>
         </div>
@@ -1267,6 +1309,10 @@ export function FishingGame({ encounter }: FishingGameProps) {
 
       {/* Tailwind Animations */}
       <style jsx global>{`
+        @keyframes headbutt_tree_shake {
+          0%, 100% { transform: rotate(-6deg); }
+          50% { transform: rotate(6deg); }
+        }
         @keyframes fishing_caustics {
           0%,
           100% {

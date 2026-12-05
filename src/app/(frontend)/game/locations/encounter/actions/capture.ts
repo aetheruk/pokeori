@@ -1098,7 +1098,7 @@ export async function attemptCapture(
       ? state.locationId.replace('fishing:', '')
       : undefined
     await recordDailyActivityProgress(user.id, {
-      kind: fishingEncounterId ? 'fishing_catch' : 'catch',
+      kind: fishingEncounterId && state.gatheringMode !== 'headbutt' ? 'fishing_catch' : 'catch',
       legacyType: 'daily_catch',
       sourceId: fishingEncounterId || state.locationId,
       amount: 1,

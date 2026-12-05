@@ -16,6 +16,7 @@ import { getCurrency } from '@/data/currencies'
 import type { TaskIcon } from '@/data/tasks/types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
 import { STAMP_RALLY_ACTIVITY_ID, STAMP_RALLY_ICON } from '@/data/stamp-rally'
+import { HEADBUTT_TM_ID } from '@/data/headbutt'
 
 interface ExploreCardProps {
   entry: ExploreDisplayItem
@@ -41,7 +42,9 @@ const getActivityTone = (modeItem: ExploreItem) => {
 
   if (modeItem.type === 'game' && gameType === 'fishing') {
     return {
-      iconText: 'text-game-stance-blue-strong',
+      iconText: (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? 'text-game-moss-strong'
+        : 'text-game-stance-blue-strong',
     }
   }
 
@@ -113,7 +116,9 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
           : modeItem.originalData.gameType === 'tcg-battle'
             ? 'deck-box'
             : modeItem.originalData.gameType === 'fishing'
-              ? 'super-rod'
+              ? (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+                ? HEADBUTT_TM_ID
+                : 'super-rod'
               : 'rotom-light-bulb-manual',
     }
   }
@@ -221,7 +226,9 @@ function ExploreCardComponent({
       modeItem.type === 'game' &&
       (modeItem.originalData as any).gameType === 'fishing'
     ) {
-      return 'Fish'
+      return (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? 'Headbutt'
+        : 'Fish'
     }
     if (isGrouped && modeItem.type === 'game') {
       return /\s+EX$/i.test(modeItem.name) ? 'EX' : 'Normal'

@@ -70,6 +70,7 @@ export interface EncounterState {
   }
   /** Fishing haul to settle on capture or forfeit on a failed catch. */
   fishingKeepNet?: FishingKeepNetEntry[]
+  gatheringMode?: 'headbutt'
   /** Crystal multiplier from matching forms stored in the fishing keep net. */
   fishingCatchCrystalMultiplier?: number
 

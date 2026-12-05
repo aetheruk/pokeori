@@ -1,13 +1,22 @@
 import { describe, expect, test } from 'bun:test'
 import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
+import { fishingGames } from '@/data/games/fishing'
 import { locations } from '@/data/locations'
 import { getIcon } from '@/data/user'
+import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '@/data/route-29'
+import { shops } from '@/data/shops'
+import { getRemainingStock, isOutOfStock } from '@/utilities/shops/stock'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
 import { rollLuredEncounter } from '@/utilities/pokemon/encounter-spawn'
-import { checkRequirement, type RequirementData } from '@/utilities/requirements'
+import {
+  checkRequirement,
+  getRegionTimeZone,
+  getTimeZoneClockTime,
+  type RequirementData,
+} from '@/utilities/requirements'
 
 const category = 'Johto'
 const subCategory = 'New Bark Town'
@@ -47,6 +56,102 @@ describe('Johto’s first main-story handoff', () => {
     }
     expect(subCategories[subCategory]?.region).toBe(category)
     expect(subCategories['Route 29']).toBeUndefined()
+  })
+
+  test('the road checks five Route 29 wins and two catches before Cherrygrove opens', () => {
+    const road = tasks.find((task) => task.id === roadToCherrygroveTaskId)!
+    const explore = tasks.find((task) => task.id === exploreCherrygroveTaskId)!
+    const city = subCategories['Cherrygrove City']
+    const stats = (wins: number, catches: number) => ({
+      battleResults: [{ battleId: battle.id, wins, losses: 9 }, { battleId: 'new-bark-lyra-battle', wins: 9, losses: 0 }],
+      locationEncounterResults: [{ locationId: catching.id, wins: catches, losses: 9 }, { locationId: 'other-route', wins: 9, losses: 0 }],
+    })
+    expect(road).toMatchObject({ category, subCategory, repeatable: false, completionTrigger: 'manual' })
+    expect(check(road.requirements, { ...done(arrival), ...stats(5, 2) })).toBe(false)
+    expect(check(road.requirements, done(arrival, elm))).toBe(true)
+    expect(check(road.criteria, stats(4, 2))).toBe(false)
+    expect(check(road.criteria, stats(5, 1))).toBe(false)
+    expect(check(road.criteria, stats(5, 2))).toBe(true)
+    expect(city.region).toBe(category)
+    expect(explore).toMatchObject({ category, subCategory: city.category, repeatable: false, completionTrigger: 'manual' })
+    for (const requirements of [city.unlockRequirements, explore.requirements]) {
+      expect(check(requirements, { ...done(arrival, elm), ...stats(5, 2) })).toBe(false)
+      expect(check(requirements, done(arrival, elm, road.id))).toBe(true)
+    }
+    expect(explore.enterModal).toBeUndefined()
+    expect(explore.exitModal?.message).toContain('déjà vu')
+    expect(explore.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 500 }])
+  })
+
+  test('the town guide unlocks five remedies and three single-pouch purchases a day', () => {
+    const guide = tasks.find((task) => task.id === cherrygroveGuideTaskId)!
+    const mart = shops.find((entry) => entry.id === 'cherrygrove-city-mart')!
+    expect(guide).toMatchObject({ category, subCategory: 'Cherrygrove City', repeatable: false })
+    expect(check(guide.requirements, done(roadToCherrygroveTaskId))).toBe(false)
+    expect(check(guide.requirements, done(exploreCherrygroveTaskId))).toBe(true)
+    expect(guide.enterModal?.map((step) => step.buttons?.[0]?.type))
+      .toEqual(['navigate', 'navigate', 'navigate', 'navigate', 'navigate', 'navigate', 'success'])
+    expect(check(mart.requirements, done(exploreCherrygroveTaskId))).toBe(false)
+    expect(check(mart.requirements, done(exploreCherrygroveTaskId, guide.id))).toBe(true)
+    const { items } = mart
+    expect(items.flatMap((item) => item.rewards.map((reward) => reward.targetId)))
+      .toEqual(['antidote', 'awakening', 'burn-heal', 'ice-heal', 'paralyze-heal', 'pouch-of-nuts'])
+    for (const remedy of items.slice(0, -1)) expect(remedy.stock).toBeUndefined()
+    const pouch = items.at(-1)!
+    expect(pouch).toMatchObject({
+      stock: 3,
+      daily: true,
+      cost: [{ type: 'currency', id: 'pokedollars', amount: 1000 }],
+      rewards: [{ type: 'item', targetId: 'pouch-of-nuts', quantity: 1, dropChance: 100 }],
+    })
+    const today = new Date().toISOString()
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+    expect(getRemainingStock(pouch, { count: 2, lastPurchasedAt: today })).toBe(1)
+    expect(isOutOfStock(pouch, { count: 3, lastPurchasedAt: today })).toBe(true)
+    expect(getRemainingStock(pouch, { count: 3, lastPurchasedAt: yesterday })).toBe(3)
+  })
+
+  test('the tour unlocks Cherrygrove Shore with the correct rod levels and local day/night pools', () => {
+    const spot = fishingGames.find((entry) => entry.id === 'cherrygrove-city-fishing')!
+    expect(spot).toMatchObject({ category, subCategory: 'Cherrygrove City' })
+    expect(check(spot.requirements, done(exploreCherrygroveTaskId))).toBe(false)
+    expect(check(spot.requirements, done(cherrygroveGuideTaskId))).toBe(true)
+    const { old, good, super: superRod } = spot.settings.rods
+    for (const [rod, level] of [[old, 10], [good, 20], [superRod, 40]] as const) {
+      expect(rod?.levelRange).toEqual({ min: level, max: level })
+    }
+    for (const [utc, expectedTime, species] of [
+      ['2026-12-03T20:59:59Z', 'night', 120], // 05:59 in Johto
+      ['2026-12-03T21:00:00Z', 'day', 222], // 06:00
+      ['2026-12-04T08:59:59Z', 'day', 222], // 17:59
+      ['2026-12-04T09:00:00Z', 'night', 120], // 18:00
+    ] as const) {
+      const { hour } = getTimeZoneClockTime(new Date(utc), getRegionTimeZone(spot.category))
+      const time = hour >= 6 && hour < 18 ? 'day' : 'night'
+      expect(time).toBe(expectedTime)
+      const pool = (rod: typeof old) => rod?.encounters.entries
+        .filter((entry) => !entry.time || entry.time === time)
+        .map(({ speciesId, weight }) => [speciesId, weight])
+      expect(pool(old)).toEqual([[98, 15], [129, 85]])
+      expect(pool(good)).toEqual([[98, 50], [129, 40], [species, 10]])
+      expect(pool(superRod)).toEqual([[98, 60], [99, 10], [species, 30]])
+    }
+  })
+
+  test('the Traveling Salesman appears after the tour and is just a one-time chat', () => {
+    const salesman = tasks.find((task) => task.id === 'cherrygrove-traveling-salesman')!
+    expect(salesman).toMatchObject({
+      category, subCategory: 'Cherrygrove City', chat: true, repeatable: false,
+      completionTrigger: 'manual', completeButtonText: 'Hey!', criteria: [], rewards: [],
+    })
+    expect(check(salesman.requirements, done(exploreCherrygroveTaskId))).toBe(false)
+    expect(check(salesman.requirements, done(cherrygroveGuideTaskId))).toBe(true)
+    expect(salesman.enterModal?.slice(0, -1).map((step) => step.buttons?.[0]?.id))
+      .toEqual([2, 3, 4, 5])
+    expect(salesman.enterModal?.at(-1)?.buttons).toEqual([
+      { text: 'I couldn’t possibly see how that would benefit me at all.', type: 'success' },
+    ])
+    expect(salesman.exitModal).toBeUndefined()
   })
 
   test('the base level range is 25–32 for all three activities', () => {

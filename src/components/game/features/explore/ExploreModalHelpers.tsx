@@ -1160,6 +1160,9 @@ export function getFormattedRewards(
       fishingGame.settings.rods,
     )) {
       if (!rodConfig) continue
+      const activityLabel = fishingGame.settings.gatheringMode === 'headbutt'
+        ? 'Headbutt'
+        : rodLabels[rodType] || rodType
 
       const itemPool = getAuthoredFishingItemRewards(rodConfig)
       let secretRewardAdded = false
@@ -1177,7 +1180,7 @@ export function getFormattedRewards(
           rewardItems.push({
             icon: <SecretPokemonIcon className="h-8 w-8" />,
             label: '???',
-            subLabel: `${rodLabels[rodType] || rodType} Secret Reward`,
+            subLabel: `${activityLabel} Secret Reward`,
           })
           continue
         }
@@ -1196,7 +1199,7 @@ export function getFormattedRewards(
             />
           ),
           label: item?.name || entry.itemId,
-          subLabel: `${rodLabels[rodType] || rodType} Item Drop`,
+          subLabel: `${activityLabel} Item Drop`,
         })
       }
     }
@@ -1798,7 +1801,11 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
       <div className="space-y-6 mt-6">
         {rodEntries.map(([rodType, rodConfig]) => (
           <div key={rodType} className="space-y-4">
-            <SectionDivider>{rodLabels[rodType] || rodType}</SectionDivider>
+            <SectionDivider>
+              {fishingGame.settings.gatheringMode === 'headbutt'
+                ? 'Tree Pokémon'
+                : rodLabels[rodType] || rodType}
+            </SectionDivider>
             <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
               {rodConfig!.encounters.entries.map((enc: any, i: number) => {
                 const formId = getEncounterFormId(enc)

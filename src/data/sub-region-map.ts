@@ -1,5 +1,6 @@
 import type { TaskCondition, TaskIcon } from '@/data/tasks/types'
 import type { WeatherSlotMap } from '@/data/weather'
+import { roadToCherrygroveTaskId } from './route-29'
 
 export interface RegionData {
   category: string
@@ -438,6 +439,7 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'pokemon', id: '163' },
     music: '/music/johto-cherrygrove-city.m4a',
     description: 'A seaside city and an early stop for Johto trainers.',
+    unlockRequirements: [{ type: 'task_completed', targetId: roadToCherrygroveTaskId }],
   },
   'Dark Cave': {
     category: 'Dark Cave',

@@ -78,6 +78,17 @@ describe('Explore My Journal', () => {
     )
   })
 
+  test('follows the road to Cherrygrove and then the arrival without spoiling it', () => {
+    expect(getMessage('the-road-to-cherrygrove', 'new-bark-the-pokemon-professor')).toContain(
+      'Cherrygrove is just ahead',
+    )
+    expect(getMessage('the-road-to-cherrygrove')).not.toContain('old man')
+    expect(getMessage('explore-cherrygrove', 'the-road-to-cherrygrove')).toContain('old man')
+    expect(getMessage('cherrygrove-showing-you-the-ropes', 'explore-cherrygrove')).toContain(
+      'guide saw Oak take the north road',
+    )
+  })
+
   test('maps nonempty entries to unique one-time tasks', () => {
     const tasksById = new Map(tasks.map((task) => [task.id, task]))
     const seen = new Set<string>()
