@@ -1,5 +1,10 @@
 import type { Reward } from '@/utilities/rewards/reward-logic'
 import type { EndlessScoreInterval } from '@/data/games/shared'
+import {
+  getFieldObservationEvBerries,
+  getFieldObservationHealingBerries,
+  getFieldObservationNuts,
+} from './berry-drops'
 
 export interface EndlessMilestone {
   score: number
@@ -9,6 +14,7 @@ export interface EndlessMilestone {
 export interface EndlessRepeatingReward {
   everyScore: EndlessScoreInterval
   random?: boolean
+  randomPool?: 'research-forage'
   rewards?: Reward[]
 }
 
@@ -104,11 +110,13 @@ function multiplyRewardQuantity(
 export function getEarnedRepeatingRewards(
   repeatingRewards: EndlessRepeatingReward[],
   finalScore: number | undefined,
+  researchingLevel = 1,
+  random: () => number = Math.random,
 ): Reward[] {
   const normalizedScore = normalizeFinalScore(finalScore)
   if (normalizedScore === null) return []
 
-  return repeatingRewards.flatMap((entry) => {
+  return repeatingRewards.flatMap<Reward>((entry) => {
     if (entry.random) return []
     if (
       typeof entry.everyScore !== 'number' ||
@@ -118,6 +126,24 @@ export function getEarnedRepeatingRewards(
       return []
     const multiplier = Math.floor(normalizedScore / entry.everyScore)
     if (multiplier <= 0) return []
+
+    if (entry.randomPool === 'research-forage') {
+      const itemIds = [
+        ...getFieldObservationNuts(researchingLevel),
+        ...getFieldObservationHealingBerries(researchingLevel),
+        ...getFieldObservationEvBerries(researchingLevel),
+      ]
+      const quantities = new Map<string, number>()
+      for (let i = 0; i < multiplier; i++) {
+        const itemId = itemIds[Math.floor(random() * itemIds.length)]
+        quantities.set(itemId, (quantities.get(itemId) || 0) + 1)
+      }
+      return [...quantities].map(([targetId, quantity]) => ({
+        type: 'item' as const,
+        targetId,
+        quantity,
+      }))
+    }
 
     return (entry.rewards || []).map((reward) => ({
       ...reward,
@@ -213,6 +239,6 @@ export function getMaxAllowedEndlessScore(
     )
   }
 
-  const scorePerSecond = 10
+  const scorePerSecond = (gameType === 'run' && settings.pointsPerSecond) || 10
   return elapsedSeconds * scorePerSecond * 1.5
 }

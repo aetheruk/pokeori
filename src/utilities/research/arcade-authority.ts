@@ -693,7 +693,8 @@ export function stepArcadeSimulation(
     }
   }
   sim.distance += sim.speed * dt
-  sim.score = settings.mode === 'catch' ? 0 : sim.tick / 6 + sim.wallScore
+  const pointsPerSecond = gameType === 'run' ? settings.pointsPerSecond ?? 10 : 10
+  sim.score = settings.mode === 'catch' ? 0 : (sim.tick * pointsPerSecond) / ARCADE_TICK_RATE + sim.wallScore
   sim.parallaxOffsets = (settings.parallaxLayers || []).map(
     (layer: any) => sim.distance * layer.speed,
   )

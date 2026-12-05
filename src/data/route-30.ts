@@ -1,9 +1,14 @@
-import { cherrygroveGuideTaskId, route29LevelRange } from './route-29'
+import { route29LevelRange } from './route-29'
 import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
 
 const icon: TaskIcon = { type: 'local', id: '/sprites/tall_grass-v2.avif' }
+export const cherrygroveSalesmanTaskId = 'cherrygrove-traveling-salesman'
+export const route30JoeyTaskId = 'route-30-an-old-friend'
+export const route30JoeyBattleId = 'route-30-youngster-joey'
+export const route30RattataRunId = 'route-30-rattata-run-hard'
+export const joeyBestFriendTitleId = 'joey-friend'
 const requirements: TaskCondition[] = [
-  { type: 'task_completed', targetId: cherrygroveGuideTaskId },
+  { type: 'task_completed', targetId: cherrygroveSalesmanTaskId },
 ]
 
 export const route30Activity = {
