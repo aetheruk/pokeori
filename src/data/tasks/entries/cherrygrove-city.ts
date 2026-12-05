@@ -1,4 +1,5 @@
 import type { Task } from '../../types'
+import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '../../headbutt'
 import {
   cherrygroveGuideTaskId,
   exploreCherrygroveTaskId,
@@ -8,6 +9,7 @@ import {
 const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
 const guideIcon = { type: 'trainer', id: 'expert-m' } as const
+const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 
 export const cherrygroveCityTasks: Task[] = [
@@ -116,6 +118,83 @@ export const cherrygroveCityTasks: Task[] = [
       icon: signIcon,
       message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
       closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: BUG_GOD_RETURN_TASK_ID,
+    name: 'Return of the Bug God',
+    description: 'Wait… I know this guy.',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background: background,
+    icon: bugManiacIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'You again?',
+    requirements: [
+      { type: 'task_completed', targetId: cherrygroveGuideTaskId },
+      { type: 'task_completed', targetId: 'bug-out' },
+    ],
+    criteria: [{ type: 'item_owned', targetId: HEADBUTT_TM_ID }],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'You! How many Bug Pokémon have you seen around here?',
+        buttons: [{ text: 'None yet.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'NONE? You’re looking at the grass, aren’t you? Look up. That’s a Pineco. It’ll sit there all day if you let it.',
+        buttons: [{ text: 'How do I get it down?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'Wait till the branches shake, then have your Pokémon Headbutt the trunk. Hit it too soon and whatever’s up there will scarper. Took me three weeks to work that out.',
+        buttons: [{ text: 'So I wait for a bite.', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'A SHAKE. You might get a bug. You might get a Berry or an Apricorn. Put whatever you find in your keep net and try another tree.',
+        buttons: [{ text: 'This sounds like fishing.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'NO. If you miss the shake you could lose something from the net. Catch a Pokémon and you can take the rest home. Entirely different.',
+        buttons: [{ text: 'That’s exactly how fishing works.', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6,
+        background: background,
+        title: 'Bug Maniac',
+        icon: bugManiacIcon,
+        message: 'Name ONE fish you’ve caught in a tree.',
+        buttons: [{ text: 'Fair enough. I’ll try it.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: background,
+      title: 'The Swarm Awaits',
+      icon: bugManiacIcon,
+      message: 'I’m going to find a Pineco. If a Magikarp falls out, I’m bringing it straight back to him.',
+      closeButtonText: 'Look for a tree',
     },
   },
   {

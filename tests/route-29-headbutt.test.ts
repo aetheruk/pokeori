@@ -5,28 +5,35 @@ import { route29Headbutt } from '@/data/games/fishing/entries/route-29-headbutt'
 import { BUG_GOD_RETURN_TASK_ID, GOLDEN_APRICORN_ID, HEADBUTT_TM_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { items } from '@/data/items'
 import { getItemSpriteFilter, getItemSpriteUrl } from '@/data/items/utils'
+import { cherrygroveGuideTaskId } from '@/data/route-29'
 import { tasks } from '@/data/tasks'
 import { getHeadbuttItemPool, getHeadbuttToolItemId, rollHeadbuttRareApricorn } from '@/utilities/fishing/headbutt'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const elm = 'new-bark-the-pokemon-professor'
-const context = { category: 'Johto', subCategory: 'New Bark Town' }
 const data = (completed: string[] = [], ownsTm = false) => ({
   completedTasks: completed.map((taskId) => ({ taskId, count: 1 })),
   inventory: ownsTm ? [{ itemId: HEADBUTT_TM_ID, quantity: 1 }] : [],
 }) as unknown as RequirementData
 
 describe('Route 29 Headbutt', () => {
-  test('only the completed Viridian chain makes the tutorial visible; the TM is a separate criterion', () => {
+  test('the Cherrygrove tour and final Viridian task reveal the tutorial; the TM remains a separate criterion', () => {
     const task = tasks.find((entry) => entry.id === BUG_GOD_RETURN_TASK_ID)!
+    const context = { category: 'Johto', subCategory: 'Cherrygrove City' }
     const visible = (user: RequirementData) =>
       task.requirements.every((rule) => checkRequirement(user, rule, context))
-    expect(visible(data([elm, 'bug-maniac-trade-3'], true))).toBe(false)
-    expect(visible(data([elm, 'bug-out']))).toBe(true)
+    expect(tasks.filter((entry) => entry.id === BUG_GOD_RETURN_TASK_ID)).toHaveLength(1)
+    expect(task).toMatchObject({ ...context, repeatable: false })
+    expect(visible(data([elm, 'bug-out'], true))).toBe(false)
+    expect(visible(data([elm, cherrygroveGuideTaskId, 'bug-maniac-trade-3'], true))).toBe(false)
+    expect(visible(data([elm, cherrygroveGuideTaskId, 'bug-out']))).toBe(true)
     expect(task.criteria).toEqual([{ type: 'item_owned', targetId: HEADBUTT_TM_ID }])
-    expect(checkRequirement(data([elm, 'bug-out']), task.criteria[0]!, context)).toBe(false)
-    expect(checkRequirement(data([elm, 'bug-out'], true), task.criteria[0]!, context)).toBe(true)
-    expect(route29Headbutt.requirements).toContainEqual({ type: 'task_completed', targetId: task.id })
+    expect(checkRequirement(data([cherrygroveGuideTaskId, 'bug-out']), task.criteria[0]!, context)).toBe(false)
+    expect(checkRequirement(data([cherrygroveGuideTaskId, 'bug-out'], true), task.criteria[0]!, context)).toBe(true)
+    expect(route29Headbutt.requirements).toEqual([
+      { type: 'task_completed', targetId: elm },
+      { type: 'task_completed', targetId: task.id },
+    ])
     expect(route29Headbutt.criteria).toEqual(task.criteria)
   })
 
@@ -36,6 +43,7 @@ describe('Route 29 Headbutt', () => {
     } as ExploreItem
     expect(isLocationCardMode(entry)).toBe(true)
     expect(getLocationCardGroupName(entry)).toBe('Route 29')
+    expect(route29Headbutt.subCategory).toBe('New Bark Town')
     expect(Object.keys(route29Headbutt.settings.rods)).toEqual(['old'])
     const tier = route29Headbutt.settings.rods.old!
     expect(tier.levelRange).toEqual({ min: 25, max: 35 })
