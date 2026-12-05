@@ -93,7 +93,7 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   erika: [
     {
-      id: 'exhibition-rival', name: "Celia's Exhibition Challenge", description: "Face Celia while the committee waits for its exhibition result.",
+      id: 'exhibition-rival', name: "Celia's Exhibition Challenge", description: "Battle Celia in the exhibition ring while the League watches from the stands.",
       winMessage: "You've got the match. I'll pick up the pots on this side.",
       loseMessage: "Take a minute if you need one. They're all going to watch either way.",
       trainerClassId: 'chronicle-celia', trainerName: 'Celia', icon: { type: 'trainer', id: 'chronicle-celia' }, background: '/backgrounds/chronicle-erika-flower-exhibition.avif', maxPokemon: 3, aiProfile: 'advanced',
@@ -104,7 +104,7 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       ],
     },
     {
-      id: 'league-steward', name: "The Rainbow Assessment", description: "Battle the steward for the challenge licence. The staff contracts are on a separate page.",
+      id: 'league-steward', name: "The Rainbow Assessment", description: "Battle the League steward for the Celadon Gym licence.",
       winMessage: "The battle requirement is met. I still need both signatures on the attachment.",
       loseMessage: "We can keep the attachment with your application while you prepare for another match.",
       trainerClassId: 'chronicle-steward', trainerName: 'Exhibition Steward', icon: { type: 'trainer', id: 'chronicle-steward' }, background: '/backgrounds/chronicle-erika-greenhouse.avif', maxPokemon: 4, aiProfile: 'boss',
@@ -117,9 +117,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   koga: [
     {
-      id: 'decoy-thief', name: "Jiro at the Bell Tower", description: "Get past Jiro before the bell. He was told to keep Koga on the roof.",
+      id: 'decoy-thief', name: "Jiro at the Bell Tower", description: "Jiro has the empty case and won’t let Koga leave. Find out who put him up to it.",
       winMessage: "All right. Stop. I'll tell you who gave me the case.",
-      loseMessage: "Is that the bell? It can't be that late yet.",
+      loseMessage: "I’m sorry. I can’t let you go yet.",
       trainerClassId: 'super-nerd', trainerName: 'Jiro', icon: { type: 'trainer', id: 'super-nerd' }, background: '/backgrounds/chronicle-koga-fuchsia-rooftops.avif', maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 88, formId: '88', level: 30, aiMoves: ['sludge', 'acid-armor', 'disable'] }, { speciesId: 42, formId: '42', level: 28, aiMoves: ['wing-attack', 'confuse-ray', 'bite'] }],
     },
@@ -135,7 +135,7 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       enemyTeam: [{ speciesId: 24, formId: '24', level: 30, aiMoves: ['glare', 'acid', 'poison-sting'] }, { speciesId: 110, formId: '110', level: 30, aiMoves: ['sludge', 'acid', 'smog'] }],
     },
     {
-      id: 'ren-succession', name: "Ren's Succession Match", description: "Face Ren in the League's final assessment of the old course.",
+      id: 'ren-succession', name: "The Fuchsia Assessment", description: "Face Master Ren while the League assesses Koga’s application to run Fuchsia Gym.",
       winMessage: "I didn't show you that exit. Leave the marker where it is.",
       loseMessage: "You're watching my feet. Watch where they're going.",
       trainerClassId: 'chronicle-ren', trainerName: 'Master Ren', icon: { type: 'trainer', id: 'chronicle-ren' }, background: '/backgrounds/chronicle-koga-training-courtyard.avif', maxPokemon: 4, aiProfile: 'boss',

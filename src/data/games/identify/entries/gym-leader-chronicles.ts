@@ -5,7 +5,7 @@ export const gymLeaderChronicleIdentifyEntries: IdentifyConfig[] = [
     id: 'chronicle-v2-erika-identify-the-notes',
     name: 'Identify the Notes',
     description:
-      'Identify the Grass Pokémon pictured on the sample cards before the exhibition opens.',
+      'Identify the Grass Pokémon on Sumi’s cards so the exhibition samples are labelled correctly.',
     category: 'Secret',
     subCategory: 'Erika Chronicle',
     icon: { type: 'pokemon', id: '44' },

@@ -11,81 +11,79 @@ const jiro = character('Jiro', trainer('super-nerd'))
 const student = character('Student', trainer('ninja-boy'))
 
 export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
-  scene('backstory', 'the-copied-step', 'The Inherited Course', 'Janine notices a shortcut Ren\'s marked course doesn\'t allow.', court, [
-    narration('Ren reset the chalk after every run. Koga could tell which step he\'d missed by how long it took him to put the mark back.'),
-    speech(ren, 'Again. At the third stone, leave the opening.'),
-    speech(janine, 'Why? I can see the gate from there.'),
-    speech(koga, 'So can whoever\'s waiting at the gate.'),
-    speech(janine, 'Then why have you put the retreat right under the window?'),
-    narration('Ren held out the chalk to Koga. He didn\'t look toward the window.'),
+  scene('backstory', 'the-copied-step', 'The Inherited Course', 'Koga helps teach at Master Ren’s school, where Janine questions the marked way back.', court, [
+    narration('Before Fuchsia had a Gym, Master Ren ran a school behind his dispensary. Koga, one of Ren’s former pupils, helped teach there. Koga’s daughter Janine often ran the course with the younger students.'),
+    speech(ren, 'Third stone. Name the Pokémon in the shadow, then take the chalk line back.'),
+    speech(janine, 'That takes us under the vent again. Didn’t you see where the practice powder landed yesterday?'),
+    speech(koga, 'Finish this run. Show me after.'),
+    narration('Ren raised the screen just enough for the first Pokémon’s shadow to fall across the wall.'),
   ]),
   game('backstory','read-the-shadow-marks'),
-  scene('backstory', 'janines-mark', 'A Question in Chalk', 'Janine draws a route on the sheltered side of the courtyard.', court, [
-    speech(janine, 'Look where the last powder landed. The same thing\'ll happen today if we start on that side.'),
-    speech(koga, 'The assessment starts in five minutes. Get back to your marker.'),
-    speech(janine, 'I\'ll leave this one here for after.'),
-    narration('When Ren came out, Koga rubbed away the extra mark with the side of his foot.'),
+  scene('backstory', 'janines-mark', 'A Question in Chalk', 'Janine chalks a way out that avoids the west gate.', court, [
+    speech(janine, 'See the white dust by the west gate? That came out of the vent. If it’s blowing that way, we could go over the low wall instead.'),
+    speech(koga, 'Ren’s got the younger class coming out in five minutes. Two sets of marks will confuse them.'),
+    speech(janine, 'Then come and try it with me before they get here.'),
+    narration('Koga heard Ren unlock the yard. He rubbed out Janine’s arrow with his heel.'),
   ]),
-  scene('backstory', 'the-succession-scroll', 'A Name Already Written', 'Ren brings Koga an application with half the boxes already filled.', shop, [
-    speech(ren, 'The League form. I\'ve filled in the bits that don\'t change.'),
-    speech(koga, 'You\'ve filled in the next Leader.'),
-    speech(ren, 'I had to put somebody. If they grant the licence, it\'ll keep the dispensary open another year.'),
-    speech(koga, 'Janine could run the course.'),
-    speech(ren, 'Janine can run anything. Can she teach eight children to come back by the same gate before I have to count them in the dark?'),
+  scene('backstory', 'the-succession-scroll', 'A Name Already Written', 'Ren wants Koga to run a Gym on the school grounds and keep the dispensary open.', shop, [
+    speech(ren, 'The League will help keep the dispensary open if we put a Gym on the same site. Here’s the application.'),
+    speech(koga, 'You’ve already put my name down.'),
+    speech(ren, 'I’d like you to take over. I can’t teach all morning and see patients all afternoon anymore.'),
+    speech(koga, 'Janine could run the course with me.'),
+    speech(ren, 'When she can get eight children through the same gate without losing one, we’ll talk.'),
   ]),
 
-  scene('development','missing-case','The Empty Cabinet','A case of restricted antidote precursors disappears from the apothecary.',shop,[
-    narration('The missing case held no dramatic poison, only concentrated antidote precursors that were dangerous in the wrong proportions. The inventory seal had been cut and replaced with a copy good enough to fool a hurried glance.'),
-    speech(ren,'Follow the marked route. I don\'t want anyone going off on their own.'),
-    speech(janine,'The footprints start after the lock was opened. Someone laid a trail for us.'),
-    speech(koga,'We follow it until we know why it was laid.'),
-    speech(janine,'Good. At least you are not trusting it yet.'),
+  scene('development', 'missing-case', 'The Empty Cabinet', 'Ren sends Koga after a missing case from the dispensary.', shop, [
+    narration('A locked case of concentrated Pokémon medicine was missing from the dispensary. The cabinet seal had been cut and replaced with a copy.'),
+    speech(ren, 'Follow the marked route. I don’t want anyone going off on their own.'),
+    speech(janine, 'Whoever took it managed not to leave a mark here. Then they left a footprint on every other tile outside.'),
+    speech(koga, 'Let’s see where they want us to go.'),
   ]),
-  scene('development','rooftop-signs','The Trail Designed to Be Seen','Koga and Janine work out that the rooftop signs were placed there to be followed.',roofs,[
-    speech(koga,'Broken tile, purple thread, heel mark. Too regular.'),
-    speech(janine,'And all on the bright side of the roof. A real escape uses the shaded gutter.'),
-    speech(koga,'Ren\'s course uses the marked bridge.'),
-    speech(janine,'The marked bridge is where the footprints go.'),
-    speech(koga,'Then we cross far enough to see who is waiting, not far enough to walk into them.'),
+  scene('development', 'rooftop-signs', 'The Trail Designed to Be Seen', 'Janine shows Koga a route to the bell tower that avoids the obvious approach.', roofs, [
+    speech(koga, 'Broken tile, purple thread, another heel mark. All the way to the bridge.'),
+    speech(janine, 'And you can see the whole bridge from the bell tower. Come around the other side with me.'),
+    speech(koga, 'Can you get us there without crossing it?'),
+    speech(janine, 'Yes. Watch where I put my feet.'),
   ]),
   game('development','cross-the-unmarked-roofs'),
-  scene('development', 'jiro-in-the-bell-tower', 'The Perfect Decoy', 'Jiro has an empty case and an order to keep Koga where he is.', roofs, [
-    speech(jiro, 'I took it to sell the formula. There. That\'s the line.'),
-    speech(janine, 'The lining\'s clean. There weren\'t any bottles in that case.'),
-    speech(koga, 'Who are you expecting?'),
-    speech(jiro, 'I\'m supposed to keep you here until the bell.'),
-    narration('Jiro grabbed a ball before Koga could reach the stairs.'),
+  scene('development', 'jiro-in-the-bell-tower', 'The Perfect Decoy', 'Jiro has the case, but the bottles aren’t inside.', roofs, [
+    speech(jiro, 'I stole it. I was going to sell what was inside.'),
+    speech(janine, 'The bottles aren’t here. Where did you leave them?'),
+    speech(jiro, 'I’m not supposed to let you go back yet.'),
+    speech(koga, 'Who told you that?'),
+    narration('Jiro backed into the stairwell and reached for a Poké Ball.'),
   ]),
   battle('development','decoy-thief'),
-  scene('development', 'the-paid-decoy', 'A Debt Forgiven', 'The case was empty long before Jiro climbed the stairs.', shop, [
-    speech(jiro, 'My dad runs the ferry. Missed three weeks with his leg. Ren said he\'d cross the medicine off our bill if I did this.'),
+  scene('development', 'the-paid-decoy', 'A Debt Forgiven', 'Jiro explains why he agreed to lead them away from the dispensary.', shop, [
+    speech(jiro, 'My dad runs the ferry. Missed three weeks with his leg. Ren said he’d cross the medicine off our bill if I did this.'),
     speech(janine, 'Did he say where the bottles were?'),
     speech(jiro, 'I never saw them. He gave me the case like this.'),
-    speech(koga, 'Go home. Don\'t take the main gate. He\'ll be watching the main gate.'),
+    speech(koga, 'Go home, Jiro. You don’t have to wait for him. I’ll talk to him about the bill.'),
   ]),
 
-  scene('conflict', 'rens-explanation', 'The Planted Mistake', 'Ren expects Koga to finish the same test he once took himself.', court, [
-    speech(ren, 'I was sent after a stolen ledger. When I got back, my teacher handed me the actual one. No harm done.'),
-    speech(koga, 'I just battled a boy on a roof who thinks his father\'s medicine depends on keeping me there.'),
+  scene('conflict', 'rens-explanation', 'The Planted Mistake', 'Koga confronts Ren, who finally tells him where he put the bottles.', court, [
+    speech(ren, 'My teacher sent me after a stolen ledger before he put my name forward. I wanted to see if you’d spot a planted trail.'),
+    speech(koga, 'I just battled a boy on a roof who thinks his father’s medicine depends on keeping me there.'),
     speech(ren, 'I paid for the medicine before I gave him the case.'),
     speech(janine, 'Did you tell him?'),
-    narration('Ren tucked the succession form back into his sleeve.'),
+    speech(ren, 'The bottles are in the cupboard behind the dispensary’s false wall. I’ll show you.'),
+    narration('Ren held the dispensary door open. Koga waited for Janine before he followed.'),
   ]),
-  scene('conflict','the-sealed-bottles','The Wrong Mixture','One of the hidden bottles has cracked and the contents are mixing.',shop,[
-    narration('Behind the false wall, one bottle had cracked against its brace. Two clear precursors ran together across the tray, releasing a sweet vapour that numbed Koga\'s tongue.'),
-    speech(koga,'Masks on. Do not use the standard neutraliser until we identify both components.'),
-    speech(ren,'The labels are coded. I know the sequence.'),
-    speech(janine,'The lower label is gone. Your sequence is missing a step.'),
-    speech(koga,'Tell me the components from the top. I will work backwards from the reaction.'),
+  scene('conflict', 'the-sealed-bottles', 'Behind the Wall', 'The hidden samples have leaked. The pictures on their labels are still readable.', shop, [
+    narration('When Ren slid the false wall back, Koga saw two cracked bottles in the tray. A haze was rising toward the courtyard vent.'),
+    speech(koga, 'Back from the cupboard. Masks on.'),
+    speech(ren, 'I need to tell the medics which bottles broke.'),
+    speech(janine, 'The names have washed off. The Pokémon pictures are still there.'),
+    speech(koga, 'Read me what you can see. I’ll check the cabinet list.'),
   ]),
   game('conflict','separate-the-toxins'),
-  scene('conflict', 'courtyard-exposure', 'The Chalk Route', 'Janine leads the students off the western line.', court, [
-    narration('The shutters vented into the courtyard. The students turned for the western line before anyone gave the order.'),
-    speech(janine, 'Over the low wall! Get down to the gutter. I\'ll count you.'),
-    speech(ren, 'Stay in formation.'),
-    speech(koga, 'With Janine. Now.'),
-    narration('By dusk the courtyard was clear. Janine reset the practice flags on her route. Two of the students came back to watch.'),
-    speech(janine, 'Show me what happens if someone\'s in the gutter already. You take the chalk line. I\'ll try to cut you off.'),
+  scene('conflict', 'courtyard-exposure', 'The Chalk Route', 'Janine gets the students out before testing her alternate route with Koga.', court, [
+    narration('Ren gave the sample list to the medics. Outside, the younger class had already lined up under the vent at the west gate.'),
+    speech(janine, 'Not the gate. Over the low wall, one at a time. I’ll count you.'),
+    speech(ren, 'Stay in formation!'),
+    speech(koga, 'Go with Janine. I’ll check the back.'),
+    narration('Later that evening, once the medics said it was safe to go back, Janine put out the practice flags. Two of the students came to watch.'),
+    speech(janine, 'We got lucky the other side was empty. Think you can get through with me in the way?'),
   ]),
   battle('conflict','tunnel-culprit'),
   scene('conflict', 'after-the-evacuation', 'Second Run', 'Janine resets a flag after her practice match with Koga.', court, [
@@ -94,19 +92,19 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     narration('Janine handed him the chalk. The spot where he\'d wiped it away was still pale.'),
     speech(koga, 'Next time you make a mark, leave it there. Even if I tell you to rub it out.'),
   ]),
-  scene('conflict','ren-closes-the-school','The Blank Scroll','Ren revokes Koga\'s succession and says the school has no future without his name behind it.',shop,[
-    speech(ren,'Without our family method, the League will reject this Gym. I am withdrawing the property, the curriculum, and the name.'),
-    speech(koga,'The League doesn\'t care about the family name. They care about the safety record.'),
-    speech(ren,'And what will you teach instead?'),
-    speech(janine,'How to check conditions before committing to a route.'),
-    narration('Ren tore Koga\'s name from the succession scroll and set it back on the table.'),
+  scene('conflict', 'ren-closes-the-school', 'The Property Page', 'Ren takes his property off the Gym application. Koga decides to apply anyway.', shop, [
+    speech(ren, 'The League wants a statement from me before it’ll look at the application. I’m taking the yard off it. I’m not putting the dispensary up for inspection with the school.'),
+    speech(koga, 'You can keep the building. I’m still applying.'),
+    speech(ren, 'Where are you going to teach?'),
+    speech(janine, 'Somewhere we don’t have to draw the exit under a vent.'),
+    narration('Ren took the property page out of the folder and pushed the rest across the table.'),
   ]),
 
-  scene('contemplation','unwritten-route','Where the Map Ends','Koga and Janine build a lesson that changes based on conditions rather than a fixed route.',roofs,[
-    speech(koga,'I erased your chalk because I did not want to explain to Ren why I let a student change the route.'),
-    speech(janine,'If the conditions change and you freeze up waiting for the fixed answer, the students are stuck.'),
-    speech(koga,'You will help design the League course.'),
-    speech(janine,'Put me on review, not design. If I help build it I will not spot what is wrong with it.'),
+  scene('contemplation', 'unwritten-route', 'Where the Map Ends', 'Koga asks Janine to test the new course instead of taking his word for it.', roofs, [
+    speech(koga, 'I knew you were right about the vent. I didn’t want to be the one to tell Ren. I’m sorry I rubbed it out.'),
+    speech(janine, 'Next time, come round with me. It takes about ten seconds.'),
+    speech(koga, 'Will you help me draw up the new course?'),
+    speech(janine, 'You draw it. I’ll take the younger group round it and see where they get stuck.'),
   ]),
   scene('contemplation', 'jiros-statement', 'The Boy from the Ferry', 'Jiro decides what he wants the League to put in writing.', shop, [
     speech(jiro, 'They\'ll read it at the dispensary, won\'t they?'),
@@ -115,28 +113,28 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(koga, 'Yes.'),
     narration('Jiro took the pen. Koga turned the paper so they could both reach it.'),
   ]),
-  scene('contemplation', 'koga-before-ren', 'The Ring Key', 'Koga asks Ren to officiate the old school\'s last match.', court, [
-    speech(koga, 'I\'ve rented the courtyard by the tannery. The junior class starts Monday.'),
+  scene('contemplation', 'koga-before-ren', 'One More Match', 'The League has inspected Koga’s new yard. He asks Ren to face him in the old ring.', court, [
+    speech(koga, 'I’ve rented the courtyard by the tannery. The junior class starts Monday.'),
     speech(ren, 'The stones there are uneven.'),
-    speech(koga, 'They\'ve been out to measure them. I came for the ring key. The League wants to see the course we both know before we hand this one back.'),
-    speech(ren, 'I\'ll open it. I won\'t stand at the gate and wave you through.'),
-    speech(koga, 'I didn\'t ask you to.'),
+    speech(koga, 'The examiner’s seen the new yard. For the battle assessment, I asked if we could use this ring one last time. Will you face me?'),
+    speech(ren, 'I’ll open it. I won’t stand at the gate and wave you through.'),
+    speech(koga, 'I didn’t ask you to.'),
   ]),
 
-  scene('resolution','succession-match','The Unwritten Path','Ren changes his opening formation and the League watches as Koga has to abandon his prepared sequence.',court,[
-    narration('Ren changed his opening formation for the first time Koga could remember. The familiar counters became traps. Janine stood outside the ring and offered no rescue.'),
-    speech(janine,'Stop standing there. Decide.'),
-    speech(koga,'I was hoping for something more specific.'),
-    speech(janine,'The wind is west. That is all you get.'),
-    speech(ren,'Candidate, begin.'),
+  scene('resolution', 'succession-match', 'The Unwritten Path', 'Before the match, Ren takes away Koga’s usual opening.', court, [
+    narration('With the League examiner watching, Ren took the corner he always left open. Koga had practised his first move a dozen times. It wouldn’t work from there.'),
+    speech(janine, 'The low wall’s clear. I checked it on the way in.'),
+    speech(koga, 'I see it.'),
+    speech(ren, 'Ready when you are.'),
   ]),
   battle('resolution','ren-succession'),
-  scene('resolution','soul-licence','Leader of Fuchsia Gym','Koga wins and earns the Gym licence without inheriting Ren\'s ownership of it.',court,[
-    speech(ren,'You used a retreat I never taught you.'),
-    speech(koga,'Janine marked it weeks ago.'),
-    speech(janine,'Took him a while.'),
-    narration('The League licence named Koga as Leader and required an independent safety board. Ren signed as witness, not master.'),
-    speech(koga,'The first course starts tomorrow. Every route gets reviewed against the actual conditions before anyone calls it correct.'),
+  scene('resolution', 'soul-licence', 'Leader of Fuchsia Gym', 'The League grants Koga a licence for the new site, not Ren’s courtyard.', court, [
+    speech(ren, 'You used a retreat I never taught you.'),
+    speech(koga, 'Janine marked it weeks ago.'),
+    speech(janine, 'Took him a while.'),
+    narration('The League licensed the new site with an independent safety board. Ren signed as a witness.'),
+    speech(koga, 'Can you be there Monday, Janine? I’ve got eight names on the list.'),
+    speech(janine, 'I’ll bring the chalk.'),
   ]),
   scene('resolution', 'janines-first-class', 'A Course With Erasers', 'Janine leaves the last section of the course unmarked.', court, [
     speech(student, 'You missed one at the end.'),
@@ -146,13 +144,12 @@ export const kogaChronicleStory: KantoGymChronicleStory = { sequence: [
     speech(janine, 'If you tell us why the second time.'),
   ]),
 
-  scene('reflection','rens-last-lesson','What Is Preserved','Ren visits the school a year later and asks whether the new approach made the students stronger.',shop,[
-    speech(ren,'The school is noisier now.'),
-    speech(koga,'Yes. They ask a lot of questions.'),
-    speech(ren,'And has it made them stronger?'),
-    speech(koga,'They argue more. But when they commit to a route they can explain why.'),
-    speech(ren,'That sounds like what I used to say.'),
-    speech(koga,'Probably. Ask me in ten years.'),
+  scene('reflection', 'rens-last-lesson', 'What Is Preserved', 'Ren visits the school a year later and tries the new course with the students.', shop, [
+    speech(ren, 'You’ve got a loud lot on Mondays.'),
+    speech(koga, 'Wait till they get hold of a piece of chalk.'),
+    speech(ren, 'The little one by the gate made me go round twice. Said I’d left somebody behind.'),
+    speech(koga, 'Had you?'),
+    speech(ren, 'Yes. Left my shopping there, too. I’ll be back next week.'),
   ]),
   scene('reflection', 'chalk-in-the-rain', 'The Daughter\'s Method', 'Janine brings Koga out to the courtyard after the rain.', court, [
     narration('Rain had taken most of the chalk with it. Janine left one white mark at the eastern landing.'),

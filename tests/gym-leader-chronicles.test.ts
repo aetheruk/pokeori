@@ -405,7 +405,19 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
     }))
     expect(JSON.stringify(misty).toLowerCase()).not.toContain('pump')
     expect(erika).toContain('Sumi Arai, Formula Four')
-    expect(erika).toContain("Sumi's brother still leases the warehouse")
+    const formulaReflection = KANTO_GYM_CHRONICLE_STORIES.erika.sequence.find(
+      (beat) => beat.id === 'the-hidden-bottle',
+    )
+    expect(formulaReflection?.type).toBe('scene')
+    if (formulaReflection?.type === 'scene') {
+      expect(formulaReflection.panels).toContainEqual(
+        expect.objectContaining({
+          kind: 'speech',
+          speaker: expect.objectContaining({ name: 'Sumi' }),
+          message: expect.stringMatching(/my brother’s still renting from them/),
+        }),
+      )
+    }
     expect(blaine).toContain('Nami did not')
   })
 

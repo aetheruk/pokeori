@@ -50,15 +50,15 @@ Together they rescue a Magneton caught between fields and restore the harbour wi
 
 ### Erika: The Unspoken Bloom
 
-Erika and greenhouse technician Sumi develop a fragrance whose difficult first note rewards patience. Erika's mother removes Sumi's name and sells it as a House Tamamushi edition. Celia asks the true author aloud at the exhibition. Seeing Sumi's livelihood and her brother's lease held inside her family's influence, Erika gives a graceful non-answer. She wins the public battle and receives praise for beautiful restraint.
+Sumi develops Formula Four in the family greenhouse, with Erika helping on the final blend. The Tamamushis also rent the warehouse to Sumi’s brother. At the exhibition Erika tries to correct the programme, but her mother restores the family branding and Sumi asks Erika not to name her in public while the lease is at risk. Celia gives Erika the chance to show the League she can battle, but comes to see that she should have asked Sumi before challenging the label publicly.
 
-Her mother offers the Gym garden and Sumi's security if Erika accepts the League appointment. Erika secures ownership terms for future staff work, but cannot recover Formula Four or speak without endangering Sumi. She becomes a skilled, protective Leader through the status that confines her. The final bottle remains privately labelled, and the ending explicitly refuses to call her free.
+Erika wants to open the garden to the public rather than just invited guests. To take the licence, she asks the Gym to hire its own greenhouse staff and protect the credit and rights for their future work. Formula Four stays in Sumi’s drawer at her request; the Saturday group gets to try her new samples.
 
 ### Koga: The Unwritten Path
 
-Master Ren teaches that a successor preserves the route. Janine marks a safer path and Koga erases it. Ren then stages a toxin theft as a succession test, buying a debtor's false confession and hiding the real case. One bottle breaks; vapour reaches the old retreat line exactly as Janine predicted. Koga counters Ren and evacuates students along her chalk route.
+Ren proposes turning his school into a League Gym to help fund the dispensary. He stages a theft to test Koga and pays off a ferry worker’s bill to recruit his son Jiro as a decoy, without telling Jiro that the debt is settled. Ren leads Koga and Janine to the hidden bottles, which have leaked toward the courtyard. Janine gets the class out over the low wall she marked earlier, then tests the route in a spar after the medics clear the yard.
 
-Ren revokes the inheritance, leaving Koga to define what remains without the authority of lineage. Koga keeps patience, observation and restraint while discarding the idea that their owner cannot be questioned. He wins a succession battle by using Janine's route. Fuchsia's first principle becomes a practical truth written nowhere permanent: the wind always changes.
+Ren takes his property out of the Gym application. Koga rents a new yard and asks Janine to test the course with the students. Koga faces Ren in the old ring, using Janine’s alternate route; the League licenses the new site with independent safety oversight.
 
 ### Sabrina: The Quiet Room
 
