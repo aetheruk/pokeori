@@ -44,9 +44,9 @@ export function TaskExitDialog({ data, open, onOpenChange }: TaskExitDialogProps
       actionButton={
         <Button
           onClick={() => onOpenChange(false)}
-          className="min-h-11 w-full border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
+          className="h-auto min-h-11 w-full border border-game-charcoal bg-game-charcoal text-center leading-snug whitespace-normal text-game-cream hover:bg-game-charcoal-strong"
         >
-          {data.closeButtonText || 'Close'}
+          <span className="min-w-0 wrap-anywhere">{data.closeButtonText || 'Close'}</span>
         </Button>
       }
     />

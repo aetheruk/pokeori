@@ -178,7 +178,7 @@ export function TaskEnterDialog({
                   key={idx}
                   onClick={() => handleButtonClick(button)}
                   disabled={isSubmitting}
-                  className="min-h-11 w-full border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
+                  className="h-auto min-h-11 w-full border border-game-charcoal bg-game-charcoal text-center leading-snug whitespace-normal text-game-cream hover:bg-game-charcoal-strong"
                 >
                   {isSubmitting && button.type === 'success' ? (
                     <>
@@ -186,7 +186,7 @@ export function TaskEnterDialog({
                       Completing…
                     </>
                   ) : (
-                    parseText(button.text, trainerName)
+                    <span className="min-w-0 wrap-anywhere">{parseText(button.text, trainerName)}</span>
                   )}
                 </Button>
               ))}
