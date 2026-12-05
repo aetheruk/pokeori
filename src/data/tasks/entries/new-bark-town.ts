@@ -1,6 +1,13 @@
 import type { Task } from '../../types'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
-import { lyraChallengeTaskId, route29Background, route29MarillTaskId, route29Requirements } from '../../route-29'
+import {
+  lyraChallengeTaskId,
+  roadToCherrygroveTaskId,
+  route29Background,
+  route29Icon,
+  route29MarillTaskId,
+  route29Requirements,
+} from '../../route-29'
 import {
   STAMP_RALLY_BACKGROUND,
   STAMP_RALLY_ICON,
@@ -159,6 +166,25 @@ export const newBarkTownTasks: Task[] = [
         'So much for finding Oak at the lab. At least he’s nearby. It’s quieter out here than it was in Kanto. For the first time in a while, I don’t feel like I have to keep looking over my shoulder.',
       closeButtonText: 'On to Route 29',
     },
+  },
+  {
+    id: roadToCherrygroveTaskId,
+    name: 'The Road to Cherrygrove',
+    description: 'Not too far to go. I really hope Oak can help us with this.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: route29Background,
+    icon: route29Icon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Head to Cherrygrove',
+    requirements: route29Requirements,
+    criteria: [
+      { type: 'battle_result', targetId: 'route-29-battle', battleStatus: 'win', count: 5 },
+      { type: 'location_encounter_result', targetId: 'route-29-catch', battleStatus: 'win', count: 2 },
+    ],
+    rewards: [],
   },
   {
     id: STAMP_RALLY_INTRO_ID,

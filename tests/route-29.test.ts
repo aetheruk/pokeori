@@ -3,6 +3,7 @@ import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { locations } from '@/data/locations'
 import { getIcon } from '@/data/user'
+import { exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '@/data/route-29'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
@@ -47,6 +48,31 @@ describe('Johto’s first main-story handoff', () => {
     }
     expect(subCategories[subCategory]?.region).toBe(category)
     expect(subCategories['Route 29']).toBeUndefined()
+  })
+
+  test('the road checks five Route 29 wins and two catches before Cherrygrove opens', () => {
+    const road = tasks.find((task) => task.id === roadToCherrygroveTaskId)!
+    const explore = tasks.find((task) => task.id === exploreCherrygroveTaskId)!
+    const city = subCategories['Cherrygrove City']
+    const stats = (wins: number, catches: number) => ({
+      battleResults: [{ battleId: battle.id, wins, losses: 9 }, { battleId: 'new-bark-lyra-battle', wins: 9, losses: 0 }],
+      locationEncounterResults: [{ locationId: catching.id, wins: catches, losses: 9 }, { locationId: 'other-route', wins: 9, losses: 0 }],
+    })
+    expect(road).toMatchObject({ category, subCategory, repeatable: false, completionTrigger: 'manual' })
+    expect(check(road.requirements, { ...done(arrival), ...stats(5, 2) })).toBe(false)
+    expect(check(road.requirements, done(arrival, elm))).toBe(true)
+    expect(check(road.criteria, stats(4, 2))).toBe(false)
+    expect(check(road.criteria, stats(5, 1))).toBe(false)
+    expect(check(road.criteria, stats(5, 2))).toBe(true)
+    expect(city.region).toBe(category)
+    expect(explore).toMatchObject({ category, subCategory: city.category, repeatable: false, completionTrigger: 'manual' })
+    for (const requirements of [city.unlockRequirements, explore.requirements]) {
+      expect(check(requirements, { ...done(arrival, elm), ...stats(5, 2) })).toBe(false)
+      expect(check(requirements, done(arrival, elm, road.id))).toBe(true)
+    }
+    expect(explore.enterModal).toBeUndefined()
+    expect(explore.exitModal?.message).toContain('déjà vu')
+    expect(explore.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 500 }])
   })
 
   test('the base level range is 25–32 for all three activities', () => {

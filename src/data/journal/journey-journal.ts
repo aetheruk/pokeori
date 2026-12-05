@@ -1,3 +1,5 @@
+import { exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
+
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
 export const journalEntries = [
@@ -258,5 +260,13 @@ export const journalEntries = [
   {
     taskId: 'new-bark-the-pokemon-professor',
     message: "Elm says Oak is visiting Mr. Pokémon. We can take Route 29 west to Cherrygrove, then look for his house just north of town.",
+  },
+  {
+    taskId: roadToCherrygroveTaskId,
+    message: "We’re through Route 29. Cherrygrove is just ahead. I’ll have a look around before we head north to find Oak.",
+  },
+  {
+    taskId: exploreCherrygroveTaskId,
+    message: "Cherrygrove’s quiet, but an old man looks like he’s about to stop us. Why does this feel so familiar?",
   },
 ] as const

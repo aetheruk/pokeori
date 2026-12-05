@@ -1,3 +1,5 @@
+Release `0.69.63`: The Road to Cherrygrove appears in New Bark Town after meeting Elm. Finish the task after five Route 29 battle wins and two successful catches to unlock Cherrygrove City on the Johto map. The one-time Explore Cherrygrove task awards 500 Explorer XP and ends as an old man approaches. My Journal tracks both checkpoints.
+
 Release `0.69.62`: Erika’s Chronicle now sets up Formula Four, the warehouse lease, and Erika’s plans for the public garden before the exhibition. Koga’s Chronicle connects Ren’s staged theft to the broken bottles and Janine’s evacuation, and distinguishes the League assessment from the old school’s succession. Dialogue and activity briefings revised; encounters, checkpoints, and rewards unchanged.
 
 Release `0.69.61`: Lt. Surge’s Chronicle now shows how Mako was burned on the hospital transport, connects the shelter drill and blackout to the search for Niko’s Pikachu, and rewrites the dialogue and activity briefings through the League assessment. Story checkpoints, battles, puzzles, and rewards are unchanged.

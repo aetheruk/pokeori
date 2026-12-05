@@ -1,5 +1,8 @@
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
+export const roadToCherrygroveTaskId = 'the-road-to-cherrygrove'
+export const exploreCherrygroveTaskId = 'explore-cherrygrove'
+
 export const route29MarillTaskId = 'route-29-not-my-pokemon'
 export const lyraChallengeTaskId = 'new-bark-lyras-late-appearance'
 

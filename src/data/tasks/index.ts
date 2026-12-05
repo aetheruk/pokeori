@@ -36,6 +36,7 @@ import { recipeManualTasks } from './entries/recipe-manuals'
 import { gymLeaderChronicleTasks } from './entries/gym-leader-chronicles'
 import { fortuneExchangeTasks } from './entries/fortune-exchange'
 import { newBarkTownTasks } from './entries/new-bark-town'
+import { cherrygroveCityTasks } from './entries/cherrygrove-city'
 
 export * from '../types'
 export * from '../tasks/types'
@@ -77,4 +78,5 @@ export const tasks: Task[] = [
   ...gymLeaderChronicleTasks,
   ...fortuneExchangeTasks,
   ...newBarkTownTasks,
+  ...cherrygroveCityTasks,
 ]
