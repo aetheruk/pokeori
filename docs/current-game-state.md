@@ -1,3 +1,5 @@
+Release `0.69.67`: The Headbutt timing window is shown by the tree shaking instead of a “Now!” popup. Reduced-motion mode highlights the tree without moving it. The reaction window and catch rules are unchanged.
+
 Release `0.69.66`: Headbutt uses an illustrated tree icon on the Explore action and in the minigame instead of the generic TM sprite. The TM ownership requirement and gameplay are unchanged.
 
 Release `0.69.65`: Task dialogue buttons wrap long trainer replies and closing labels on narrow screens without changing dialogue or progression.

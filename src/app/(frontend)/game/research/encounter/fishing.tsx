@@ -44,6 +44,7 @@ import type {
   RodType,
 } from '@/data/games/fishing/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
+import { HeadbuttScene } from './headbutt-scene'
 import { cn } from '@/lib/utils'
 import {
   getPokemonForm,
@@ -404,40 +405,6 @@ type GamePhase =
   | 'hooked'
   | 'missed'
   | 'early'
-
-function HeadbuttScene({ background, shaking }: { background?: string; shaking: boolean }) {
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      <Image
-        src={background || '/backgrounds/grassy-route.avif'}
-        alt=""
-        fill
-        unoptimized
-        className="object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/65" />
-      <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
-        <Image
-          src="/sprites/headbutt-tree.svg"
-          loading="eager"
-          alt=""
-          width={192}
-          height={192}
-          unoptimized
-          className={cn(
-            'h-[min(34dvh,12rem)] w-[min(34dvh,12rem)] object-contain pixelated drop-shadow-xl',
-            shaking && 'origin-bottom motion-safe:animate-[headbutt_tree_shake_0.14s_ease-in-out_infinite]',
-          )}
-        />
-        {shaking && (
-          <div className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-sm font-bold text-game-ink shadow-md" role="status">
-            Now!
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 export function FishingGame({ encounter }: FishingGameProps) {
   useGameMusic(encounter)
@@ -1317,10 +1284,6 @@ export function FishingGame({ encounter }: FishingGameProps) {
 
       {/* Tailwind Animations */}
       <style jsx global>{`
-        @keyframes headbutt_tree_shake {
-          0%, 100% { transform: rotate(-6deg); }
-          50% { transform: rotate(6deg); }
-        }
         @keyframes fishing_caustics {
           0%,
           100% {
