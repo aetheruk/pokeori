@@ -1,3 +1,5 @@
+Release `0.69.62`: Erika’s Chronicle now sets up Formula Four, the warehouse lease, and Erika’s plans for the public garden before the exhibition. Koga’s Chronicle connects Ren’s staged theft to the broken bottles and Janine’s evacuation, and distinguishes the League assessment from the old school’s succession. Dialogue and activity briefings revised; encounters, checkpoints, and rewards unchanged.
+
 Release `0.69.61`: Lt. Surge’s Chronicle now shows how Mako was burned on the hospital transport, connects the shelter drill and blackout to the search for Niko’s Pikachu, and rewrites the dialogue and activity briefings through the League assessment. Story checkpoints, battles, puzzles, and rewards are unchanged.
 
 Release `0.69.60`: The Researcher’s Lens recipe requires Artisan level 46 and appears at that level in the Artisan Skill Guide. **Scraps for Science!** is still required to unlock the recipe.
