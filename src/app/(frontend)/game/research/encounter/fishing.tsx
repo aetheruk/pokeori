@@ -36,7 +36,7 @@ import { useAudio } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { items } from '@/data/items'
 import { getCurrency } from '@/data/currencies'
-import { HEADBUTT_TM_ID } from '@/data/headbutt'
+import { HEADBUTT_ICON } from '@/data/headbutt'
 import type {
   FishingGameConfig,
   FishingSceneConfig,
@@ -73,6 +73,14 @@ import {
 } from '@/utilities/fishing/keep-net'
 
 const itemNames = new Map(items.map((item) => [item.id, item.name]))
+
+function FishingToolIcon({ itemId, headbutt, size }: { itemId: string; headbutt: boolean; size: number }) {
+  return headbutt ? (
+    <Image src={HEADBUTT_ICON.id} alt="" width={size} height={size} className="shrink-0 object-contain" />
+  ) : (
+    <ItemSprite itemId={itemId} alt="" width={size} height={size} />
+  )
+}
 
 interface FishingHookedData {
   type: 'pokemon' | 'item'
@@ -761,7 +769,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
 
   // Rod item ID mapping
   const rodItemIds: Record<RodType, string> = {
-    old: isHeadbutt ? HEADBUTT_TM_ID : 'old-rod',
+    old: 'old-rod',
     good: 'good-rod',
     super: 'super-rod',
   }
@@ -828,7 +836,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
             aria-label={isHeadbutt ? 'Headbutt and keep net' : 'Fishing rod and keep net'}
             className="pointer-events-auto flex w-full items-center gap-2 border-b border-game-night-border/60 bg-game-night-surface/80 px-3 py-2 shadow-lg backdrop-blur-md"
           >
-            <ItemSprite itemId={rodItemIds[selectedRod]} alt="" width={28} height={28} />
+            <FishingToolIcon itemId={rodItemIds[selectedRod]} headbutt={isHeadbutt} size={28} />
             <span aria-hidden="true" className="h-7 w-px shrink-0 bg-game-night-border/70" />
             <div className="grid h-8 min-w-0 flex-1 grid-cols-10 gap-1">
               {Array.from({ length: FISHING_KEEP_NET_CAPACITY }, (_, index) => {
@@ -1162,7 +1170,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                       onClick={handleRelease}
                       aria-label="Release Pokémon"
                     >
-                      <ItemSprite itemId={rodItemIds[selectedRod!]} alt="" width={24} height={24} />
+                      <FishingToolIcon itemId={rodItemIds[selectedRod!]} headbutt={isHeadbutt} size={24} />
                       <span>Release</span>
                     </Button>
                     <Button
@@ -1232,7 +1240,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                         onClick={handleRelease}
                         aria-label="Release item"
                       >
-                        <ItemSprite itemId={rodItemIds[selectedRod!]} alt="" width={24} height={24} />
+                        <FishingToolIcon itemId={rodItemIds[selectedRod!]} headbutt={isHeadbutt} size={24} />
                         <span>Release</span>
                       </Button>
                       <Button

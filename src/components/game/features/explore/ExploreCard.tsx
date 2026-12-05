@@ -16,7 +16,7 @@ import { getCurrency } from '@/data/currencies'
 import type { TaskIcon } from '@/data/tasks/types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
 import { STAMP_RALLY_ACTIVITY_ID, STAMP_RALLY_ICON } from '@/data/stamp-rally'
-import { HEADBUTT_TM_ID } from '@/data/headbutt'
+import { HEADBUTT_ICON } from '@/data/headbutt'
 
 interface ExploreCardProps {
   entry: ExploreDisplayItem
@@ -108,6 +108,11 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
     }
   }
   if (modeItem.type === 'game') {
+    if (modeItem.originalData.gameType === 'fishing') {
+      return (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? HEADBUTT_ICON
+        : { type: 'item', id: 'super-rod' }
+    }
     return {
       type: 'item' as const,
       id:
@@ -115,11 +120,7 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
           ? 'empty-foil-pack'
           : modeItem.originalData.gameType === 'tcg-battle'
             ? 'deck-box'
-            : modeItem.originalData.gameType === 'fishing'
-              ? (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
-                ? HEADBUTT_TM_ID
-                : 'super-rod'
-              : 'rotom-light-bulb-manual',
+            : 'rotom-light-bulb-manual',
     }
   }
 

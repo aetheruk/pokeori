@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { getLocationCardGroupName, isLocationCardMode } from '@/components/game/features/explore/grouping'
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { route29Headbutt } from '@/data/games/fishing/entries/route-29-headbutt'
-import { BUG_GOD_RETURN_TASK_ID, GOLDEN_APRICORN_ID, HEADBUTT_TM_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
+import { BUG_GOD_RETURN_TASK_ID, GOLDEN_APRICORN_ID, HEADBUTT_ICON, HEADBUTT_TM_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { items } from '@/data/items'
 import { getItemSpriteFilter, getItemSpriteUrl } from '@/data/items/utils'
 import { cherrygroveGuideTaskId } from '@/data/route-29'
@@ -17,6 +17,12 @@ const data = (completed: string[] = [], ownsTm = false) => ({
 }) as unknown as RequirementData
 
 describe('Route 29 Headbutt', () => {
+  test('the activity has a bundled tree icon, separate from the Headbutt TM requirement', async () => {
+    expect(route29Headbutt.icon).toEqual(HEADBUTT_ICON)
+    expect(await Bun.file(`public${HEADBUTT_ICON.id}`).exists()).toBe(true)
+    expect(route29Headbutt.criteria).toEqual([{ type: 'item_owned', targetId: HEADBUTT_TM_ID }])
+  })
+
   test('the Cherrygrove tour and final Viridian task reveal the tutorial; the TM remains a separate criterion', () => {
     const task = tasks.find((entry) => entry.id === BUG_GOD_RETURN_TASK_ID)!
     const context = { category: 'Johto', subCategory: 'Cherrygrove City' }

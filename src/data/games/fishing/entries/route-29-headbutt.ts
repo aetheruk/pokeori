@@ -1,4 +1,4 @@
-import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID, ROUTE_29_HEADBUTT_ID } from '@/data/headbutt'
+import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_ICON, HEADBUTT_TM_ID, ROUTE_29_HEADBUTT_ID } from '@/data/headbutt'
 import { route29Activity, route29Requirements } from '@/data/route-29'
 import type { FishingGameConfig } from '../types'
 
@@ -6,7 +6,7 @@ export const route29Headbutt: FishingGameConfig = {
   ...route29Activity,
   id: ROUTE_29_HEADBUTT_ID,
   description: 'Watch for the branches to shake, then Headbutt the tree.',
-  icon: { type: 'item', id: HEADBUTT_TM_ID },
+  icon: HEADBUTT_ICON,
   requirements: [
     ...route29Requirements,
     { type: 'task_completed', targetId: BUG_GOD_RETURN_TASK_ID },
