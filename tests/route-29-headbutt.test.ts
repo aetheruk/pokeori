@@ -5,7 +5,7 @@ import { route29Headbutt } from '@/data/games/fishing/entries/route-29-headbutt'
 import { BUG_GOD_RETURN_TASK_ID, GOLDEN_APRICORN_ID, HEADBUTT_ICON, HEADBUTT_TM_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { items } from '@/data/items'
 import { getItemSpriteFilter, getItemSpriteUrl } from '@/data/items/utils'
-import { cherrygroveGuideTaskId } from '@/data/route-29'
+import { cherrygroveGuideTaskId, route29LevelRange } from '@/data/route-29'
 import { tasks } from '@/data/tasks'
 import { getHeadbuttItemPool, getHeadbuttToolItemId, rollHeadbuttRareApricorn } from '@/utilities/fishing/headbutt'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -52,7 +52,7 @@ describe('Route 29 Headbutt', () => {
     expect(route29Headbutt.subCategory).toBe('New Bark Town')
     expect(Object.keys(route29Headbutt.settings.rods)).toEqual(['old'])
     const tier = route29Headbutt.settings.rods.old!
-    expect(tier.levelRange).toEqual({ min: 25, max: 35 })
+    expect(tier.levelRange).toEqual(route29LevelRange)
     expect(tier.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight]))
       .toEqual([[163, 50], [204, 24], [102, 20], [165, 3], [167, 3]])
     expect(tier.encounters.entries.every((entry) => !entry.time)).toBe(true)

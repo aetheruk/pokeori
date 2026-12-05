@@ -3762,6 +3762,7 @@ export async function completeGameActivity(
         const earnedRepeatingRewards = getEarnedRepeatingRewards(
           repeatingRewards,
           normalizedFinalScore,
+          user.skills?.researching?.level ?? 1,
         )
         const earnedRandomRepeatingRewards = getEarnedRandomRepeatingRewards({
           repeatingRewards,

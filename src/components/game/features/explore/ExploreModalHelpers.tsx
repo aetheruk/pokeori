@@ -979,6 +979,18 @@ export function getFormattedRewards(
 
   if (isEndlessMode && repeatingRewards.length > 0) {
     repeatingRewards.forEach((entry: any) => {
+      if (entry.randomPool === 'research-forage') {
+        const forage = mapRewardToDisplayItem(
+          { type: 'item', targetId: 'nut-red', quantity: 1 },
+          { userInventory, user: userData.user },
+        )
+        if (forage) rewardItems.push({
+          ...forage,
+          label: 'Random Berry or Apricorn',
+          subLabel: formatEndlessRepeatingRewardSubLabel(entry),
+        })
+        return
+      }
       entry.rewards?.forEach((reward: any) => {
         const mappedReward = mapRewardToDisplayItem(reward, {
           completedTasks: completedTasks.map((t) => t.taskId),

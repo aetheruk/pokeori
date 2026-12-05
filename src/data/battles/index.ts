@@ -34,6 +34,7 @@ import { victoryRoadBattles } from './entries/victory-road'
 import { indigoPlateauBattles } from './entries/indigo-plateau'
 import { ceruleanCaveBattles } from './entries/cerulean-cave'
 import { route29Battles } from './entries/route-29'
+import { route30Battles } from './entries/route-30'
 import { newBarkTownBattles } from './entries/new-bark-town'
 import { pvpBattles } from './entries/pvp'
 import { secretBattles } from './entries/secret'
@@ -77,6 +78,7 @@ const authoredBattles: BattleConfig[] = [
   ...indigoPlateauBattles,
   ...ceruleanCaveBattles,
   ...route29Battles,
+  ...route30Battles,
   ...newBarkTownBattles,
   ...pvpBattles,
   ...secretBattles,

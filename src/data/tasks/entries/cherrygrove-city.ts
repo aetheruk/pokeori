@@ -5,12 +5,14 @@ import {
   exploreCherrygroveTaskId,
   roadToCherrygroveTaskId,
 } from '../../route-29'
+import { cherrygroveSalesmanTaskId, joeyBestFriendTitleId, route30Activity, route30JoeyTaskId } from '../../route-30'
 
 const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
 const guideIcon = { type: 'trainer', id: 'expert-m' } as const
 const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
+const joeyIcon = { type: 'trainer', id: 'youngster' } as const
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -198,7 +200,7 @@ export const cherrygroveCityTasks: Task[] = [
     },
   },
   {
-    id: 'cherrygrove-traveling-salesman',
+    id: cherrygroveSalesmanTaskId,
     name: 'The Traveling Salesman',
     description: 'There’s a salesman touting his wares but doesn’t seem to be having much luck. I feel kinda bad for him…',
     category: 'Johto',
@@ -253,6 +255,32 @@ export const cherrygroveCityTasks: Task[] = [
         icon: salesmanIcon,
         message: 'Right. I don’t think I can sell you a box. How about Running Shoes? Imagine getting everywhere a little bit faster.',
         buttons: [{ text: 'I couldn’t possibly see how that would benefit me at all.', type: 'success' }],
+      },
+    ],
+  },
+  {
+    ...route30Activity,
+    id: route30JoeyTaskId,
+    name: 'An Old Friend',
+    description: 'No way, is that Joey?!',
+    icon: joeyIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Joey?',
+    requirements: [
+      ...route30Activity.requirements,
+      { type: 'title_owned', targetId: joeyBestFriendTitleId },
+    ],
+    criteria: [],
+    enterModal: [
+      {
+        id: 1,
+        background: route30Activity.background,
+        title: 'Youngster Joey',
+        icon: joeyIcon,
+        message: 'Hey, {Trainer}! What are you doing out here? Actually, forget that. You owe me a rematch! You’ll never believe how far my Rattata’s come!',
+        buttons: [{ text: 'Let’s see him, then.', type: 'success' }],
       },
     ],
   },

@@ -32,6 +32,7 @@ import { indigoPlateauLocations } from './entries/indigo-plateau'
 import { ceruleanCaveLocations } from './entries/cerulean-cave'
 import { testLocations } from './entries/test'
 import { route29Locations } from './entries/route-29'
+import { route30Locations } from './entries/route-30'
 
 export * from '../types'
 
@@ -66,5 +67,6 @@ export const locations: Location[] = [
   ...indigoPlateauLocations,
   ...ceruleanCaveLocations,
   ...route29Locations,
+  ...route30Locations,
   ...testLocations,
 ]
