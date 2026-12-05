@@ -1,3 +1,5 @@
+Release `0.69.68`: Route 29 Headbutt now shares the route’s level 25–32 range. After **Showing You the Ropes**, Route 30 appears under **Cherrygrove City** with level 26–33 wild battles, catches and Field Observation. All three use the same Johto 06:00–18:00 day and 18:00–06:00 night pools. Day: 21% each Metapod and Kakuna, 6% each Butterfree and Beedrill, 30% Pidgeotto, 8% each Pidgeot and Ledyba. Night: 40% Raticate, 45% Hoothoot, 15% Spinarak.
+
 Release `0.69.67`: The Headbutt timing window is shown by the tree shaking instead of a “Now!” popup. Reduced-motion mode highlights the tree without moving it. The reaction window and catch rules are unchanged.
 
 Release `0.69.66`: Headbutt uses an illustrated tree icon on the Explore action and in the minigame instead of the generic TM sprite. The TM ownership requirement and gameplay are unchanged.

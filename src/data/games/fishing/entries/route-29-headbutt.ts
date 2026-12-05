@@ -1,5 +1,5 @@
 import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_ICON, HEADBUTT_TM_ID, ROUTE_29_HEADBUTT_ID } from '@/data/headbutt'
-import { route29Activity, route29Requirements } from '@/data/route-29'
+import { route29Activity, route29LevelRange, route29Requirements } from '@/data/route-29'
 import type { FishingGameConfig } from '../types'
 
 export const route29Headbutt: FishingGameConfig = {
@@ -17,7 +17,7 @@ export const route29Headbutt: FishingGameConfig = {
     gatheringMode: 'headbutt',
     rods: {
       old: {
-        levelRange: { min: 25, max: 35 },
+        levelRange: route29LevelRange,
         timer: 25,
         encounters: {
           // Blend 80% HGSS common trees with 20% rare trees split across both versions.
