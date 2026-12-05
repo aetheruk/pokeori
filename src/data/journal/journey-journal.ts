@@ -1,4 +1,4 @@
-import { exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
+import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
@@ -268,5 +268,9 @@ export const journalEntries = [
   {
     taskId: exploreCherrygroveTaskId,
     message: "Cherrygrove’s quiet, but an old man looks like he’s about to stop us. Why does this feel so familiar?",
+  },
+  {
+    taskId: cherrygroveGuideTaskId,
+    message: "Cherrygrove’s guide saw Oak take the north road a few minutes ago. Mr. Pokémon’s house is that way. We might still catch him there.",
   },
 ] as const

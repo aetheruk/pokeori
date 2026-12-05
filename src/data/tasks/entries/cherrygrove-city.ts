@@ -1,8 +1,13 @@
 import type { Task } from '../../types'
-import { exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../../route-29'
+import {
+  cherrygroveGuideTaskId,
+  exploreCherrygroveTaskId,
+  roadToCherrygroveTaskId,
+} from '../../route-29'
 
 const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
+const guideIcon = { type: 'trainer', id: 'expert-m' } as const
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -24,9 +29,91 @@ export const cherrygroveCityTasks: Task[] = [
     exitModal: {
       background,
       title: 'Cherrygrove City',
-      icon: { type: 'trainer', id: 'expert-m' },
+      icon: guideIcon,
       message:
         'It sure looks peaceful here, although that old man looks like he’s heading straight this way… I’m getting déjà vu.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: cherrygroveGuideTaskId,
+    name: 'Showing You the Ropes',
+    description: 'The old man’s waving me over. I’ll ask him if he’s seen Oak.',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background,
+    icon: guideIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Excuse me, have you seen…',
+    requirements: [{ type: 'task_completed', targetId: exploreCherrygroveTaskId }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'A new Trainer! Come on, I’ll show you the ropes. First up, that red roof over there. That’s the Pokémon Center. If your Pokémon get hurt…',
+        buttons: [{ text: 'They’ll heal them for free.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'Exactly. You’re picking this up quickly. Now, the blue roof is the Poké Mart. Most marts sell…',
+        buttons: [{ text: 'Poké Balls, Potions and Antidotes.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'This one just stocks remedies and Apricorns. Now, if you want to catch a Pokémon, try weakening it first. But be careful not to…',
+        buttons: [{ text: 'Knock it out. I caught two on the way here.', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: '…When you said you were new, did you mean new to Cherrygrove?',
+        buttons: [{ text: 'I didn’t say I was new.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'No, I suppose you didn’t. What were you asking me before I started walking?',
+        buttons: [{ text: 'Have you seen Professor Oak?', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'Aye. He went up the north road ten minutes ago. I offered him the tour, too.',
+        buttons: [{ text: 'Did he take it?', type: 'navigate', id: 7 }],
+      },
+      {
+        id: 7,
+        background,
+        title: 'Town Guide',
+        icon: guideIcon,
+        message: 'No. He said he had to be somewhere ten minutes ago.',
+        buttons: [{ text: 'Thanks for the directions.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background,
+      title: 'The North Road',
+      icon: signIcon,
+      message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
       closeButtonText: 'Continue',
     },
   },

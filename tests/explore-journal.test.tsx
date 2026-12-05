@@ -84,6 +84,9 @@ describe('Explore My Journal', () => {
     )
     expect(getMessage('the-road-to-cherrygrove')).not.toContain('old man')
     expect(getMessage('explore-cherrygrove', 'the-road-to-cherrygrove')).toContain('old man')
+    expect(getMessage('cherrygrove-showing-you-the-ropes', 'explore-cherrygrove')).toContain(
+      'guide saw Oak take the north road',
+    )
   })
 
   test('maps nonempty entries to unique one-time tasks', () => {

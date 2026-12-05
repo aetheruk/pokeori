@@ -33,6 +33,7 @@ import { pokemonMansionFishing } from './entries/pokemon-mansion'
 import { victoryRoadFishing } from './entries/victory-road'
 import { indigoPlateauFishing } from './entries/indigo-plateau'
 import { newBarkTownFishing } from './entries/new-bark-town'
+import { cherrygroveCityFishing } from './entries/cherrygrove-city'
 
 export const fishingGames: FishingGameConfig[] = [
   ...palletTownFishing,
@@ -65,4 +66,5 @@ export const fishingGames: FishingGameConfig[] = [
   ...victoryRoadFishing,
   ...indigoPlateauFishing,
   ...newBarkTownFishing,
+  ...cherrygroveCityFishing,
 ]
