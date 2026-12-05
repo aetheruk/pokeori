@@ -8,6 +8,7 @@ import {
 const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
 const guideIcon = { type: 'trainer', id: 'expert-m' } as const
+const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -116,5 +117,64 @@ export const cherrygroveCityTasks: Task[] = [
       message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
       closeButtonText: 'Continue',
     },
+  },
+  {
+    id: 'cherrygrove-traveling-salesman',
+    name: 'The Traveling Salesman',
+    description: 'There’s a salesman touting his wares but doesn’t seem to be having much luck. I feel kinda bad for him…',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background,
+    icon: salesmanIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Hey!',
+    requirements: [{ type: 'task_completed', targetId: cherrygroveGuideTaskId }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background,
+        title: 'Traveling Salesman',
+        icon: salesmanIcon,
+        message: 'Oh! Hello. Can I interest you in an Apricorn Box? It holds ninety-nine Apricorns. Go on, guess how many the old one held.',
+        buttons: [{ text: 'Why would I need one? My backpack holds as many as I like.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background,
+        title: 'Traveling Salesman',
+        icon: salesmanIcon,
+        message: 'As many as you like up to what?',
+        buttons: [{ text: 'There isn’t an ‘up to’. It holds an infinite amount.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background,
+        title: 'Traveling Salesman',
+        icon: salesmanIcon,
+        message: 'Right. But if I put an Apricorn at the bottom, could you get it back out?',
+        buttons: [{ text: 'Of course.', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background,
+        title: 'Traveling Salesman',
+        icon: salesmanIcon,
+        message: 'Then where’s the bottom?',
+        buttons: [{ text: 'I don’t know. I’ve never needed the bottom, just whatever I put there.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background,
+        title: 'Traveling Salesman',
+        icon: salesmanIcon,
+        message: 'Right. I don’t think I can sell you a box. How about Running Shoes? Imagine getting everywhere a little bit faster.',
+        buttons: [{ text: 'I couldn’t possibly see how that would benefit me at all.', type: 'success' }],
+      },
+    ],
   },
 ]

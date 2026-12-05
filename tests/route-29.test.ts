@@ -138,6 +138,22 @@ describe('Johto’s first main-story handoff', () => {
     }
   })
 
+  test('the Traveling Salesman appears after the tour and is just a one-time chat', () => {
+    const salesman = tasks.find((task) => task.id === 'cherrygrove-traveling-salesman')!
+    expect(salesman).toMatchObject({
+      category, subCategory: 'Cherrygrove City', chat: true, repeatable: false,
+      completionTrigger: 'manual', completeButtonText: 'Hey!', criteria: [], rewards: [],
+    })
+    expect(check(salesman.requirements, done(exploreCherrygroveTaskId))).toBe(false)
+    expect(check(salesman.requirements, done(cherrygroveGuideTaskId))).toBe(true)
+    expect(salesman.enterModal?.slice(0, -1).map((step) => step.buttons?.[0]?.id))
+      .toEqual([2, 3, 4, 5])
+    expect(salesman.enterModal?.at(-1)?.buttons).toEqual([
+      { text: 'I couldn’t possibly see how that would benefit me at all.', type: 'success' },
+    ])
+    expect(salesman.exitModal).toBeUndefined()
+  })
+
   test('the base level range is 25–32 for all three activities', () => {
     const levelRange = { min: 25, max: 32 }
     expect(catching.levelRange).toEqual(levelRange)
