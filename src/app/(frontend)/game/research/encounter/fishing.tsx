@@ -411,6 +411,7 @@ function HeadbuttScene({ background, shaking }: { background?: string; shaking: 
       <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2">
         <Image
           src="/sprites/headbutt-tree.svg"
+          loading="eager"
           alt=""
           width={192}
           height={192}
@@ -1287,7 +1288,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                 ? handleRecast
                 : handleAction
             }
-            onTouchStart={(e) => {
+            onTouchStart={isHeadbutt ? undefined : (e) => {
               if (phase === 'casting') return
               e.preventDefault()
               if (phase === 'missed' || phase === 'early') {
