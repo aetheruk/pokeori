@@ -28,7 +28,7 @@ describe('Route 29 Headbutt', () => {
     expect(route29Headbutt.criteria).toEqual(task.criteria)
   })
 
-  test('uses the original common tree table and groups with the existing Route 29 activities', () => {
+  test('combines the common and both rare tree tables and groups with the existing Route 29 activities', () => {
     const entry = {
       type: 'game', originalData: route29Headbutt, name: route29Headbutt.name,
     } as ExploreItem
@@ -36,9 +36,9 @@ describe('Route 29 Headbutt', () => {
     expect(getLocationCardGroupName(entry)).toBe('Route 29')
     expect(Object.keys(route29Headbutt.settings.rods)).toEqual(['old'])
     const tier = route29Headbutt.settings.rods.old!
-    expect(tier.levelRange).toEqual({ min: 2, max: 3 })
+    expect(tier.levelRange).toEqual({ min: 25, max: 35 })
     expect(tier.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight]))
-      .toEqual([[163, 50], [204, 30], [102, 20]])
+      .toEqual([[163, 50], [204, 24], [102, 20], [165, 3], [167, 3]])
     expect(tier.encounters.entries.every((entry) => !entry.time)).toBe(true)
     expect(getHeadbuttToolItemId('old')).toBe(HEADBUTT_TM_ID)
     expect(getHeadbuttToolItemId('good')).toBeUndefined()

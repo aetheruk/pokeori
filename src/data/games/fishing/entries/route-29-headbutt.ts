@@ -17,14 +17,16 @@ export const route29Headbutt: FishingGameConfig = {
     gatheringMode: 'headbutt',
     rods: {
       old: {
-        levelRange: { min: 2, max: 3 },
+        levelRange: { min: 25, max: 35 },
         timer: 25,
         encounters: {
-          // HGSS Route 29 common trees, shared by both versions.
+          // Blend 80% HGSS common trees with 20% rare trees split across both versions.
           entries: [
             { speciesId: 163, weight: 50 }, // Hoothoot
-            { speciesId: 204, weight: 30 }, // Pineco
+            { speciesId: 204, weight: 24 }, // Pineco
             { speciesId: 102, weight: 20 }, // Exeggcute
+            { speciesId: 165, weight: 3 }, // Ledyba (SoulSilver rare table)
+            { speciesId: 167, weight: 3 }, // Spinarak (HeartGold rare table)
           ].map((entry) => ({
             ...entry,
             formId: String(entry.speciesId),
