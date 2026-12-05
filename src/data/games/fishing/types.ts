@@ -85,6 +85,8 @@ export interface FishingGameConfig extends BaseGameConfig {
   allowAlpha?: boolean
   gameType: 'fishing'
   settings: {
+    /** Tree gathering reuses timing, custom pools, capture and keep-net settlement. */
+    gatheringMode?: 'headbutt'
     rods: {
       old?: FishingRodConfig
       good?: FishingRodConfig

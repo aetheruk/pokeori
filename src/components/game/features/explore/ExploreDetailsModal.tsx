@@ -60,7 +60,9 @@ function getModalIconTone(item: ExploreItem) {
 
   if (item.type === 'location') return 'game-icon-orb-catch'
   if (item.type === 'game' && gameType === 'fishing') {
-    return 'game-icon-orb-fishing'
+    return (item.originalData as any).settings?.gatheringMode === 'headbutt'
+      ? 'game-icon-orb-research'
+      : 'game-icon-orb-fishing'
   }
   if (item.type === 'battle' || item.type === 'vs-seeker') {
     return 'game-icon-orb-battle'

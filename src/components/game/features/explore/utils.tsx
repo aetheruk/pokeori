@@ -13,6 +13,7 @@ import {
   CircleDot,
   Disc,
   Fish,
+  TreeDeciduous,
   Gem,
   MapIcon,
   BookA,
@@ -110,7 +111,9 @@ export const getTypeIcon = (item: ExploreItem) => {
       if (gameType === 'snake')
         return <Worm className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'fishing')
-        return <Fish className="w-4 h-4 text-game-moss-strong" />
+        return (item.originalData as any).settings?.gatheringMode === 'headbutt'
+          ? <TreeDeciduous className="w-4 h-4 text-game-moss-strong" />
+          : <Fish className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'match3')
         return <Gem className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'spelling')
@@ -223,7 +226,9 @@ export const getGameTypeLabel = (item: ExploreItem) => {
     case 'snake':
       return 'ONIX SNAKE'
     case 'fishing':
-      return 'FISHING'
+      return (item.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? 'HEADBUTT'
+        : 'FISHING'
     case 'match3':
       return 'MATCH-3'
     case 'spelling':

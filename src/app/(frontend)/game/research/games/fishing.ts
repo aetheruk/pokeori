@@ -69,6 +69,7 @@ import {
 import type { WeatherSnapshot } from '@/utilities/weather'
 import { applySecretFishingPokemonReplacement } from '@/utilities/fishing/secret-pokemon'
 import { getFishingBiteMarker } from '@/utilities/fishing/bite-marker'
+import { getHeadbuttItemPool, getHeadbuttToolItemId } from '@/utilities/fishing/headbutt'
 import {
   rollGlobalFishingItem,
   getAvailableFishingItemEntries,
@@ -168,7 +169,8 @@ async function applyFishingMissPenalty(userId: string, fishingState: FishingStat
   return hasSlot === true
 }
 
-function getRodItemId(rodType: RodType): string {
+function getRodItemId(rodType: RodType, isHeadbutt = false): string | undefined {
+  if (isHeadbutt) return getHeadbuttToolItemId(rodType)
   if (rodType === 'good') return 'good-rod'
   if (rodType === 'super') return 'super-rod'
   return 'old-rod'
@@ -402,7 +404,9 @@ export async function castFishingLine(rodType: RodType) {
 
       const payload = await getPayload({ config: configPromise })
       const inventory = await getUserInventoryMap(payload as any, user.id)
-      const requiredRodItemId = getRodItemId(rodType)
+      const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
+      const requiredRodItemId = getRodItemId(rodType, isHeadbutt)
+      if (!requiredRodItemId) return { success: false, error: 'Invalid gathering tool' }
       if ((inventory[requiredRodItemId] || 0) <= 0) {
         return { success: false, error: `You do not own ${requiredRodItemId}` }
       }
@@ -464,11 +468,13 @@ export async function castFishingLine(rodType: RodType) {
         }
 
         const ordinaryEntry = rollWeightedEntry(pool)
-        selectedEntry = applySecretFishingPokemonReplacement({
-          rodType,
-          entry: ordinaryEntry,
-          keepNet: fishingKeepNet.entries,
-        })
+        selectedEntry = isHeadbutt
+          ? ordinaryEntry
+          : applySecretFishingPokemonReplacement({
+              rodType,
+              entry: ordinaryEntry,
+              keepNet: fishingKeepNet.entries,
+            })
         isSecret = selectedEntry !== ordinaryEntry
         resultType = 'pokemon'
       } else {
@@ -489,8 +495,12 @@ export async function castFishingLine(rodType: RodType) {
               fishingKeepNet.entries,
             )
           : []
-        selectedEntry =
-          availableConfiguredItemPool.length > 0
+        selectedEntry = isHeadbutt
+          ? rollWeightedEntry(getHeadbuttItemPool(
+              getSkillLevel(user.skills, 'researching'),
+              availableConfiguredItemPool,
+            ))
+          : availableConfiguredItemPool.length > 0
             ? rollWeightedEntry(availableConfiguredItemPool)
             : rollGlobalFishingItem(
                 rodType,
@@ -1224,11 +1234,13 @@ export async function startFishingCatch(options?: {
       if (!rodConfig) {
         return { success: false, error: 'Invalid rod type' }
       }
-      if (startingFromKeepNet) {
+      const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
+      if (startingFromKeepNet || isHeadbutt) {
         const payload = await getPayload({ config: configPromise })
         const inventory = await getUserInventoryMap(payload as any, user.id)
-        if ((inventory[getRodItemId(selectedRod)] || 0) <= 0) {
-          return { success: false, error: 'You do not own the selected rod' }
+        const requiredItem = getRodItemId(selectedRod, isHeadbutt)
+        if (!requiredItem || (inventory[requiredItem] || 0) <= 0) {
+          return { success: false, error: isHeadbutt ? 'You do not own TM Headbutt' : 'You do not own the selected rod' }
         }
       }
 
@@ -1318,6 +1330,7 @@ export async function startFishingCatch(options?: {
         })),
         weather: fishingState?.weather,
         fishingKeepNet: keepNetForCapture,
+        ...(isHeadbutt ? { gatheringMode: 'headbutt' as const } : {}),
         fishingCatchCrystalMultiplier: getFishingCatchCrystalMultiplier(
           getSameFormKeepNetCount(keepNetForCapture, formId),
         ),
