@@ -4,7 +4,7 @@ export const gymLeaderChronicleCircuitEntries: MagnemiteCircuitGameConfig[] = [
   {
     id: 'chronicle-v2-surge-restore-the-east-grid',
     name: 'Restore the East Grid',
-    description: 'Reconnect the storm-damaged grid and bring the eastern shelter lights back online.',
+    description: 'Help Mako reroute power to the east side while Hana opens the shelter.',
     category: 'Secret', subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '81' },
     background: '/backgrounds/chronicle-surge-blackout-streets.avif',
