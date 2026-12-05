@@ -1,5 +1,4 @@
 import type { Task } from '../../types'
-import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '../../headbutt'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import {
   lyraChallengeTaskId,
@@ -24,7 +23,6 @@ const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
 const attendantIcon = { type: 'trainer', id: 'nurse' } as const
 const researcherIcon = { type: 'trainer', id: 'researcher-m' } as const
-const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
@@ -187,83 +185,6 @@ export const newBarkTownTasks: Task[] = [
       { type: 'location_encounter_result', targetId: 'route-29-catch', battleStatus: 'win', count: 2 },
     ],
     rewards: [],
-  },
-  {
-    id: BUG_GOD_RETURN_TASK_ID,
-    name: 'Return of the Bug God',
-    description: 'Wait… I know this guy.',
-    category: 'Johto',
-    subCategory: 'New Bark Town',
-    background: route29Background,
-    icon: bugManiacIcon,
-    repeatable: false,
-    secret: false,
-    completionTrigger: 'manual',
-    chat: true,
-    completeButtonText: 'You again?',
-    requirements: [
-      ...route29Requirements,
-      { type: 'task_completed', targetId: 'bug-out' },
-    ],
-    criteria: [{ type: 'item_owned', targetId: HEADBUTT_TM_ID }],
-    rewards: [],
-    enterModal: [
-      {
-        id: 1,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'You! How many Bug Pokémon have you seen around here?',
-        buttons: [{ text: 'None yet.', type: 'navigate', id: 2 }],
-      },
-      {
-        id: 2,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'NONE? You’re looking at the grass, aren’t you? Look up. That’s a Pineco. It’ll sit there all day if you let it.',
-        buttons: [{ text: 'How do I get it down?', type: 'navigate', id: 3 }],
-      },
-      {
-        id: 3,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'Wait till the branches shake, then have your Pokémon Headbutt the trunk. Hit it too soon and whatever’s up there will scarper. Took me three weeks to work that out.',
-        buttons: [{ text: 'So I wait for a bite.', type: 'navigate', id: 4 }],
-      },
-      {
-        id: 4,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'A SHAKE. You might get a bug. You might get a Berry or an Apricorn. Put whatever you find in your keep net and try another tree.',
-        buttons: [{ text: 'This sounds like fishing.', type: 'navigate', id: 5 }],
-      },
-      {
-        id: 5,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'NO. If you miss the shake you could lose something from the net. Catch a Pokémon and you can take the rest home. Entirely different.',
-        buttons: [{ text: 'That’s exactly how fishing works.', type: 'navigate', id: 6 }],
-      },
-      {
-        id: 6,
-        background: route29Background,
-        title: 'Bug Maniac',
-        icon: bugManiacIcon,
-        message: 'Name ONE fish you’ve caught in a tree.',
-        buttons: [{ text: 'Fair enough. I’ll try it.', type: 'success' }],
-      },
-    ],
-    exitModal: {
-      background: route29Background,
-      title: 'The Swarm Awaits',
-      icon: bugManiacIcon,
-      message: 'I’m going to find a Pineco. If a Magikarp falls out, I’m bringing it straight back to him.',
-      closeButtonText: 'Look for a tree',
-    },
   },
   {
     id: STAMP_RALLY_INTRO_ID,
