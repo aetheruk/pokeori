@@ -69,7 +69,11 @@ import {
 import type { WeatherSnapshot } from '@/utilities/weather'
 import { applySecretFishingPokemonReplacement } from '@/utilities/fishing/secret-pokemon'
 import { getFishingBiteMarker } from '@/utilities/fishing/bite-marker'
-import { getHeadbuttItemPool, getHeadbuttToolItemId } from '@/utilities/fishing/headbutt'
+import {
+  getHeadbuttItemPool,
+  getHeadbuttToolItemId,
+  rollHeadbuttRareApricorn,
+} from '@/utilities/fishing/headbutt'
 import {
   rollGlobalFishingItem,
   getAvailableFishingItemEntries,
@@ -495,18 +499,24 @@ export async function castFishingLine(rodType: RodType) {
               fishingKeepNet.entries,
             )
           : []
-        selectedEntry = isHeadbutt
-          ? rollWeightedEntry(getHeadbuttItemPool(
-              getSkillLevel(user.skills, 'researching'),
-              availableConfiguredItemPool,
-            ))
-          : availableConfiguredItemPool.length > 0
+        if (isHeadbutt) {
+          const rareApricorn = availableConfiguredItemPool.length === 0
+            ? rollHeadbuttRareApricorn(inventory, fishingKeepNet.entries)
+            : undefined
+          selectedEntry = rareApricorn ?? rollWeightedEntry(getHeadbuttItemPool(
+            getSkillLevel(user.skills, 'researching'),
+            availableConfiguredItemPool,
+          ))
+          isSecret = rareApricorn !== undefined
+        } else {
+          selectedEntry = availableConfiguredItemPool.length > 0
             ? rollWeightedEntry(availableConfiguredItemPool)
             : rollGlobalFishingItem(
                 rodType,
                 inventory,
                 fishingKeepNet.entries,
               )
+        }
         resultType = 'item'
       }
 

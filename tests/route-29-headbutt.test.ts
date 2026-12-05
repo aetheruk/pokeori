@@ -2,9 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { getLocationCardGroupName, isLocationCardMode } from '@/components/game/features/explore/grouping'
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { route29Headbutt } from '@/data/games/fishing/entries/route-29-headbutt'
-import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '@/data/headbutt'
+import { BUG_GOD_RETURN_TASK_ID, GOLDEN_APRICORN_ID, HEADBUTT_TM_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
+import { items } from '@/data/items'
+import { getItemSpriteFilter, getItemSpriteUrl } from '@/data/items/utils'
 import { tasks } from '@/data/tasks'
-import { getHeadbuttItemPool, getHeadbuttToolItemId } from '@/utilities/fishing/headbutt'
+import { getHeadbuttItemPool, getHeadbuttToolItemId, rollHeadbuttRareApricorn } from '@/utilities/fishing/headbutt'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const elm = 'new-bark-the-pokemon-professor'
@@ -59,5 +61,36 @@ describe('Route 29 Headbutt', () => {
     const custom = [{ itemId: 'tiny-mushroom', quantity: 2, weight: 1, reactionTime: 700, appearTime: { min: 1000, max: 2000 } }]
     expect(getHeadbuttItemPool(42, custom)).toEqual(custom)
     expect(getHeadbuttItemPool(42, [])).toEqual(getHeadbuttItemPool(42))
+  })
+
+  test('each metallic Apricorn occupies exactly one of 1,000 standard item slots', () => {
+    const totals: Record<string, number> = {}
+    for (let slot = 0; slot < 1_000; slot++) {
+      const key = rollHeadbuttRareApricorn({}, [], () => (slot + 0.5) / 1_000)?.itemId || 'ordinary'
+      totals[key] = (totals[key] || 0) + 1
+    }
+    expect(totals).toEqual({ [GOLDEN_APRICORN_ID]: 1, [SILVER_APRICORN_ID]: 1, ordinary: 998 })
+    expect(rollHeadbuttRareApricorn({}, [], () => 0.001)).toMatchObject({
+      itemId: SILVER_APRICORN_ID, quantity: 1, secret: true,
+    })
+    expect(rollHeadbuttRareApricorn({}, [], () => 0.002)).toBeUndefined()
+  })
+
+  test('the metallic Apricorns are permanent unique keys and cannot re-roll while owned or netted', () => {
+    for (const [itemId, roll, sprite] of [
+      [GOLDEN_APRICORN_ID, 0, 'yellow'],
+      [SILVER_APRICORN_ID, 0.001, 'white'],
+    ] as const) {
+      expect(items.find((item) => item.id === itemId)).toMatchObject({ category: 'key', unique: true })
+      expect(items.find((item) => item.id === itemId)?.sellValue).toBeUndefined()
+      expect(getItemSpriteUrl(itemId)).toBe(`/sprites/items/materials/nut-${sprite}.avif`)
+      expect(getItemSpriteFilter(itemId)).toBeTruthy()
+      expect(rollHeadbuttRareApricorn({ [itemId]: 1 }, [], () => roll)).toBeUndefined()
+      expect(rollHeadbuttRareApricorn({}, [{ id: 'in-net', type: 'item', itemId, quantity: 1 }], () => roll)).toBeUndefined()
+    }
+    expect(rollHeadbuttRareApricorn({ [GOLDEN_APRICORN_ID]: 1 }, [], () => 0.001)?.itemId)
+      .toBe(SILVER_APRICORN_ID)
+    expect(rollHeadbuttRareApricorn({ [SILVER_APRICORN_ID]: 1 }, [], () => 0)?.itemId)
+      .toBe(GOLDEN_APRICORN_ID)
   })
 })
