@@ -65,9 +65,9 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
   ],
   surge: [
     {
-      id: 'makos-drill', name: "Mako's Shelter Drill", description: "Take on Mako's team while Hana runs the separate shelter timer.",
-      winMessage: "That's the match. Hana's clock is still going.",
-      loseMessage: "My team's done. Ask Hana whether we're clear to reset.",
+      id: 'makos-drill', name: "Mako's Shelter Drill", description: "Battle Mako while Hana times the shelter’s mock power cut.",
+      winMessage: "That’s the match. Hana, is the ward light back on?",
+      loseMessage: "We can go again, but let’s give Hana time to finish her drill.",
       trainerClassId: 'chronicle-mako', trainerName: 'Mako', icon: { type: 'trainer', id: 'chronicle-mako' }, background: '/backgrounds/chronicle-surge-gym-shelter.avif', aiProfile: 'advanced',
       enemyTeam: [
         { speciesId: 81, formId: '81', level: 27, aiMoves: ['thunder-shock', 'thunder-wave', 'sonic-boom'] },
@@ -75,14 +75,14 @@ const definitions: Record<KantoGymChronicleKey, ChronicleBattleDefinition[]> = {
       ],
     },
     {
-      id: 'substation-magneton', name: "Magneton on the Landing", description: "Get past Magneton so Mako can reach the cutoff.",
+      id: 'substation-magneton', name: "Magneton on the Landing", description: "Draw Magneton away from the panel so Mako can reach the cutoff.",
       icon: { type: 'pokemon', id: '82' }, background: '/backgrounds/chronicle-surge-blackout-streets.avif', wild: true, maxPokemon: 3, aiProfile: 'advanced',
       enemyTeam: [{ speciesId: 82, formId: '82', level: 31, aiMoves: ['spark', 'thunder-wave', 'swift', 'supersonic'] }],
     },
     {
-      id: 'league-assessment', name: "Vermilion League Assessment", description: "Battle the steward after the shelter drill.",
-      winMessage: "I've got the match. Nurse Hana, can I see your score sheet as well?",
-      loseMessage: "Take a minute, Lieutenant. Same teams when you're ready.",
+      id: 'league-assessment', name: "Vermilion League Assessment", description: "The shelter has passed its drill. Face the League steward for the Gym’s permanent licence.",
+      winMessage: "That’s a pass, Lieutenant. Let’s get the licence signed before Hana needs the floor back.",
+      loseMessage: "I’ll keep the floor clear. Tell me when you’re ready to go again.",
       trainerClassId: 'chronicle-steward', trainerName: 'League Steward', icon: { type: 'trainer', id: 'chronicle-steward' }, background: '/backgrounds/chronicle-surge-gym-shelter.avif', maxPokemon: 4, aiProfile: 'boss',
       enemyTeam: [
         { speciesId: 53, formId: '53', level: 30, aiMoves: ['pay-day', 'bite', 'growl'] },

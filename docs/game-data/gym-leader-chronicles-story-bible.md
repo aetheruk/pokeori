@@ -44,7 +44,7 @@ The sisters admit the burdens hidden by their familiar roles. They design indepe
 
 ### Lt. Surge: After the Thunder
 
-Surge's military transport survived a catastrophic storm because he maintained one medical circuit, but Mako was burned obeying the route. In Vermilion, Surge builds a Gym that doubles as a shelter and repeats the command structure that once saved lives. A blackout exposes the difference between trained crew and frightened civilians. Mako refuses an unsafe order, forcing Surge to ask what he can see.
+On the military transport, engineer Mako keeps the ward powered long enough to move its last two patients. On the return crossing he burns his arm pulling Ellis clear of a fallen cable. In Vermilion, the shelter drill shows the cost of sending a runner back to a blocked staircase. When the real storm cuts the power and Niko’s Pikachu bolts, Mako refuses a flooded route; Surge listens to Niko, takes the loading ramp, and brings Pikachu back before Mako isolates the fault. The League assesses the revised shelter and the Gym separately.
 
 Together they rescue a Magneton caught between fields and restore the harbour without crossing the flooded bank. The revised shelter protocol requires reasons, confirmations and universal stop authority. Surge earns the licence for a Gym whose power is measured in bad weather, and his voice remains loud while finally making room for answers.
 
