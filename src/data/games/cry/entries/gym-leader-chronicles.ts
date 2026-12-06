@@ -22,7 +22,7 @@ export const gymLeaderChronicleCryEntries: CryConfig[] = [
   {
     id: 'chronicle-v2-surge-voices-in-the-dark',
     name: 'Voices in the Dark',
-    description: 'Listen at each door to identify the Pokémon in the dark and check for Niko’s Pikachu.',
+    description: 'Identify the Pokémon calling from the dark side rooms so Hana can clear them safely.',
     category: 'Secret',
     subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '26' },
