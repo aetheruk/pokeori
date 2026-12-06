@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { allGames } from '@/data/games'
 import { procedureOrderGames } from '@/data/games/procedure-order'
-import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_GAME_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_GAME_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '@/data/rocket-ball-embargo'
+import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -101,5 +102,25 @@ describe('Tracing Our Steps', () => {
     expect(directions?.message).toContain('leave the harbour')
     const fishing = allGames.find(({ id }) => id === 'new-bark-town-harbor')
     expect(fishing).toMatchObject({ name: 'New Bark Town Harbour' })
+  })
+
+  test('the harbour witness unlocks Dark Cave on the Johto map only when the scene is complete', () => {
+    const witness = tasks.find(({ id }) => id === JOHTO_ON_HIS_TRAIL_TASK_ID)!
+    const cave = subCategories['Dark Cave']
+    expect(witness).toMatchObject({
+      name: 'On His Trail', category: 'Johto', subCategory: 'New Bark Town',
+      background: '/backgrounds/johto-new-bark-town.avif', repeatable: false,
+      icon: { type: 'trainer', id: 'camper' }, rewards: [],
+    })
+    expect(met(witness.requirements!, [task.id], 1)).toBe(false)
+    expect(met(witness.requirements!, [JOHTO_BOY_AT_HARBOUR_TASK_ID])).toBe(true)
+    expect(witness.enterModal?.[0]?.message).toContain('a cave off Route 31')
+    expect(witness.enterModal?.at(-1)?.buttons).toEqual([{ text: 'Head for Route 31', type: 'success' }])
+    expect(cave).toMatchObject({
+      region: 'Johto', image: '/backgrounds/johto-dark-cave.avif',
+      unlockRequirements: [{ type: 'task_completed', targetId: witness.id }],
+    })
+    expect(met(cave.unlockRequirements!, [JOHTO_BOY_AT_HARBOUR_TASK_ID])).toBe(false)
+    expect(met(cave.unlockRequirements!, [witness.id])).toBe(true)
   })
 })

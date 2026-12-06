@@ -5,7 +5,7 @@ import {
   getJournalMessage,
 } from '@/components/game/features/explore/ExploreJournal'
 import { journalEntries } from '@/data/journal/journey-journal'
-import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
 import { route30FlyingFishTaskId, route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '@/data/route-30'
 import { tasks } from '@/data/tasks'
 import type { RequirementData } from '@/utilities/requirements'
@@ -39,6 +39,11 @@ describe('Explore My Journal', () => {
   test('points back to the harbour after Elm recognises the boy', () => {
     expect(getMessage(JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID))
       .toContain('ask at the harbour')
+  })
+
+  test('points to the cave off Route 31 after getting the witness’s lead', () => {
+    expect(getMessage(JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_BOY_AT_HARBOUR_TASK_ID))
+      .toContain('cave off Route 31')
   })
 
   test('renders a normal task card only in Dailies and keeps its note behind the button', () => {

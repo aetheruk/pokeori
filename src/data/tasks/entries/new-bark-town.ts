@@ -1,6 +1,7 @@
 import type { Task } from '../../types'
 import {
   JOHTO_BOY_AT_HARBOUR_TASK_ID,
+  JOHTO_ON_HIS_TRAIL_TASK_ID,
   JOHTO_TRACING_STEPS_GAME_ID,
   JOHTO_TRACING_STEPS_TASK_ID,
 } from '../../johto-crystal-investigation'
@@ -35,6 +36,7 @@ const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
 const attendantIcon = { type: 'trainer', id: 'nurse' } as const
 const researcherIcon = { type: 'trainer', id: 'researcher-m' } as const
+const harbourTrainerIcon = { type: 'trainer', id: 'camper' } as const
 const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
@@ -502,6 +504,56 @@ export const newBarkTownTasks: Task[] = [
       message: 'Back to the harbour, then. I wonder if anyone saw where he went after he pointed us towards the lab.',
       closeButtonText: 'Continue',
     },
+  },
+  {
+    id: JOHTO_ON_HIS_TRAIL_TASK_ID,
+    name: 'On His Trail',
+    description: 'A Trainer by the harbour stops when Ray mentions the boy’s red hair.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: newBarkBackground,
+    icon: harbourTrainerIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Have you seen him?',
+    requirements: [{ type: 'task_completed', targetId: JOHTO_BOY_AT_HARBOUR_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'Yeah. I’d just come out of a cave off Route 31. I didn’t even see him until his Pokémon went for mine. I knelt down to check on her, and he grabbed my bag.',
+        buttons: [{ text: 'Which way did he go?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'Back into the cave. I took a few steps after him, but I couldn’t see a thing. I wasn’t about to leave my Pokémon out there and go stumbling after him.',
+        buttons: [{ text: 'Is she all right?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'She’s fine. The Pokémon Centre saw to her. I just wish I’d seen his face before he saw us.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: newBarkBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Thanks. We’ll try the cave. If we find your bag, we’ll bring it back.',
+        buttons: [{ text: 'Head for Route 31', type: 'success' }],
+      },
+    ],
   },
   {
     id: roadToCherrygroveTaskId,

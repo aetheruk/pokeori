@@ -1,6 +1,6 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
-import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
@@ -299,5 +299,9 @@ export const journalEntries = [
   {
     taskId: JOHTO_BOY_AT_HARBOUR_TASK_ID,
     message: "Elm recognised the red-haired lad who gave us directions. He’s stolen from the lab before. Ray and I should ask at the harbour if anyone’s seen him since.",
+  },
+  {
+    taskId: JOHTO_ON_HIS_TRAIL_TASK_ID,
+    message: "A Trainer at the harbour saw the red-haired lad run into a cave off Route 31 with their bag. Ray and I should look for him in there. We’ll need a light.",
   },
 ] as const
