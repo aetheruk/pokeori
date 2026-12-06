@@ -11,6 +11,10 @@ import {
 } from '@/utilities/skills/unlocks'
 import { canPokemonUseFusionItem } from '@/utilities/pokemon/fusion'
 import {
+  getRestrictedPokemonRarityLabel,
+  type PokemonRaritySource,
+} from '@/utilities/pokemon/rarity-effects'
+import {
   getPokemonExperienceCap,
   getTotalPokemonExperienceForLevel,
 } from '@/utilities/pokemon/experience'
@@ -67,8 +71,7 @@ export const POKEMON_ITEM_PICKER_GROUP_LABELS: Record<
   other: 'Other Items',
 }
 
-export type PokemonItemUseTarget = {
-  isShadow?: boolean | null
+export type PokemonItemUseTarget = PokemonRaritySource & {
   speciesId?: number | null
   formId?: string | null
   level?: number | null
@@ -247,13 +250,15 @@ export function getPokemonItemUnavailableReason(
   item: Item,
   pokemon: PokemonItemUseTarget,
   skills?: SkillDataMap | null,
+  ownerInventory?: Readonly<Record<string, number | undefined>> | null,
 ): string | null {
   if (!isPokemonTargetedInventoryItem(item)) {
     return `${item.name} cannot be used on Pokemon.`
   }
 
-  if (pokemon.isShadow) {
-    return 'Items cannot be used on Shadow Pokemon.'
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, ownerInventory)
+  if (restrictedRarity) {
+    return `Items cannot be used on ${restrictedRarity} Pokemon.`
   }
 
   const skillLockReason = getItemSkillLockReason(item, skills)

@@ -874,7 +874,10 @@ export function PokemonList({
         ? getPokemonItemUnavailableReason(
             itemToUse,
             {
+              rarity: pokemon.rarity,
+              shiny: pokemon.shiny,
               isShadow: pokemon.isShadow,
+              isRadiant: pokemon.isRadiant,
               speciesId: pokemon.speciesId,
               formId: pokemon.formId,
               level: pokemon.level,
@@ -895,6 +898,7 @@ export function PokemonList({
               levelCap: getPokemonLevelCap(inventoryMap),
             },
             user?.skills,
+            inventoryMap,
           )
         : null
     const isBulkReleaseSelected = bulkReleaseIds.includes(pokemon.id)

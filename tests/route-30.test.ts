@@ -16,6 +16,7 @@ import {
   route30JoeyBattleId,
   route30JoeyTaskId,
   route30JohnPokemonTaskId,
+  route30MrPokemonHouseTaskId,
   route30RattataRunId,
 } from '@/data/route-30'
 import { subCategories } from '@/data/sub-region-map'
@@ -70,7 +71,13 @@ describe('Cherrygrove Route 30', () => {
 
   test('John Pokémon appears with Route 30 and requires five wild wins, two catches, two research wins and both trainer wins', () => {
     const task = tasks.find((entry) => entry.id === route30JohnPokemonTaskId)!
-    expect(task).toMatchObject({ ...context, repeatable: false, completionTrigger: 'manual' })
+    expect(task).toMatchObject({
+      ...context,
+      name: 'Reaching John Pokémon',
+      repeatable: false,
+      completionTrigger: 'manual',
+      exitModal: { title: 'Reaching John Pokémon' },
+    })
     expect(task.requirements).toEqual(battle.requirements!)
     const completedTasks = [completed(cherrygroveSalesmanTaskId)]
     expect(check(task.requirements, { completedTasks })).toBe(true)
@@ -104,6 +111,87 @@ describe('Cherrygrove Route 30', () => {
     expect(check(task.criteria, {
       ...progress, fieldResearchResults: [{ fieldResearchId: field.id, ...result }],
     })).toBe(false)
+  })
+
+  test('Mr. Pokémon’s house unlocks after reaching it and awards Researcher XP once', () => {
+    const task = tasks.find((entry) => entry.id === route30MrPokemonHouseTaskId)!
+    expect(task).toMatchObject({
+      ...context,
+      chat: true,
+      repeatable: false,
+      completionTrigger: 'manual',
+      completeButtonText: 'Knock',
+      criteria: [],
+      rewards: [{ type: 'xp', skill: 'researching', quantity: 500 }],
+    })
+    expect(check(task.requirements, { completedTasks: [completed(cherrygroveSalesmanTaskId)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed(route30JohnPokemonTaskId)] })).toBe(true)
+    const steps = task.enterModal!
+    const ids = steps.map((step) => step.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const [i, step] of steps.slice(0, -1).entries()) {
+      expect(step.buttons[0]).toMatchObject({ type: 'navigate', id: ids[i + 1] })
+    }
+    expect(steps.at(-1)?.buttons).toEqual([{ text: 'Lead the way', type: 'success' }])
+    expect(steps.some((step) => step.title === 'Professor Oak' && step.message === 'Violet?')).toBe(true)
+  })
+
+  test('Oak explains Pokémon energy at Elm’s Lab only after the house scene', () => {
+    const task = tasks.find((entry) => entry.id === 'new-bark-a-common-frequency')!
+    expect(task).toMatchObject({
+      category: 'Johto',
+      subCategory: 'New Bark Town',
+      background: '/backgrounds/lab.avif',
+      chat: true,
+      repeatable: false,
+      completionTrigger: 'manual',
+      criteria: [],
+      rewards: [{ type: 'xp', skill: 'researching', quantity: 2000 }],
+    })
+    expect(check(task.requirements, { completedTasks: [completed(route30JohnPokemonTaskId)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed(route30MrPokemonHouseTaskId)] })).toBe(true)
+    const steps = task.enterModal!
+    const ids = steps.map((step) => step.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const [i, step] of steps.slice(0, -1).entries()) {
+      expect(step.buttons[0]).toMatchObject({ type: 'navigate', id: ids[i + 1] })
+    }
+    expect(steps.at(-1)?.buttons).toEqual([{ text: 'I’m listening', type: 'success' }])
+    expect(task.exitModal?.message).toContain('hadn’t opened it')
+  })
+
+  test('the egg reveal follows the energy lesson and the theft uses the earlier hidden Crystal removal', () => {
+    const task = tasks.find((entry) => entry.id === 'new-bark-whats-in-the-case')!
+    const arrival = tasks.find((entry) => entry.id === 'new-bark-a-whole-new-world')!
+    expect(task).toMatchObject({
+      category: 'Johto',
+      subCategory: 'New Bark Town',
+      background: '/backgrounds/lab.avif',
+      chat: true,
+      repeatable: false,
+      completionTrigger: 'manual',
+      criteria: [],
+      rewards: [],
+    })
+    expect(check(task.requirements, { completedTasks: [completed(route30MrPokemonHouseTaskId)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed('new-bark-a-common-frequency')] })).toBe(true)
+    expect(arrival.criteria).toContainEqual({
+      type: 'item_owned', targetId: 'shadow-crystal', count: 1, consume: true, secret: true,
+    })
+    const steps = task.enterModal!
+    const reveal = steps.findIndex((step) => step.message.includes('is a Pokémon Egg'))
+    expect(task.completeButtonText).toBe('Continue')
+    expect(steps[reveal]?.message).toContain('A faint violet light pulses through the shell.')
+    expect(steps.some((step) => step.message.includes('The Crystal didn’t change'))).toBe(true)
+    const checkBag = steps.findIndex((step) => step.buttons.some((button) => button.text === 'Check my bag'))
+    const theft = steps.findIndex((step) => step.message.includes('Someone’s taken the Crystal'))
+    expect(reveal).toBeGreaterThanOrEqual(0)
+    expect(checkBag).toBeGreaterThan(reveal)
+    expect(theft).toBeGreaterThan(checkBag)
+    for (const [i, step] of steps.slice(0, -1).entries()) {
+      expect(step.buttons[0]).toMatchObject({ type: 'navigate', id: steps[i + 1].id })
+    }
+    expect(steps.at(-1)?.buttons).toEqual([{ text: 'Continue', type: 'success' }])
   })
 
   test('only Route 30 Field Observation rolls the once-only Flying Fish secret and it awards Pidgeot research', () => {

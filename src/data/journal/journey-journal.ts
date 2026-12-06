@@ -1,5 +1,6 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
-import { route30JohnPokemonTaskId } from '../route-30'
+import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
+import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
@@ -277,5 +278,17 @@ export const journalEntries = [
   {
     taskId: route30JohnPokemonTaskId,
     message: "We’ve made it to Mr. Pokémon’s house on Route 30. I’ll see if Oak’s still here. We’ve got a lot to tell him.",
+  },
+  {
+    taskId: route30MrPokemonHouseTaskId,
+    message: "We found Oak at Mr. Pokémon’s house. He knew what colour Koga’s Crystals turned before Ray even said it. He wants us to come back to Elm’s Lab in New Bark Town.",
+  },
+  {
+    taskId: 'new-bark-a-common-frequency',
+    message: "Oak says every Pokémon gives off the same kind of energy, even the Legendary ones he’s studied. He thinks that’s why what we told him matters. He’s about to show us what he brought back from Mr. Pokémon’s house.",
+  },
+  {
+    taskId: ROCKET_BALL_EMBARGO_TASK_ID,
+    message: "John’s egg gives off the wrong kind of energy. Oak thinks Koga’s tainted Crystal might give the same reading, but someone cut into my bag and took it. We need to find out who.",
   },
 ] as const

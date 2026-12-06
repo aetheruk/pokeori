@@ -9,6 +9,7 @@ import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprit
 import { SectionDivider } from '@/components/ui/section-divider'
 import { cn } from '@/lib/utils'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import type { BattleInventoryItem } from '@/utilities/battle/types'
 import {
   getDoublesPokemon,
@@ -43,6 +44,7 @@ export function ItemSelector({
   const selectedMon = isDouble
     ? getDoublesPokemon(battleState, 'player', selectedDoublesSlot)
     : activePlayerMon
+  const restrictedRarity = selectedMon && getBattleRestrictedPokemonRarityLabel(selectedMon)
   const itemDrawerContentId = `battle-item-drawer-${battleState.battleId}`
 
   const itemsUsedThisBattle = battleState.itemsUsedThisBattle?.length || 0
@@ -64,7 +66,7 @@ export function ItemSelector({
 
   const reviveTargets = battleState.playerTeam.filter(
     (pokemon, index) =>
-      !pokemon.isShadow &&
+      !getBattleRestrictedPokemonRarityLabel(pokemon) &&
       pokemon.currentHp <= 0 &&
       (!activePokemonIsFainted || index === battleState.activePlayerIndex),
   )
@@ -163,7 +165,8 @@ export function ItemSelector({
     if (!selectedMon) return false
     const effect = item.battleEffect
     if (effect.type === 'revive') return reviveTargets.length > 0
-    if (selectedMon.isShadow && effect.type !== 'reveal-stance') return false
+    if (restrictedRarity && effect.type !== 'reveal-stance')
+      return false
     if (selectedMon.status?.id === 'vanished') return true
 
     if (effect.type === 'heal') {
@@ -273,6 +276,11 @@ export function ItemSelector({
             >
               No item uses remaining this battle
             </div>
+          )}
+          {restrictedRarity && !reviveItem && (
+            <p className="mb-4 text-center text-sm text-game-muted" role="status">
+              Battle items have no effect on {restrictedRarity} Pokémon.
+            </p>
           )}
           {reviveItem ? (
             <div className="space-y-3">

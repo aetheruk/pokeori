@@ -2,6 +2,8 @@ import { Item } from '../types'
 import { DEED_POLL_ITEM_ID, FUJI_GLASSES_ITEM_ID } from '../special-item-ids'
 import { STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
 import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
+import { getDenseRarityCrystalId } from '@/utilities/pokemon/dense-rarity-crystals'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   FISHER_SECRET_BOOKS,
@@ -309,6 +311,17 @@ const reinsOfUnity: Item = {
 
 export const keyItems: Item[] = [
   ...spiritChannelingItems,
+  ...POKEMON_RARITY_EFFECTS.map(
+    ({ id, label }): Item => ({
+      id: getDenseRarityCrystalId(id),
+      name: `Dense ${label} Crystal`,
+      description: `A Crystal positively packed with ${id} energy. By keeping this close you can influence the Pokémon energy in everyday items.`,
+      category: 'key',
+      spriteId: 'max-revive',
+      unique: true,
+      consume: false,
+    }),
+  ),
   {
     id: STAMP_CARD_ITEM_ID,
     name: 'Stamp Card',

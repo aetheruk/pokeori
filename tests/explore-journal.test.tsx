@@ -5,7 +5,7 @@ import {
   getJournalMessage,
 } from '@/components/game/features/explore/ExploreJournal'
 import { journalEntries } from '@/data/journal/journey-journal'
-import { route30FlyingFishTaskId, route30JohnPokemonTaskId } from '@/data/route-30'
+import { route30FlyingFishTaskId, route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '@/data/route-30'
 import { tasks } from '@/data/tasks'
 import type { RequirementData } from '@/utilities/requirements'
 
@@ -94,6 +94,25 @@ describe('Explore My Journal', () => {
     const guide = 'cherrygrove-showing-you-the-ropes'
     expect(getMessage(guide, route30FlyingFishTaskId)).toBe(getMessage(guide))
     expect(getMessage(route30JohnPokemonTaskId, guide)).toContain('made it to Mr. Pokémon’s house')
+  })
+
+  test('points to Elm’s Lab after meeting Oak without spoiling the case', () => {
+    const message = getMessage(route30MrPokemonHouseTaskId, route30JohnPokemonTaskId)
+    expect(message).toContain('Elm’s Lab in New Bark Town')
+    expect(message).not.toContain('egg')
+  })
+
+  test('moves the journal to Oak’s energy explanation after the lab conversation', () => {
+    const message = getMessage('new-bark-a-common-frequency', route30MrPokemonHouseTaskId)
+    expect(message).toContain('every Pokémon gives off the same kind of energy')
+    expect(message).not.toContain('egg')
+  })
+
+  test('records the egg and Crystal theft only after the case is opened', () => {
+    expect(getMessage('new-bark-a-common-frequency')).not.toContain('took it')
+    const message = getMessage('new-bark-whats-in-the-case', 'new-bark-a-common-frequency')
+    expect(message).toContain('John’s egg')
+    expect(message).toContain('someone cut into my bag and took it')
   })
 
   test('maps nonempty entries to unique one-time tasks', () => {

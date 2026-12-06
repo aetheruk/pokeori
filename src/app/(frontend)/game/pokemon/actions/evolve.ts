@@ -47,7 +47,7 @@ import {
 } from '@/utilities/pokemon/evolution-conditions'
 import { matchesEvolutionMove } from '@/utilities/pokemon/evolution-moves'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
-import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getRestrictedPokemonRarityLabel, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { getUser, serializePokemon, type StatName } from './utils'
 import {
   addPokedexCaughtRarity,
@@ -110,8 +110,12 @@ export async function evolvePokemon(
           throw new Error('Pokemon not owned by user')
         }
 
-        if (pokemon.isShadow) {
-          return { success: false, message: 'Shadow Pokemon cannot evolve.' }
+        const rarityInventory = getRestrictedPokemonRarityLabel(pokemon)
+          ? await getUserInventoryMap(payload as any, user.id, { req })
+          : undefined
+        const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, rarityInventory)
+        if (restrictedRarity) {
+          return { success: false, message: `${restrictedRarity} Pokemon cannot evolve.` }
         }
 
         // 2. Validate Evolution
@@ -274,11 +278,11 @@ export async function evolvePokemon(
         const evolutionCatalyst =
           getLevelEvolutionCatalystForEvolution(targetEvolution)
         const userInventory =
-          requiredItem ||
-          evolutionCatalyst ||
-          conditions.requiredInventoryItemId
+          rarityInventory ?? (
+            requiredItem || evolutionCatalyst || conditions.requiredInventoryItemId
             ? await getUserInventoryMap(payload as any, user.id, { req })
             : null
+          )
 
         if (requiredItem) {
           // If specific item triggers it (for multi-path evolutions like Eevee items), verify match

@@ -813,6 +813,7 @@ export async function startBattleFromConfig(
         playerTrainerLevel,
         getPokemonResearchLevel(pokedex as any, p.speciesId, p.formId),
         user.kidMode === true ? KID_MODE_PVE_STAT_MULTIPLIER : undefined,
+        { ownerInventory: chronicleContext ? undefined : playerInventory },
       ),
     ),
     moveUseLimit,
