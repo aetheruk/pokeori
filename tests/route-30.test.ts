@@ -160,6 +160,37 @@ describe('Cherrygrove Route 30', () => {
     expect(task.exitModal?.message).toContain('hadn’t opened it')
   })
 
+  test('the egg reveal follows the energy lesson and the theft uses the earlier hidden Crystal removal', () => {
+    const task = tasks.find((entry) => entry.id === 'new-bark-whats-in-the-case')!
+    const arrival = tasks.find((entry) => entry.id === 'new-bark-a-whole-new-world')!
+    expect(task).toMatchObject({
+      category: 'Johto',
+      subCategory: 'New Bark Town',
+      background: '/backgrounds/lab.avif',
+      chat: true,
+      repeatable: false,
+      completionTrigger: 'manual',
+      criteria: [],
+      rewards: [],
+    })
+    expect(check(task.requirements, { completedTasks: [completed(route30MrPokemonHouseTaskId)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed('new-bark-a-common-frequency')] })).toBe(true)
+    expect(arrival.criteria).toContainEqual({
+      type: 'item_owned', targetId: 'shadow-crystal', count: 1, consume: true, secret: true,
+    })
+    const steps = task.enterModal!
+    const reveal = steps.findIndex((step) => step.message.includes('is a Pokémon Egg'))
+    const checkBag = steps.findIndex((step) => step.buttons.some((button) => button.text === 'Check my bag'))
+    const theft = steps.findIndex((step) => step.message.includes('Someone’s taken the Crystal'))
+    expect(reveal).toBeGreaterThanOrEqual(0)
+    expect(checkBag).toBeGreaterThan(reveal)
+    expect(theft).toBeGreaterThan(checkBag)
+    for (const [i, step] of steps.slice(0, -1).entries()) {
+      expect(step.buttons[0]).toMatchObject({ type: 'navigate', id: steps[i + 1].id })
+    }
+    expect(steps.at(-1)?.buttons).toEqual([{ text: 'Continue', type: 'success' }])
+  })
+
   test('only Route 30 Field Observation rolls the once-only Flying Fish secret and it awards Pidgeot research', () => {
     expect(battle.rewards).toEqual([])
     expect(catching.rewards).toEqual([])

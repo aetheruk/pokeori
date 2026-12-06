@@ -108,6 +108,13 @@ describe('Explore My Journal', () => {
     expect(message).not.toContain('egg')
   })
 
+  test('records the egg and Crystal theft only after the case is opened', () => {
+    expect(getMessage('new-bark-a-common-frequency')).not.toContain('took it')
+    const message = getMessage('new-bark-whats-in-the-case', 'new-bark-a-common-frequency')
+    expect(message).toContain('John’s egg')
+    expect(message).toContain('someone cut into my bag and took it')
+  })
+
   test('maps nonempty entries to unique one-time tasks', () => {
     const tasksById = new Map(tasks.map((task) => [task.id, task]))
     const seen = new Set<string>()

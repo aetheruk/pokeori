@@ -286,4 +286,8 @@ export const journalEntries = [
     taskId: 'new-bark-a-common-frequency',
     message: "Oak says every Pokémon gives off the same kind of energy, even the Legendary ones he’s studied. He thinks that’s why what we told him matters. He’s about to show us what he brought back from Mr. Pokémon’s house.",
   },
+  {
+    taskId: 'new-bark-whats-in-the-case',
+    message: "John’s egg gives off the wrong kind of energy. Oak thinks Koga’s tainted Crystal might give the same reading, but someone cut into my bag and took it. We need to find out who.",
+  },
 ] as const
