@@ -5,6 +5,7 @@ import {
   getJournalMessage,
 } from '@/components/game/features/explore/ExploreJournal'
 import { journalEntries } from '@/data/journal/journey-journal'
+import { JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
 import { route30FlyingFishTaskId, route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '@/data/route-30'
 import { tasks } from '@/data/tasks'
 import type { RequirementData } from '@/utilities/requirements'
@@ -30,6 +31,11 @@ const getMessage = (...taskIds: string[]) =>
   getJournalMessage(taskIds.map((taskId) => ({ taskId })))
 
 describe('Explore My Journal', () => {
+  test('remembers the Crystal was safe on landing after speaking to Ray', () => {
+    expect(getMessage(JOHTO_TRACING_STEPS_TASK_ID, 'new-bark-whats-in-the-case'))
+      .toContain('We still had the Crystal when we landed.')
+  })
+
   test('renders a normal task card only in Dailies and keeps its note behind the button', () => {
     const markup = renderJournal('Dailies')
     expect(markup).toContain('My Journal</h3>')

@@ -1,5 +1,6 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
+import { JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
@@ -290,5 +291,9 @@ export const journalEntries = [
   {
     taskId: ROCKET_BALL_EMBARGO_TASK_ID,
     message: "John’s egg gives off the wrong kind of energy. Oak thinks Koga’s tainted Crystal might give the same reading, but someone cut into my bag and took it. We need to find out who.",
+  },
+  {
+    taskId: JOHTO_TRACING_STEPS_TASK_ID,
+    message: "We still had the Crystal when we landed. Ray and I are going back over what we did in Johto to work out when it could have gone missing.",
   },
 ] as const

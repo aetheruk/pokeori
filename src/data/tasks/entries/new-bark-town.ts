@@ -1,4 +1,5 @@
 import type { Task } from '../../types'
+import { JOHTO_TRACING_STEPS_TASK_ID } from '../../johto-crystal-investigation'
 import { route30MrPokemonHouseTaskId } from '../../route-30'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../../rocket-ball-embargo'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
@@ -388,6 +389,48 @@ export const newBarkTownTasks: Task[] = [
         'We finally found Oak, and someone got to the Crystal before we could show him. When did they get close enough to take it?',
       closeButtonText: 'Continue',
     },
+  },
+  {
+    id: JOHTO_TRACING_STEPS_TASK_ID,
+    name: 'Tracing Our Steps',
+    description: 'Ray’s still looking at the cut in my bag. Maybe we can work out when it happened.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: chooIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Talk to Ray',
+    requirements: [{ type: 'task_completed', targetId: ROCKET_BALL_EMBARGO_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Unless we’re looking at this wrong. If you snagged your bag on the boat, the Crystal could be at the bottom of the sea by now.',
+        buttons: [{ text: 'We had it when we landed.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Right. I saw you check it when we got ashore. Well, that’s a relief.',
+        buttons: [{ text: 'What now?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'We trace our steps from the landing. I still can’t believe neither of us noticed.',
+        buttons: [{ text: 'Let’s start there.', type: 'success' }],
+      },
+    ],
   },
   {
     id: roadToCherrygroveTaskId,
