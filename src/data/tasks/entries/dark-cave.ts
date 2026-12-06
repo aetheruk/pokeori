@@ -1,0 +1,52 @@
+import { darkCaveWestActivity } from '../../dark-cave-west'
+import {
+  JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
+  JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID,
+  JOHTO_DARK_CAVE_FLASH_GAME_ID,
+  JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS,
+  JOHTO_ROCK_SMASH_GAME_ID,
+} from '../../johto-crystal-investigation'
+import type { Task } from '../types'
+
+const icon = { type: 'local', id: '/games/rockpush/boulder.avif' } as const
+const background = darkCaveWestActivity.background
+const crumbling = 'The cave wall is crumbling here, and I can hear something moving inside. A Pokémon could probably break through it.'
+const breakthrough = 'Oh wow, the cave opens up even more through here!'
+
+export const darkCaveTasks: Task[] = [
+  {
+    id: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID,
+    name: 'Crumbling Rocks',
+    description: crumbling,
+    category: 'Johto',
+    subCategory: 'Dark Cave',
+    background,
+    icon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [{ type: 'game_result', targetId: JOHTO_DARK_CAVE_FLASH_GAME_ID, battleStatus: 'win', count: 1 }],
+    criteria: [],
+    rewards: [],
+    exitModal: { title: 'Crumbling Rocks', message: crumbling, closeButtonText: 'Continue', icon, background },
+  },
+  {
+    id: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
+    name: 'Break Through',
+    description: breakthrough,
+    category: 'Johto',
+    subCategory: 'Dark Cave',
+    background,
+    icon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [
+      { type: 'task_completed', targetId: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID },
+      { type: 'game_result', targetId: JOHTO_ROCK_SMASH_GAME_ID, battleStatus: 'win', count: JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS },
+    ],
+    criteria: [],
+    rewards: [],
+    exitModal: { title: 'Break Through', message: breakthrough, closeButtonText: 'Continue', icon, background },
+  },
+]

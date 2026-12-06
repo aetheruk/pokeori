@@ -51,6 +51,7 @@ const GAME_COMPONENTS: Partial<Record<GameType, ComponentType<GameProps>>> = {
   'battle-bets': dynamic(() => import('@/app/(frontend)/game/research/encounter/battle-bets').then((module) => module.BattleBetsGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   'brick-breaker': dynamic(() => import('@/app/(frontend)/game/research/encounter/brick-breaker').then((module) => module.BrickBreakerGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   snake: dynamic(() => import('@/app/(frontend)/game/research/encounter/snake').then((module) => module.SnakeGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
+  'rock-smash': dynamic(() => import('@/app/(frontend)/game/research/encounter/rock-smash').then((module) => module.RockSmashGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
 }
 
 export function GameClient(props: GameProps) {

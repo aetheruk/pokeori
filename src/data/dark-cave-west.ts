@@ -1,4 +1,4 @@
-import { JOHTO_DARK_CAVE_FLASH_GAME_ID } from './johto-crystal-investigation'
+import { JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_DARK_CAVE_FLASH_GAME_ID } from './johto-crystal-investigation'
 import { route30LevelRange } from './route-30'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
@@ -29,3 +29,10 @@ export const darkCaveWestEncounters: LocationEncounter[] = [
   { speciesId: 42, formId: '42', chance: 39 }, // Golbat
   { speciesId: 206, formId: '206', chance: 1 }, // Dunsparce
 ]
+
+export const darkCaveCrumblingRocksDrop: Reward = {
+  type: 'task_complete',
+  targetId: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID,
+  dropChance: 5,
+  secret: true,
+}

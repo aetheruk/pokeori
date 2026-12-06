@@ -19,6 +19,7 @@ import { safariZoneFieldObservationEntries } from './entries/safari-zone'
 import { route29FieldObservationEntries } from './entries/route-29'
 import { route30FieldObservationEntries } from './entries/route-30'
 import { darkCaveWestFieldObservationEntries } from './entries/dark-cave-west'
+import { darkCaveEastFieldObservationEntries } from './entries/dark-cave-east'
 
 export const fieldObservationGames: FieldObservationConfig[] = [
   ...palletTownFieldObservationEntries,
@@ -39,4 +40,5 @@ export const fieldObservationGames: FieldObservationConfig[] = [
   ...route29FieldObservationEntries,
   ...route30FieldObservationEntries,
   ...darkCaveWestFieldObservationEntries,
+  ...darkCaveEastFieldObservationEntries,
 ]

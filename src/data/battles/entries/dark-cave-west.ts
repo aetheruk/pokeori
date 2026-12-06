@@ -1,10 +1,11 @@
-import { darkCaveWestActivity, darkCaveWestEncounters, darkCaveWestLevelRange } from '../../dark-cave-west'
+import { darkCaveCrumblingRocksDrop, darkCaveWestActivity, darkCaveWestEncounters, darkCaveWestLevelRange } from '../../dark-cave-west'
 import type { BattleConfig } from '../../types'
 
 export const darkCaveWestBattles: BattleConfig[] = [
   {
     ...darkCaveWestActivity,
     id: 'dark-cave-west-battle',
+    rewards: [darkCaveCrumblingRocksDrop],
     isWildBattle: true,
     allowVariantCatches: true,
     maxPokemon: 1,
