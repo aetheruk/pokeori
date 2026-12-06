@@ -1,6 +1,6 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
-import { JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
@@ -295,5 +295,9 @@ export const journalEntries = [
   {
     taskId: JOHTO_TRACING_STEPS_TASK_ID,
     message: "We still had the Crystal when we landed. Ray and I are going back over what we did in Johto to work out when it could have gone missing.",
+  },
+  {
+    taskId: JOHTO_BOY_AT_HARBOUR_TASK_ID,
+    message: "Elm recognised the red-haired lad who gave us directions. He’s stolen from the lab before. Ray and I should ask at the harbour if anyone’s seen him since.",
   },
 ] as const

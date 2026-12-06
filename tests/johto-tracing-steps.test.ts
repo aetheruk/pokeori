@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { allGames } from '@/data/games'
 import { procedureOrderGames } from '@/data/games/procedure-order'
-import { JOHTO_TRACING_STEPS_GAME_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_GAME_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '@/data/rocket-ball-embargo'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
@@ -75,5 +75,31 @@ describe('Tracing Our Steps', () => {
       expect(valid(swapped)).toBe(false)
     }
     expect(valid(ids.slice(1))).toBe(false)
+  })
+
+  test('Elm’s lead opens only after a sorting win and uses trainer sprites', () => {
+    const next = tasks.find(({ id }) => id === JOHTO_BOY_AT_HARBOUR_TASK_ID)!
+    expect(met(next.requirements!, [task.id])).toBe(false)
+    expect(met(next.requirements!, [task.id], 0, 2)).toBe(false)
+    expect(met(next.requirements!, [task.id], 1)).toBe(true)
+    expect(next).toMatchObject({
+      name: 'The Boy at the Harbour',
+      background: '/backgrounds/lab.avif',
+      icon: { type: 'trainer', id: 'elm' },
+      repeatable: false,
+      rewards: [],
+    })
+    const steps = next.enterModal!
+    expect(steps.map((step) => step.icon?.id)).toEqual(['detective', 'detective', 'elm', 'elm', 'detective'])
+    expect(steps.map((step) => step.buttons[0].type)).toEqual(['navigate', 'navigate', 'navigate', 'navigate', 'success'])
+    expect(steps[3].message).toContain('a Pokémon I’d set aside for a new Trainer')
+  })
+
+  test('the original directions and fishing card use harbour without changing activity IDs', () => {
+    const arrival = tasks.find(({ id }) => id === 'new-bark-a-whole-new-world')!
+    const directions = arrival.enterModal?.find((step) => step.title === 'Stranger')
+    expect(directions?.message).toContain('leave the harbour')
+    const fishing = allGames.find(({ id }) => id === 'new-bark-town-harbor')
+    expect(fishing).toMatchObject({ name: 'New Bark Town Harbour' })
   })
 })

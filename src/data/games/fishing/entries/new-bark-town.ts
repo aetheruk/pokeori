@@ -3,8 +3,8 @@ import type { FishingGameConfig } from '../types'
 export const newBarkTownFishing: FishingGameConfig[] = [
   {
     id: 'new-bark-town-harbor',
-    name: 'New Bark Town Harbor',
-    description: 'Fish the calm harbor beside New Bark Town.',
+    name: 'New Bark Town Harbour',
+    description: 'Fish the calm harbour beside New Bark Town.',
     category: 'Johto',
     subCategory: 'New Bark Town',
     background: '/backgrounds/johto-new-bark-town.avif',

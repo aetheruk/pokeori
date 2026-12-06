@@ -5,7 +5,7 @@ import {
   getJournalMessage,
 } from '@/components/game/features/explore/ExploreJournal'
 import { journalEntries } from '@/data/journal/journey-journal'
-import { JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '@/data/johto-crystal-investigation'
 import { route30FlyingFishTaskId, route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '@/data/route-30'
 import { tasks } from '@/data/tasks'
 import type { RequirementData } from '@/utilities/requirements'
@@ -34,6 +34,11 @@ describe('Explore My Journal', () => {
   test('remembers the Crystal was safe on landing after speaking to Ray', () => {
     expect(getMessage(JOHTO_TRACING_STEPS_TASK_ID, 'new-bark-whats-in-the-case'))
       .toContain('We still had the Crystal when we landed.')
+  })
+
+  test('points back to the harbour after Elm recognises the boy', () => {
+    expect(getMessage(JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID))
+      .toContain('ask at the harbour')
   })
 
   test('renders a normal task card only in Dailies and keeps its note behind the button', () => {
