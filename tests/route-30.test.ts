@@ -12,8 +12,10 @@ import { cherrygroveGuideTaskId, exploreCherrygroveTaskId } from '@/data/route-2
 import {
   cherrygroveSalesmanTaskId,
   joeyBestFriendTitleId,
+  route30FlyingFishTaskId,
   route30JoeyBattleId,
   route30JoeyTaskId,
+  route30JohnPokemonTaskId,
   route30RattataRunId,
 } from '@/data/route-30'
 import { subCategories } from '@/data/sub-region-map'
@@ -42,7 +44,10 @@ function completed(taskId: string) {
 
 function check(requirements: TaskCondition[] = [], data: Partial<RequirementData> = {}) {
   return requirements.every((condition) =>
-    checkRequirement({ completedTasks: [], battleResults: [], ...data } as RequirementData, condition, context),
+    checkRequirement({
+      completedTasks: [], battleResults: [], locationEncounterResults: [], fieldResearchResults: [],
+      ...data,
+    } as RequirementData, condition, context),
   )
 }
 
@@ -50,7 +55,7 @@ describe('Cherrygrove Route 30', () => {
   test('all three modes group under Cherrygrove after the Traveling Salesman', () => {
     expect(subCategories['Route 30']).toBeUndefined()
     for (const [type, activity] of [['battle', battle], ['location', catching], ['field-research', field]] as const) {
-      expect(activity).toMatchObject({ ...context, name: 'Route 30', rewards: [] })
+      expect(activity).toMatchObject({ ...context, name: 'Route 30' })
       expect(check(activity.requirements, {
         completedTasks: [completed(exploreCherrygroveTaskId), completed(cherrygroveGuideTaskId)],
       })).toBe(false)
@@ -61,6 +66,61 @@ describe('Cherrygrove Route 30', () => {
       expect(isLocationCardMode(item)).toBe(true)
       expect(getLocationCardGroupName(item)).toBe('Route 30')
     }
+  })
+
+  test('John Pokémon appears with Route 30 and requires five wild wins, two catches, two research wins and both trainer wins', () => {
+    const task = tasks.find((entry) => entry.id === route30JohnPokemonTaskId)!
+    expect(task).toMatchObject({ ...context, repeatable: false, completionTrigger: 'manual' })
+    expect(task.requirements).toEqual(battle.requirements!)
+    const completedTasks = [completed(cherrygroveSalesmanTaskId)]
+    expect(check(task.requirements, { completedTasks })).toBe(true)
+    expect(check(task.criteria, { completedTasks })).toBe(false)
+    const result = { wins: 1, losses: 10 }
+    const progress = {
+      completedTasks,
+      battleResults: [
+        { battleId: battle.id, ...result, wins: 5 },
+        { battleId: mikey.id, ...result },
+        { battleId: don.id, ...result },
+      ],
+      locationEncounterResults: [{ locationId: catching.id, ...result, wins: 2 }],
+      fieldResearchResults: [{ fieldResearchId: field.id, ...result, wins: 2 }],
+    }
+    expect(check(task.criteria, progress)).toBe(true)
+    for (const battleId of [battle.id, mikey.id, don.id]) {
+      expect(check(task.criteria, {
+        ...progress,
+        battleResults: [
+          ...progress.battleResults.map((entry) =>
+            entry.battleId === battleId ? { ...entry, wins: entry.wins - 1 } : entry,
+          ),
+          { battleId: joey.id, ...result, wins: 10 },
+        ],
+      })).toBe(false)
+    }
+    expect(check(task.criteria, {
+      ...progress, locationEncounterResults: [{ locationId: catching.id, ...result }],
+    })).toBe(false)
+    expect(check(task.criteria, {
+      ...progress, fieldResearchResults: [{ fieldResearchId: field.id, ...result }],
+    })).toBe(false)
+  })
+
+  test('only Route 30 Field Observation rolls the once-only Flying Fish secret and it awards Pidgeot research', () => {
+    expect(battle.rewards).toEqual([])
+    expect(catching.rewards).toEqual([])
+    expect(field.rewards).toEqual([
+      { type: 'task_complete', targetId: route30FlyingFishTaskId, dropChance: 5, secret: true },
+    ])
+    expect(tasks.find((entry) => entry.id === route30FlyingFishTaskId)).toMatchObject({
+      category: 'Secret',
+      secret: true,
+      repeatable: false,
+      completionTrigger: 'auto',
+      requirements: field.requirements!,
+      rewards: [{ type: 'pokemon_research_xp', targetId: '18', quantity: 50, dropChance: 100 }],
+      exitModal: { title: 'Flying Fish!', icon: { type: 'pokemon', id: '129' } },
+    })
   })
 
   test('Mikey and Don unlock together after the salesman and remain until won', () => {

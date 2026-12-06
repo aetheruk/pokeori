@@ -3,6 +3,10 @@ import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
 
 const icon: TaskIcon = { type: 'local', id: '/sprites/tall_grass-v2.avif' }
 export const cherrygroveSalesmanTaskId = 'cherrygrove-traveling-salesman'
+export const route30JohnPokemonTaskId = 'route-30-reaching-john-pokemon'
+export const route30FlyingFishTaskId = 'route-30-flying-fish'
+export const route30MikeyBattleId = 'route-30-youngster-mikey'
+export const route30DonBattleId = 'route-30-bug-catcher-don'
 export const route30JoeyTaskId = 'route-30-an-old-friend'
 export const route30JoeyBattleId = 'route-30-youngster-joey'
 export const route30RattataRunId = 'route-30-rattata-run-hard'
