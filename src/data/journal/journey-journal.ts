@@ -282,4 +282,8 @@ export const journalEntries = [
     taskId: route30MrPokemonHouseTaskId,
     message: "We found Oak at Mr. Pokémon’s house. He knew what colour Koga’s Crystals turned before Ray even said it. He wants us to come back to Elm’s Lab in New Bark Town.",
   },
+  {
+    taskId: 'new-bark-a-common-frequency',
+    message: "Oak says every Pokémon gives off the same kind of energy, even the Legendary ones he’s studied. He thinks that’s why what we told him matters. He’s about to show us what he brought back from Mr. Pokémon’s house.",
+  },
 ] as const

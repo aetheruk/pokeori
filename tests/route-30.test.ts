@@ -136,6 +136,30 @@ describe('Cherrygrove Route 30', () => {
     expect(steps.some((step) => step.title === 'Professor Oak' && step.message === 'Violet?')).toBe(true)
   })
 
+  test('Oak explains Pokémon energy at Elm’s Lab only after the house scene', () => {
+    const task = tasks.find((entry) => entry.id === 'new-bark-a-common-frequency')!
+    expect(task).toMatchObject({
+      category: 'Johto',
+      subCategory: 'New Bark Town',
+      background: '/backgrounds/lab.avif',
+      chat: true,
+      repeatable: false,
+      completionTrigger: 'manual',
+      criteria: [],
+      rewards: [{ type: 'xp', skill: 'researching', quantity: 2000 }],
+    })
+    expect(check(task.requirements, { completedTasks: [completed(route30JohnPokemonTaskId)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed(route30MrPokemonHouseTaskId)] })).toBe(true)
+    const steps = task.enterModal!
+    const ids = steps.map((step) => step.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const [i, step] of steps.slice(0, -1).entries()) {
+      expect(step.buttons[0]).toMatchObject({ type: 'navigate', id: ids[i + 1] })
+    }
+    expect(steps.at(-1)?.buttons).toEqual([{ text: 'I’m listening', type: 'success' }])
+    expect(task.exitModal?.message).toContain('hadn’t opened it')
+  })
+
   test('only Route 30 Field Observation rolls the once-only Flying Fish secret and it awards Pidgeot research', () => {
     expect(battle.rewards).toEqual([])
     expect(catching.rewards).toEqual([])

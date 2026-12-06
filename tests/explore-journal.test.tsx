@@ -102,6 +102,12 @@ describe('Explore My Journal', () => {
     expect(message).not.toContain('egg')
   })
 
+  test('moves the journal to Oak’s energy explanation after the lab conversation', () => {
+    const message = getMessage('new-bark-a-common-frequency', route30MrPokemonHouseTaskId)
+    expect(message).toContain('every Pokémon gives off the same kind of energy')
+    expect(message).not.toContain('egg')
+  })
+
   test('maps nonempty entries to unique one-time tasks', () => {
     const tasksById = new Map(tasks.map((task) => [task.id, task]))
     const seen = new Set<string>()

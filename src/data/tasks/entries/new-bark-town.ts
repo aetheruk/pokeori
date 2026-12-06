@@ -1,4 +1,5 @@
 import type { Task } from '../../types'
+import { route30MrPokemonHouseTaskId } from '../../route-30'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import {
   lyraChallengeTaskId,
@@ -19,6 +20,7 @@ import {
 
 const newBarkBackground = '/backgrounds/johto-new-bark-town.avif'
 const elmLabBackground = '/backgrounds/lab.avif'
+const oakIcon = { type: 'trainer', id: 'oak' } as const
 const elmIcon = { type: 'trainer', id: 'elm' } as const
 const chooIcon = { type: 'trainer', id: 'detective' } as const
 const marillIcon = { type: 'pokemon', id: '183' } as const
@@ -169,6 +171,118 @@ export const newBarkTownTasks: Task[] = [
       message:
         'So much for finding Oak at the lab. At least he’s nearby. It’s quieter out here than it was in Kanto. For the first time in a while, I don’t feel like I have to keep looking over my shoulder.',
       closeButtonText: 'On to Route 29',
+    },
+  },
+  {
+    id: 'new-bark-a-common-frequency',
+    name: 'A Common Frequency',
+    description: 'Oak’s waiting at Elm’s Lab. I hope he can tell us what Koga’s Crystals were reacting to.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: oakIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Speak to Oak',
+    requirements: [{ type: 'task_completed', targetId: route30MrPokemonHouseTaskId }],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'researching', quantity: 2000 }],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message: 'Thank you for coming back with me. Elm, do you mind if I start at the beginning?',
+        buttons: [{ text: 'Go ahead', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Professor Elm',
+        icon: elmIcon,
+        message: 'Not at all. I’d rather hear it from the beginning too.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'Forgive me if this is basic, but has anyone ever explained Pokémon energy to you? Not what it does. What it is.',
+        buttons: [{ text: 'Not really', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'Every Pokémon gives off the same energy waveform. You could measure a newborn Pidgey and an elderly Gyarados and you’d see the same shape. Different species, different types. Same waveform.',
+        buttons: [{ text: 'Even Legendaries?', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'From the handful of readings we have, yes. That’s the part I still find miraculous. Think of what those Pokémon can do, and yet they all have this one thing in common.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'It’s why one Poké Ball design works on so many species. Inside that metal shell is an alloy tuned to the inverse of the waveform. It compresses the Pokémon’s energy so the Pokémon can fit inside. That’s the whole trick.',
+        buttons: [{ text: 'That’s all?', type: 'navigate', id: 7 }],
+      },
+      {
+        id: 7,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'That’s all. And the same energy is in the things you buy at the Mart. Potions, Antidotes, Burn Heals. You change the amount and tip the balance slightly towards one type or another, depending on what you want it to do.',
+        buttons: [{ text: 'And Revives?', type: 'navigate', id: 8 }],
+      },
+      {
+        id: 8,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'Simplest of the lot. A Revive is just a big shard of pure, crystallised Pokémon energy. Nothing added.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 9 }],
+      },
+      {
+        id: 9,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Sam, you’ve been looking at that case since you said the word energy.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 10 }],
+      },
+      {
+        id: 10,
+        background: elmLabBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'Sorry. I’m sure some of this is old news to you, but it matters for what I’m about to tell you. If I’m right, you turning up at John’s today was the most magnificent coincidence.',
+        buttons: [{ text: 'I’m listening', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: elmLabBackground,
+      title: 'A Common Frequency',
+      icon: oakIcon,
+      message: 'Oak put his hand on the case. He still hadn’t opened it.',
+      closeButtonText: 'Continue',
     },
   },
   {
