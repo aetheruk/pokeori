@@ -20,6 +20,7 @@ import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import {
   getEndlessScoreIntervalMinimum,
   getNextRandomRepeatingRewardScore,
+  resolveArcadeRepeatingRewards,
 } from './endless-milestones'
 import {
   clampSurfPlayerX,
@@ -113,6 +114,7 @@ export interface ArcadeSimulation extends TimingSimulation {
   nextId: number
   nextGround: number
   nextAerial: number
+  runPatternStep?: number
   nextWall: number
   nextEnemy: number
   nextSurf: number
@@ -267,10 +269,15 @@ export function getArcadeSessionSettings(
   gameType: ArcadeGameType,
   settings: any,
   sessionTimeLimit: number,
+  researchingLevel = 1,
 ) {
   const timed = Boolean(settings.timeLimit) &&
     (gameType === 'rhythm' || !settings.endless?.enabled)
-  return { ...settings, timeLimit: timed ? sessionTimeLimit : undefined }
+  const repeatingRewards = settings.endless?.repeatingRewards
+  const endless = repeatingRewards?.some((entry: any) => entry.randomPool === 'research-forage')
+    ? { ...settings.endless, repeatingRewards: resolveArcadeRepeatingRewards(repeatingRewards, researchingLevel) }
+    : settings.endless
+  return { ...settings, ...(endless && { endless }), timeLimit: timed ? sessionTimeLimit : undefined }
 }
 
 /** Repair pre-fix rhythm snapshots without restarting or charging a new entry. */
@@ -327,8 +334,13 @@ export function createArcadeRound(
     collectedRewards: {},
   }
   if (gameType === 'run') {
-    sim.nextGround = interval(sim, settings.groundObstacle?.spawnRate)
-    sim.nextAerial = interval(sim, settings.aerialObstacle?.spawnRate)
+    if (settings.obstaclePattern === 'hard') {
+      sim.nextGround = 45
+      sim.runPatternStep = 0
+    } else {
+      sim.nextGround = interval(sim, settings.groundObstacle?.spawnRate)
+      sim.nextAerial = interval(sim, settings.aerialObstacle?.spawnRate)
+    }
   } else if (gameType === 'flap') {
     sim.nextWall = interval(sim, settings.wallFrequency)
     sim.nextEnemy = interval(sim, settings.enemyFrequency)
@@ -393,6 +405,20 @@ function paddedBox(
 }
 
 /** Both browser prediction and server verification use exactly one fixed step. */
+// Gap in ticks after each obstacle. Rocks can be cleared in pairs, but the
+// low-flying Pidgey that follow make repeated jumping a bad strategy.
+const HARD_RUN_PATTERN = [
+  { aerial: false, gap: 24 },
+  { aerial: false, gap: 58 },
+  { aerial: true, gap: 60 },
+  { aerial: false, gap: 60 },
+  { aerial: true, gap: 44 },
+  { aerial: true, gap: 60 },
+  { aerial: false, gap: 23 },
+  { aerial: false, gap: 68 },
+  { aerial: true, gap: 72 },
+]
+
 export function stepArcadeSimulation(
   gameType: ArcadeGameType,
   settings: any,
@@ -478,8 +504,29 @@ export function stepArcadeSimulation(
       sim.isJumping = false
       sim.hasDoubleJumped = false
     }
-    sim.speed = (settings.speed || 120) * (sim.tick < sim.boostUntil ? 3 : 1)
-    for (const aerial of [false, true]) {
+    const hard = settings.obstaclePattern === 'hard'
+    const baseSpeed = (settings.speed || 120) + (hard ? Math.min(100, sim.tick / 75) : 0)
+    sim.speed = baseSpeed * (sim.tick < sim.boostUntil ? 3 : 1)
+    if (hard && sim.tick >= sim.nextGround) {
+      const index = sim.runPatternStep ?? 0
+      const { aerial, gap } = HARD_RUN_PATTERN[index]
+      const config = aerial ? settings.aerialObstacle : settings.groundObstacle
+      if (config) {
+        sim.obstacles.push({
+          id: sim.nextId++,
+          x: 600,
+          y: aerial ? 52 + random(sim) * 14 : 5,
+          width: config.width || 30,
+          height: config.height || 40,
+          isAerial: aerial,
+          spriteConfig: config.spriteConfig,
+          creationTime: (sim.tick * 1000) / 60,
+        })
+      }
+      sim.nextGround = sim.tick + gap
+      sim.runPatternStep = (index + 1) % HARD_RUN_PATTERN.length
+    }
+    for (const aerial of hard ? [] : [false, true]) {
       const key = aerial ? 'nextAerial' : 'nextGround'
       const config = aerial ? settings.aerialObstacle : settings.groundObstacle
       if (config && sim.tick >= sim[key]) {
@@ -730,7 +777,9 @@ export function stepArcadeSimulation(
           : 600,
       y:
         gameType === 'run'
-          ? 24 +
+          ? settings.obstaclePattern === 'hard'
+            ? 26 + random(sim) * 113
+            : 24 +
             random(sim) * Math.max(0, Math.min(252, playerHeight * 4.4) - 24)
           : 60 + random(sim) * 420,
     })

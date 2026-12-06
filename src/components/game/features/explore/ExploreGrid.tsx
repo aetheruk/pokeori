@@ -12,6 +12,7 @@ import {
 
 interface ExploreGridProps {
   filteredItems: ExploreItem[]
+  pokemonCenterItems?: ExploreItem[]
   randomEvent?: ExploreItem | null
   vsSeekerEvent?: ExploreItem | null
   eventsCard?: ReactNode
@@ -32,6 +33,7 @@ interface ExploreGridProps {
 
 function ExploreGridComponent({
   filteredItems,
+  pokemonCenterItems,
   randomEvent,
   vsSeekerEvent,
   eventsCard,
@@ -49,6 +51,7 @@ function ExploreGridComponent({
   setActiveShop,
   setSelectedItem,
 }: ExploreGridProps) {
+  const showPokemonCenter = activeCategory === 'Dailies' && Boolean(pokemonCenterItems?.length)
   const typeDisplayNames = useMemo<Record<string, string>>(
     () => ({
       challenge: 'Challenges',
@@ -280,6 +283,7 @@ function ExploreGridComponent({
 
   if (
     filteredItems.length === 0 &&
+    !showPokemonCenter &&
     !randomEvent &&
     !vsSeekerEvent &&
     !eventsCard &&
@@ -304,6 +308,29 @@ function ExploreGridComponent({
         takeoverStyle && 'flex w-full flex-col items-center pb-8 md:pb-10',
       )}
     >
+      {showPokemonCenter && (
+        <section aria-label="Pokémon Center">
+          <SectionDivider className="mb-6" variant="chip">
+            <h2>Pokémon Center</h2>
+          </SectionDivider>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {pokemonCenterItems?.map((item) => (
+              <ExploreCard
+                key={item.id}
+                entry={{ kind: 'single', item }}
+                trainerName={trainerName}
+                userData={userData}
+                activeVoyages={activeVoyages}
+                activeExpedition={activeExpedition}
+                onAction={onAction}
+                playSelectSfx={playSelectSfx}
+                setActiveShop={setActiveShop}
+                setSelectedItem={setSelectedItem}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       {eventsCard}
       {activeCategory === 'Dailies' && activeExpeditionItem && (
         <div>

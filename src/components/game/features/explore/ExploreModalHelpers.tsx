@@ -648,7 +648,7 @@ export function getFormattedProperties(selectedItem: any) {
     const repeatingRewards = getSortedEndlessRepeatingRewards(res.settings)
     const milestoneRange = formatMilestoneRange(
       milestones,
-      repeatingRewards.filter((reward: any) => !reward.random),
+      repeatingRewards.filter((reward: any) => !reward.random || reward.randomPool === 'research-forage'),
     )
 
     const timeLimit = formatSeconds(res.settings?.timeLimit)
@@ -987,7 +987,7 @@ export function getFormattedRewards(
         if (forage) rewardItems.push({
           ...forage,
           label: 'Random Berry or Apricorn',
-          subLabel: formatEndlessRepeatingRewardSubLabel(entry),
+          subLabel: formatRepeatingRewardSubLabel(entry.everyScore, 'Collect during the run'),
         })
         return
       }
