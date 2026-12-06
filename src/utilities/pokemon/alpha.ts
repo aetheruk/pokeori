@@ -66,6 +66,28 @@ export function rollAlpha(eligible: boolean, random = Math.random) {
   return eligible && random() < ALPHA_CHANCE
 }
 
+export function resolveBattleAlphaLevel(
+  naturalLevel: number,
+  isAlpha: boolean,
+  enemy: BattleEnemy,
+) {
+  return naturalLevel + (isAlpha ? (enemy.alphaLevelBonus ?? 5) : 0)
+}
+
+export function generateBattleAlphaStats(
+  enemy: BattleEnemy,
+  baseHeight: number,
+  baseWeight: number,
+  random = Math.random,
+): GeneratedPokemonStats {
+  const stats = generateAlphaStats(baseHeight, baseWeight, random)
+  return {
+    ...stats,
+    ivs: { ...stats.ivs, ...enemy.ivs },
+    evs: { ...stats.evs, ...enemy.evs },
+  }
+}
+
 export function canRollCaptureAlpha(
   location: Pick<
     Location,

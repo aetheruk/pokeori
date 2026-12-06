@@ -2,6 +2,9 @@ import type { Task } from '../../types'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import {
   lyraChallengeTaskId,
+  noctowlCapturedTaskId,
+  noctowlPosterTaskId,
+  noctowlSightingTaskId,
   roadToCherrygroveTaskId,
   route29Background,
   route29Icon,
@@ -19,6 +22,7 @@ const elmLabBackground = '/backgrounds/lab.avif'
 const elmIcon = { type: 'trainer', id: 'elm' } as const
 const chooIcon = { type: 'trainer', id: 'detective' } as const
 const marillIcon = { type: 'pokemon', id: '183' } as const
+const noctowlIcon = { type: 'pokemon', id: '164' } as const
 const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
 const attendantIcon = { type: 'trainer', id: 'nurse' } as const
@@ -242,6 +246,43 @@ export const newBarkTownTasks: Task[] = [
         'A Marill runs right up to you. Then it looks up, realises you’re not its trainer and darts off towards New Bark Town.',
       closeButtonText: 'Back to New Bark Town',
     },
+  },
+  {
+    id: noctowlSightingTaskId,
+    name: 'The Emperor',
+    description: 'An enormous shadow passes overhead on Route 29.',
+    category: 'Secret',
+    subCategory: 'New Bark Town',
+    background: '/backgrounds/moon-forest.avif',
+    icon: noctowlIcon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [{ type: 'task_completed', targetId: noctowlPosterTaskId }],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'researching', quantity: 5000 }],
+    exitModal: {
+      background: '/backgrounds/moon-forest.avif',
+      title: 'The Emperor',
+      icon: noctowlIcon,
+      message: 'Whoa! That Noctowl is huge. I’ve been watching where it goes these last few nights. I’m sure I know where it’s headed now.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: noctowlCapturedTaskId,
+    name: 'The Emperor Captured',
+    description: 'Catch the Emperor after defeating it.',
+    category: 'Secret',
+    subCategory: 'New Bark Town',
+    background: '/backgrounds/moon-forest.avif',
+    icon: noctowlIcon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [{ type: 'task_completed', targetId: noctowlSightingTaskId }],
+    criteria: [],
+    rewards: [{ type: 'icon', targetId: 'pokemon-164' }],
   },
   {
     id: ethanTaskId,

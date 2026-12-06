@@ -1,15 +1,15 @@
 import {
   route30Activity,
+  route30DonBattleId,
   route30Encounters,
   route30JoeyBattleId,
   route30JoeyTaskId,
   route30LevelRange,
+  route30MikeyBattleId,
 } from '../../route-30'
 import type { BattleConfig } from '../../types'
 import { trainerBattleIdentity, trainerPokeDollarReward } from '../trainer-payouts'
 
-const mikeyId = 'route-30-youngster-mikey'
-const donId = 'route-30-bug-catcher-don'
 const trainerLevel = 42
 const trainerWarningChance = 2
 
@@ -32,11 +32,11 @@ export const route30Battles: BattleConfig[] = [
   {
     ...route30Activity,
     ...trainerBattleIdentity({ trainerClass: 'youngster', trainerName: 'Mikey' }),
-    id: mikeyId,
+    id: route30MikeyBattleId,
     description: 'Everyone keeps asking me why I don’t have a Rattata. Wait until you see what I did with mine.',
     requirements: [
       ...route30Activity.requirements,
-      { type: 'battle_result', targetId: mikeyId, battleStatus: 'win', inverse: true },
+      { type: 'battle_result', targetId: route30MikeyBattleId, battleStatus: 'win', inverse: true },
     ],
     maxPokemon: 2,
     enemyAttackTelegraphChance: trainerWarningChance,
@@ -64,11 +64,11 @@ export const route30Battles: BattleConfig[] = [
   {
     ...route30Activity,
     ...trainerBattleIdentity({ trainerClass: 'bug-catcher', trainerName: 'Don' }),
-    id: donId,
+    id: route30DonBattleId,
     description: 'I brought both my Butterfree today. One’s a little easier to spot than the other.',
     requirements: [
       ...route30Activity.requirements,
-      { type: 'battle_result', targetId: donId, battleStatus: 'win', inverse: true },
+      { type: 'battle_result', targetId: route30DonBattleId, battleStatus: 'win', inverse: true },
     ],
     maxPokemon: 2,
     enemyAttackTelegraphChance: trainerWarningChance,

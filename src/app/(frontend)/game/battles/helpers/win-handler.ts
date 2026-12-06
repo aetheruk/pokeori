@@ -77,8 +77,8 @@ export async function handleWin(
         id: user.id,
         req,
       })
-      await settleBattleWin(nextState, freshUser, battleConfig, payload, req)
-      if (!battleConfig.pvp && !battleConfig.disableRewards) {
+      const awardedWin = await settleBattleWin(nextState, freshUser, battleConfig, payload, req)
+      if (awardedWin && !battleConfig.pvp && !battleConfig.disableRewards) {
         await persistResearchObserverBreaks(nextState, user.id, payload, req)
       }
       await persistConsumedHeldItems(nextState, payload)
@@ -102,6 +102,20 @@ async function settleBattleWin(
   payload: Payload,
   req: PayloadRequest,
 ) {
+  if (!state.chronicle) {
+    const result = await incrementUserActivityResult(
+      payload as any,
+      user.id,
+      'battleResults',
+      state.battleId,
+      { wins: 1 },
+      { req },
+    )
+    // Use the win recorded in this transaction, not the client's battle
+    // state. Replaying a receipt or retrying a failed write cannot pay twice.
+    if (battleConfig.firstWinRewardsOnly && result.wins !== 1) return false
+  }
+
   const newlySketchedMoves = await settlePendingSketchedMoves(
     state,
     user.id,
@@ -118,18 +132,6 @@ async function settleBattleWin(
     if (state.history[0]) {
       state.history[0].message += `\n${moveMessages.join('\n')}`
     }
-  }
-
-  if (!state.chronicle) {
-    await incrementUserActivityResult(
-      payload as any,
-      user.id,
-      'battleResults',
-      state.battleId,
-      {
-        wins: 1,
-      },
-    )
   }
 
   const expeditionResult = await recordExpeditionActivityResult(
@@ -153,7 +155,7 @@ async function settleBattleWin(
   }
 
   if (state.chronicle || battleConfig.disableRewards) {
-    if (state.chronicle) return
+    if (state.chronicle) return !battleConfig.disableRewards
     await incrementDailyTaskProgress(
       user.id,
       'daily_battle',
@@ -164,7 +166,7 @@ async function settleBattleWin(
       },
       { payload, req },
     )
-    return
+    return false
   }
 
   await persistPokemonBattleEvs(state, payload)
@@ -196,4 +198,5 @@ async function settleBattleWin(
     },
     { payload, req },
   )
+  return true
 }

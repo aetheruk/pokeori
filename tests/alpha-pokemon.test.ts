@@ -3,6 +3,7 @@ import type { User } from '@/payload-types'
 import type { BattleConfig, Location, Reward } from '@/data/types'
 import { battles } from '@/data/battles'
 import { items } from '@/data/items'
+import { noctowlEmperorBattleId } from '@/data/route-29'
 import {
   canRollAlpha,
   canRollCaptureAlpha,
@@ -10,6 +11,8 @@ import {
   applyAlphaCaptureBonuses,
   applyAlphaCaptureXp,
   generateAlphaStats,
+  generateBattleAlphaStats,
+  resolveBattleAlphaLevel,
   rollAlpha,
   type AlphaCapturePokemon,
 } from '@/utilities/pokemon/alpha'
@@ -66,6 +69,32 @@ function makeAlpha() {
 }
 
 describe('Alpha Pokémon', () => {
+  test('the Emperor retains its authored level, shiny rarity and stats in the post-win catch', () => {
+    const battle = battles.find((entry) => entry.id === noctowlEmperorBattleId)!
+    const [enemy] = battle.enemyTeam
+    expect(enemy).toMatchObject({ level: 60, rarity: 'shiny', isAlpha: true, speciesId: 164 })
+    const { height = 0, weight = 0 } = getPokemonForm('164') || {}
+    const stats = generateBattleAlphaStats(enemy, height, weight, () => 0.5)
+    expect(stats.evs).toEqual({ hp: 0, attack: 252, defense: 0, specialAttack: 0, specialDefense: 0, speed: 252 })
+    expect(Object.values(stats.ivs)).toEqual(Array(6).fill(31))
+    const alpha = {
+      ...makeAlpha(), ...stats, speciesId: 164, formId: '164', name: 'The Emperor',
+      level: resolveBattleAlphaLevel(60, true, enemy), rarity: enemy.rarity, shiny: true,
+    } satisfies AlphaCapturePokemon
+    const state = makePveBattleState({
+      status: 'won', isWildBattle: true, alphaCapturePokemon: alpha,
+      enemyTeam: [makeBattlePokemon({ ...alpha, currentHp: 0 })],
+    })
+    const capture = buildBattleCaptureEncounter(state, battle, 'owner', 1000)
+    expect(capture).toMatchObject({
+      level: 60, isShiny: true, rarity: 'shiny', alphaPokemon: alpha,
+      locationSnapshot: { keyEncounter: true, rewards: battle.captureRewards },
+    })
+    expect(buildBattleCaptureEncounter({ ...state, status: 'lost' }, battle, 'owner', 1000)).toBeNull()
+    expect(resolveBattleAlphaLevel(60, true, config.enemyTeam[0])).toBe(65)
+    expect(generateBattleAlphaStats(config.enemyTeam[0], 3, 35, () => 0.5).evs.hp).toBe(252)
+  })
+
   test('ordinary capture encounters roll independently at one in 55 and exclude special content', () => {
     const location = { ...config, encounters: [] } as unknown as Location
     expect(canRollCaptureAlpha(location, 19)).toBe(true)
@@ -340,7 +369,9 @@ describe('Alpha Pokémon', () => {
         'route-22-battle',
         'route-24-battle',
         'route-25-battle',
+        'route-29-battle',
         'route-3-battle',
+        'route-30-battle',
         'route-4-battle',
         'route-5-battle',
         'route-6-battle',

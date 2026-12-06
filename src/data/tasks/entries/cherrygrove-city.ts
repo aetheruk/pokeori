@@ -3,9 +3,19 @@ import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '../../headbutt'
 import {
   cherrygroveGuideTaskId,
   exploreCherrygroveTaskId,
+  noctowlPosterTaskId,
   roadToCherrygroveTaskId,
 } from '../../route-29'
-import { cherrygroveSalesmanTaskId, joeyBestFriendTitleId, route30Activity, route30JoeyTaskId } from '../../route-30'
+import {
+  cherrygroveSalesmanTaskId,
+  joeyBestFriendTitleId,
+  route30Activity,
+  route30DonBattleId,
+  route30FlyingFishTaskId,
+  route30JoeyTaskId,
+  route30JohnPokemonTaskId,
+  route30MikeyBattleId,
+} from '../../route-30'
 
 const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
@@ -13,6 +23,7 @@ const guideIcon = { type: 'trainer', id: 'expert-m' } as const
 const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 const joeyIcon = { type: 'trainer', id: 'youngster' } as const
+const centerBackground = '/backgrounds/pokemon-center.avif'
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -119,6 +130,28 @@ export const cherrygroveCityTasks: Task[] = [
       title: 'The North Road',
       icon: signIcon,
       message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: noctowlPosterTaskId,
+    name: 'The Emperor of Dark Nights',
+    description: 'How dramatic! There’s a poster outside the Pokémon Center that reads “The Emperor of Dark Nights.”',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background: centerBackground,
+    icon: signIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Read',
+    requirements: [{ type: 'task_completed', targetId: cherrygroveGuideTaskId }],
+    criteria: [{ type: 'skill_level', targetId: 'researching', count: 42 }],
+    rewards: [],
+    exitModal: {
+      background: centerBackground,
+      title: 'The Emperor of Dark Nights',
+      icon: signIcon,
+      message: 'Apparently, people have spotted a huge, unusual Pokémon on Route 29. It only comes out at night, and it’s been attacking people and Pokémon.',
       closeButtonText: 'Continue',
     },
   },
@@ -257,6 +290,52 @@ export const cherrygroveCityTasks: Task[] = [
         buttons: [{ text: 'I couldn’t possibly see how that would benefit me at all.', type: 'success' }],
       },
     ],
+  },
+  {
+    ...route30Activity,
+    id: route30JohnPokemonTaskId,
+    name: 'Reaching: John Pokémon',
+    description: 'Oh, I think I can see the place from here. That’s really not too far.',
+    icon: signIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Head to the house',
+    criteria: [
+      { type: 'battle_result', targetId: 'route-30-battle', battleStatus: 'win', count: 5 },
+      { type: 'location_encounter_result', targetId: 'route-30-catch', battleStatus: 'win', count: 2 },
+      { type: 'field_research_result', targetId: 'route-30-field-observation', battleStatus: 'win', count: 2 },
+      { type: 'battle_result', targetId: route30MikeyBattleId, battleStatus: 'win' },
+      { type: 'battle_result', targetId: route30DonBattleId, battleStatus: 'win' },
+    ],
+    exitModal: {
+      background: route30Activity.background,
+      title: 'Reaching: John Pokémon',
+      icon: signIcon,
+      message: 'Finally, time to get some answers!',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: route30FlyingFishTaskId,
+    name: 'Flying Fish!',
+    description: 'Something falls out of a tree on Route 30.',
+    category: 'Secret',
+    subCategory: route30Activity.subCategory,
+    background: route30Activity.background,
+    icon: { type: 'pokemon', id: '129' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: route30Activity.requirements,
+    criteria: [],
+    rewards: [{ type: 'pokemon_research_xp', targetId: '18', quantity: 50, dropChance: 100 }],
+    exitModal: {
+      background: route30Activity.background,
+      title: 'Flying Fish!',
+      icon: { type: 'pokemon', id: '129' },
+      message: 'No way! A Magikarp falls out of the sky and lands right in front of you. You look up, ready to be proven right about flying Magikarp, and spot a Pidgeot with an injured talon in the branches. Oh. That’s disappointing.',
+      closeButtonText: 'Continue',
+    },
   },
   {
     ...route30Activity,

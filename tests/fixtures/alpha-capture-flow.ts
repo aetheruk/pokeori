@@ -11,6 +11,8 @@ let ownedPokemon: any
 let creates = 0
 let abilityRolls = 0
 const grantedRewards: any[][] = []
+let emperorWins = 0
+let dailyBattleProgress = 0
 let inventory: Record<string, number> = { 'master-ball': 2 }
 const payload = {
   auth: async () => ({ user }),
@@ -95,7 +97,12 @@ mock.module('@/utilities/user-state', () => ({
   // Research level 4 would normally reroll IVs. It must not change an Alpha.
   getUserPokedexMap: async () => ({ '19': { '19': { researchLevel: 4 } } }),
   setUserPokedexMap: async () => {},
-  incrementUserActivityResult: async () => {},
+  incrementUserActivityResult: async (_payload: any, _id: string, domain: string, activityId: string, result: any, options: any) => {
+    if (domain !== 'battleResults' || activityId !== 'new-bark-the-emperor') return
+    assert.ok(options?.req)
+    emperorWins += result.wins || 0
+    return { wins: emperorWins }
+  },
   getUserCompletedTasksMap: async () => ({}),
   getUserActivityStatsMap: async () => ({}),
 }))
@@ -107,7 +114,7 @@ mock.module('@/utilities/expeditions/server', () => ({
 }))
 mock.module('@/utilities/tasks/daily-progress', () => ({
   recordDailyActivityProgress: async () => {},
-  incrementDailyTaskProgress: async () => {},
+  incrementDailyTaskProgress: async () => { dailyBattleProgress++ },
 }))
 mock.module('@/utilities/rewards/reward-logic', () => ({
   grantRewards: async (_userId: string, rewards: any[]) => {
@@ -902,3 +909,39 @@ try {
 } finally {
   Math.random = originalRandom
 }
+
+const { handleWin } = await import('@/app/(frontend)/game/battles/helpers/win-handler')
+const { battles } = await import('@/data/battles')
+const emperor = battles.find((battle) => battle.id === 'new-bark-the-emperor')!
+const emperorPokemon = {
+  ...alpha, speciesId: 164, formId: '164', name: 'The Emperor', level: 60,
+  gender: 'female', rarity: 'shiny', isAlpha: true,
+} as const
+const emperorBattle = (id: string) => makePveBattleState({
+  battleId: emperor.id,
+  status: 'won',
+  isWildBattle: true,
+  economyActionId: id,
+  playerTeam: [],
+  alphaCapturePokemon: emperorPokemon,
+  enemyTeam: [makeBattlePokemon({ ...emperorPokemon, currentHp: 0 })],
+})
+const initialGrants = grantedRewards.length
+const initialDaily = dailyBattleProgress
+const firstWin = emperorBattle('emperor-first-win')
+await handleWin(firstWin, user as any, emperor)
+assert.equal(grantedRewards.length, initialGrants + 1)
+assert.ok(grantedRewards.at(-1)?.some((reward) => reward.type === 'xp'))
+await handleWin(emperorBattle('emperor-first-win'), user as any, emperor)
+assert.equal(emperorWins, 1)
+const repeatWin = emperorBattle('emperor-repeat-win')
+await handleWin(repeatWin, user as any, emperor)
+assert.equal(emperorWins, 2)
+assert.equal(grantedRewards.length, initialGrants + 1)
+assert.equal(dailyBattleProgress, initialDaily + 1)
+assert.equal(repeatWin.rewards, undefined)
+const { buildBattleCaptureEncounter } = await import('@/app/(frontend)/game/battles/helpers/alpha-capture')
+assert.deepEqual(
+  buildBattleCaptureEncounter(repeatWin, emperor, user.id, 1000)?.locationSnapshot?.rewards,
+  emperor.captureRewards,
+)

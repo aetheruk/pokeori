@@ -5,6 +5,7 @@ import {
   getJournalMessage,
 } from '@/components/game/features/explore/ExploreJournal'
 import { journalEntries } from '@/data/journal/journey-journal'
+import { route30FlyingFishTaskId, route30JohnPokemonTaskId } from '@/data/route-30'
 import { tasks } from '@/data/tasks'
 import type { RequirementData } from '@/utilities/requirements'
 
@@ -87,6 +88,12 @@ describe('Explore My Journal', () => {
     expect(getMessage('cherrygrove-showing-you-the-ropes', 'explore-cherrygrove')).toContain(
       'guide saw Oak take the north road',
     )
+  })
+
+  test('updates when the player reaches the house, not when they find the Flying Fish secret', () => {
+    const guide = 'cherrygrove-showing-you-the-ropes'
+    expect(getMessage(guide, route30FlyingFishTaskId)).toBe(getMessage(guide))
+    expect(getMessage(route30JohnPokemonTaskId, guide)).toContain('made it to Mr. Pokémon’s house')
   })
 
   test('maps nonempty entries to unique one-time tasks', () => {

@@ -189,6 +189,8 @@ export interface BattleEnemy {
   aiMoves?: string[]
   /** Pin this enemy's Alpha state instead of using the ordinary Alpha roll. */
   isAlpha?: boolean
+  /** Override the ordinary +5 levels for an authored Alpha. */
+  alphaLevelBonus?: number
   isShadow?: boolean
   isRadiant?: boolean
   gender?: 'male' | 'female' | 'genderless'
@@ -240,6 +242,10 @@ export interface BattleConfig {
   enemyTeam: BattleEnemy[]
   trainerItems?: TrainerBattleItemConfig[]
   rewards: LocationReward[]
+  /** Rewards granted only if the post-battle capture succeeds. */
+  captureRewards?: Reward[]
+  /** Later victories offer another capture attempt, but no battle payout. */
+  firstWinRewardsOnly?: boolean
   levelCap?: number // Optional level cap for player?
   /** Player Battle Team members with these types cannot enter this battle. */
   bannedPlayerTypes?: PokemonTypeName[]
