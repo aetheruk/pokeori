@@ -19,7 +19,7 @@ import {
   getBattleMaxHpOverride,
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
-import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getOwnedDenseRarityCrystalId, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { refreshBattleRarityTypes } from './rarity-effects'
 import { NATURES } from '@/data/natures'
 
@@ -405,7 +405,7 @@ export function initializeBattlePokemon(
   trainerLevel?: number,
   pokemonResearchLevel?: number,
   battleStatMultiplier?: number,
-  options?: { applyAuthoredNature?: boolean },
+  options?: { applyAuthoredNature?: boolean; ownerInventory?: Readonly<Record<string, number>> },
 ): BattlePokemon {
   if (!pokemon.ability) {
     const primaryAbilityId = getPrimaryFormAbilityId(pokemon.formId)
@@ -498,6 +498,7 @@ export function initializeBattlePokemon(
     heldItemBattleOnly: undefined,
     itemCharge: pokemon.itemCharge ?? 0,
     pokemonResearchLevel,
+    ownedDenseRarityCrystalId: getOwnedDenseRarityCrystalId(pokemon, options?.ownerInventory),
     isShadow: (pokemon as any).isShadow,
     isRadiant: (pokemon as any).isRadiant,
   }

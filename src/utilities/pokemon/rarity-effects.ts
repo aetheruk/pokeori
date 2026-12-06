@@ -1,3 +1,5 @@
+import { getDenseRarityCrystalId } from './dense-rarity-crystals'
+
 export type PokemonRarityGroup = 'reference' | 'cosmetic'
 export type PokemonRaritySourcePalette = 'normal' | 'shiny'
 
@@ -209,10 +211,44 @@ export function resolvePokemonRarity(source: PokemonRaritySource): PokemonRarity
   return 'normal'
 }
 
-/** Evolution, item and Power limits apply to special rarities, not to Alpha status. */
-export function getRestrictedPokemonRarityLabel(source: PokemonRaritySource): string | null {
+type RarityCrystalInventory = Readonly<Record<string, number | undefined>>
+
+function getSpecialPokemonRarity(source: PokemonRaritySource) {
   const rarity = resolvePokemonRarity(source)
-  return rarity === 'normal' || rarity === 'shiny' ? null : getPokemonRarityEffect(rarity).label
+  return rarity === 'normal' || rarity === 'shiny' ? null : rarity
+}
+
+/** Use the current owner's server inventory for any persistent operation. */
+export function getOwnedDenseRarityCrystalId(
+  source: PokemonRaritySource,
+  inventory?: RarityCrystalInventory | null,
+) {
+  const rarity = getSpecialPokemonRarity(source)
+  if (!rarity) return undefined
+
+  const crystalId = getDenseRarityCrystalId(rarity)
+  return (inventory?.[crystalId] ?? 0) > 0 ? crystalId : undefined
+}
+
+/** Evolution, item and Power limits apply to special rarities, not to Alpha status. */
+export function getRestrictedPokemonRarityLabel(
+  source: PokemonRaritySource,
+  inventory?: RarityCrystalInventory | null,
+): string | null {
+  const rarity = getSpecialPokemonRarity(source)
+  return rarity && !getOwnedDenseRarityCrystalId(source, inventory)
+    ? getPokemonRarityEffect(rarity).label
+    : null
+}
+
+/** Battle state records the specific matching key item from the owner's inventory at entry. */
+export function getBattleRestrictedPokemonRarityLabel(
+  pokemon: PokemonRaritySource & { ownedDenseRarityCrystalId?: string },
+): string | null {
+  const rarity = getSpecialPokemonRarity(pokemon)
+  return rarity && pokemon.ownedDenseRarityCrystalId !== getDenseRarityCrystalId(rarity)
+    ? getPokemonRarityEffect(rarity).label
+    : null
 }
 
 export function getPokemonRarityLegacyFields(rarity: PokemonRarityId) {

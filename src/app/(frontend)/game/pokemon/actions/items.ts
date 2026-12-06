@@ -34,6 +34,7 @@ import { getUser, serializePokemon, type StatName } from './utils'
 import { cache } from 'react'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import { getPokemonLevelCap } from '@/utilities/pokemon/experience'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   getPokemonItemUnavailableReason,
   isPokemonTargetedInventoryItem,
@@ -75,6 +76,7 @@ export const getUsableItems = cache(
             itemDef,
             { ...pokemonTarget, levelCap: pokemonLevelCap },
             user.skills,
+            userInventory,
           )
           if (unavailableReason) return null
 
@@ -124,10 +126,14 @@ export async function getFusionPartnerOptions(
       throw new Error('Item does not support Pokemon fusion.')
     }
 
+    const rarityInventory = getRestrictedPokemonRarityLabel(pokemon)
+      ? await getUserInventoryMap(payload as any, user.id)
+      : undefined
     const unavailableReason = getPokemonItemUnavailableReason(
       itemDef,
       pokemon,
       user.skills,
+      rarityInventory,
     )
     if (unavailableReason) throw new Error(unavailableReason)
 
@@ -229,6 +235,7 @@ export async function applyItemToPokemon(
           itemDef,
           { ...pokemon, levelCap: pokemonLevelCap },
           user.skills,
+          userInventory,
         )
         if (unavailableReason) {
           throw new Error(unavailableReason)

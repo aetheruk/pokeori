@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 import { getPokemonMoveUsesRemaining } from '@/utilities/battle/move-uses'
 import { getBattleMoveTriggerItemId } from '@/utilities/battle/move-presentation'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   POKEMON_POWER_OPTIONS,
   type PokemonPowerId,
@@ -88,7 +88,7 @@ export function PowerSelector({
 
   // Check if any powers are available
   const hasAnyMoves = availableMoves.length > 0
-  const restrictedRarity = getRestrictedPokemonRarityLabel(activePlayerMon)
+  const restrictedRarity = getBattleRestrictedPokemonRarityLabel(activePlayerMon)
   const hasAnyPowers =
     !restrictedRarity && powersData &&
     (powersData.hasTera ||

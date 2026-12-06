@@ -103,6 +103,8 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
     baseTypes?: string[]
     extraType?: string
   }
+  /** Snapshot of a matching key item in this Pokémon owner's inventory at entry. */
+  ownedDenseRarityCrystalId?: string
   zMoveReady?: boolean
   // Mega/Dynamax fields
   isMega?: boolean // Whether this Pokemon is currently Mega Evolved

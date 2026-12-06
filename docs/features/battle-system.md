@@ -21,7 +21,7 @@ Stat-stage changes in singles, doubles, and ability effects use player-facing st
 
 ### Special Pokémon rarities
 
-Only Normal and Shiny Pokémon can evolve, receive targeted Pokémon items or be assigned a held item. All other rarities have the same restrictions that previously applied to Shadow Pokémon: they cannot use battle Powers or receive battle item effects such as healing, status cures, stat boosts or Revives. The menus and server enforce the same rules. Non-targeting trainer effects such as revealing the enemy stance remain usable. Alpha status is independent of rarity, and Shadow-specific battle and capture mechanics remain unchanged.
+Normal and Shiny Pokémon can evolve, receive targeted Pokémon items, be assigned a held item and use battle Powers as usual. Other rarities need their matching Dense Crystal key item to lift these restrictions, including for battle healing, status cures, stat boosts and Revives. Owning the crystal does not consume it, and Dense Crystals are not obtainable yet. Non-targeting trainer effects such as revealing the enemy stance remain usable. Alpha status is independent of rarity, and Shadow-specific battle and capture mechanics remain unchanged.
 
 ### Alpha wild encounters
 

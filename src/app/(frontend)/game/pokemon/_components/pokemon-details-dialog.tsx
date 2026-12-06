@@ -616,7 +616,6 @@ function MountedPokemonDetailsDialog({
   const router = useRouter()
   const pokemonGender = getOwnedPokemonGender(pokemon)
   const rarityVariant = getPokemonRarityEffect(resolvePokemonRarity(pokemon))
-  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
   const pokemonOrigin = formatPokemonOrigin(pokemon)
   const evolutionTimeRegion = resolveEvolutionTimeRegion(pokemon)
   const backgroundUrl = normalizePokemonBackgroundPath(
@@ -632,6 +631,7 @@ function MountedPokemonDetailsDialog({
       ),
     [effectiveInventory],
   )
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, effectiveInventoryMap)
   const hasItem = (itemId: string) =>
     effectiveInventory.some((i) => i.itemId === itemId && i.quantity > 0)
   const canRenamePokemon = hasItem(DEED_POLL_ITEM_ID)

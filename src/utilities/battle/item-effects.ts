@@ -4,7 +4,7 @@ import {
   resetBattleStatStages,
 } from '@/utilities/battle/stats-calc'
 import type { BattleEffect } from '@/data/items'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { formatBattleStatName } from './stat-labels'
 
 export interface BattleItemEffectResult {
@@ -16,7 +16,7 @@ export function getBattleItemRarityRestriction(
   pokemon: BattlePokemon,
   effectType: BattleEffect['type'],
 ): string | null {
-  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
+  const restrictedRarity = getBattleRestrictedPokemonRarityLabel(pokemon)
   return restrictedRarity && effectType !== 'reveal-stance'
     ? `Battle items have no effect on ${restrictedRarity} Pokemon.`
     : null
@@ -61,7 +61,7 @@ export function applyBattleItemEffect(params: {
   const messages: string[] = []
   let applied = false
 
-  if (pokemon.status?.id === 'vanished' && !getRestrictedPokemonRarityLabel(pokemon)) {
+  if (pokemon.status?.id === 'vanished' && !getBattleRestrictedPokemonRarityLabel(pokemon)) {
     pokemon.status = undefined
     messages.push(`${pokemon.name} returned to the battle!`)
     applied = true

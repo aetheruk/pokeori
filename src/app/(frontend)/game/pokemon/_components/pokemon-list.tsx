@@ -898,6 +898,7 @@ export function PokemonList({
               levelCap: getPokemonLevelCap(inventoryMap),
             },
             user?.skills,
+            inventoryMap,
           )
         : null
     const isBulkReleaseSelected = bulkReleaseIds.includes(pokemon.id)

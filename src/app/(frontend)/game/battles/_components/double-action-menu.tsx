@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { getMove } from '@/data/moves'
 import { getBattleMoveTriggerItemId } from '@/utilities/battle/move-presentation'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   getDefaultDoublesTarget,
   getDoublesPokemon,
@@ -176,7 +176,7 @@ export function DoubleActionMenu() {
   }
   const powerOptions: Array<{ label: string; command?: DoublesAction; freeZ?: boolean }> = []
   const powers = battleState.powers
-  const restrictedRarity = actor && getRestrictedPokemonRarityLabel(actor)
+  const restrictedRarity = actor && getBattleRestrictedPokemonRarityLabel(actor)
   const data = restrictedRarity ? undefined : powerData[selectedSlot]
   if (powers && data?.hasTera && powers.teraUsesRemaining > 0)
     powerOptions.push({

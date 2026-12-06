@@ -3,7 +3,7 @@ import configPromise from '@payload-config'
 import type { BattleState } from '@/utilities/battle/types'
 import { isBattleUser } from '../pvp/state-utils'
 import { getUserInventoryMap } from '@/utilities/user-state'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 
 export async function useDimensionalShift(
   state: BattleState,
@@ -19,7 +19,7 @@ export async function useDimensionalShift(
   const activePokemon = isPlayer
     ? state.playerTeam[state.activePlayerIndex]
     : state.enemyTeam[state.activeEnemyIndex]
-  const restrictedRarity = activePokemon && getRestrictedPokemonRarityLabel(activePokemon)
+  const restrictedRarity = activePokemon && getBattleRestrictedPokemonRarityLabel(activePokemon)
   if (restrictedRarity)
     return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
 

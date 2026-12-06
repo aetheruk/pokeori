@@ -9,7 +9,7 @@ import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprit
 import { SectionDivider } from '@/components/ui/section-divider'
 import { cn } from '@/lib/utils'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import type { BattleInventoryItem } from '@/utilities/battle/types'
 import {
   getDoublesPokemon,
@@ -44,7 +44,7 @@ export function ItemSelector({
   const selectedMon = isDouble
     ? getDoublesPokemon(battleState, 'player', selectedDoublesSlot)
     : activePlayerMon
-  const restrictedRarity = selectedMon && getRestrictedPokemonRarityLabel(selectedMon)
+  const restrictedRarity = selectedMon && getBattleRestrictedPokemonRarityLabel(selectedMon)
   const itemDrawerContentId = `battle-item-drawer-${battleState.battleId}`
 
   const itemsUsedThisBattle = battleState.itemsUsedThisBattle?.length || 0
@@ -66,7 +66,7 @@ export function ItemSelector({
 
   const reviveTargets = battleState.playerTeam.filter(
     (pokemon, index) =>
-      !getRestrictedPokemonRarityLabel(pokemon) &&
+      !getBattleRestrictedPokemonRarityLabel(pokemon) &&
       pokemon.currentHp <= 0 &&
       (!activePokemonIsFainted || index === battleState.activePlayerIndex),
   )

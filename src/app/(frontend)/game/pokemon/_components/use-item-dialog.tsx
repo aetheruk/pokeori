@@ -73,7 +73,6 @@ export function UseItemDialog({
   highlightItemId?: string
 }) {
   const { refreshUser } = useUser()
-  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
   const [open, setOpen] = useState(defaultOpen)
   const [items, setItems] = useState<UsableItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -94,6 +93,7 @@ export function UseItemDialog({
   } | null>(null)
 
   const inventoryStore = useInventoryStore((state) => state.inventory)
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, inventoryStore)
   const decrementItem = useInventoryStore((state) => state.decrementItem)
   const incrementItem = useInventoryStore((state) => state.incrementItem)
 

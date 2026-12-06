@@ -110,7 +110,10 @@ export async function evolvePokemon(
           throw new Error('Pokemon not owned by user')
         }
 
-        const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
+        const rarityInventory = getRestrictedPokemonRarityLabel(pokemon)
+          ? await getUserInventoryMap(payload as any, user.id, { req })
+          : undefined
+        const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, rarityInventory)
         if (restrictedRarity) {
           return { success: false, message: `${restrictedRarity} Pokemon cannot evolve.` }
         }
@@ -275,11 +278,11 @@ export async function evolvePokemon(
         const evolutionCatalyst =
           getLevelEvolutionCatalystForEvolution(targetEvolution)
         const userInventory =
-          requiredItem ||
-          evolutionCatalyst ||
-          conditions.requiredInventoryItemId
+          rarityInventory ?? (
+            requiredItem || evolutionCatalyst || conditions.requiredInventoryItemId
             ? await getUserInventoryMap(payload as any, user.id, { req })
             : null
+          )
 
         if (requiredItem) {
           // If specific item triggers it (for multi-path evolutions like Eevee items), verify match

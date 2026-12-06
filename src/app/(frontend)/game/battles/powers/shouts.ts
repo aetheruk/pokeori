@@ -11,7 +11,7 @@ import { SHOUT_DURATION } from '@/data/powers'
 import { getUser } from '../helpers/user'
 import { getActiveBattleState } from '../helpers/state-management'
 import { validateSelectedPokemonPower } from '@/utilities/pokemon/pokemon-powers'
-import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { getStanceWinCharges, POWER_STANCE_WIN_COST, spendPowerCharge } from '@/utilities/battle/power-charges'
 import { needsPlayerReplacement } from '@/utilities/battle/switching'
 import {
@@ -65,7 +65,7 @@ export async function useShout(
     if (!enemyMon || enemyMon.currentHp <= 0) {
       return { success: false, error: 'No active enemy Pokemon' }
     }
-    const restrictedRarity = getRestrictedPokemonRarityLabel(playerMon)
+    const restrictedRarity = getBattleRestrictedPokemonRarityLabel(playerMon)
     if (restrictedRarity) {
       return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
     }

@@ -250,12 +250,13 @@ export function getPokemonItemUnavailableReason(
   item: Item,
   pokemon: PokemonItemUseTarget,
   skills?: SkillDataMap | null,
+  ownerInventory?: Readonly<Record<string, number | undefined>> | null,
 ): string | null {
   if (!isPokemonTargetedInventoryItem(item)) {
     return `${item.name} cannot be used on Pokemon.`
   }
 
-  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, ownerInventory)
   if (restrictedRarity) {
     return `Items cannot be used on ${restrictedRarity} Pokemon.`
   }
