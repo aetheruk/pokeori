@@ -71,7 +71,13 @@ describe('Cherrygrove Route 30', () => {
 
   test('John Pokémon appears with Route 30 and requires five wild wins, two catches, two research wins and both trainer wins', () => {
     const task = tasks.find((entry) => entry.id === route30JohnPokemonTaskId)!
-    expect(task).toMatchObject({ ...context, repeatable: false, completionTrigger: 'manual' })
+    expect(task).toMatchObject({
+      ...context,
+      name: 'Reaching John Pokémon',
+      repeatable: false,
+      completionTrigger: 'manual',
+      exitModal: { title: 'Reaching John Pokémon' },
+    })
     expect(task.requirements).toEqual(battle.requirements!)
     const completedTasks = [completed(cherrygroveSalesmanTaskId)]
     expect(check(task.requirements, { completedTasks })).toBe(true)

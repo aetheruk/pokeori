@@ -300,7 +300,7 @@ export const cherrygroveCityTasks: Task[] = [
   {
     ...route30Activity,
     id: route30JohnPokemonTaskId,
-    name: 'Reaching: John Pokémon',
+    name: 'Reaching John Pokémon',
     description: 'Oh, I think I can see the place from here. That’s really not too far.',
     icon: signIcon,
     repeatable: false,
@@ -315,7 +315,7 @@ export const cherrygroveCityTasks: Task[] = [
     ],
     exitModal: {
       background: route30Activity.background,
-      title: 'Reaching: John Pokémon',
+      title: 'Reaching John Pokémon',
       icon: signIcon,
       message: 'Finally, time to get some answers!',
       closeButtonText: 'Continue',
