@@ -9,7 +9,7 @@ import { parseBattlePowerCommand, validateCommonPowerRequirements } from '@/util
 import { getSkillLevel, getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import { getUserInventoryMap, setUserInventoryMap } from '@/utilities/user-state'
 import { items } from '@/data/items'
-import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
+import { applyBattleItemEffect, getBattleItemRarityRestriction } from '@/utilities/battle/item-effects'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
 import { activateMegaEvolution } from '../powers/mega'
 import { activateTera } from '../powers/tera'
@@ -196,7 +196,8 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
         const targetIndex = action.targetPokemonIndex ?? state.activePlayerSlots?.[action.slot] ?? state.activePlayerIndex
         const target = state.playerTeam[targetIndex]
         if (!target) return {error:'Choose an item target.',callback:()=>'',commit:async()=>{}}
-        if (target.isShadow) return {error:'Battle items have no effect on Shadow Pokemon.',callback:()=>'',commit:async()=>{}}
+        const rarityRestriction = getBattleItemRarityRestriction(target, item.battleEffect.type)
+        if (rarityRestriction) return {error:rarityRestriction,callback:()=>'',commit:async()=>{}}
       }
       const skillError = state.chronicle ? null : getItemSkillLockReason(item,user.skills)
       if (skillError) return {error:skillError,callback:()=>'',commit:async()=>{}}

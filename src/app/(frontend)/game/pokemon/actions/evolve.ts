@@ -47,7 +47,7 @@ import {
 } from '@/utilities/pokemon/evolution-conditions'
 import { matchesEvolutionMove } from '@/utilities/pokemon/evolution-moves'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
-import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getRestrictedPokemonRarityLabel, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { getUser, serializePokemon, type StatName } from './utils'
 import {
   addPokedexCaughtRarity,
@@ -110,8 +110,9 @@ export async function evolvePokemon(
           throw new Error('Pokemon not owned by user')
         }
 
-        if (pokemon.isShadow) {
-          return { success: false, message: 'Shadow Pokemon cannot evolve.' }
+        const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
+        if (restrictedRarity) {
+          return { success: false, message: `${restrictedRarity} Pokemon cannot evolve.` }
         }
 
         // 2. Validate Evolution

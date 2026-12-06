@@ -4,9 +4,12 @@ import type { RequirementData } from '@/utilities/requirements'
 import { tasks } from '@/data/tasks'
 import { shops } from '@/data/shops'
 import { POKE_MILES_ID, STAMP_RALLY_INTRO_ID } from '@/data/stamp-rally'
+import { ROCKET_BALL_EMBARGO_TASK_ID } from '@/data/rocket-ball-embargo'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import {
   checkShopItemRequirements,
   checkShopRequirements,
+  getShopItemRequirements,
 } from '@/utilities/shops/requirements'
 
 const baseRequirementData = {
@@ -24,6 +27,72 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('shop requirements', () => {
+  test('the Rocket embargo removes Poké and Great Ball offers from every regular Poké Mart only', () => {
+    expect(tasks.find(({ id }) => id === ROCKET_BALL_EMBARGO_TASK_ID)).toBeDefined()
+    const after = {
+      ...baseRequirementData,
+      completedTasks: [{
+        taskId: ROCKET_BALL_EMBARGO_TASK_ID,
+        completedAt: '2026-12-06T18:00:00.000Z',
+        count: 1,
+      }],
+    }
+    const stockIds = new Set(['poke-ball', 'poke-ball-bundle', 'great-ball', 'great-ball-daily-bundle'])
+    const affectedShops = new Set<string>()
+    let affectedOffers = 0
+    for (const shop of shops) {
+      const isMart = /pok[eé] mart/i.test(shop.name)
+      for (const item of shop.items) {
+        const beforeAvailable = checkShopItemRequirements(baseRequirementData, shop, item)
+        if (isMart && stockIds.has(item.id)) {
+          affectedShops.add(shop.id)
+          affectedOffers++
+          expect(beforeAvailable).toBe(true)
+          expect(checkShopItemRequirements(after, shop, item)).toBe(false)
+          expect(analyzeRequirements(getShopItemRequirements(shop, item))).toContain('completedTasks')
+        } else {
+          expect(checkShopItemRequirements(after, shop, item)).toBe(beforeAvailable)
+        }
+      }
+
+      if (isMart) {
+        // A replacement/additional event offer cannot make the embargoed stock purchasable.
+        const bundle = {
+          id: 'event-ball-bundle',
+          name: 'Event Ball Bundle',
+          cost: [],
+          rewards: [{ type: 'item' as const, targetId: 'ball-bag', quantity: 1, dropChance: 100 }],
+        }
+        expect(checkShopItemRequirements(baseRequirementData, shop, bundle)).toBe(true)
+        expect(checkShopItemRequirements(after, shop, bundle)).toBe(false)
+      }
+    }
+    expect(affectedShops).toEqual(new Set([
+      'viridian-general', 'pewter-city-mart', 'cerulean-city-mart',
+      'vermilion-city-mart', 'lavender-town-mart',
+    ]))
+    expect(affectedOffers).toBe(12)
+    for (const [shopId, offerId] of [
+      ['oaks-balls', 'prof-poke-ball-bundle'],
+      ['cerulean-berry-shop', 'poke-ball-bundle-bp'],
+      ['celadon-department-store-1f', 'rocket-ball'],
+      ['new-bark-poke-miles-shop', 'poke-miles-premier-ball'],
+    ]) {
+      const shop = shops.find(({ id }) => id === shopId)!
+      expect(checkShopItemRequirements(after, shop, shop.items.find(({ id }) => id === offerId)!)).toBe(true)
+    }
+  })
+
+  test('embargoed stock is hidden by the shop UI and rejected by the purchase action', () => {
+    const result = Bun.spawnSync({
+      cmd: [process.execPath, 'tests/fixtures/rocket-ball-embargo.tsx'],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
+    expect(result.stdout.toString() + result.stderr.toString()).toContain('Rocket embargo passed')
+    expect(result.exitCode).toBe(0)
+  })
+
   test('the New Bark PokéMiles shop unlocks after the rally intro and lists offers cheapest first', () => {
     const shop = shops.find(({ id }) => id === 'new-bark-poke-miles-shop')!
     expect(shop).toMatchObject({ category: 'Johto', subCategory: 'New Bark Town' })

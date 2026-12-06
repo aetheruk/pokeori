@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { getMove } from '@/data/moves'
 import { getBattleMoveTriggerItemId } from '@/utilities/battle/move-presentation'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   getDefaultDoublesTarget,
   getDoublesPokemon,
@@ -175,7 +176,8 @@ export function DoubleActionMenu() {
   }
   const powerOptions: Array<{ label: string; command?: DoublesAction; freeZ?: boolean }> = []
   const powers = battleState.powers
-  const data = powerData[selectedSlot]
+  const restrictedRarity = actor && getRestrictedPokemonRarityLabel(actor)
+  const data = restrictedRarity ? undefined : powerData[selectedSlot]
   if (powers && data?.hasTera && powers.teraUsesRemaining > 0)
     powerOptions.push({
       label: 'Terastallize',
@@ -317,11 +319,11 @@ export function DoubleActionMenu() {
         />
       ) : panel === 'powers' ? (
         <div className="mx-auto max-w-xl space-y-2">
-          {getStanceWinCharges(battleState.powers) < POWER_STANCE_WIN_COST && <p className="rounded-md border border-game-border bg-game-canvas/70 p-3 text-sm text-game-muted">Win {POWER_STANCE_WIN_COST - getStanceWinCharges(battleState.powers)} more stance matchups to use a Power.</p>}
+          {!restrictedRarity && getStanceWinCharges(battleState.powers) < POWER_STANCE_WIN_COST && <p className="rounded-md border border-game-border bg-game-canvas/70 p-3 text-sm text-game-muted">Win {POWER_STANCE_WIN_COST - getStanceWinCharges(battleState.powers)} more stance matchups to use a Power.</p>}
           {powerOptions.map((option) => (
             <Button key={option.label} type="button" variant="outline" className="h-12 w-full justify-start rounded-md border-game-border bg-game-canvas px-3 text-left text-sm font-semibold" disabled={disabled || getStanceWinCharges(battleState.powers) < POWER_STANCE_WIN_COST} onClick={() => { if (option.freeZ) { void handleUseZMove(selectedSlot); setPanel(null) } else if (option.command) commit(option.command) }}>{option.label}</Button>
           ))}
-          {powerOptions.length === 0 && <p className="p-4 text-sm text-game-muted">No assigned power is available for this Pokémon.</p>}
+          {powerOptions.length === 0 && <p className="p-4 text-sm text-game-muted">{restrictedRarity ? `${restrictedRarity} Pokémon cannot use Powers.` : 'No assigned power is available for this Pokémon.'}</p>}
         </div>
       ) : panel === 'flee' ? (
         <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">

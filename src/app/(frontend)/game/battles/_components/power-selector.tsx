@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 import { getPokemonMoveUsesRemaining } from '@/utilities/battle/move-uses'
 import { getBattleMoveTriggerItemId } from '@/utilities/battle/move-presentation'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   POKEMON_POWER_OPTIONS,
   type PokemonPowerId,
@@ -87,8 +88,9 @@ export function PowerSelector({
 
   // Check if any powers are available
   const hasAnyMoves = availableMoves.length > 0
+  const restrictedRarity = getRestrictedPokemonRarityLabel(activePlayerMon)
   const hasAnyPowers =
-    powersData &&
+    !restrictedRarity && powersData &&
     (powersData.hasTera ||
       powersData.hasMega ||
       powersData.hasZRing ||
@@ -506,7 +508,11 @@ export function PowerSelector({
                   : 'min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 max-w-md mx-auto'
               }
             >
-              {isBattlePanelLoading && !powersData ? (
+              {restrictedRarity ? (
+                <p className="p-4 text-sm text-game-muted">
+                  {restrictedRarity} Pokémon cannot use Powers.
+                </p>
+              ) : isBattlePanelLoading && !powersData ? (
                 <div className="flex items-center justify-center h-40">
                   <Loader2 className="w-8 h-8 animate-spin text-game-muted" />
                 </div>

@@ -11,6 +11,7 @@ import { getUser } from '../helpers/user'
 import { getActiveBattleState } from '../helpers/state-management'
 import { queuePvpMoveAndResolveTurn } from '../pvp/turn-sync'
 import { validateSelectedPokemonPower } from '@/utilities/pokemon/pokemon-powers'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { getStanceWinCharges, POWER_STANCE_WIN_COST, spendPowerCharge } from '@/utilities/battle/power-charges'
 import { needsPlayerReplacement } from '@/utilities/battle/switching'
 import { markPlayerPokemonInvolved } from '@/utilities/battle/participants'
@@ -91,8 +92,9 @@ export async function useVictoryPower(
     const playerTeam = state.playerTeam
     const activeIndex = state.activePlayerIndex
 
-    if (playerTeam[activeIndex].isShadow) {
-      return { success: false, error: 'Shadow Pokemon cannot use Powers!' }
+    const restrictedRarity = getRestrictedPokemonRarityLabel(playerTeam[activeIndex])
+    if (restrictedRarity) {
+      return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
     }
 
     const selectedPowerError = validateSelectedPokemonPower({

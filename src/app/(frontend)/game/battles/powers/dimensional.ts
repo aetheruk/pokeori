@@ -3,6 +3,7 @@ import configPromise from '@payload-config'
 import type { BattleState } from '@/utilities/battle/types'
 import { isBattleUser } from '../pvp/state-utils'
 import { getUserInventoryMap } from '@/utilities/user-state'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 
 export async function useDimensionalShift(
   state: BattleState,
@@ -14,6 +15,13 @@ export async function useDimensionalShift(
   if (isBattleUser((state.playerTeam[0] as any)?.user, userId)) isPlayer = true
   else if (isBattleUser((state.enemyTeam[0] as any)?.user, userId)) isPlayer = false
   else return { success: false, error: 'User not in battle' }
+
+  const activePokemon = isPlayer
+    ? state.playerTeam[state.activePlayerIndex]
+    : state.enemyTeam[state.activeEnemyIndex]
+  const restrictedRarity = activePokemon && getRestrictedPokemonRarityLabel(activePokemon)
+  if (restrictedRarity)
+    return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
 
   // Check Orbs
   const payload = await getPayload({ config: configPromise })

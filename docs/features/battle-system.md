@@ -19,9 +19,9 @@ Turn-based Pokemon battle system with advanced mechanics.
 
 Stat-stage changes in singles, doubles, and ability effects use player-facing stat names such as **Special Attack** and **Special Defense** rather than internal camel-case keys.
 
-### Shadow Pokémon
+### Special Pokémon rarities
 
-Shadow Pokémon cannot receive battle item effects, including healing, status cures, stat boosts, and Revives. Revive targeting hides fainted Shadow Pokémon, and the battle resolver rejects item effects on them. Outside battle, targeted Pokémon items cannot be applied to Shadow Pokémon and held items cannot be assigned to them. The Pokémon inspector hides all evolution prompts for Shadow Pokémon, and the server evolution action rejects them as well. Non-targeting trainer effects such as revealing the enemy stance remain usable.
+Only Normal and Shiny Pokémon can evolve, receive targeted Pokémon items or be assigned a held item. All other rarities have the same restrictions that previously applied to Shadow Pokémon: they cannot use battle Powers or receive battle item effects such as healing, status cures, stat boosts or Revives. The menus and server enforce the same rules. Non-targeting trainer effects such as revealing the enemy stance remain usable. Alpha status is independent of rarity, and Shadow-specific battle and capture mechanics remain unchanged.
 
 ### Alpha wild encounters
 

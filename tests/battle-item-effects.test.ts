@@ -15,6 +15,7 @@ import {
 import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
 import { getBattleAbilityStatMultiplier } from '@/utilities/battle/abilities'
 import { makeBattlePokemon } from './helpers/battle-fixtures'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import { applyHeldItemStatModifiers } from '@/utilities/pokemon/held-items'
 import {
   collectHeldItemBattleWinEffects,
@@ -22,6 +23,24 @@ import {
 } from '@/app/(frontend)/game/battles/helpers/held-items'
 
 describe('battle item effects', () => {
+  test('only Normal and Shiny can receive a Revive, independent of Alpha status', () => {
+    for (const rarity of POKEMON_RARITY_EFFECTS) {
+      const pokemon = makeBattlePokemon({ rarity: rarity.id, isAlpha: true, currentHp: 0 })
+      const eligible = rarity.id === 'normal' || rarity.id === 'shiny'
+      const result = applyBattleItemEffect({ pokemon, battleEffect: { type: 'revive' } })
+      expect(result.applied).toBe(eligible)
+      expect(pokemon.currentHp).toBe(eligible ? 60 : 0)
+    }
+  })
+
+  test('a non-targeted stance reveal does not cure a restricted Pokemon’s Vanish', () => {
+    const status = { id: 'vanished', counter: 1 }
+    const pokemon = makeBattlePokemon({ rarity: 'void', status })
+    expect(applyBattleItemEffect({ pokemon, battleEffect: { type: 'reveal-stance' } }))
+      .toEqual({ applied: true, message: 'The enemy stance was revealed!' })
+    expect(pokemon.status).toEqual(status)
+  })
+
   test('Light Ball doubles Pikachu Power and Tech damage only', () => {
     const pikachu = makeBattlePokemon({
       speciesId: 25,

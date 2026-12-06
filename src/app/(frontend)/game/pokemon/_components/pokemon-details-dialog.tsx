@@ -119,6 +119,7 @@ import {
 } from '@/utilities/pokemon/pokemon-powers'
 import {
   getPokemonRarityEffect,
+  getRestrictedPokemonRarityLabel,
   resolvePokemonRarity,
 } from '@/utilities/pokemon/rarity-effects'
 import { getPokemonTypeIconUrl } from '@/utilities/pokemon/sprite-proxy'
@@ -615,6 +616,7 @@ function MountedPokemonDetailsDialog({
   const router = useRouter()
   const pokemonGender = getOwnedPokemonGender(pokemon)
   const rarityVariant = getPokemonRarityEffect(resolvePokemonRarity(pokemon))
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
   const pokemonOrigin = formatPokemonOrigin(pokemon)
   const evolutionTimeRegion = resolveEvolutionTimeRegion(pokemon)
   const backgroundUrl = normalizePokemonBackgroundPath(
@@ -729,7 +731,10 @@ function MountedPokemonDetailsDialog({
     pokemonResearchLevel,
   })
   const canAssignHeldItems =
-    !heldItemsUnlockMessage && canUseTrainerHeldItems(trainerLevel)
+    !restrictedRarity && !heldItemsUnlockMessage && canUseTrainerHeldItems(trainerLevel)
+  const heldItemRestriction = restrictedRarity
+    ? `${restrictedRarity} Pokémon cannot hold items.`
+    : null
   const trainerIvCap = getTrainerIvCap(trainerLevel)
   const effectiveIvs = useMemo(
     () => getEffectivePokemonIvs(pokemon.ivs, trainerLevel),
@@ -892,7 +897,7 @@ function MountedPokemonDetailsDialog({
   }
 
   const handleSelectHeldItem = async (itemId: string | null) => {
-    if (isSavingHeldItem !== null) return
+    if (isSavingHeldItem !== null || (itemId && restrictedRarity)) return
     setIsSavingHeldItem(itemId || 'none')
     try {
       const result = await setHeldItem(pokemon.id, itemId, crypto.randomUUID())
@@ -1089,7 +1094,7 @@ function MountedPokemonDetailsDialog({
 
             {/* Evolution Section */}
             {(() => {
-              if (pokemon.isShadow) return null
+              if (restrictedRarity) return null
 
               const possibleEvolutions = EVOLUTIONS[pokemon.speciesId] || []
               if (possibleEvolutions.length === 0) return null
@@ -1659,9 +1664,9 @@ function MountedPokemonDetailsDialog({
                     <div className="truncate text-sm font-display font-semibold text-game-ink">
                       {currentHeldItem ? currentHeldItem.name : 'No Held Item'}
                     </div>
-                    {heldItemsUnlockMessage ? (
+                    {heldItemRestriction || heldItemsUnlockMessage ? (
                       <div className="mt-1 text-[11px] leading-snug text-game-muted">
-                        {heldItemsUnlockMessage}
+                        {heldItemRestriction || heldItemsUnlockMessage}
                       </div>
                     ) : null}
                   </div>
@@ -1670,10 +1675,10 @@ function MountedPokemonDetailsDialog({
                   type="button"
                   variant="outline"
                   onClick={() => setHeldItemPickerOpen(true)}
-                  disabled={Boolean(heldItemsUnlockMessage)}
+                  disabled={restrictedRarity ? !currentHeldItem : Boolean(heldItemsUnlockMessage)}
                   className="min-h-10 shrink-0 border-game-border bg-game-surface-raised text-[10px] font-black uppercase tracking-widest text-game-muted hover:border-game-moss hover:text-game-moss-strong"
                 >
-                  {currentHeldItem ? 'Change' : 'Choose'}
+                  {currentHeldItem ? (restrictedRarity ? 'Remove' : 'Change') : 'Choose'}
                 </Button>
               </div>
 
@@ -1687,11 +1692,11 @@ function MountedPokemonDetailsDialog({
                       Choose a held item
                     </DialogTitle>
                     <p className="text-sm text-game-muted">
-                      Select an item from your bag for {pokemon.name}.
+                      {heldItemRestriction || `Select an item from your bag for ${pokemon.name}.`}
                     </p>
                   </DialogHeader>
                   <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
-                    {heldItemsUnlockMessage ? (
+                    {heldItemsUnlockMessage && !restrictedRarity ? (
                       <div className="border-l-2 border-game-ochre/60 py-3 pl-3 text-xs text-game-muted">
                         {heldItemsUnlockMessage}
                       </div>
@@ -1730,7 +1735,7 @@ function MountedPokemonDetailsDialog({
                           </Button>
                         )}
 
-                        {heldItemOptions.length === 0 ? (
+                        {restrictedRarity ? null : heldItemOptions.length === 0 ? (
                           <div
                             className="border-l-2 border-game-border py-3 pl-3 text-xs text-game-muted"
                             role="status"

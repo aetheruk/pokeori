@@ -11,6 +11,7 @@ import {
   validateSelectedPokemonPower,
 } from '@/utilities/pokemon/pokemon-powers'
 import { validateBattlePowerSkillRequirement } from '@/utilities/skills/unlocks'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { POWER_STANCE_WIN_COST, getStanceWinCharges } from './power-charges'
 
 export const VALID_BATTLE_STANCES: BattleStance[] = ['power', 'speed', 'tech']
@@ -138,7 +139,8 @@ export function validateCommonPowerRequirements(params: {
   if (command.kind === 'none') return null
   if (command.kind === 'unknown') return command.error
 
-  if (pokemon.isShadow) return 'Shadow Pokemon cannot use Powers!'
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon)
+  if (restrictedRarity) return `${restrictedRarity} Pokemon cannot use Powers!`
 
   const requiredPower = getPokemonPowerForCommand(command)
   if (requiredPower) {

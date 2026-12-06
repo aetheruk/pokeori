@@ -14,7 +14,11 @@ import {
   isOutOfStock,
   type ShopPurchaseData,
 } from '@/utilities/shops/stock'
-import { checkShopItemRequirements, checkShopRequirements } from '@/utilities/shops/requirements'
+import {
+  checkShopItemRequirements,
+  checkShopRequirements,
+  getShopItemRequirements,
+} from '@/utilities/shops/requirements'
 import {
   getUserInventoryMap,
   getUserShopPurchasesRecord,
@@ -68,7 +72,7 @@ export async function purchaseShopItem(
         if (expectedCost && JSON.stringify(expectedCost) !== JSON.stringify(item.cost)) return { success: false, message: 'This offer changed. Reopen the shop to see its current price.' }
         const requirements = [
           ...(shop.requirements || []),
-          ...(item.requirements || []),
+          ...getShopItemRequirements(shop, item),
         ]
         const requiredKeys = analyzeRequirements(requirements)
         if (!requiredKeys.includes('currency')) requiredKeys.push('currency')

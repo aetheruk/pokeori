@@ -25,6 +25,7 @@ import {
 } from '@/utilities/requirements'
 import { getSkillLevel } from '@/utilities/skills/unlocks'
 import { isDailyExcludedGameType } from '@/utilities/tasks/daily-activity'
+import { checkShopItemRequirements } from '@/utilities/shops/requirements'
 import { isOutOfStock } from '@/utilities/shops/stock'
 
 type GenerateDailyTasksOptions = {
@@ -232,13 +233,7 @@ function getRewardSources(userData: RequirementData): RewardSource[] {
     if (!isVisibleSource(shop, userData)) continue
     const purchases = (userData.shopPurchases || {}) as Record<string, any>
     for (const shopItem of shop.items) {
-      if (
-        !conditionsPass(userData, shopItem.requirements, {
-          category: shop.category,
-          subCategory: shop.subCategory,
-        })
-      )
-        continue
+      if (!checkShopItemRequirements(userData, shop, shopItem)) continue
       if (isOutOfStock(shopItem, purchases[shopItem.id])) continue
       sources.push({
         id: `shop:${shop.id}:${shopItem.id}`,
@@ -438,10 +433,7 @@ function buildCandidates(
     if (!isVisibleSource(shop, userData)) continue
     for (const shopItem of shop.items) {
       if (
-        !conditionsPass(userData, shopItem.requirements, {
-          category: shop.category,
-          subCategory: shop.subCategory,
-        }) ||
+        !checkShopItemRequirements(userData, shop, shopItem) ||
         isOutOfStock(shopItem, purchases[shopItem.id])
       )
         continue

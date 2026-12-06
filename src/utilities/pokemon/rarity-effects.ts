@@ -209,6 +209,12 @@ export function resolvePokemonRarity(source: PokemonRaritySource): PokemonRarity
   return 'normal'
 }
 
+/** Evolution, item and Power limits apply to special rarities, not to Alpha status. */
+export function getRestrictedPokemonRarityLabel(source: PokemonRaritySource): string | null {
+  const rarity = resolvePokemonRarity(source)
+  return rarity === 'normal' || rarity === 'shiny' ? null : getPokemonRarityEffect(rarity).label
+}
+
 export function getPokemonRarityLegacyFields(rarity: PokemonRarityId) {
   return {
     shiny: rarity === 'shiny',

@@ -6,6 +6,7 @@ import {
 } from '@/utilities/battle/action-validation'
 import { createInitialPowersState } from '@/data/powers'
 import type { BattlePokemon } from '@/utilities/battle/types'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 
 const pokemon: BattlePokemon = {
   id: 'test-pokemon',
@@ -32,6 +33,27 @@ const pokemon: BattlePokemon = {
 }
 
 describe('battle action validation', () => {
+  test('only Normal and Shiny Pokemon may use battle Powers', () => {
+    const command = parseBattlePowerCommand('power:mega:10034', pokemon)
+    const powers = createInitialPowersState({ megaEvolutionsPerBattle: 1 })
+    powers.stanceWinCharges = 3
+
+    for (const rarity of POKEMON_RARITY_EFFECTS) {
+      const reason = validateCommonPowerRequirements({
+        command,
+        inventory: { 'mega-bracelet': 1, 'charizardite-x': 1 },
+        pokemon: { ...pokemon, rarity: rarity.id, isAlpha: true, selectedPokemonPower: 'mega' },
+        powers,
+        trainerLevel: 100,
+      })
+      expect(reason).toBe(
+        rarity.id === 'normal' || rarity.id === 'shiny'
+          ? null
+          : `${rarity.label} Pokemon cannot use Powers!`,
+      )
+    }
+  })
+
   test('validates battle stances', () => {
     expect(isValidBattleStance('power')).toBe(true)
     expect(isValidBattleStance('speed')).toBe(true)

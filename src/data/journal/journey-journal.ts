@@ -1,4 +1,5 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
+import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
@@ -287,7 +288,7 @@ export const journalEntries = [
     message: "Oak says every Pokémon gives off the same kind of energy, even the Legendary ones he’s studied. He thinks that’s why what we told him matters. He’s about to show us what he brought back from Mr. Pokémon’s house.",
   },
   {
-    taskId: 'new-bark-whats-in-the-case',
+    taskId: ROCKET_BALL_EMBARGO_TASK_ID,
     message: "John’s egg gives off the wrong kind of energy. Oak thinks Koga’s tainted Crystal might give the same reading, but someone cut into my bag and took it. We need to find out who.",
   },
 ] as const

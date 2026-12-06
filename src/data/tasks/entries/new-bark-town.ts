@@ -1,5 +1,6 @@
 import type { Task } from '../../types'
 import { route30MrPokemonHouseTaskId } from '../../route-30'
+import { ROCKET_BALL_EMBARGO_TASK_ID } from '../../rocket-ball-embargo'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import {
   lyraChallengeTaskId,
@@ -286,7 +287,7 @@ export const newBarkTownTasks: Task[] = [
     },
   },
   {
-    id: 'new-bark-whats-in-the-case',
+    id: ROCKET_BALL_EMBARGO_TASK_ID,
     name: 'What’s in the Case?',
     description: 'Oak’s still at the bench with the case. I think he’s ready to show us what John found.',
     category: 'Johto',
