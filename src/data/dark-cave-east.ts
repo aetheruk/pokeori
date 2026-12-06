@@ -2,6 +2,8 @@ import { darkCaveWestLevelRange } from './dark-cave-west'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
 export const JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID = 'dark-cave-through-the-fissure'
+export const JOHTO_DARK_CAVE_GLIMMER_TASK_ID = 'dark-cave-glimmer-in-the-wall'
+export const JOHTO_DARK_CAVE_WALL_MINING_GAME_ID = 'dark-cave-east-wall-mining'
 
 const requirements: TaskCondition[] = [
   { type: 'game_result', targetId: JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID, battleStatus: 'win', count: 1 },
@@ -21,6 +23,13 @@ export const darkCaveEastActivity = {
 }
 
 export const darkCaveEastLevelRange = darkCaveWestLevelRange
+
+export const darkCaveGlimmerDrop: Reward = {
+  type: 'task_complete',
+  targetId: JOHTO_DARK_CAVE_GLIMMER_TASK_ID,
+  dropChance: 5,
+  secret: true,
+}
 
 export const darkCaveEastEncounters: LocationEncounter[] = [
   { speciesId: 75, formId: '75', chance: 60 }, // Graveler

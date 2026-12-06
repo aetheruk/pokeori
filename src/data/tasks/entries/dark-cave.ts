@@ -1,3 +1,4 @@
+import { darkCaveEastActivity, JOHTO_DARK_CAVE_GLIMMER_TASK_ID } from '../../dark-cave-east'
 import { darkCaveWestActivity } from '../../dark-cave-west'
 import {
   JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
@@ -12,6 +13,8 @@ const icon = { type: 'local', id: '/games/rockpush/boulder.avif' } as const
 const background = darkCaveWestActivity.background
 const crumbling = 'The cave wall is crumbling here, and I can hear something moving inside. A Pokémon could probably break through it.'
 const breakthrough = 'Oh wow, the cave opens up even more through here!'
+const glimmer = 'I swear I just saw something glint in a few different colours on that far wall… I should smash it.'
+const shardIcon = { type: 'item', id: 'blue-shard' } as const
 
 export const darkCaveTasks: Task[] = [
   {
@@ -29,6 +32,28 @@ export const darkCaveTasks: Task[] = [
     criteria: [],
     rewards: [],
     exitModal: { title: 'Crumbling Rocks', message: crumbling, closeButtonText: 'Continue', icon, background },
+  },
+  {
+    id: JOHTO_DARK_CAVE_GLIMMER_TASK_ID,
+    name: 'Glimmer in the Wall!',
+    description: glimmer,
+    category: 'Johto',
+    subCategory: 'Dark Cave',
+    background,
+    icon: shardIcon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: darkCaveEastActivity.requirements,
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Glimmer in the Wall!',
+      message: glimmer,
+      closeButtonText: 'Continue',
+      icon: shardIcon,
+      background,
+    },
   },
   {
     id: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
