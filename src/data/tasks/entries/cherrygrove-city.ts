@@ -15,6 +15,7 @@ import {
   route30JoeyTaskId,
   route30JohnPokemonTaskId,
   route30MikeyBattleId,
+  route30MrPokemonHouseTaskId,
 } from '../../route-30'
 
 const background = '/backgrounds/johto-cherrygrove-city.avif'
@@ -24,6 +25,11 @@ const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 const joeyIcon = { type: 'trainer', id: 'youngster' } as const
 const centerBackground = '/backgrounds/pokemon-center.avif'
+const houseBackground = '/backgrounds/inside-house.avif'
+const houseIcon = { type: 'lucide', id: 'House' } as const
+const mrPokemonIcon = { type: 'trainer', id: 'gentleman' } as const
+const oakIcon = { type: 'trainer', id: 'oak' } as const
+const chooIcon = { type: 'trainer', id: 'detective' } as const
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -312,6 +318,137 @@ export const cherrygroveCityTasks: Task[] = [
       title: 'Reaching: John Pokémon',
       icon: signIcon,
       message: 'Finally, time to get some answers!',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: route30MrPokemonHouseTaskId,
+    name: 'Mr. Pokémon’s House',
+    description: 'There’s a light on inside. Please let Oak actually be here this time.',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background: houseBackground,
+    icon: houseIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Knock',
+    requirements: [{ type: 'task_completed', targetId: route30JohnPokemonTaskId }],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'researching', quantity: 500 }],
+    enterModal: [
+      {
+        id: 1,
+        background: route30Activity.background,
+        title: 'Mr. Pokémon',
+        icon: mrPokemonIcon,
+        message: 'Hello. Can I help you?',
+        buttons: [{ text: 'Is Oak here?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: route30Activity.background,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message: '{Trainer}! I didn’t expect to see you in Johto. How’s your first Pokémon getting on?',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: route30Activity.background,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'At this rate, it’ll have seen more of Johto than I have. Hello, Sam.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: route30Activity.background,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message: 'Ray! Goodness, how long has it been? John, would you mind if they came in for a minute?',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: route30Activity.background,
+        title: 'Mr. Pokémon',
+        icon: mrPokemonIcon,
+        message: 'Of course not. Come in.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6,
+        background: houseBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'We went to your lab in Pallet first. There’s something we need your help with.',
+        buttons: [{ text: 'Fill Oak in', type: 'navigate', id: 7 }],
+      },
+      {
+        id: 7,
+        background: houseBackground,
+        title: 'Mr. Pokémon’s House',
+        icon: houseIcon,
+        message:
+          'You and Ray tell Oak about the Rocket investigation, the poisoning in Lavender, and what Koga found. Mr. Pokémon sets two more cups on the table.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 8 }],
+      },
+      {
+        id: 8,
+        background: houseBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'When Koga put a drop of the compound on the Crystals, they went dark and started pulsing.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 9 }],
+      },
+      {
+        id: 9,
+        background: houseBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message: 'Violet?',
+        buttons: [{ text: 'That’s right', type: 'navigate', id: 10 }],
+      },
+      {
+        id: 10,
+        background: houseBackground,
+        title: 'Mr. Pokémon’s House',
+        icon: houseIcon,
+        message: 'Oak looks at the case beside his cup.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 11 }],
+      },
+      {
+        id: 11,
+        background: houseBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message: 'John, I’m sorry to cut our visit short. Would you mind if I took the case with me?',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 12 }],
+      },
+      {
+        id: 12,
+        background: houseBackground,
+        title: 'Mr. Pokémon',
+        icon: mrPokemonIcon,
+        message: 'Of course. Just keep it level.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 13 }],
+      },
+      {
+        id: 13,
+        background: houseBackground,
+        title: 'Professor Oak',
+        icon: oakIcon,
+        message:
+          'Would you two come back to Elm’s lab with me? I’d like him to hear this before I tell you what I think.',
+        buttons: [{ text: 'Lead the way', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: houseBackground,
+      title: 'Back to Elm’s Lab',
+      icon: oakIcon,
+      message: 'We finally found Oak. Ray hadn’t told him what colour the Crystals went. How did he know?',
       closeButtonText: 'Continue',
     },
   },
