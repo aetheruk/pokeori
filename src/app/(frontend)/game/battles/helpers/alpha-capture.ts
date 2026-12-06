@@ -89,7 +89,7 @@ export function buildBattleCaptureEncounter(
       encounters: [
         { speciesId: pokemon.speciesId, formId: pokemon.formId, chance: 100 },
       ],
-      rewards: [],
+      rewards: config.captureRewards ?? [],
       background: pokemon.background || state.background,
       timer: duration,
       levelRange: { min: pokemon.level, max: pokemon.level },

@@ -111,7 +111,8 @@ import {
 import {
   canRollAlpha,
   rollAlpha,
-  generateAlphaStats,
+  generateBattleAlphaStats,
+  resolveBattleAlphaLevel,
 } from '@/utilities/pokemon/alpha'
 import type { PokemonIVs } from '@/utilities/pokemon/pokemon-mechanics'
 
@@ -662,9 +663,9 @@ export async function startBattleFromConfig(
           const level =
             fixedWildPokemon
               ? fixedWildPokemon.level
-              : naturalLevel + (isAlpha ? 5 : 0)
+              : resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
           const alphaStats = isAlpha
-            ? generateAlphaStats(formData?.height || 0, formData?.weight || 0)
+            ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
             : undefined
 
           const rarity =

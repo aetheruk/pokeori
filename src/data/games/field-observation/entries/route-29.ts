@@ -1,11 +1,11 @@
-import { route29Activity, route29Encounters, route29LevelRange, route29MarillReward } from '../../../route-29'
+import { noctowlSightingReward, route29Activity, route29Encounters, route29LevelRange, route29MarillReward } from '../../../route-29'
 import type { FieldObservationConfig } from '../types'
 
 export const route29FieldObservationEntries: FieldObservationConfig[] = [
   {
     ...route29Activity,
     id: 'route-29-field-observation',
-    rewards: [route29MarillReward(15)],
+    rewards: [route29MarillReward(15), noctowlSightingReward],
     settings: {
       pokemonPool: route29Encounters.map(({ speciesId, formId, chance, requirements }) => ({
         speciesId,

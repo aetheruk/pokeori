@@ -4,7 +4,15 @@ import { fieldObservationGames } from '@/data/games/field-observation'
 import { fishingGames } from '@/data/games/fishing'
 import { locations } from '@/data/locations'
 import { getIcon } from '@/data/user'
-import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '@/data/route-29'
+import {
+  cherrygroveGuideTaskId,
+  exploreCherrygroveTaskId,
+  noctowlCapturedTaskId,
+  noctowlEmperorBattleId,
+  noctowlPosterTaskId,
+  noctowlSightingTaskId,
+  roadToCherrygroveTaskId,
+} from '@/data/route-29'
 import { shops } from '@/data/shops'
 import { getRemainingStock, isOutOfStock } from '@/utilities/shops/stock'
 import { subCategories } from '@/data/sub-region-map'
@@ -33,6 +41,62 @@ const check = (conditions: TaskCondition[] = [], data: Partial<RequirementData> 
   )
 const done = (...taskIds: string[]) => ({
   completedTasks: taskIds.map((taskId) => ({ taskId, completedAt: '2026-12-04T00:00:00Z', count: 1 })),
+})
+
+describe('The Emperor of Dark Nights', () => {
+  test('the poster shows alongside the Poké Mart but needs Researcher 42 to read', () => {
+    const poster = tasks.find((entry) => entry.id === noctowlPosterTaskId)!
+    expect(poster).toMatchObject({
+      category: 'Johto', subCategory: 'Cherrygrove City', completeButtonText: 'Read',
+    })
+    expect(poster.requirements).toEqual([{ type: 'task_completed', targetId: cherrygroveGuideTaskId }])
+    expect(check(poster.requirements, done(exploreCherrygroveTaskId))).toBe(false)
+    expect(check(poster.requirements, done(cherrygroveGuideTaskId))).toBe(true)
+    for (const level of [41, 42]) {
+      const user = { skills: { researching: { level } } } as RequirementData['user']
+      expect(check(poster.criteria, { user })).toBe(level === 42)
+    }
+  })
+
+  test('only Route 29 Field Observation rolls the once-only sighting, after the poster and only at night', () => {
+    const reward = field.rewards.find((entry) => entry.targetId === noctowlSightingTaskId)!
+    expect(reward).toMatchObject({ type: 'task_complete', dropChance: 1, secret: true })
+    expect([...battle.rewards, ...catching.rewards].some((entry) => entry.targetId === noctowlSightingTaskId)).toBe(false)
+    expect(check(reward.requirements, { currentTime: '2026-12-06T09:00:00Z' })).toBe(false)
+    for (const [utc, allowed] of [
+      ['2026-12-06T08:59:59Z', false],
+      ['2026-12-06T09:00:00Z', true],
+      ['2026-12-06T20:59:59Z', true],
+      ['2026-12-06T21:00:00Z', false],
+    ] as const) {
+      expect(check(reward.requirements, { ...done(noctowlPosterTaskId), currentTime: utc })).toBe(allowed)
+    }
+    expect(tasks.find((entry) => entry.id === noctowlSightingTaskId)).toMatchObject({
+      secret: true, repeatable: false, completionTrigger: 'auto',
+      rewards: [{ type: 'xp', skill: 'researching', quantity: 5000 }],
+      exitModal: { title: 'The Emperor' },
+    })
+  })
+
+  test('the New Bark battle is available after spotting the Emperor until it is caught', () => {
+    const emperor = battles.find((entry) => entry.id === noctowlEmperorBattleId)!
+    expect(emperor).toMatchObject({ category, subCategory, name: 'The Emperor', isWildBattle: true })
+    expect(check(emperor.requirements, done(noctowlPosterTaskId))).toBe(false)
+    expect(check(emperor.requirements, done(noctowlSightingTaskId))).toBe(true)
+    expect(check(emperor.requirements, {
+      ...done(noctowlSightingTaskId),
+      battleResults: [{ battleId: noctowlEmperorBattleId, wins: 1, losses: 0 }],
+    })).toBe(true)
+    expect(check(emperor.requirements, done(noctowlSightingTaskId, noctowlCapturedTaskId))).toBe(false)
+    expect(emperor.rewards).toEqual([])
+    expect(emperor.captureRewards).toEqual([
+      { type: 'task_complete', targetId: noctowlCapturedTaskId, secret: true },
+    ])
+    expect(tasks.find((entry) => entry.id === noctowlCapturedTaskId)).toMatchObject({
+      repeatable: false, secret: true, rewards: [{ type: 'icon', targetId: 'pokemon-164' }],
+    })
+    expect(getIcon('pokemon-164')).toBeDefined()
+  })
 })
 
 describe('Johto’s first main-story handoff', () => {

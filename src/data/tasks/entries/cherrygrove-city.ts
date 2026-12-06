@@ -3,6 +3,7 @@ import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '../../headbutt'
 import {
   cherrygroveGuideTaskId,
   exploreCherrygroveTaskId,
+  noctowlPosterTaskId,
   roadToCherrygroveTaskId,
 } from '../../route-29'
 import {
@@ -22,6 +23,7 @@ const guideIcon = { type: 'trainer', id: 'expert-m' } as const
 const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 const joeyIcon = { type: 'trainer', id: 'youngster' } as const
+const centerBackground = '/backgrounds/pokemon-center.avif'
 
 export const cherrygroveCityTasks: Task[] = [
   {
@@ -128,6 +130,28 @@ export const cherrygroveCityTasks: Task[] = [
       title: 'The North Road',
       icon: signIcon,
       message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: noctowlPosterTaskId,
+    name: 'The Emperor of Dark Nights',
+    description: 'How dramatic! There’s a poster outside the Pokémon Center that reads “The Emperor of Dark Nights.”',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background: centerBackground,
+    icon: signIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Read',
+    requirements: [{ type: 'task_completed', targetId: cherrygroveGuideTaskId }],
+    criteria: [{ type: 'skill_level', targetId: 'researching', count: 42 }],
+    rewards: [],
+    exitModal: {
+      background: centerBackground,
+      title: 'The Emperor of Dark Nights',
+      icon: signIcon,
+      message: 'Apparently, people have spotted a huge, unusual Pokémon on Route 29. It only comes out at night, and it’s been attacking people and Pokémon.',
       closeButtonText: 'Continue',
     },
   },

@@ -6,6 +6,18 @@ export const cherrygroveGuideTaskId = 'cherrygrove-showing-you-the-ropes'
 
 export const route29MarillTaskId = 'route-29-not-my-pokemon'
 export const lyraChallengeTaskId = 'new-bark-lyras-late-appearance'
+export const noctowlPosterTaskId = 'cherrygrove-emperor-of-dark-nights'
+export const noctowlSightingTaskId = 'route-29-the-emperor'
+export const noctowlEmperorBattleId = 'new-bark-the-emperor'
+export const noctowlCapturedTaskId = 'new-bark-emperor-captured'
+export const route29Night: TaskCondition = { type: 'time_range', timeRange: { start: '18:00', end: '05:59' } }
+export const noctowlSightingReward: Reward = {
+  type: 'task_complete',
+  targetId: noctowlSightingTaskId,
+  requirements: [{ type: 'task_completed', targetId: noctowlPosterTaskId }, route29Night],
+  dropChance: 1,
+  secret: true,
+}
 
 export const route29MarillReward = (dropChance: number): Reward => ({
   type: 'task_complete',
@@ -46,7 +58,7 @@ export const route29Encounters: LocationEncounter[] = [
     speciesId: 163,
     formId: '163',
     chance: 30,
-    requirements: [{ type: 'time_range', timeRange: { start: '18:00', end: '05:59' } }],
+    requirements: [route29Night],
   },
 ]
 
