@@ -35,6 +35,7 @@ export const route29Battles: BattleConfig[] = [
     background: '/backgrounds/moon-forest.avif',
     isWildBattle: true,
     allowAlpha: false,
+    firstWinRewardsOnly: true,
     aiProfile: 'advanced',
     enemyAttackTelegraphChance: 2,
     maxPokemon: 3,

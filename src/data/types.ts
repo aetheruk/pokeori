@@ -244,6 +244,8 @@ export interface BattleConfig {
   rewards: LocationReward[]
   /** Rewards granted only if the post-battle capture succeeds. */
   captureRewards?: Reward[]
+  /** Later victories offer another capture attempt, but no battle payout. */
+  firstWinRewardsOnly?: boolean
   levelCap?: number // Optional level cap for player?
   /** Player Battle Team members with these types cannot enter this battle. */
   bannedPlayerTypes?: PokemonTypeName[]
