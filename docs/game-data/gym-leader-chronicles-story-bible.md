@@ -44,9 +44,9 @@ The sisters admit the burdens hidden by their familiar roles. They design indepe
 
 ### Lt. Surge: After the Thunder
 
-On the military transport, engineer Mako keeps the ward powered long enough to move its last two patients. On the return crossing he burns his arm pulling Ellis clear of a fallen cable. In Vermilion, the shelter drill shows the cost of sending a runner back to a blocked staircase. When the real storm cuts the power and Niko’s Pikachu bolts, Mako refuses a flooded route; Surge listens to Niko, takes the loading ramp, and brings Pikachu back before Mako isolates the fault. The League assesses the revised shelter and the Gym separately.
+On a hospital transport, Surge sends Mako and Ellis down the flooded east stairs to restore the ward lights. Both patients make it out, but Mako burns his arm pulling Ellis clear of a fallen cable. Years later, Nurse Hana needs somewhere to take her patients when the harbour floods. Surge offers the new Gym. Their first drill clears the battle floor but leaves the keys at a door they marked as flooded.
 
-Together they rescue a Magneton caught between fields and restore the harbour without crossing the flooded bank. The revised shelter protocol requires reasons, confirmations and universal stop authority. Surge earns the licence for a Gym whose power is measured in bad weather, and his voice remains loud while finally making room for answers.
+The first storm brings Hana’s clinic patients up the hill. When the Gym’s generator fails to reach the ward, Growlithe can only stay on a portable oxygen tank so long. Mako refuses the flooded stairs outside; Niko knows the loading ramp, and his Pikachu helps Magnemite clear it. Surge draws Magneton off the panel so Mako can get the ward back on the generator. Surge puts the near miss in his report and apologises for what he left out on the ship. Hana gets her own key. The League approves the shelter and then tests Surge in battle. In the next storm, Hana opens up before Surge has even cleared the floor.
 
 ### Erika: The Unspoken Bloom
 

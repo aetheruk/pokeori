@@ -3,9 +3,9 @@ import type { VoltorbGridGameConfig } from '../types'
 export const gymLeaderChronicleVoltorbGridEntries: VoltorbGridGameConfig[] = [
   {
     id: 'chronicle-v2-surge-cross-the-substation',
-    name: 'Cross the Substation',
+    name: 'Clear the Loading Ramp',
     description:
-      'Clear a route to the landing. Keep Magnemite and Niko’s Pikachu out of the discharge.',
+      'Clear the debris on the way to the ward power panel without hitting Magnemite or Niko’s Pikachu.',
     category: 'Secret', subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '100' },
     background: '/backgrounds/chronicle-surge-blackout-streets.avif',
