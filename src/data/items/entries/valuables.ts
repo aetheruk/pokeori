@@ -79,6 +79,34 @@ export const valuableItems: Item[] = [
     spriteId: 'comet-shard',
   },
   {
+    id: 'red-shard',
+    name: 'Red Shard',
+    description: 'A small red fragment that appears to be part of an old tool.',
+    category: 'valuable',
+    spriteId: 'red-shard',
+  },
+  {
+    id: 'blue-shard',
+    name: 'Blue Shard',
+    description: 'A small blue fragment that appears to be part of an old tool.',
+    category: 'valuable',
+    spriteId: 'blue-shard',
+  },
+  {
+    id: 'green-shard',
+    name: 'Green Shard',
+    description: 'A small green fragment that appears to be part of an old tool.',
+    category: 'valuable',
+    spriteId: 'green-shard',
+  },
+  {
+    id: 'yellow-shard',
+    name: 'Yellow Shard',
+    description: 'A small yellow fragment that appears to be part of an old tool.',
+    category: 'valuable',
+    spriteId: 'yellow-shard',
+  },
+  {
     id: 'balmmushroom',
     name: 'Balm Mushroom',
     description:

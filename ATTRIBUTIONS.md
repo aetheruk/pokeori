@@ -20,6 +20,10 @@ Thank you to the maintainers and contributors of these community projects and se
 
 Pokémon-related names, characters, artwork, sprites, sounds, card designs, and trademarks remain owned by their respective rights holders. Check upstream repositories and services for their current terms before using or redistributing any derived data or assets.
 
+The Red, Blue, Green, and Yellow Shard art is from Pokémon Global Link.
+The original PNGs were extracted from the public [Dream World archive](https://github.com/maxxu123456/dream-world/tree/HEAD/server/dreamworld_assets/shared.pokemon-gl.com/src/swf/theme/assets/global/parts/item/90)
+and normalised to Pokeori's 100 × 100 transparent item canvas. Artwork rights remain with their respective owners.
+
 The Lucas and Dawn overworld sheets in `public/games/trainers/` were supplied by the project owner as `NPC_198_Lucas.png` and `NPC_201_Dawn.png`. Pokémon character and sprite rights remain with their respective owners; no separate upstream source or license was supplied with these files.
 
 The unchanged FRLG trainer character sheets in
