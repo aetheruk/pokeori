@@ -3223,6 +3223,9 @@ export async function completeGameActivity(
     if (!configuredEncounter) {
       return { success: false, error: 'Game encounter not found' }
     }
+    if (configuredEncounter.gameType === 'rock-smash') {
+      return { success: false, error: 'Rock Smash has its own round settlement.' }
+    }
     if (!isGameActivityDomainAllowed(configuredEncounter.gameType, domain)) {
       return {
         success: false,

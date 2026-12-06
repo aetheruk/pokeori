@@ -1,5 +1,6 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
+import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
@@ -290,5 +291,25 @@ export const journalEntries = [
   {
     taskId: ROCKET_BALL_EMBARGO_TASK_ID,
     message: "John’s egg gives off the wrong kind of energy. Oak thinks Koga’s tainted Crystal might give the same reading, but someone cut into my bag and took it. We need to find out who.",
+  },
+  {
+    taskId: JOHTO_TRACING_STEPS_TASK_ID,
+    message: "We still had the Crystal when we landed. Ray and I are going back over what we did in Johto to work out when it could have gone missing.",
+  },
+  {
+    taskId: JOHTO_BOY_AT_HARBOUR_TASK_ID,
+    message: "Elm recognised the red-haired lad who gave us directions. He’s stolen from the lab before. Ray and I should ask at the harbour if anyone’s seen him since.",
+  },
+  {
+    taskId: JOHTO_ON_HIS_TRAIL_TASK_ID,
+    message: "A Trainer at the harbour saw the red-haired lad run into a cave off Route 31 with their bag. Ray and I should look for him in there. We’ll need a light.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID,
+    message: "There’s movement behind the crumbling wall in the west tunnels. My Pokémon might be able to break it open.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
+    message: "The rock gave way and there’s a passage behind it. We’ll need Flash again if we’re going to follow it east.",
   },
 ] as const

@@ -214,6 +214,7 @@ import { procedureOrderGames } from './procedure-order'
 import { battleBetsGames } from './battle-bets'
 import { brickBreakerGames } from './brick-breaker'
 import { snakeGames } from './snake'
+import { rockSmashGames } from './rock-smash'
 import type { BaseGameConfig } from './shared'
 
 export type GameType =
@@ -247,6 +248,7 @@ export type GameType =
   | 'battle-bets'
   | 'brick-breaker'
   | 'snake'
+  | 'rock-smash'
 
 export type FieldResearchGameType = Extract<GameType, 'field-observation'>
 export type MiniGameType = Exclude<GameType, FieldResearchGameType>
@@ -522,6 +524,7 @@ export const allGames: GameItem[] = [
   ...battleBetsGames.map((g) => ({ ...g, gameType: 'battle-bets' as const })),
   ...brickBreakerGames.map((g) => ({ ...g, gameType: 'brick-breaker' as const })),
   ...snakeGames.map((g) => ({ ...g, gameType: 'snake' as const })),
+  ...rockSmashGames,
 ]
 
 export const fieldResearchGames = allGames.filter(

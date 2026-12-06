@@ -1,4 +1,10 @@
 import type { Task } from '../../types'
+import {
+  JOHTO_BOY_AT_HARBOUR_TASK_ID,
+  JOHTO_ON_HIS_TRAIL_TASK_ID,
+  JOHTO_TRACING_STEPS_GAME_ID,
+  JOHTO_TRACING_STEPS_TASK_ID,
+} from '../../johto-crystal-investigation'
 import { route30MrPokemonHouseTaskId } from '../../route-30'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../../rocket-ball-embargo'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
@@ -30,6 +36,7 @@ const ethanIcon = { type: 'trainer', id: 'ethan' } as const
 const lyraIcon = { type: 'trainer', id: 'lyra' } as const
 const attendantIcon = { type: 'trainer', id: 'nurse' } as const
 const researcherIcon = { type: 'trainer', id: 'researcher-m' } as const
+const harbourTrainerIcon = { type: 'trainer', id: 'camper' } as const
 const ethanTaskId = 'new-bark-ethans-adventure'
 
 export const newBarkTownTasks: Task[] = [
@@ -81,7 +88,7 @@ export const newBarkTownTasks: Task[] = [
         title: 'Stranger',
         icon: { type: 'trainer', id: 'chronicle-silver' },
         message:
-          'Erm, sure. It’s the biggest building in town. If you leave the port and head past the Pokémon Centre, it’s the third building on the right. You really can’t miss it. Do you have business with the Professor?',
+          'Erm, sure. It’s the biggest building in town. If you leave the harbour and head past the Pokémon Centre, it’s the third building on the right. You really can’t miss it. Do you have business with the Professor?',
         buttons: [{ text: 'Continue', type: 'navigate', id: 3 }],
       },
       {
@@ -388,6 +395,165 @@ export const newBarkTownTasks: Task[] = [
         'We finally found Oak, and someone got to the Crystal before we could show him. When did they get close enough to take it?',
       closeButtonText: 'Continue',
     },
+  },
+  {
+    id: JOHTO_TRACING_STEPS_TASK_ID,
+    name: 'Tracing Our Steps',
+    description: 'Ray’s still looking at the cut in my bag. Maybe we can work out when it happened.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: chooIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Talk to Ray',
+    requirements: [{ type: 'task_completed', targetId: ROCKET_BALL_EMBARGO_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Unless we’re looking at this wrong. If you snagged your bag on the boat, the Crystal could be at the bottom of the sea by now.',
+        buttons: [{ text: 'We had it when we landed.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Right. I saw you check it when we got ashore. Well, that’s a relief.',
+        buttons: [{ text: 'What now?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'We trace our steps from the landing. I still can’t believe neither of us noticed.',
+        buttons: [{ text: 'Let’s start there.', type: 'success' }],
+      },
+    ],
+  },
+  {
+    id: JOHTO_BOY_AT_HARBOUR_TASK_ID,
+    name: 'The Boy at the Harbour',
+    description: 'We’ve gone over every stop since we landed. Ray still can’t see where it happened.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: elmIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Talk to Ray',
+    requirements: [
+      { type: 'game_result', targetId: JOHTO_TRACING_STEPS_GAME_ID, battleStatus: 'win', count: 1 },
+    ],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Everyone in Cherrygrove knows the guide. I can’t see him risking his reputation over something in a stranger’s bag. And the salesman never came near enough to touch it.',
+        buttons: [{ text: 'What about the routes?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Nothing on either one. No thick brush, no low branches. Unless something happened before we even got to the lab.',
+        buttons: [{ text: 'The boy who gave us directions?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: elmLabBackground,
+        title: 'Professor Elm',
+        icon: elmIcon,
+        message: 'Did he have red hair? About your age, quite intense when he spoke?',
+        buttons: [{ text: 'That’s him.', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: elmLabBackground,
+        title: 'Professor Elm',
+        icon: elmIcon,
+        message: 'Well, I wouldn’t go trekking back through Routes 29 and 30 just yet. He started showing up here about a year ago. People know his face, but nobody seems to know his name. He’s broken into the lab a few times. Last time he took a Pokémon I’d set aside for a new Trainer.',
+        buttons: [{ text: 'Has anyone seen him since?', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: elmLabBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Let’s ask down by the harbour. If he still comes through New Bark, someone might know where he went.',
+        buttons: [{ text: 'Let’s ask around.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'The Boy at the Harbour',
+      background: elmLabBackground,
+      icon: chooIcon,
+      message: 'Back to the harbour, then. I wonder if anyone saw where he went after he pointed us towards the lab.',
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: JOHTO_ON_HIS_TRAIL_TASK_ID,
+    name: 'On His Trail',
+    description: 'A Trainer by the harbour stops when Ray mentions the boy’s red hair.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: newBarkBackground,
+    icon: harbourTrainerIcon,
+    repeatable: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Have you seen him?',
+    requirements: [{ type: 'task_completed', targetId: JOHTO_BOY_AT_HARBOUR_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'Yeah. I’d just come out of a cave off Route 31. I didn’t even see him until his Pokémon went for mine. I knelt down to check on her, and he grabbed my bag.',
+        buttons: [{ text: 'Which way did he go?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'Back into the cave. I took a few steps after him, but I couldn’t see a thing. I wasn’t about to leave my Pokémon out there and go stumbling after him.',
+        buttons: [{ text: 'Is she all right?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: newBarkBackground,
+        title: 'Trainer',
+        icon: harbourTrainerIcon,
+        message: 'She’s fine. The Pokémon Centre saw to her. I just wish I’d seen his face before he saw us.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: newBarkBackground,
+        title: 'Detective Choo',
+        icon: chooIcon,
+        message: 'Thanks. We’ll try the cave. If we find your bag, we’ll bring it back.',
+        buttons: [{ text: 'Head for Route 31', type: 'success' }],
+      },
+    ],
   },
   {
     id: roadToCherrygroveTaskId,

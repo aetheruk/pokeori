@@ -1,3 +1,4 @@
+Hyper Drill now comes from Dunsparce at species Research Level 2 (50 XP), before its move-based evolution. Both Dudunsparce forms can equip Rock Smash and grant its battle TM at species Research Level 2. Rock Smash does not gain field use.
 Sandstorm Golduck — Psyduck Step flips a coin once per turn while Golduck is Active and free of Special Conditions; on heads, the opposing Active Pokémon becomes Confused. PvE/PvP supported.
 Holon Phantoms Vileplume — Poison Pollen flips a coin once per turn while Vileplume is free of Special Conditions; on heads, the opposing Active Pokémon becomes Poisoned. PvE/PvP supported.
 Legend Collection Gengar — moves one damage counter between two opposing Pokémon once per turn while free of Special Conditions, including a Knock Out. PvE/PvP supported.

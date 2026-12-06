@@ -1296,6 +1296,11 @@
   },
   {
     "formId": "206",
+    "level": 2,
+    "itemId": "tm-hyper-drill"
+  },
+  {
+    "formId": "206",
     "level": 4,
     "itemId": "tm-trump-card"
   },
@@ -4862,7 +4867,12 @@
   {
     "formId": "982",
     "level": 2,
-    "itemId": "tm-hyper-drill"
+    "itemId": "tm-rock-smash"
+  },
+  {
+    "formId": "10255",
+    "level": 2,
+    "itemId": "tm-rock-smash"
   },
   {
     "formId": "983",

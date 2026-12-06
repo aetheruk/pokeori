@@ -135,7 +135,7 @@ export const getTypeIcon = (item: ExploreItem) => {
         (item.originalData as any).settings?.variant === 'voltorb'
       )
         return <Bomb className="w-4 h-4 text-game-moss-strong" />
-      if (gameType === 'diglett-tunnel-tap')
+      if (gameType === 'diglett-tunnel-tap' || gameType === 'rock-smash')
         return <MousePointerClick className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'magnemite-circuit')
         return <CircuitBoard className="w-4 h-4 text-game-moss-strong" />
@@ -225,6 +225,8 @@ export const getGameTypeLabel = (item: ExploreItem) => {
       return 'BRICK BREAKER'
     case 'snake':
       return 'ONIX SNAKE'
+    case 'rock-smash':
+      return 'ROCK SMASH'
     case 'fishing':
       return (item.originalData as any).settings?.gatheringMode === 'headbutt'
         ? 'HEADBUTT'

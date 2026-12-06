@@ -21,6 +21,7 @@ import {
 } from '@/data/route-30'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
+import { getTrainerSpriteUrl } from '@/data/trainers'
 import type { TaskCondition } from '@/data/types'
 import { resolveEnemyBattleEvs, resolveEnemyBattleIvs } from '@/utilities/battle/enemy-stat-rolls'
 import { normalizeTrainerBattleItems } from '@/utilities/battle/trainer-items'
@@ -117,6 +118,7 @@ describe('Cherrygrove Route 30', () => {
     const task = tasks.find((entry) => entry.id === route30MrPokemonHouseTaskId)!
     expect(task).toMatchObject({
       ...context,
+      icon: { type: 'trainer', id: 'oak' },
       chat: true,
       repeatable: false,
       completionTrigger: 'manual',
@@ -127,6 +129,8 @@ describe('Cherrygrove Route 30', () => {
     expect(check(task.requirements, { completedTasks: [completed(cherrygroveSalesmanTaskId)] })).toBe(false)
     expect(check(task.requirements, { completedTasks: [completed(route30JohnPokemonTaskId)] })).toBe(true)
     const steps = task.enterModal!
+    expect(getTrainerSpriteUrl(task.icon.id)).toBe('/sprites/trainers/special/oak.avif')
+    expect(steps.every((step) => step.icon?.type === 'trainer')).toBe(true)
     const ids = steps.map((step) => step.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const [i, step] of steps.slice(0, -1).entries()) {

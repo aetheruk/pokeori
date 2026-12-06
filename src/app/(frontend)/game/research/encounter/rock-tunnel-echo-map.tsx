@@ -77,6 +77,7 @@ export function RockTunnelEchoMapGame({
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const { cols, rows } = encounter.settings.gridSize
+  const denseMap = cols >= 10 || rows >= 10
   const timeLimit = encounter.settings.timeLimit || 80
   const maxMoves = encounter.settings.maxMoves
   const revealDurationMs = encounter.settings.revealDurationMs || 1400
@@ -116,6 +117,15 @@ export function RockTunnelEchoMapGame({
     () => new Set((encounter.settings.holes || []).filter(({ y }) => y > 0).map(positionKey)),
     [encounter.settings.holes],
   )
+
+  // These only appear during the flash; download them before the reveal window.
+  useEffect(() => {
+    for (const src of [holeSprite, wallGoalSprite, winTileSprite]) {
+      if (!src) continue
+      const sprite = new window.Image()
+      sprite.src = src
+    }
+  }, [holeSprite, wallGoalSprite, winTileSprite])
 
   const [player, setPlayer] = useState<RockTunnelEchoPosition>(
     encounter.settings.playerStart,
@@ -397,13 +407,17 @@ export function RockTunnelEchoMapGame({
           <GameTimer timeLeft={timeLeft} totalTime={timeLimit} />
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 pb-6">
+        <div className={cn(
+          'flex flex-1 flex-col items-center justify-center px-4',
+          denseMap ? 'gap-3 pb-4 pt-16' : 'gap-4 pb-6',
+        )}>
           <PixelGridBoard
             cols={cols}
             rows={rows}
+            denseFit={denseMap}
             frameSrc={frameSprite}
             frameSlice={frameSprite ? resolveGridFrameSlice(encounter.settings.tilePaletteId) : undefined}
-            ariaLabel="Rock Tunnel Echo Map board. Reach the gold doorway in the back wall. Violet rifts are hazards that end the run."
+            ariaLabel={`${encounter.name}. Reach the gold doorway. Dark pits end the run.`}
             className="relative isolate overflow-hidden rounded-md bg-[#0d1820] shadow-2xl ring-4 ring-[#081014]/40"
           >
             {cells.map((cell) => {
@@ -474,6 +488,7 @@ export function RockTunnelEchoMapGame({
                         src={exitSprite}
                         alt=""
                         fill
+                        unoptimized
                         sizes="64px"
                         className="object-contain [image-rendering:pixelated]"
                       />
@@ -486,6 +501,7 @@ export function RockTunnelEchoMapGame({
                         src={holeSprite}
                         alt=""
                         fill
+                        unoptimized
                         sizes="64px"
                         className="object-contain [image-rendering:pixelated]"
                       />
@@ -512,13 +528,13 @@ export function RockTunnelEchoMapGame({
             />
           </PixelGridBoard>
 
-          <div className="flex-none max-w-[200px] w-full z-40 mb-8">
+          <div className={cn('flex-none max-w-[200px] w-full z-40', denseMap ? 'mb-2' : 'mb-8')}>
             <div className="grid grid-cols-3 gap-2 mx-auto">
               <div />
               <Button
                 variant="outline"
                 size="lg"
-                className="h-16 border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10"
+                className={cn(denseMap ? 'h-12' : 'h-16', 'border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10')}
                 onClick={() => movePlayer('up')}
                 disabled={!movementEnabled}
                 aria-label="Move up"
@@ -529,7 +545,7 @@ export function RockTunnelEchoMapGame({
               <Button
                 variant="outline"
                 size="lg"
-                className="h-16 border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10"
+                className={cn(denseMap ? 'h-12' : 'h-16', 'border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10')}
                 onClick={() => movePlayer('left')}
                 disabled={!movementEnabled}
                 aria-label="Move left"
@@ -539,7 +555,7 @@ export function RockTunnelEchoMapGame({
               <Button
                 variant="outline"
                 size="lg"
-                className="h-16 border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10"
+                className={cn(denseMap ? 'h-12' : 'h-16', 'border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10')}
                 onClick={() => movePlayer('down')}
                 disabled={!movementEnabled}
                 aria-label="Move down"
@@ -549,7 +565,7 @@ export function RockTunnelEchoMapGame({
               <Button
                 variant="outline"
                 size="lg"
-                className="h-16 border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10"
+                className={cn(denseMap ? 'h-12' : 'h-16', 'border border-game-moss bg-game-surface-raised text-game-ink hover:bg-game-moss/10')}
                 onClick={() => movePlayer('right')}
                 disabled={!movementEnabled}
                 aria-label="Move right"
@@ -594,7 +610,7 @@ export function RockTunnelEchoMapGame({
       )}
 
       {introPhase === 'flash' && !result && (
-        <div className="pointer-events-none absolute inset-0 z-50 animate-[echo-map-flash_450ms_ease-out_forwards] bg-white" />
+        <div className="pointer-events-none absolute inset-0 z-50 animate-[echo-map-flash_450ms_ease-out_forwards] bg-white motion-reduce:hidden" />
       )}
 
       <style jsx>{`

@@ -26,7 +26,6 @@ const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 const joeyIcon = { type: 'trainer', id: 'youngster' } as const
 const centerBackground = '/backgrounds/pokemon-center.avif'
 const houseBackground = '/backgrounds/inside-house.avif'
-const houseIcon = { type: 'lucide', id: 'House' } as const
 const mrPokemonIcon = { type: 'trainer', id: 'gentleman' } as const
 const oakIcon = { type: 'trainer', id: 'oak' } as const
 const chooIcon = { type: 'trainer', id: 'detective' } as const
@@ -328,7 +327,7 @@ export const cherrygroveCityTasks: Task[] = [
     category: 'Johto',
     subCategory: 'Cherrygrove City',
     background: houseBackground,
-    icon: houseIcon,
+    icon: oakIcon,
     repeatable: false,
     completionTrigger: 'manual',
     chat: true,
@@ -389,7 +388,7 @@ export const cherrygroveCityTasks: Task[] = [
         id: 7,
         background: houseBackground,
         title: 'Mr. Pokémon’s House',
-        icon: houseIcon,
+        icon: mrPokemonIcon,
         message:
           'You and Ray tell Oak about the Rocket investigation, the poisoning in Lavender, and what Koga found. Mr. Pokémon sets two more cups on the table.',
         buttons: [{ text: 'Continue', type: 'navigate', id: 8 }],
@@ -414,7 +413,7 @@ export const cherrygroveCityTasks: Task[] = [
         id: 10,
         background: houseBackground,
         title: 'Mr. Pokémon’s House',
-        icon: houseIcon,
+        icon: oakIcon,
         message: 'Oak looks at the case beside his cup.',
         buttons: [{ text: 'Continue', type: 'navigate', id: 11 }],
       },
