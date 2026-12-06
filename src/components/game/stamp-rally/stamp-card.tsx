@@ -22,12 +22,12 @@ export function StampCardView({
 
   return (
     <section aria-label="Stamp Card" className="overflow-hidden rounded-2xl border border-game-card-border bg-game-surface-raised shadow-[0_3px_12px_rgb(34_50_44_/_0.08)]">
-      <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-2 bg-game-ochre/[0.055] px-4 py-3.5 sm:px-5">
+      <div className="relative flex flex-wrap items-center justify-between gap-2 bg-[#b72c3b] px-4 py-3.5 text-white sm:px-5">
         <div>
-          <span className="block text-[10px] font-extrabold uppercase tracking-[0.17em] text-game-muted">Johto Pokémon Center</span>
-          <span className="block text-lg font-extrabold leading-tight tracking-tight text-game-ink">Stamp Card</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[0.17em]">Johto Pokémon Center</span>
+          <span className="block text-lg font-extrabold leading-tight tracking-tight">Stamp Card</span>
         </div>
-        <span className="rounded-full bg-game-charcoal px-2.5 py-1 text-[11px] font-bold tabular-nums text-game-cream">{stamps.length}/{STAMPS_PER_CARD} stamps</span>
+        <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold tabular-nums text-black">{stamps.length}/{STAMPS_PER_CARD} stamps</span>
       </div>
       <div aria-hidden="true" className="relative border-t border-dashed border-game-card-border">
         <span className="absolute -left-[6px] -top-[6px] size-3 rounded-full border-r border-game-card-border bg-game-canvas" />

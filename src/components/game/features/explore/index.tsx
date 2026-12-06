@@ -20,10 +20,6 @@ import type { TaskIcon } from '@/data/tasks/types'
 import {
   getStampRallyState,
   STAMP_RALLY_ACTIVITY_ID,
-  STAMP_RALLY_BACKGROUND,
-  STAMP_RALLY_ICON,
-  STAMP_RALLY_INTRO_ID,
-  STAMPS_PER_CARD,
 } from '@/data/stamp-rally'
 
 // Hooks
@@ -43,6 +39,7 @@ import { CategoryTabs } from './CategoryTabs'
 import { AreaTabs } from './AreaTabs'
 import { ExploreGrid } from './ExploreGrid'
 import { ExploreJournal } from './ExploreJournal'
+import { getPokemonCenterDailyItems, getStampRallyExploreItem } from './pokemon-center'
 import { FilterBar } from './FilterBar'
 import { BlackoutBackdrop } from './BlackoutBackdrop'
 import { BlackoutUnowns } from './BlackoutUnowns'
@@ -235,25 +232,18 @@ function ExploreListContent({
     eventItems,
   )
   const stampState = getStampRallyState(userData.user.stampRally)
-  const showStampActivity = displayCategory === 'Johto' &&
-    displaySubCategory === 'New Bark Town' &&
-    userData.completedTasks.some((entry) => entry.taskId === STAMP_RALLY_INTRO_ID && (entry.count ?? 1) > 0)
   const stampCount = stampState?.card.stamps.length
+  const stampActivity = useMemo(() =>
+    getStampRallyExploreItem(userData.completedTasks, stampCount),
+  [userData.completedTasks, stampCount])
+  const isNewBark = displayCategory === 'Johto' && displaySubCategory === 'New Bark Town'
+  const pokemonCenterItems = useMemo(() =>
+    getPokemonCenterDailyItems(displayCategory, allUnlockedItems, stampActivity),
+  [displayCategory, allUnlockedItems, stampActivity])
   const displayedItems = useMemo<ExploreItem[]>(() => {
-    if (!showStampActivity) return filteredItems
-    return [{
-      id: STAMP_RALLY_ACTIVITY_ID,
-      type: 'task',
-      name: 'Stamp Rally',
-      description: stampCount === undefined
-        ? 'Pick up a Stamp Card at the Pokémon Center.'
-        : `${stampCount}/${STAMPS_PER_CARD} stamps on your card.`,
-      category: 'Johto',
-      subCategory: 'New Bark Town',
-      icon: STAMP_RALLY_ICON,
-      originalData: { background: STAMP_RALLY_BACKGROUND, repeatable: true },
-    }, ...filteredItems]
-  }, [filteredItems, showStampActivity, stampCount])
+    if (!isNewBark || !stampActivity) return filteredItems
+    return [stampActivity, ...filteredItems]
+  }, [filteredItems, isNewBark, stampActivity])
 
   // 4. Actions & Modals State
   const actions = useExploreActions(userData, refreshUser)
@@ -556,6 +546,7 @@ function ExploreListContent({
         />
         <ExploreGrid
           filteredItems={displayedItems}
+          pokemonCenterItems={pokemonCenterItems}
           randomEvent={isTakeover ? null : randomEvent}
           vsSeekerEvent={isTakeover ? null : vsSeekerEvent}
           eventsCard={eventsCard}
@@ -578,7 +569,7 @@ function ExploreListContent({
         />
       </div>
 
-      {showStampActivity && showStampRally && (
+      {stampActivity && (isNewBark || displayCategory === 'Dailies') && showStampRally && (
         <Suspense fallback={null}>
           <StampRallyModal
             state={stampState}

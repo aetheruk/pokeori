@@ -84,6 +84,8 @@ test('card view is sprite-only, with an accessible label and centred start date'
     <StampCardView card={{ startedOn: '2026-12-04', stamps: [{ ...pidgey, shiny: true }, rattata] }} />,
   )
   expect(markup).toContain('2/5 stamps')
+  expect(markup).toContain('bg-[#b72c3b]')
+  expect(markup).toContain('bg-white px-2.5 py-1 text-[11px] font-extrabold tabular-nums text-black')
   expect(markup).toContain('aria-label="Stamp 1: Shiny Pidgey, normal and flying"')
   expect(markup).toContain('/sprites/pokemon/home/shiny/16.avif')
   expect(markup).toContain('Stamp 5: empty')
@@ -101,6 +103,11 @@ test('reward guide ticks either the fallback or the applicable bonuses', () => {
   expect(markup).toContain('>250<')
   expect(markup).toContain('>1,000<')
   expect(markup).toContain('>+500<')
+  for (const ball of ['poke-ball', 'great-ball', 'ultra-ball', 'master-ball']) {
+    expect(decodeURIComponent(markup)).toContain(getItemSpriteUrl(ball))
+  }
+  expect(markup.match(/alt="PokéMiles"/g)).toHaveLength(4)
+  expect(markup).toContain('grid grid-cols-1 gap-1.5')
   expect(markup).not.toContain('Only the highest type bonus applies')
   expect(markup).not.toContain('Standard reward<span')
   expect(markup.match(/matched on this card/g)).toHaveLength(2)
