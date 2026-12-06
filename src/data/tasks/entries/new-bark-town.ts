@@ -176,7 +176,7 @@ export const newBarkTownTasks: Task[] = [
   {
     id: 'new-bark-a-common-frequency',
     name: 'A Common Frequency',
-    description: 'Oak’s waiting at Elm’s Lab. I hope he can tell us what Koga’s Crystals were reacting to.',
+    description: 'Oak’s waiting at Elm’s Lab. I hope he can help us find out what’s going on.',
     category: 'Johto',
     subCategory: 'New Bark Town',
     background: elmLabBackground,
