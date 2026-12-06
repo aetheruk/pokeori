@@ -96,7 +96,7 @@ export function RunGame({ encounter, actions }: RunGameProps) {
       >
         <SideScrollerCanvas
           gameType="run"
-          settings={encounter.settings}
+          settings={session.sessionSettings ?? encounter.settings}
           renderFrameRef={renderFrameRef}
           backdrop={backdrop}
           label={`${encounter.name} playfield`}

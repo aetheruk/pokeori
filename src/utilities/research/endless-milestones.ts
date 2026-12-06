@@ -1,10 +1,6 @@
 import type { Reward } from '@/utilities/rewards/reward-logic'
 import type { EndlessScoreInterval } from '@/data/games/shared'
-import {
-  getFieldObservationEvBerries,
-  getFieldObservationHealingBerries,
-  getFieldObservationNuts,
-} from './berry-drops'
+import { getResearchForageItemIds } from './berry-drops'
 
 export interface EndlessMilestone {
   score: number
@@ -16,6 +12,26 @@ export interface EndlessRepeatingReward {
   random?: boolean
   randomPool?: 'research-forage'
   rewards?: Reward[]
+}
+
+/** Snapshot eligible items and an exact spawn cadence into the arcade round. */
+export function resolveArcadeRepeatingRewards(
+  entries: EndlessRepeatingReward[],
+  researchingLevel: number,
+): EndlessRepeatingReward[] {
+  return entries.map((entry) => {
+    if (entry.randomPool !== 'research-forage' || !entry.random ||
+      typeof entry.everyScore !== 'number') return entry
+    return {
+      ...entry,
+      everyScore: { min: entry.everyScore, max: entry.everyScore },
+      rewards: getResearchForageItemIds(researchingLevel).map((targetId) => ({
+        type: 'item',
+        targetId,
+        quantity: 1,
+      })),
+    }
+  })
 }
 
 export function getEndlessScoreIntervalMinimum(
@@ -128,11 +144,8 @@ export function getEarnedRepeatingRewards(
     if (multiplier <= 0) return []
 
     if (entry.randomPool === 'research-forage') {
-      const itemIds = [
-        ...getFieldObservationNuts(researchingLevel),
-        ...getFieldObservationHealingBerries(researchingLevel),
-        ...getFieldObservationEvBerries(researchingLevel),
-      ]
+      // Old in-flight rounds still settle under the rules they started with.
+      const itemIds = getResearchForageItemIds(researchingLevel)
       const quantities = new Map<string, number>()
       for (let i = 0; i < multiplier; i++) {
         const itemId = itemIds[Math.floor(random() * itemIds.length)]

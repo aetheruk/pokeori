@@ -1909,7 +1909,13 @@ export async function startGameActivity(
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
       } else if (isArcadeGameType(encounter.gameType)) {
-        roundData = createArcadeRound(encounter.gameType, getArcadeSessionSettings(encounter.gameType, encounter.settings, sessionTimeLimit), startTime, randomInt(0, 2 ** 32))
+        const arcadeSettings = getArcadeSessionSettings(
+          encounter.gameType,
+          encounter.settings,
+          sessionTimeLimit,
+          user.skills?.researching?.level ?? 1,
+        )
+        roundData = createArcadeRound(encounter.gameType, arcadeSettings, startTime, randomInt(0, 2 ** 32))
         // Simulation time bounds gameplay; the durable lifetime also permits
         // paused tabs and network-recovery retries without consuming play time.
         expiry = startTime + 7_200_000
@@ -3743,7 +3749,9 @@ export async function completeGameActivity(
         // Calculate milestone rewards based on final score
         const endlessSettings = (encounter as any).settings.endless || {}
         const milestones = endlessSettings.milestones || []
-        const repeatingRewards = endlessSettings.repeatingRewards || []
+        const repeatingRewards =
+          arcadeResult?.roundData.settings?.endless?.repeatingRewards ??
+          endlessSettings.repeatingRewards ?? []
         const durablyClaimedMilestones = [...(state.claimedMilestones || [])]
         for (const milestone of milestones) {
           const claimed = await getEconomyActionResult({

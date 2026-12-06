@@ -21,8 +21,8 @@ import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
 import { resolveEnemyBattleEvs, resolveEnemyBattleIvs } from '@/utilities/battle/enemy-stat-rolls'
 import { normalizeTrainerBattleItems } from '@/utilities/battle/trainer-items'
-import { createArcadeRound, stepArcadeSimulation } from '@/utilities/research/arcade-authority'
-import { getAchievedUnclaimedMilestones, getEarnedRepeatingRewards } from '@/utilities/research/endless-milestones'
+import { createArcadeRound, getArcadeSessionSettings, stepArcadeSimulation, verifyArcadeCheckpoint, type ArcadeInput } from '@/utilities/research/arcade-authority'
+import { getAchievedUnclaimedMilestones, getEarnedRandomRepeatingRewards, getEarnedRepeatingRewards } from '@/utilities/research/endless-milestones'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const context = { category: 'Johto', subCategory: 'Cherrygrove City' }
@@ -117,18 +117,81 @@ describe('Cherrygrove Route 30', () => {
       .toEqual([{ type: 'icon', targetId: 'pokemon-19' }])
   })
 
-  test('hard mode grants one unlocked forage item per 200 points exactly', () => {
+  test('hard mode queues a visible pickup at exact 200-point intervals from the round’s Researcher pool', () => {
     const repeating = hardRun.settings.endless!.repeatingRewards!
-    expect(getEarnedRepeatingRewards(repeating, 199, 70)).toEqual([])
-    expect(getEarnedRepeatingRewards(repeating, 399, 1, () => 0.999)).toEqual([
-      { type: 'item', targetId: 'nut-red', quantity: 1 },
-    ])
-    expect(getEarnedRepeatingRewards(repeating, 400, 70, () => 0.999)).toEqual([
-      { type: 'item', targetId: 'tamato-berry', quantity: 2 },
-    ])
-    expect(getEarnedRepeatingRewards(repeating, 10_000, 70, () => 0)).toEqual([
-      { type: 'item', targetId: 'nut-red', quantity: 50 },
-    ])
+    expect(getEarnedRepeatingRewards(repeating, 10_000, 70)).toEqual([])
+    const beginner = getArcadeSessionSettings('run', hardRun.settings, 60, 1)
+    const experienced = getArcadeSessionSettings('run', hardRun.settings, 60, 42)
+    expect(beginner.endless.repeatingRewards[0].rewards.map((r: any) => r.targetId)).toEqual(['nut-red'])
+    expect(experienced.endless.repeatingRewards[0].rewards.map((r: any) => r.targetId))
+      .toEqual(expect.arrayContaining(['nut-black', 'oran-berry', 'tamato-berry']))
+    expect(experienced.endless.repeatingRewards[0].rewards.map((r: any) => r.targetId))
+      .not.toContain('wiki-berry')
+    let sim = createArcadeRound('run', beginner, 0, 1).simulation
+    for (let tick = 0; tick < 600; tick++) {
+      // This case checks only pickup cadence, independent of hazards.
+      sim = stepArcadeSimulation('run', beginner, { ...sim, nextGround: Infinity })
+      if (tick < 599) expect(sim.collectibles).toEqual([])
+    }
+    expect(sim.score).toBe(200)
+    expect(sim.collectibles).toMatchObject([{ reward: { type: 'item', targetId: 'nut-red' } }])
+    expect(sim.collectibleSchedules[0]).toBe(400)
+    expect(getEarnedRandomRepeatingRewards({
+      repeatingRewards: beginner.endless.repeatingRewards,
+      finalScore: sim.score,
+      collectedRewards: sim.collectedRewards,
+    })).toEqual([])
+  })
+
+  test('a legacy in-progress run still settles its old score-based reward', () => {
+    expect(getEarnedRepeatingRewards([
+      { everyScore: 200, randomPool: 'research-forage', rewards: [] },
+    ], 200, 1, () => 0)).toEqual([{ type: 'item', targetId: 'nut-red', quantity: 1 }])
+  })
+
+  test('hard mode forces earlier jumps yet the course stays playable through 10,000 verified points', () => {
+    const startedAt = 1_800_000_000_000
+    const settings = getArcadeSessionSettings('run', hardRun.settings, 60, 42)
+    let round = createArcadeRound('run', settings, startedAt, 7)
+    let idle = round.simulation
+    for (let tick = 0; tick < 130; tick++) idle = stepArcadeSimulation('run', settings, idle)
+    expect(idle.status).toBe('lost')
+    let pewter = createArcadeRound('run', originalRun.settings, startedAt, 7).simulation
+    for (let tick = 0; tick < 130; tick++) pewter = stepArcadeSimulation('run', originalRun.settings, pewter)
+    expect(pewter.status).toBe('playing')
+
+    let sim = round.simulation
+    let inputs: ArcadeInput[] = []
+    for (let tick = 1; tick <= 30_000; tick++) {
+      const rocks = sim.obstacles.filter((o) => !o.isAerial && o.x + o.width > 147)
+      const approaching = rocks.some((o) => o.x >= 137 && o.x < 215)
+      const secondJump = sim.isJumping && !sim.hasDoubleJumped &&
+        sim.velocity <= 0 && sim.playerY <= 80 && rocks.some((o) => o.x > 152 && o.x < 222)
+      const jump: ArcadeInput[] = (!sim.isJumping && approaching) || secondJump
+        ? [{ tick, kind: 'jump' }] : []
+      inputs.push(...jump)
+      sim = stepArcadeSimulation('run', settings, sim, jump)
+      if (tick % 600 !== 0) continue
+      const result = verifyArcadeCheckpoint('run', hardRun.settings, round, {
+        kind: 'arcade', sessionId: round.sessionId, revision: round.revision,
+        targetTick: tick, inputs,
+      }, startedAt + (tick * 1000) / 60)
+      if (!result.success) throw Error(result.error)
+      expect(result.score).toBe(sim.score)
+      round = result.roundData
+      inputs = []
+    }
+    expect(round.simulation.status).toBe('playing')
+    expect(round.simulation.speed).toBeGreaterThan(hardRun.settings.speed)
+    expect(round.simulation.score).toBe(10_000)
+    const collection = getEarnedRandomRepeatingRewards({
+      repeatingRewards: round.settings.endless.repeatingRewards,
+      finalScore: round.simulation.score,
+      collectedRewards: round.simulation.collectedRewards,
+    })
+    const count = collection.reduce((sum, reward) => sum + Number(reward.quantity), 0)
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThan(50) // Missed pickups don't pay out.
   })
 
   test('the base level range is 26–33 for every mode', () => {

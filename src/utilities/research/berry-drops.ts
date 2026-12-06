@@ -115,6 +115,14 @@ export function getFieldObservationEvBerries(
   ).map((unlock) => unlock.itemId)
 }
 
+export function getResearchForageItemIds(researchingLevel: number): string[] {
+  return [
+    ...getFieldObservationNuts(researchingLevel),
+    ...getFieldObservationHealingBerries(researchingLevel),
+    ...getFieldObservationEvBerries(researchingLevel),
+  ]
+}
+
 function rollNutRewardCount(): number {
   const roll = Math.random()
   if (roll < 0.1) return 3

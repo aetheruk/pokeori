@@ -9,7 +9,7 @@ export const cherrygroveRunEntries: RunGameConfig[] = [
     ...route30Activity,
     id: route30RattataRunId,
     name: 'Rattata Run: Hard Mode',
-    description: 'Keep up with Joey’s Rattata on Route 30. Earn a random Berry or Apricorn you’ve unlocked through Researcher for every 200 points.',
+    description: 'Joey’s Rattata has learned a few new tricks since you last saw him. Think you can keep up?',
     icon: { type: 'pokemon', id: '19' },
     background: '/games/run/backgrounds/route-backdrop.avif',
     requirements: [
@@ -24,15 +24,12 @@ export const cherrygroveRunEntries: RunGameConfig[] = [
     ],
     settings: {
       ...originalRun,
-      speed: 375,
+      speed: 455,
       pointsPerSecond: 20,
-      groundObstacle: { ...originalRun.groundObstacle, spawnRate: { min: 155, max: 390 } },
-      ...(originalRun.aerialObstacle && {
-        aerialObstacle: { ...originalRun.aerialObstacle, spawnRate: { min: 65, max: 220 } },
-      }),
+      obstaclePattern: 'hard',
       endless: {
         enabled: true,
-        repeatingRewards: [{ everyScore: 200, randomPool: 'research-forage', rewards: [] }],
+        repeatingRewards: [{ everyScore: 200, random: true, randomPool: 'research-forage', rewards: [] }],
         milestones: [{ score: 10_000, rewards: [{ type: 'icon', targetId: 'pokemon-19' }] }],
       },
     },

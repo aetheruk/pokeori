@@ -433,6 +433,7 @@ export function useArcadeSession(
     replay,
     abandon: () => abandonRef.current(),
     sessionId: roundRef.current?.sessionId,
+    sessionSettings: roundRef.current?.settings,
     timeLeft: Math.max(
       0,
       (roundRef.current?.settings.timeLimit ||
