@@ -180,6 +180,9 @@ describe('Cherrygrove Route 30', () => {
     })
     const steps = task.enterModal!
     const reveal = steps.findIndex((step) => step.message.includes('is a Pokémon Egg'))
+    expect(task.completeButtonText).toBe('Continue')
+    expect(steps[reveal]?.message).toContain('A faint violet light pulses through the shell.')
+    expect(steps.some((step) => step.message.includes('The Crystal didn’t change'))).toBe(true)
     const checkBag = steps.findIndex((step) => step.buttons.some((button) => button.text === 'Check my bag'))
     const theft = steps.findIndex((step) => step.message.includes('Someone’s taken the Crystal'))
     expect(reveal).toBeGreaterThanOrEqual(0)

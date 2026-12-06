@@ -296,7 +296,7 @@ export const newBarkTownTasks: Task[] = [
     repeatable: false,
     completionTrigger: 'manual',
     chat: true,
-    completeButtonText: 'See what Oak found',
+    completeButtonText: 'Continue',
     requirements: [{ type: 'task_completed', targetId: 'new-bark-a-common-frequency' }],
     criteria: [],
     rewards: [],
@@ -307,7 +307,7 @@ export const newBarkTownTasks: Task[] = [
         title: 'Professor Oak',
         icon: oakIcon,
         message:
-          'Do you remember the case John asked me to keep level? This is why I came to Johto. He’d followed a rumour about an egg nobody could identify. When he told me what he’d found, I asked Elm to take a look. He knows more about Pokémon Eggs than anyone I can think of.',
+          'This is why I came to Johto. John’s always bringing odd finds to Elm. This time he’d followed a rumour and found an egg he couldn’t identify. Elm asked me to come and see it for myself.',
         buttons: [{ text: 'What was in it?', type: 'navigate', id: 2 }],
       },
       {
@@ -315,7 +315,7 @@ export const newBarkTownTasks: Task[] = [
         background: elmLabBackground,
         title: 'Elm’s Lab',
         icon: oakIcon,
-        message: 'Oak opens the case. Inside, nestled in a fold of cloth, is a Pokémon Egg.',
+        message: 'Oak opens the case. Inside, nestled in a fold of cloth, is a Pokémon Egg. A faint violet light pulses through the shell.',
         buttons: [{ text: 'What kind?', type: 'navigate', id: 3 }],
       },
       {
@@ -333,7 +333,7 @@ export const newBarkTownTasks: Task[] = [
         title: 'Professor Elm',
         icon: elmIcon,
         message:
-          'Not in any egg I’ve examined. I put a clear Crystal near it and the Crystal started pulsing violet. I took it away and it stopped.',
+          'Not in any egg I’ve examined. A normal egg will hatch given enough ordinary Pokémon energy. I put a clear Crystal beside this one, and nothing happened. The Crystal didn’t change, and the egg just kept pulsing.',
         buttons: [{ text: 'Like Koga’s Crystal?', type: 'navigate', id: 5 }],
       },
       {
@@ -342,7 +342,7 @@ export const newBarkTownTasks: Task[] = [
         title: 'Professor Oak',
         icon: oakIcon,
         message:
-          'Exactly why I asked about the colour at John’s. From what you’ve described, I think a Crystal tainted by Koga’s compound might give off the same signature as this egg.',
+          'That’s why I asked about the colour at John’s. It was the egg’s glow I recognised. From what you’ve described, I think a Crystal tainted by Koga’s compound might give off the same signature as this egg.',
         buttons: [{ text: 'Can we tell for sure?', type: 'navigate', id: 6 }],
       },
       {
