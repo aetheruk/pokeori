@@ -66,6 +66,15 @@ describe('Dark Cave Flash maze', () => {
     expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: 'true' } }).success).toBe(false)
   })
 
+  test('each Dark Cave Flash course awards 800 Explorer XP on its first win', () => {
+    for (const id of [JOHTO_DARK_CAVE_FLASH_GAME_ID, ...storyFlashIds, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID]) {
+      const course = allGames.find((entry) => entry.id === id)!
+      expect(course.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 800, dropChance: 100 }])
+      expect(course.requirements).toContainEqual({ type: 'game_result', targetId: id, battleStatus: 'win', count: 1, inverse: true })
+      expect(course.isEligibleForReplay).toBe(false)
+    }
+  })
+
   test('half lights the eight neighbouring tiles and follows the player after Flash fades', () => {
     const player = { x: 3, y: 3 }
     const options = { introBlocksMap: false, revealActive: false, light: true }

@@ -5,6 +5,7 @@ import {
   JOHTO_DARK_CAVE_FLASH_3_ID,
   JOHTO_DARK_CAVE_FLASH_4_ID,
   JOHTO_DARK_CAVE_FLASH_GAME_ID,
+  JOHTO_DARK_CAVE_FLASH_XP,
   JOHTO_DARK_CAVE_GOLEM_BATTLE_ID,
   JOHTO_ON_HIS_TRAIL_TASK_ID,
 } from '@/data/johto-crystal-investigation'
@@ -57,7 +58,7 @@ function storyPassage(
       { type: 'item_owned', targetId: 'tm-flash' },
       { type: 'companion', count: 1, companionCheck: { type: 'electric' } },
     ],
-    rewards: [],
+    rewards: [JOHTO_DARK_CAVE_FLASH_XP],
     isEligibleForReplay: false,
     settings: {
       variant: 'echo-map',
@@ -93,7 +94,7 @@ export const darkCaveEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
       { type: 'item_owned', targetId: 'tm-flash' },
       { type: 'companion', count: 1, companionCheck: { type: 'electric' } },
     ],
-    rewards: [],
+    rewards: [JOHTO_DARK_CAVE_FLASH_XP],
     isEligibleForReplay: false,
     settings: {
       variant: 'echo-map',

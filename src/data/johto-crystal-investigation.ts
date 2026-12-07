@@ -2,6 +2,7 @@ export const JOHTO_TRACING_STEPS_TASK_ID = 'new-bark-tracing-our-steps-chat'
 export const JOHTO_TRACING_STEPS_GAME_ID = 'new-bark-tracing-our-steps'
 export const JOHTO_BOY_AT_HARBOUR_TASK_ID = 'new-bark-the-boy-at-the-harbour'
 export const JOHTO_ON_HIS_TRAIL_TASK_ID = 'new-bark-on-his-trail'
+export const JOHTO_DARK_CAVE_FLASH_XP = { type: 'xp', skill: 'catching', quantity: 800, dropChance: 100 } as const
 export const JOHTO_DARK_CAVE_FLASH_GAME_ID = 'dark-cave-light-in-the-dark'
 export const JOHTO_AQUATIC_MELODY_TASK_ID = 'dark-cave-aquatic-melody'
 export const JOHTO_DARK_CAVE_FLASH_2_ID = 'dark-cave-along-the-pools'
