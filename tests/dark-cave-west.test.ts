@@ -6,6 +6,7 @@ import { fieldObservationGames } from '@/data/games/field-observation'
 import { fishingGames } from '@/data/games/fishing'
 import { JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_ON_HIS_TRAIL_TASK_ID } from '@/data/johto-crystal-investigation'
 import { locations } from '@/data/locations'
+import { tasks } from '@/data/tasks'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const battle = battles.find(({ id }) => id === 'dark-cave-west-battle')!
@@ -15,6 +16,24 @@ const fishing = fishingGames.find(({ id }) => id === 'dark-cave-west-fishing')!
 const context = { category: 'Johto', subCategory: 'Dark Cave' }
 
 describe('Dark Cave (West)', () => {
+  test('Aquatic Melody is a one-time, no-reward task after the first Flash win', () => {
+    const task = tasks.find(({ id }) => id === 'dark-cave-aquatic-melody')!
+    expect(task).toMatchObject({
+      ...context, name: 'Aquatic Melody', repeatable: false, secret: false,
+      completionTrigger: 'manual', criteria: [], rewards: [],
+    })
+    expect(task.requirements ?? []).toEqual(catching.requirements ?? [])
+    const canSee = (wins: number, losses: number) =>
+      (task.requirements ?? []).every((requirement) => checkRequirement({
+        completedTasks: [{ taskId: JOHTO_ON_HIS_TRAIL_TASK_ID }],
+        gameResults: [{ gameId: JOHTO_DARK_CAVE_FLASH_GAME_ID, wins, losses }],
+      } as RequirementData, requirement, context))
+    expect(canSee(0, 0)).toBe(false)
+    expect(canSee(0, 1)).toBe(false)
+    expect(canSee(1, 0)).toBe(true)
+    expect(task.exitModal?.message).toContain('past the deep pools')
+  })
+
   test('groups all four activities inside Dark Cave and unlocks them together only after a Flash win', () => {
     for (const [type, data] of [
       ['battle', battle], ['location', catching], ['field-research', research], ['game', fishing],

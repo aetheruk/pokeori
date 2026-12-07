@@ -1,15 +1,32 @@
 import { describe, expect, test } from 'bun:test'
 import { getPixelGridMetrics } from '@/components/game/shared/pixel-grid-board'
+import { battles } from '@/data/battles'
+import { tasks } from '@/data/tasks'
 import { allGames } from '@/data/games'
 import { validateGameItem } from '@/data/games/schemas'
 import { JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID } from '@/data/dark-cave-east'
 import { rockTunnelEchoMapGames, type RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map'
-import { JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_ON_HIS_TRAIL_TASK_ID } from '@/data/johto-crystal-investigation'
+import {
+  JOHTO_AQUATIC_MELODY_TASK_ID,
+  JOHTO_DARK_CAVE_BAG_TASK_ID,
+  JOHTO_DARK_CAVE_BOY_BATTLE_ID,
+  JOHTO_DARK_CAVE_BOY_TASK_ID,
+  JOHTO_DARK_CAVE_FLASH_2_ID,
+  JOHTO_DARK_CAVE_FLASH_3_ID,
+  JOHTO_DARK_CAVE_FLASH_4_ID,
+  JOHTO_DARK_CAVE_FLASH_GAME_ID,
+  JOHTO_DARK_CAVE_GOLEM_BATTLE_ID,
+  JOHTO_DARK_CAVE_GOLEM_TASK_ID,
+  JOHTO_DARK_CAVE_RETURN_TASK_ID,
+  JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
+  JOHTO_ON_HIS_TRAIL_TASK_ID,
+} from '@/data/johto-crystal-investigation'
 import { verifyEchoMapProof } from '@/utilities/research/puzzle-verification'
 import { getEchoMapTileLight } from '@/utilities/research/echo-map-light'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const game = rockTunnelEchoMapGames.find(({ id }) => id === JOHTO_DARK_CAVE_FLASH_GAME_ID)!
+const storyFlashIds = [JOHTO_DARK_CAVE_FLASH_2_ID, JOHTO_DARK_CAVE_FLASH_3_ID, JOHTO_DARK_CAVE_FLASH_4_ID]
 const directions = [
   [0, -1, 'up'],
   [1, 0, 'right'],
@@ -40,13 +57,22 @@ function shortestRoute(settings: RockTunnelEchoMapSettings) {
 }
 
 describe('Dark Cave Flash maze', () => {
-  test('opts both Dark Cave boards into half light and leaves the existing boards off', () => {
+  test('opts the Dark Cave boards into half light and leaves the existing boards off', () => {
     const litIds = rockTunnelEchoMapGames.filter(({ settings }) => settings.light).map(({ id }) => id)
-    expect(litIds.sort()).toEqual([JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID].sort())
+    expect(litIds.sort()).toEqual([JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID, ...storyFlashIds].sort())
     const entry = allGames.find(({ id }) => id === game.id)!
     expect(validateGameItem(entry).success).toBe(true)
     expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: false } }).success).toBe(true)
     expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: 'true' } }).success).toBe(false)
+  })
+
+  test('each Dark Cave Flash course awards 800 Explorer XP on its first win', () => {
+    for (const id of [JOHTO_DARK_CAVE_FLASH_GAME_ID, ...storyFlashIds, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID]) {
+      const course = allGames.find((entry) => entry.id === id)!
+      expect(course.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 800, dropChance: 100 }])
+      expect(course.requirements).toContainEqual({ type: 'game_result', targetId: id, battleStatus: 'win', count: 1, inverse: true })
+      expect(course.isEligibleForReplay).toBe(false)
+    }
   })
 
   test('half lights the eight neighbouring tiles and follows the player after Flash fades', () => {
@@ -103,6 +129,68 @@ describe('Dark Cave Flash maze', () => {
     for (const previous of rockTunnelEchoMapGames.filter(({ category }) => category === 'Kanto')) {
       expect(shortestRoute(previous.settings)!.length).toBeLessThan(route!.length)
     }
+  })
+
+  test('each of the three story passages has a distinct valid 12×12 route within its move budget', () => {
+    for (const [i, id] of storyFlashIds.entries()) {
+      const entry = rockTunnelEchoMapGames.find((game) => game.id === id)!
+      const route = shortestRoute(entry.settings)!
+      expect(entry.settings.gridSize).toEqual({ cols: 12, rows: 12 })
+      expect(route.length).toBe([31, 37, 43][i])
+      expect(entry.settings.maxMoves! - route.length).toBe(12)
+      expect(verifyEchoMapProof(entry.settings, { kind: 'echo-map', moves: route })).toBe(true)
+    }
+  })
+
+  test('story stages advance in order without side-content gates, and losses permit retries', () => {
+    const timeline = [
+      ['task', JOHTO_AQUATIC_MELODY_TASK_ID],
+      ['game', JOHTO_DARK_CAVE_FLASH_2_ID],
+      ['task', JOHTO_DARK_CAVE_GOLEM_TASK_ID],
+      ['battle', JOHTO_DARK_CAVE_GOLEM_BATTLE_ID],
+      ['game', JOHTO_DARK_CAVE_FLASH_3_ID],
+      ['task', JOHTO_DARK_CAVE_BAG_TASK_ID],
+      ['game', JOHTO_DARK_CAVE_FLASH_4_ID],
+      ['task', JOHTO_DARK_CAVE_BOY_TASK_ID],
+      ['battle', JOHTO_DARK_CAVE_BOY_BATTLE_ID],
+      ['task', JOHTO_DARK_CAVE_RETURN_TASK_ID],
+      ['task', JOHTO_HARBOUR_BAG_RETURN_TASK_ID],
+    ] as const
+    const data = { completedTasks: [], gameResults: [{ gameId: game.id, wins: 1, losses: 0 }], battleResults: [] } as unknown as RequirementData
+    const catalogs = { task: tasks, game: allGames, battle: battles }
+    for (const [[type, id], [nextType, nextId]] of timeline.slice(0, -1).map((stage, i) => [stage, timeline[i + 1]] as const)) {
+      const visible = (kind: keyof typeof catalogs, target: string) => {
+        const entry = catalogs[kind].find((candidate) => candidate.id === target)!
+        return entry.requirements.every((requirement) => checkRequirement(data, requirement, {
+          category: entry.category, subCategory: entry.subCategory,
+        }))
+      }
+      expect(visible(type, id)).toBe(true)
+      expect(visible(nextType, nextId)).toBe(false)
+      if (type === 'task') data.completedTasks.push({ taskId: id, count: 1, completedAt: '2026-12-07T00:00:00Z' })
+      if (type === 'game') {
+        const result = { gameId: id, wins: 0, losses: 1 }
+        data.gameResults!.push(result)
+        expect(visible(type, id)).toBe(true)
+        expect(visible(nextType, nextId)).toBe(false)
+        result.wins = 1
+        expect(visible(type, id)).toBe(false)
+      }
+      if (type === 'battle') {
+        const result = { battleId: id, wins: 0, losses: 1 }
+        data.battleResults!.push(result)
+        expect(visible(type, id)).toBe(true)
+        expect(visible(nextType, nextId)).toBe(false)
+        result.wins = 1
+        expect(visible(type, id)).toBe(false)
+      }
+      expect(visible(nextType, nextId)).toBe(true)
+    }
+    const boy = battles.find(({ id }) => id === JOHTO_DARK_CAVE_BOY_BATTLE_ID)!
+    expect(boy.maxPokemon).toBe(3)
+    expect(boy.enemyTeam.map(({ speciesId, level }) => [speciesId, level])).toEqual([[215, 50], [65, 50], [160, 50]])
+    expect(boy.rewards).toEqual([{ type: 'item', targetId: 'shadow-crystal', quantity: 1, dropChance: 100 }])
+    expect(tasks.find(({ id }) => id === JOHTO_HARBOUR_BAG_RETURN_TASK_ID)).toMatchObject({ subCategory: 'New Bark Town', rewards: [] })
   })
 
   test('fits a legible 288px board at phone width without changing legacy sizes', () => {

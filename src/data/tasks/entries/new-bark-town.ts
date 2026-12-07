@@ -1,6 +1,8 @@
 import type { Task } from '../../types'
 import {
   JOHTO_BOY_AT_HARBOUR_TASK_ID,
+  JOHTO_DARK_CAVE_RETURN_TASK_ID,
+  JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
   JOHTO_ON_HIS_TRAIL_TASK_ID,
   JOHTO_TRACING_STEPS_GAME_ID,
   JOHTO_TRACING_STEPS_TASK_ID,
@@ -554,6 +556,47 @@ export const newBarkTownTasks: Task[] = [
         buttons: [{ text: 'Head for Route 31', type: 'success' }],
       },
     ],
+  },
+  {
+    id: JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
+    name: 'The Empty Bag',
+    description: 'The trainer’s back by the harbour. I should give them their bag before we go to the lab.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: newBarkBackground,
+    icon: harbourTrainerIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Return the bag',
+    requirements: [{ type: 'task_completed', targetId: JOHTO_DARK_CAVE_RETURN_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background: newBarkBackground, title: 'Camper', icon: harbourTrainerIcon,
+        message: 'Hey, that’s my bag! I thought I’d never see it again.',
+        buttons: [{ text: 'Sorry it’s empty.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background: newBarkBackground, title: 'Camper', icon: harbourTrainerIcon,
+        message: 'Oh, it was empty when he took it. I was going out to fill it.',
+        buttons: [{ text: 'Well, we gave him a thrashing.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background: newBarkBackground, title: 'Camper', icon: harbourTrainerIcon,
+        message: 'For an empty bag? Blimey. I’d better put something in it now.',
+        buttons: [{ text: 'Take care.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'The Empty Bag',
+      background: newBarkBackground,
+      icon: harbourTrainerIcon,
+      message: 'The bag’s back where it belongs. It’s still empty, but at least that’s deliberate this time. Next stop, Elm’s Lab.',
+      closeButtonText: 'Continue',
+    },
   },
   {
     id: roadToCherrygroveTaskId,

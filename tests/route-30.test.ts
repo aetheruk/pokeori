@@ -19,6 +19,7 @@ import {
   route30MrPokemonHouseTaskId,
   route30RattataRunId,
 } from '@/data/route-30'
+import { cherrygroveCityShops } from '@/data/shops/entries/cherrygrove-city'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
 import { getTrainerSpriteUrl } from '@/data/trainers'
@@ -54,6 +55,25 @@ function check(requirements: TaskCondition[] = [], data: Partial<RequirementData
 }
 
 describe('Cherrygrove Route 30', () => {
+  test('The Dunnest Sparce opens with the Mart and grants research for all three forms once', () => {
+    const task = tasks.find(({ id }) => id === 'cherrygrove-the-dunnest-sparce')!
+    expect(task).toMatchObject({ ...context, repeatable: false, chat: true, criteria: [] })
+    expect(task.requirements ?? []).toEqual(cherrygroveCityShops[0].requirements ?? [])
+    expect(check(task.requirements)).toBe(false)
+    expect(check(task.requirements, { completedTasks: [completed(cherrygroveGuideTaskId)] })).toBe(true)
+    expect(task.rewards).toEqual(['206', '982', '10255'].map((targetId) => ({
+      type: 'pokemon_research_xp', targetId, quantity: 30, dropChance: 100,
+    })))
+    expect(task.enterModal?.flatMap(({ buttons }) => buttons)).toEqual([
+      { text: 'Nice tune…', type: 'navigate', id: 2 },
+      { text: 'Okay?', type: 'navigate', id: 3 },
+      { text: 'Huh.', type: 'navigate', id: 4 },
+      { text: 'What on earth are you talking about?', type: 'navigate', id: 5 },
+      { text: 'Walk Away', type: 'success' },
+    ])
+    expect(getTrainerSpriteUrl('pokemaniac')).toBe('/sprites/trainers/pokemaniac.avif')
+  })
+
   test('all three modes group under Cherrygrove after the Traveling Salesman', () => {
     expect(subCategories['Route 30']).toBeUndefined()
     for (const [type, activity] of [['battle', battle], ['location', catching], ['field-research', field]] as const) {

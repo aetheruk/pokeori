@@ -1,5 +1,5 @@
 import { JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID, darkCaveEastActivity } from '@/data/dark-cave-east'
-import { JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID } from '@/data/johto-crystal-investigation'
+import { JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_FLASH_XP } from '@/data/johto-crystal-investigation'
 import type { RockTunnelEchoMapGameConfig } from '../types'
 
 const background = darkCaveEastActivity.background
@@ -42,7 +42,7 @@ export const darkCaveEastEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
       { type: 'item_owned', targetId: 'tm-flash' },
       { type: 'companion', count: 1, companionCheck: { type: 'electric' } },
     ],
-    rewards: [],
+    rewards: [JOHTO_DARK_CAVE_FLASH_XP],
     isEligibleForReplay: false,
     settings: {
       variant: 'echo-map',
