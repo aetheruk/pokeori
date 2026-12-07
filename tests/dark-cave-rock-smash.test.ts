@@ -15,6 +15,7 @@ import type { TaskCondition } from '@/data/types'
 import { startEncounterReplay } from '@/utilities/games/encounter-replay'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { isValidRockSmashTranscript, rollRockSmashPokemon, rollRockSmashTapTarget } from '@/utilities/research/rock-smash'
+import { getRockSmashCaptureRewards } from '@/utilities/research/rock-smash-capture'
 
 const game = (id: string) => allGames.find((game) => game.id === id)!
 const rockSmash = game(JOHTO_ROCK_SMASH_GAME_ID)
@@ -63,14 +64,14 @@ describe('Dark Cave rock progression', () => {
     expect(checkRequirement({ ...data, inventory: [{ itemId: 'tm-rock-smash', quantity: 1 }] }, criterion, context)).toBe(true)
   })
 
-  test('counts ten rock breaks, not ten catches, toward the one-time secret task', () => {
+  test('checks the configured ten-win gate for the one-time secret task', () => {
     expect(milestone).toMatchObject({ secret: true, repeatable: false, completionTrigger: 'auto' })
     expect(check(milestone.requirements, [discovery.id], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS - 1)).toBe(false)
     expect(check(milestone.requirements, [discovery.id], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS)).toBe(true)
     expect(check(milestone.requirements, [], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS)).toBe(false)
   })
 
-  test('shows the remaining rock breaks without revealing the reward and hides it once earned', () => {
+  test('shows the remaining catches without revealing the reward and hides it once earned', () => {
     const item = { id: rockSmash.id, type: 'game', category: rockSmash.category, subCategory: rockSmash.subCategory, originalData: rockSmash }
     const preview = (wins: number, earned = false) => {
       const completedTasks = [discovery.id, ...(earned ? [milestone.id] : [])]
@@ -81,11 +82,22 @@ describe('Dark Cave rock progression', () => {
       } as RequirementData
       return getFormattedRewards(item, data, completedTasks)?.map(({ label }: { label: string }) => label)
     }
-    expect(preview(0)).toEqual(['Available after 10 more victories'])
-    expect(preview(7)).toEqual(['Available after 3 more victories'])
-    expect(preview(9)).toEqual(['Available after 1 more victory'])
+    expect(preview(0)).toEqual(['Available after 10 more catches'])
+    expect(preview(7)).toEqual(['Available after 3 more catches'])
+    expect(preview(9)).toEqual(['Available after 1 more catch'])
     expect(preview(10)).toEqual(['Secret to Unlock'])
     expect(preview(10, true)).toEqual([])
+  })
+
+  test('only a successful Rock Smash capture counts a win and supplies its configured rewards', async () => {
+    const recordWin = mock(async (_id: string) => {})
+    expect(await getRockSmashCaptureRewards(rockSmash.id, false, recordWin)).toEqual([])
+    expect(await getRockSmashCaptureRewards(undefined, true, recordWin)).toEqual([])
+    expect(await getRockSmashCaptureRewards('dark-cave-west-catch', true, recordWin)).toEqual([])
+    expect(recordWin).not.toHaveBeenCalled()
+    expect(await getRockSmashCaptureRewards(rockSmash.id, true, recordWin)).toBe(rockSmash.rewards)
+    expect(recordWin).toHaveBeenCalledWith(rockSmash.id)
+    expect(recordWin).toHaveBeenCalledTimes(1)
   })
 
   test('rolls 15–35 taps inclusive and accepts spaced taps without a gameplay deadline', () => {

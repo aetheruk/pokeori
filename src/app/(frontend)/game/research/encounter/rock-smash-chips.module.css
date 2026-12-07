@@ -1,0 +1,44 @@
+.chips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.burst,
+.chip {
+  position: absolute;
+}
+
+.chip {
+  width: clamp(3px, var(--size), 9px);
+  aspect-ratio: 1;
+  background: linear-gradient(145deg, #f2c57a 0 24%, var(--tone) 27% 59%, #68402c 63%);
+  clip-path: polygon(7% 42%, 32% 4%, 80% 14%, 100% 52%, 61% 100%, 17% 77%);
+  animation: rock-chip-flight 320ms linear both;
+}
+
+@keyframes rock-chip-flight {
+  0% {
+    transform: translate(0, 0) scale(.5);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(.15, .66, .5, 1);
+  }
+
+  43% {
+    transform: translate(var(--apex-x), var(--lift)) rotate(calc(var(--turn) / 2));
+    opacity: 1;
+    animation-timing-function: cubic-bezier(.38, 0, .85, .72);
+  }
+
+  100% {
+    transform: translate(var(--end-x), var(--fall)) rotate(var(--turn)) scale(.65);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chips {
+    display: none;
+  }
+}

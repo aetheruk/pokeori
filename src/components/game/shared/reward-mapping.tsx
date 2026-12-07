@@ -57,6 +57,7 @@ export interface RewardMappingContext {
   completedTasks?: string[] // IDs of completed tasks
   checkRequirements?: (requirements?: any[]) => boolean
   contentId?: string
+  victoryLabel?: { singular: string; plural: string }
   getRequirementProgress?: (requirement: any) => {
     current: number
     target: number
@@ -439,7 +440,7 @@ export function mapRewardToDisplayItem(
           // Requirements NOT met -> Lock
           label =
             typeof remainingVictories === 'number' && remainingVictories > 0
-              ? `Available after ${remainingVictories} more ${remainingVictories === 1 ? 'victory' : 'victories'}`
+              ? `Available after ${remainingVictories} more ${remainingVictories === 1 ? context?.victoryLabel?.singular ?? 'victory' : context?.victoryLabel?.plural ?? 'victories'}`
               : 'Requirements not met'
           icon = <Lock className="w-6 h-6 text-game-muted" />
         }

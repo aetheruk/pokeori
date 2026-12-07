@@ -3,12 +3,7 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { darkCaveWestActivity, darkCaveWestLevelRange } from '@/data/dark-cave-west'
-import {
-  JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
-  JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS,
-  JOHTO_ROCK_SMASH_GAME_ID,
-} from '@/data/johto-crystal-investigation'
-import type { TaskExitModal } from '@/data/tasks/types'
+import { JOHTO_ROCK_SMASH_GAME_ID } from '@/data/johto-crystal-investigation'
 import { getUser, type GameActivityState } from '@/app/(frontend)/game/_shared/activity-actions'
 import type { EncounterState } from '@/app/(frontend)/game/locations/encounter/actions/types'
 import { createEconomyRequestId, getEconomyActionResult, runEconomyAction } from '@/utilities/economy/transactions'
@@ -18,10 +13,8 @@ import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getShinyChance } from '@/utilities/pokemon/shiny-odds'
 import { redis } from '@/utilities/redis'
 import { isRockSmashTapTarget, isValidRockSmashTranscript, rockSmashPokemonPool, rollRockSmashPokemon, rollRockSmashTapTarget } from '@/utilities/research/rock-smash'
-import { grantRewards } from '@/utilities/rewards/reward-logic'
-import { incrementUserActivityResult } from '@/utilities/user-state'
 
-type RockCatch = { speciesId: number; formId: string; level: number; shiny: boolean; taskExitModal?: TaskExitModal }
+type RockCatch = { speciesId: number; formId: string; level: number; shiny: boolean }
 type Round = { startTime: number; gameStartTime: number; requiredTaps: number; cleared?: RockCatch; catchStartTime?: number; catchOpened?: boolean }
 
 const roundKey = (userId: string) => `rock-smash:round:${userId}`
@@ -51,7 +44,7 @@ export async function beginRockSmash() {
     const startTime = Date.now()
     if (current?.gameStartTime === game.startTime && !current.catchOpened) {
       if (current.cleared) {
-        return { success: true as const, startTime: current.startTime, requiredTaps: current.requiredTaps, completed: true, taskExitModal: current.cleared.taskExitModal }
+        return { success: true as const, startTime: current.startTime, requiredTaps: current.requiredTaps, completed: true }
       }
       if (isRockSmashTapTarget(current.requiredTaps)) {
         return { success: true as const, startTime: current.startTime, requiredTaps: current.requiredTaps }
@@ -84,7 +77,7 @@ export async function finishRockSmash(input: { startTime: number; tapOffsetsMs: 
       return { success: false as const, error: 'This round has ended. Try a new rock.' }
     }
     if (round.cleared) {
-      return { success: true as const, breakThrough: !!round.cleared.taskExitModal, taskExitModal: round.cleared.taskExitModal }
+      return { success: true as const }
     }
     const valid = isValidRockSmashTranscript(input.tapOffsetsMs, round.requiredTaps, Date.now() - round.startTime)
     const payload = await getPayload({ config: configPromise })
@@ -95,20 +88,16 @@ export async function finishRockSmash(input: { startTime: number; tapOffsetsMs: 
       payload,
     }
     // A late recovery can recover an existing win, but never create a new one.
-    const result = !valid ? await getEconomyActionResult<RockCatch>(receipt) : await runEconomyAction<RockCatch>(receipt, async ({ payload, req }) => {
-      const stats = await incrementUserActivityResult(payload, user.id, 'gameResults', JOHTO_ROCK_SMASH_GAME_ID, { wins: 1 }, { req })
+    const result = !valid ? await getEconomyActionResult<RockCatch>(receipt) : await runEconomyAction<RockCatch>(receipt, async () => {
       const target = rollRockSmashPokemon()
       const { min, max } = darkCaveWestLevelRange
       const level = min + Math.floor(Math.random() * (max - min + 1))
       const shiny = Math.random() < getShinyChance({})
-      const reward = stats.wins === JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS
-        ? await grantRewards(user.id, [{ type: 'task_complete', targetId: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID }], { payload, req })
-        : undefined
-      return { speciesId: target.speciesId, formId: target.formId, level, shiny, taskExitModal: reward?.summary.taskExitModals?.[0] }
+      return { speciesId: target.speciesId, formId: target.formId, level, shiny }
     })
     if (!result) return { success: false as const, error: 'The rock held. Try again.' }
     await redis.set(key, { ...round, cleared: result }, { ex: roundRetention(game) })
-    return { success: true as const, breakThrough: !!result.taskExitModal, taskExitModal: result.taskExitModal }
+    return { success: true as const }
   } catch (error) {
     console.error('Could not settle Rock Smash:', error)
     return { success: false as const, retryable: true, error: 'The rock result could not be confirmed. Please try again.' }
