@@ -183,7 +183,7 @@ export function buildBattleWinRewards(
     rewardsToGrant.push({
       type: 'pokemon_research_xp',
       targetId: researchFormId,
-      quantity: participantResearchXp * (observer?.heldConfig.effect.rewardMultiplier ?? 1),
+      quantity: participantResearchXp + (observer?.heldConfig.effect.rewardBonus ?? 0),
       dropChance: 100,
     })
   }

@@ -1,4 +1,4 @@
-Release `0.69.79`: Pokémon Research XP on reward-eligible PvE wins is 1 below level 30, 2 at levels 30–59, and 3 at level 60 or above. Participating Pokémon get one award based on the highest opposing level in wild or Trainer battles. Wild targets use their own level, with Alpha targets still granting 15 XP. The Researcher’s Lens still doubles only its holder’s award.
+Release `0.69.79`: Pokémon Research XP on reward-eligible PvE wins is 1 below level 30, 2 at levels 30–59, and 3 at level 60 or above. Participating Pokémon get one award based on the highest opposing level in wild or Trainer battles. Wild targets use their own level, with Alpha targets still granting 15 XP. The Researcher’s Lens now adds a flat 1 XP to its holder’s award instead of doubling it.
 
 Release `0.69.78`: The Dunnest Sparce shows the standard results after its closing dialogue, listing the Pokémon research XP actually awarded to Dunsparce and both Dudunsparce forms. The one-time reward and its amount are unchanged.
 

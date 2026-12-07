@@ -923,7 +923,7 @@ export const newBarkTownTasks: Task[] = [
         background: elmLabBackground,
         title: 'Researcher',
         icon: researcherIcon,
-        message: 'Clip it onto a Pokémon and it records the details while they battle. I reckon I could get twice as much research done. Assuming it holds up in a real fight, anyway.',
+        message: 'Clip it onto a Pokémon and it records the details while they battle. I can play it back later and catch anything I missed. Assuming it holds up in a real fight, anyway.',
         buttons: [{ text: 'Neat!', type: 'navigate', id: 6 }],
       },
       {

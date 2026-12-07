@@ -9,8 +9,7 @@ export function getResearchObserver(pokemon: BattlePokemon) {
   if (
     !item ||
     (pokemon.originalHeldItemId !== undefined && pokemon.originalHeldItemId !== item.id) ||
-    item.heldConfig.effect.type !== 'reward-multiplier' ||
-    item.heldConfig.effect.rewardType !== 'pokemon-research-xp'
+    item.heldConfig.effect.type !== 'pokemon-research-xp-bonus'
   ) return null
 
   return item

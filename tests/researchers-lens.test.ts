@@ -69,7 +69,7 @@ describe('New Bark’s Researcher’s Lens', () => {
     })])
   })
 
-  test('doubles only the participating holder’s own Research XP on a regular PvE win', () => {
+  test('adds 1 XP only for the participating holder at every PvE reward tier', () => {
     const state = makeResearchBattle()
     const config = { isWildBattle: true, rewards: [] }
     const researchXp = (result: ReturnType<typeof buildBattleWinRewards>) =>
@@ -82,10 +82,12 @@ describe('New Bark’s Researcher’s Lens', () => {
     expect(researchXp(buildBattleWinRewards({ ...state, isPvp: true }, user, config))).toEqual([
       ['1', 1], ['4', 1], ['16', 1],
     ])
-    state.enemyTeam[0].level = 60
-    expect(researchXp(buildBattleWinRewards(state, user, config))).toEqual([
-      ['1', 6], ['4', 3], ['16', 3],
-    ])
+    for (const [level, baseXp] of [[30, 2], [60, 3]]) {
+      state.enemyTeam[0].level = level
+      expect(researchXp(buildBattleWinRewards(state, user, config))).toEqual([
+        ['1', baseXp + 1], ['4', baseXp], ['16', baseXp],
+      ])
+    }
     state.playerTeam[0].heldItemBattleOnly = true
     expect(researchXp(buildBattleWinRewards(state, user, config))).toEqual([
       ['1', 3], ['4', 3], ['16', 3],
