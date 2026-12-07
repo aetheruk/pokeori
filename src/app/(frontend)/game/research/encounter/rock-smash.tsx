@@ -20,13 +20,9 @@ import { recoverGameAction } from '@/utilities/games/action-recovery'
 import { startGame } from '@/utilities/games/client-action-recovery'
 import { ACTIVITY_SETTLED_EVENT } from '@/utilities/games/update-safety'
 import { ROCK_SMASH_MIN_TAP_SPACING_MS } from '@/utilities/research/rock-smash'
+import { RockSmashFractures } from './rock-smash-fractures'
 
 const ROCK_IMAGE = '/games/grid-tiles/basic-cave/floor/blockers/large.png'
-const CRACKS = [
-  'M52 31 L42 43 L48 51 L37 63 L40 73',
-  'M48 51 L59 52 L64 66 L77 72 M64 66 L60 76',
-  'M42 43 L32 39 L27 46 L20 46 M59 52 L68 43 L76 42',
-]
 
 type Phase =
   | 'ready'
@@ -215,16 +211,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
             unoptimized
             draggable={false}
           />
-          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" fill="none">
-            {CRACKS.map((path, index) =>
-              requiredTaps && taps >= Math.ceil((requiredTaps * (index + 1)) / 4) ? (
-                <g key={path} strokeLinecap="round" strokeLinejoin="round">
-                  <path d={path} stroke="#ead1aa" strokeWidth={2.2} />
-                  <path d={path} stroke="#362820" strokeWidth={1.15} />
-                </g>
-              ) : null,
-            )}
-          </svg>
+          <RockSmashFractures requiredTaps={requiredTaps} taps={taps} />
         </span>
       </button>
       <div
