@@ -22,6 +22,7 @@ const background = '/backgrounds/johto-cherrygrove-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } as const
 const guideIcon = { type: 'trainer', id: 'expert-m' } as const
 const bugManiacIcon = { type: 'trainer', id: 'bug-maniac' } as const
+const pokeManiacIcon = { type: 'trainer', id: 'pokemaniac' } as const
 const salesmanIcon = { type: 'trainer', id: 'gamer' } as const
 const joeyIcon = { type: 'trainer', id: 'youngster' } as const
 const centerBackground = '/backgrounds/pokemon-center.avif'
@@ -136,6 +137,76 @@ export const cherrygroveCityTasks: Task[] = [
       icon: signIcon,
       message: 'Oak’s only ten minutes ahead. Probably twelve by now.',
       closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: 'cherrygrove-the-dunnest-sparce',
+    name: 'The Dunnest Sparce',
+    description: 'There’s a guy over here talking to himself. I think he may be mad, but who am I to judge?',
+    category: 'Johto',
+    subCategory: 'Cherrygrove City',
+    background,
+    icon: pokeManiacIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Listen',
+    requirements: [{ type: 'task_completed', targetId: cherrygroveGuideTaskId }],
+    criteria: [],
+    rewards: [
+      { type: 'pokemon_research_xp', targetId: '206', quantity: 30, dropChance: 100 },
+      { type: 'pokemon_research_xp', targetId: '982', quantity: 30, dropChance: 100 },
+      { type: 'pokemon_research_xp', targetId: '10255', quantity: 30, dropChance: 100 },
+    ],
+    enterModal: [
+      {
+        id: 1,
+        background,
+        title: 'Poké Maniac',
+        icon: pokeManiacIcon,
+        message: 'DUN DUN DUN DUN. Dunnnnnnsparce.',
+        buttons: [{ text: 'Nice tune…', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background,
+        title: 'Poké Maniac',
+        icon: pokeManiacIcon,
+        message: 'Oh man, I love Dundundundundunsparce! You think you can get away with dun, then all of a sudden a guy calls you up and goes, “Hey, have you heard the news? Dundun is on the menu!”',
+        buttons: [{ text: 'Okay?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background,
+        title: 'Poké Maniac',
+        icon: pokeManiacIcon,
+        message: 'Yeah, but wait till the best part. I’m hanging out with some friends and one goes, “Hey, you know dundun? I’ve heard you can get even more dun for your dundun.” And I’m like, “Whaaat? Dundundun?” And he goes, “Nah, that’s crazy. It’s more like dundun(+dun).”',
+        buttons: [{ text: 'Huh.', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background,
+        title: 'Poké Maniac',
+        icon: pokeManiacIcon,
+        message: 'So I’m like, “You’re making no sense. Are we in the triple duns or the double duns?” And he goes, “Well, you have your duns, you have your dunduns, but there’s a dundun+1. Like a regular dundun, but with extra dun.”',
+        buttons: [{ text: 'What on earth are you talking about?', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background,
+        title: 'Poké Maniac',
+        icon: pokeManiacIcon,
+        message: 'Anyway, I’ve been working on my dundun degree, learning all there is to know. Get this: dunduns can break through rocks like nobody’s business. Didn’t even take mine long to learn it. Crazy, right? Not sure about dundun+ or dundun EX. Still not entirely sure what it’s called. All I know is dundundun is off the table.',
+        buttons: [{ text: 'Walk Away', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background,
+      title: 'The Dunnest Sparce',
+      icon: pokeManiacIcon,
+      message: 'I really should see if I can get that guy some help. But honestly, that feels like a lot of effort. If I just leave, it’s no longer my problem.',
+      closeButtonText: 'Leave',
     },
   },
   {
