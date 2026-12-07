@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { usesDirectChatExit } from '@/components/game/features/explore/task-result-flow'
+import { cherrygroveCityTasks } from '@/data/tasks/entries/cherrygrove-city'
 import {
   getRewardResultInitialStep,
   getRewardResultFirstStep,
@@ -8,23 +10,16 @@ import {
 } from '@/components/game/shared/RewardResultOverlay'
 
 describe('reward result exit modal ordering', () => {
-  test('chat tasks with exit dialogue keep their direct dialogue flow', async () => {
-    const source = await Bun.file(
-      'src/components/game/features/explore/hooks/useExploreActions.ts',
-    ).text()
-    const chatFlowStart = source.indexOf(
-      'if (task.chat && task.exitModal && !isDoneForModalFlow)',
-    )
-    const completedReplayStart = source.indexOf(
-      'if (isDoneForModalFlow && !task.repeatable && task.exitModal)',
-      chatFlowStart,
-    )
-    const chatFlow = source.slice(chatFlowStart, completedReplayStart)
+  test('ordinary chats skip results but The Dunnest Sparce opts in', () => {
+    const task = cherrygroveCityTasks.find((entry) => entry.id === 'cherrygrove-the-dunnest-sparce')!
+    expect(task.chat).toBe(true)
+    expect(task.exitModal).toBeDefined()
+    expect(usesDirectChatExit(task)).toBe(false)
+    expect(usesDirectChatExit({ ...task, showCompletionResults: undefined })).toBe(true)
 
-    expect(chatFlowStart).toBeGreaterThan(-1)
-    expect(completedReplayStart).toBeGreaterThan(chatFlowStart)
-    expect(chatFlow).toContain('setExitModalData(task.exitModal)')
-    expect(chatFlow).toContain('setIsExitModalOpen(true)')
+    const result = { success: true, exitModal: task.exitModal }
+    expect(getRewardResultFirstStep(result)).toBe('exit-modal')
+    expect(getRewardResultInitialStep(result)).toBe('summary')
   })
 
   test('opens currency-only results directly on the summary step', () => {

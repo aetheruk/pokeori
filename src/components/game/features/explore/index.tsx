@@ -63,6 +63,7 @@ import { TcgPvpModal } from '@/app/(frontend)/game/research/games/tcg-pvp-modal'
 import { DailyRefreshModal } from '@/components/game/modals/DailyRefreshModal'
 import { RivalSelectionDialog } from '@/components/game/rivals/rival-selection-dialog'
 import { getExpeditionReturn } from './expedition-return'
+import { usesDirectChatExit } from './task-result-flow'
 
 import {
   AlertDialog,
@@ -924,8 +925,7 @@ function ExploreListContent({
                 }
                 if (
                   !isExpeditionTaskFlow &&
-                  task.chat &&
-                  task.exitModal
+                  usesDirectChatExit(task)
                 ) {
                   actions.setExitModalData(task.exitModal)
                   actions.setIsChatExitBackdropOpen(true)

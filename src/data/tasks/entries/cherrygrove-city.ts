@@ -151,6 +151,7 @@ export const cherrygroveCityTasks: Task[] = [
     secret: false,
     completionTrigger: 'manual',
     chat: true,
+    showCompletionResults: true,
     completeButtonText: 'Listen',
     requirements: [{ type: 'task_completed', targetId: cherrygroveGuideTaskId }],
     criteria: [],

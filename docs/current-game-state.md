@@ -1,3 +1,5 @@
+Release `0.69.78`: The Dunnest Sparce shows the standard results after its closing dialogue, listing the Pokémon research XP actually awarded to Dunsparce and both Dudunsparce forms. The one-time reward and its amount are unchanged.
+
 Release `0.69.77`: Silver’s shared trainer portrait (including the Red-Haired Boy in Johto) uses the static first frame of the [HeartGold and SoulSilver sprite](https://archives.bulbagarden.net/wiki/File:Spr_HGSS_Silver.png). The overworld sprite is unchanged.
 
 Release `0.69.76`: The Flash intro in Dark Cave and Rock Tunnel uses the active companion’s nickname (or form name) and matching sprite when starting or resuming a course.

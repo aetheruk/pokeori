@@ -191,6 +191,22 @@ describe('task_complete reward cascading', () => {
     ])
   })
 
+  test('The Dunnest Sparce grants and reports 30 research XP for all three forms', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { cherrygroveCityTasks } = await import('@/data/tasks/entries/cherrygrove-city')
+    const task = cherrygroveCityTasks.find((entry) => entry.id === 'cherrygrove-the-dunnest-sparce')!
+
+    const { summary } = await grantRewards('user-1', task.rewards, transactionOptions)
+    expect(summary.researchXp?.map(({ formId, amount }) => ({ formId, amount }))).toEqual([
+      { formId: '206', amount: 30 },
+      { formId: '982', amount: 30 },
+      { formId: '10255', amount: 30 },
+    ])
+    expect(pokedexState['206']?.['206']?.researchXp).toBe(30)
+    expect(pokedexState['982']?.['982']?.researchXp).toBe(30)
+    expect(pokedexState['982']?.['10255']?.researchXp).toBe(30)
+  })
+
   test('queues exit modals and research XP from cascaded task rewards', async () => {
     activityStatsState = {
       'rock-tunnel-1f-ne-field-observation': { wins: 10 },

@@ -231,6 +231,8 @@ export interface Task {
   enterModal?: TaskEnterModalStep[]
   completeButtonText?: string
   chat?: boolean
+  /** Keep the chat card, but show the standard results after exit dialogue. */
+  showCompletionResults?: boolean
   rivalSelection?: boolean
   hide?: string
   background?: string

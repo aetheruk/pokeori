@@ -34,6 +34,7 @@ import { expeditions } from '@/data/expeditions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
 import type { RequirementData } from '@/utilities/requirements'
 import type { ExploreItem } from '../types'
+import { usesDirectChatExit } from '../task-result-flow'
 import { ShopConfig } from '@/data/shops/types'
 import { VoyageConfig } from '@/data/voyages/types'
 import {
@@ -508,7 +509,7 @@ export function useExploreActions(
         return
       }
 
-      if (task.chat && task.exitModal && !isDoneForModalFlow) {
+      if (usesDirectChatExit(task) && !isDoneForModalFlow) {
         if (isExpeditionTaskFlow) {
           setCompletingTaskId(task.id)
           try {
@@ -601,7 +602,7 @@ export function useExploreActions(
           } else {
             setSelectedItem(null)
           }
-          if (!isExpeditionTaskFlow && task.chat && task.exitModal) {
+          if (!isExpeditionTaskFlow && usesDirectChatExit(task)) {
             setExitModalData(task.exitModal)
             setIsChatExitBackdropOpen(true)
             setIsExitModalOpen(true)
@@ -949,7 +950,7 @@ export function useExploreActions(
         } else {
           setSelectedItem(null)
         }
-        if (task.chat && task.exitModal && !shouldClearExpeditionContext) {
+        if (!shouldClearExpeditionContext && usesDirectChatExit(task)) {
           setExitModalData(task.exitModal)
           setIsChatExitBackdropOpen(true)
           setIsExitModalOpen(true)
