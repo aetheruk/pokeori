@@ -1056,7 +1056,8 @@ async function applyChronicleGridPlayerIcon(
 }
 
 function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
-  if (encounter.gameType === 'underground-mining') return 7200
+  // Session retention only; these games have no play timer.
+  if (encounter.gameType === 'underground-mining' || encounter.gameType === 'rock-smash') return 7200
   if (encounter.gameType === 'field-observation') {
     return getFieldObservationSessionSeconds(encounter.settings as any)
   }

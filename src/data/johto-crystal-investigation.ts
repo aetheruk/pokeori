@@ -6,6 +6,4 @@ export const JOHTO_DARK_CAVE_FLASH_GAME_ID = 'dark-cave-light-in-the-dark'
 export const JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID = 'dark-cave-crumbling-rocks'
 export const JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID = 'dark-cave-break-through'
 export const JOHTO_ROCK_SMASH_GAME_ID = 'dark-cave-west-rock-smash'
-export const JOHTO_ROCK_SMASH_TAPS = 18
-export const JOHTO_ROCK_SMASH_TIME_SECONDS = 6
 export const JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS = 10

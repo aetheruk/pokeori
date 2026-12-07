@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
 import {
@@ -7,13 +7,13 @@ import {
   JOHTO_DARK_CAVE_FLASH_GAME_ID,
   JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS,
   JOHTO_ROCK_SMASH_GAME_ID,
-  JOHTO_ROCK_SMASH_TAPS,
 } from '@/data/johto-crystal-investigation'
 import { locations } from '@/data/locations'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
+import { startEncounterReplay } from '@/utilities/games/encounter-replay'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
-import { isValidRockSmashTranscript, ROCK_SMASH_WINDOW_MS, rollRockSmashPokemon } from '@/utilities/research/rock-smash'
+import { isValidRockSmashTranscript, rollRockSmashPokemon, rollRockSmashTapTarget } from '@/utilities/research/rock-smash'
 
 const game = (id: string) => allGames.find((game) => game.id === id)!
 const rockSmash = game(JOHTO_ROCK_SMASH_GAME_ID)
@@ -48,6 +48,20 @@ describe('Dark Cave rock progression', () => {
     expect(check(rockSmash.requirements, [discovery.id], 0)).toBe(true)
   })
 
+  test('only the Dark Cave card is renamed and entry requires the non-consuming TM', () => {
+    expect(rockSmash).toMatchObject({
+      name: 'Crumbling Wall',
+      gameType: 'rock-smash',
+      criteria: [{ type: 'item_owned', targetId: 'tm-rock-smash' }],
+    })
+    expect(rockSmash.settings).toEqual({})
+    const [criterion] = rockSmash.criteria!
+    const context = { category: 'Johto', subCategory: 'Dark Cave' }
+    const data = { inventory: [] } as unknown as RequirementData
+    expect(checkRequirement(data, criterion, context)).toBe(false)
+    expect(checkRequirement({ ...data, inventory: [{ itemId: 'tm-rock-smash', quantity: 1 }] }, criterion, context)).toBe(true)
+  })
+
   test('counts ten rock breaks, not ten catches, toward the one-time secret task', () => {
     expect(milestone).toMatchObject({ secret: true, repeatable: false, completionTrigger: 'auto' })
     expect(check(milestone.requirements, [discovery.id], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS - 1)).toBe(false)
@@ -55,20 +69,37 @@ describe('Dark Cave rock progression', () => {
     expect(check(milestone.requirements, [], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS)).toBe(false)
   })
 
-  test('accepts a complete tap sequence in its window and rejects bad tap timings', () => {
-    const taps = Array.from({ length: JOHTO_ROCK_SMASH_TAPS }, (_, i) => 180 + 300 * i)
-    expect(isValidRockSmashTranscript(taps, ROCK_SMASH_WINDOW_MS)).toBe(true)
-    expect(isValidRockSmashTranscript(taps, ROCK_SMASH_WINDOW_MS + 1000)).toBe(true)
-    expect(isValidRockSmashTranscript(taps, ROCK_SMASH_WINDOW_MS + 3000)).toBe(false)
-    expect(isValidRockSmashTranscript(taps, 150)).toBe(false)
-    expect(isValidRockSmashTranscript(taps.slice(0, -1), ROCK_SMASH_WINDOW_MS)).toBe(false)
-    expect(isValidRockSmashTranscript([...taps].reverse(), ROCK_SMASH_WINDOW_MS)).toBe(false)
-    expect(isValidRockSmashTranscript(taps.map(() => 500), ROCK_SMASH_WINDOW_MS)).toBe(false)
-    expect(isValidRockSmashTranscript([...taps.slice(0, -1), ROCK_SMASH_WINDOW_MS + 1], ROCK_SMASH_WINDOW_MS + 1000)).toBe(false)
+  test('rolls 15–35 taps inclusive and accepts spaced taps without a gameplay deadline', () => {
+    expect(rollRockSmashTapTarget(() => 0)).toBe(15)
+    expect(rollRockSmashTapTarget(() => 0.5)).toBe(25)
+    expect(rollRockSmashTapTarget(() => 0.99999)).toBe(35)
+    const taps = Array.from({ length: 35 }, (_, i) => i * 1000)
+    expect(isValidRockSmashTranscript(taps, 35, 35_000)).toBe(true)
+    expect(isValidRockSmashTranscript(taps, 35, 300_000)).toBe(true)
+    expect(isValidRockSmashTranscript(taps, 34, 35_000)).toBe(false)
+    expect(isValidRockSmashTranscript(taps.slice(0, -1), 35, 35_000)).toBe(false)
+    expect(isValidRockSmashTranscript(taps, 35, 33_000)).toBe(false)
+    expect(isValidRockSmashTranscript([...taps].reverse(), 35, 35_000)).toBe(false)
+    expect(isValidRockSmashTranscript(taps.map(() => 500), 35, 35_000)).toBe(false)
   })
 
   test('the rock gives only the requested Pokémon at the 50/50 split', () => {
     expect(rollRockSmashPokemon(() => 0.499)).toMatchObject({ speciesId: 75, chance: 50 })
     expect(rollRockSmashPokemon(() => 0.5)).toMatchObject({ speciesId: 206, chance: 50 })
+  })
+
+  test('Play Again from a rock catch never uses the direct location replay', async () => {
+    const location = { locationId: 'dark-cave-west-catch' }
+    const rockCatch = { ...location, rockSmashGameId: rockSmash.id }
+    const startLocation = mock(async (_id: string) => ({ success: true }))
+    const startRockGame = mock(async (_id: string) => ({ success: true }))
+    const denyRockGame = mock(async (_id: string) => ({ success: false }))
+    expect(await startEncounterReplay(rockCatch, startLocation, startRockGame)).toBe('rock-smash')
+    expect(startRockGame).toHaveBeenCalledWith(rockSmash.id)
+    expect(await startEncounterReplay(rockCatch, startLocation, denyRockGame)).toBe('unavailable')
+    expect(startLocation).not.toHaveBeenCalled()
+    expect(await startEncounterReplay(location, startLocation, startRockGame)).toBe('location')
+    expect(startLocation).toHaveBeenCalledWith(location.locationId)
+    expect(startRockGame).toHaveBeenCalledTimes(1)
   })
 })

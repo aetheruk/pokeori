@@ -281,6 +281,7 @@ WebKit, which may still permit history swipes despite that CSS property.
 - Diglett and Dugtrio pop out of tunnel holes. Diglett increase score, while Dugtrio remove score and lives. The game succeeds when the target score is reached before time or lives run out.
 
 ## Magnemite Circuit
+- Rock Smash is an untimed boulder-tapping game. Each round picks 15–35 taps; cracks show progress without a timer or counter. A successful break starts one catch encounter; replaying from that result opens a new boulder, not another direct catch.
 - Magnemite Circuit entries are authored through `settings.gridSize`, `source`, `targets`, `tiles`, optional `timeLimit`, and optional `maxRotations`.
 - Tiles are `straight`, `corner`, `tee`, or `cross`, with authored starting rotations and optional locks. The player rotates open tiles until all targets connect to the source.
 - `magnemite-circuit-test` is a no-requirement Test sub-region entry for Power Plant or route equipment puzzle tuning, currently using a 6x6 three-target circuit.

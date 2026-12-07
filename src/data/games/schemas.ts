@@ -1552,7 +1552,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       paletteSize: z.number().int().min(2).max(16).optional(),
     })
     .strict(),
-  'rock-smash': z.object({ timeLimit: z.number().int().positive() }).strict(),
+  'rock-smash': z.object({}).strict(),
   'procedure-order': z
     .object({
       cards: z
