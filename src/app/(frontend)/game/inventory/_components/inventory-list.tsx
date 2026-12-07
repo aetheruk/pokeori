@@ -228,6 +228,7 @@ function getItemActionLabel(
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||
+    item.effects?.unlockResearchTmsThroughLevel ||
     item.effects?.grantRandomPokemonMaterials ||
     item.effects?.startBattle ||
     item.effects?.startEncounter ||
@@ -1171,6 +1172,7 @@ export function InventoryList() {
           ) : selectedItem?.category === 'ability-patch' ||
             selectedItem?.category === 'vitamin' ||
             selectedItem?.category === 'candy' ||
+            selectedItem?.effects?.unlockResearchTmsThroughLevel ||
             (selectedItem?.effects?.grantPokemonResearchXp &&
               !selectedItem?.effects?.grantPokemonResearchXp.formId) ? (
             <Button

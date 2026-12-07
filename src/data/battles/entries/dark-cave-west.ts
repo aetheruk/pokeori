@@ -1,4 +1,4 @@
-import { darkCaveCrumblingRocksDrop, darkCaveWestActivity, darkCaveWestEncounters, darkCaveWestLevelRange } from '../../dark-cave-west'
+import { darkCaveCrumblingRocksDrop, darkCaveSlightGlimmerDrop, darkCaveWestActivity, darkCaveWestEncounters, darkCaveWestLevelRange } from '../../dark-cave-west'
 import {
   JOHTO_DARK_CAVE_BOY_BATTLE_ID,
   JOHTO_DARK_CAVE_BOY_TASK_ID,
@@ -18,7 +18,7 @@ export const darkCaveWestBattles: BattleConfig[] = [
   {
     ...darkCaveWestActivity,
     id: 'dark-cave-west-battle',
-    rewards: [darkCaveCrumblingRocksDrop],
+    rewards: [darkCaveCrumblingRocksDrop, darkCaveSlightGlimmerDrop],
     isWildBattle: true,
     allowVariantCatches: true,
     maxPokemon: 1,

@@ -109,6 +109,25 @@ export function getPokemonResearchLevelTmUnlocks(
   })
 }
 
+/**
+ * TM items are unique and reusable, so owning one is the persistent unlock.
+ * Memories cannot grant any of the form's non-TM research rewards.
+ */
+export function getPokemonResearchMemoryTmIds(
+  formId: string,
+  throughLevel: 3 | 4 | 5,
+  inventory: Readonly<Record<string, number | undefined>> = {},
+): string[] {
+  const eligible = getPokemonResearchLevelTmUnlocks(formId).filter(
+    ({ itemId, level }) =>
+      level >= 1 &&
+      level <= throughLevel &&
+      !((inventory[itemId] || 0) > 0) &&
+      canResearchFormUseTm(itemId, formId),
+  )
+  return [...new Set(eligible.map(({ itemId }) => itemId))]
+}
+
 export function isResearchTmUnlocked(
   unlock: Pick<PokemonResearchLevelItemRewardConfig, 'level' | 'itemId'>,
   researchLevel: number,

@@ -1,5 +1,7 @@
 # Testing Strategy
 
+- Training Memories: `bun test tests/candy-leveling.test.ts tests/memory-discovery.test.ts` covers the real item-use reward path, tier limits, existing-TM exclusion, no-op consumption protection, unchanged Pokémon state, and the shared secret's six 1-in-256 sources.
+
 - My Journal: `bun test tests/explore-journal.test.tsx` checks that the task-style card only renders in Dailies without exposing the note until opened, uses the furthest authored checkpoint rather than completion order, keeps Celadon’s briefing while leads are in progress, and references unique one-time tasks.
 
 - The retired timing-bar Mining assertions were removed from arcade and rhythm coverage. Existing progression assertions now read Metal Scrap and fossil chances from Underground Mining wall configuration, and Brock's Chronicle expects the excavation game type. Route mining uses one weighted loot pool for all treasure slots; Mt. Moon's mutually exclusive Expert Advice entries encode the per-slot rate changes.

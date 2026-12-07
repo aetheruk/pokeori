@@ -376,3 +376,40 @@ assert.equal(
   false,
 )
 assert.equal(inventory['bag-of-treats'], 1)
+
+reset(30, 'innate-memory', { speciesId: 206 })
+pokemon.identified = true
+const beforeMemory = structuredClone(pokemon)
+const innate = await applyItemToPokemon(pokemonId, 'innate-memory', undefined, 'memory-innate')
+assert.equal(innate.success, true)
+assert.deepEqual(innate.summary?.items.map(({ id }) => id), ['tm-hyper-drill'])
+assert.deepEqual(innate.summary?.researchXp ?? [], [])
+assert.deepEqual(pokemon, beforeMemory)
+assert.equal(inventory['innate-memory'], 1)
+assert.equal(inventory['tm-hyper-drill'], 1)
+assert.equal(inventory['tm-trump-card'], undefined)
+const replayedMemory = await applyItemToPokemon(pokemonId, 'innate-memory', undefined, 'memory-innate')
+assert.equal(replayedMemory.success, true)
+assert.deepEqual(replayedMemory.summary, innate.summary)
+assert.equal(inventory['innate-memory'], 1)
+assert.equal(inventory['tm-hyper-drill'], 1)
+assert.equal((await applyItemToPokemon(pokemonId, 'innate-memory', undefined, 'memory-nothing-new')).success, false)
+assert.equal(inventory['innate-memory'], 1)
+
+inventory['powerful-memory'] = 1
+const powerful = await applyItemToPokemon(pokemonId, 'powerful-memory', undefined, 'memory-powerful')
+assert.equal(powerful.success, true)
+assert.deepEqual(powerful.summary?.items.map(({ id }) => id), ['tm-trump-card'])
+assert.equal(inventory['tm-hyper-drill'], 1)
+assert.equal(inventory['powerful-memory'], undefined)
+assert.deepEqual(pokemon, beforeMemory)
+
+reset(30, 'ancestral-memory', { speciesId: 25 })
+pokemon.identified = true
+inventory['tm-thunder-wave'] = 1
+const ancestral = await applyItemToPokemon(pokemonId, 'ancestral-memory', undefined, 'memory-ancestral')
+assert.equal(ancestral.success, true)
+assert.deepEqual(ancestral.summary?.items.map(({ id }) => id), ['tm-pika-papow', 'tm-splishy-splash', 'tm-zippy-zap'])
+assert.deepEqual(ancestral.summary?.researchXp ?? [], [])
+assert.equal(inventory['tm-thunder-wave'], 1)
+assert.equal(inventory['ancestral-memory'], 1)

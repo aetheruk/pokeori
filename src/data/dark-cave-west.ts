@@ -2,6 +2,15 @@ import { JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_DARK_CAVE_FLASH_GAME_ID 
 import { route30LevelRange } from './route-30'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
+export const JOHTO_DARK_CAVE_SLIGHT_GLIMMER_TASK_ID = 'dark-cave-slight-glimmer'
+
+export const darkCaveSlightGlimmerDrop: Reward = {
+  type: 'task_complete',
+  targetId: JOHTO_DARK_CAVE_SLIGHT_GLIMMER_TASK_ID,
+  dropChance: 100 / 256,
+  secret: true,
+}
+
 const requirements: TaskCondition[] = [
   { type: 'game_result', targetId: JOHTO_DARK_CAVE_FLASH_GAME_ID, battleStatus: 'win', count: 1 },
 ]
