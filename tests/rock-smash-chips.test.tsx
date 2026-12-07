@@ -16,4 +16,12 @@ describe('Rock Smash chips', () => {
   test('keeps only eight recent bursts during fast taps', () => {
     expect(countChips(at(35))).toBe(24)
   })
+
+  test('alternates outer facets and sends all three chips outward on each side', () => {
+    const html = at(2)
+    expect(html).toContain('left:22%;top:39%')
+    expect(html).toContain('left:79%;top:36%')
+    expect(html.match(/--end-x:-\d+cqw/g)).toHaveLength(3)
+    expect(html.match(/--end-x:\d+cqw/g)).toHaveLength(3)
+  })
 })
