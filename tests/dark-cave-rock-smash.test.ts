@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test'
+import { getFormattedRewards } from '@/components/game/features/explore/ExploreModalHelpers'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
 import {
@@ -67,6 +68,24 @@ describe('Dark Cave rock progression', () => {
     expect(check(milestone.requirements, [discovery.id], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS - 1)).toBe(false)
     expect(check(milestone.requirements, [discovery.id], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS)).toBe(true)
     expect(check(milestone.requirements, [], JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS)).toBe(false)
+  })
+
+  test('shows the remaining rock breaks without revealing the reward and hides it once earned', () => {
+    const item = { id: rockSmash.id, type: 'game', category: rockSmash.category, subCategory: rockSmash.subCategory, originalData: rockSmash }
+    const preview = (wins: number, earned = false) => {
+      const completedTasks = [discovery.id, ...(earned ? [milestone.id] : [])]
+        .map((taskId) => ({ taskId, count: 1 }))
+      const data = {
+        completedTasks,
+        gameResults: [{ gameId: rockSmash.id, wins, losses: 0 }],
+      } as RequirementData
+      return getFormattedRewards(item, data, completedTasks)?.map(({ label }: { label: string }) => label)
+    }
+    expect(preview(0)).toEqual(['Available after 10 more victories'])
+    expect(preview(7)).toEqual(['Available after 3 more victories'])
+    expect(preview(9)).toEqual(['Available after 1 more victory'])
+    expect(preview(10)).toEqual(['Secret to Unlock'])
+    expect(preview(10, true)).toEqual([])
   })
 
   test('rolls 15–35 taps inclusive and accepts spaced taps without a gameplay deadline', () => {
