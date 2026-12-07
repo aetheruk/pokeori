@@ -19,7 +19,7 @@ export const rockSmashGames: (BaseGameConfig & { gameType: 'rock-smash'; setting
     icon: { type: 'local', id: '/games/rockpush/boulder.avif' },
     requirements: [{ type: 'task_completed', targetId: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID }],
     criteria: [{ type: 'item_owned', targetId: 'tm-rock-smash' }],
-    // The rock-smash round settlement grants this milestone; Explore previews it here.
+    // Settle configured rewards through the normal successful capture reward flow.
     rewards: [
       {
         type: 'task_complete',

@@ -191,6 +191,30 @@ describe('task_complete reward cascading', () => {
     ])
   })
 
+  test('Crumbling Wall pays through standard capture rewards and unlocks Break Through only once', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { getRockSmashCaptureRewards } = await import('@/utilities/research/rock-smash-capture')
+    const {
+      JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID: milestone,
+      JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID: discovery,
+      JOHTO_ROCK_SMASH_GAME_ID: gameId,
+    } = await import('@/data/johto-crystal-investigation')
+    completedTasksState[discovery] = { taskId: discovery, count: 1 }
+    gameActivityStatsState[gameId] = { wins: 8 }
+    const recordWin = async (id: string) => { gameActivityStatsState[id].wins += 1 }
+    const settle = async (caught: boolean) => {
+      const rewards = await getRockSmashCaptureRewards(gameId, caught, recordWin)
+      return rewards.length ? (await grantRewards('user-1', rewards, transactionOptions)).summary : null
+    }
+
+    expect(await settle(false)).toBeNull()
+    expect(gameActivityStatsState[gameId].wins).toBe(8)
+    expect((await settle(true))?.taskExitModals).toEqual([])
+    expect((await settle(true))?.taskExitModals?.map(({ title }) => title)).toEqual(['Break Through'])
+    expect((await settle(true))?.taskExitModals).toEqual([])
+    expect(completedTasksState[milestone]?.count).toBe(1)
+  })
+
   test('The Dunnest Sparce grants and reports 30 research XP for all three forms', async () => {
     const { grantRewards } = await import('@/utilities/rewards/reward-logic')
     const { cherrygroveCityTasks } = await import('@/data/tasks/entries/cherrygrove-city')

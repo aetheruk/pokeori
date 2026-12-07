@@ -1,4 +1,4 @@
-Release `0.69.80`: Crumbling Wall shows three progressively deeper fractures following the boulder’s stone faces, with shaded edges and a short burst of flying stone chips on each accepted tap. Tap targets, progression, and rewards are unchanged.
+Release `0.69.80`: Crumbling Wall shows three progressively deeper fractures following the boulder’s stone faces, with shaded edges and a short burst of flying stone chips on each accepted tap. Tap targets are unchanged. Breaking the wall opens the encounter; only a successful catch advances the Crumbling Wall win counter and rolls its configured rewards through standard capture settlement, including Break Through after ten credited wins. Existing progress and completed unlocks are retained.
 
 Release `0.69.79`: Pokémon Research XP on reward-eligible PvE wins is 1 below level 30, 2 at levels 30–59, and 3 at level 60 or above. Participating Pokémon get one award based on the highest opposing level in wild or Trainer battles. Wild targets use their own level, with Alpha targets still granting 15 XP. The Researcher’s Lens now adds a flat 1 XP to its holder’s award instead of doubling it.
 

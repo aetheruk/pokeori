@@ -939,6 +939,9 @@ export function getFormattedRewards(
               }),
             ),
           contentId: selectedItem.id,
+          victoryLabel: selectedItem.originalData.gameType === 'rock-smash'
+            ? { singular: 'catch', plural: 'catches' }
+            : undefined,
           getRequirementProgress: (requirement: any) =>
             getRequirementProgress(userData, requirement, {
               category: selectedItem.category,

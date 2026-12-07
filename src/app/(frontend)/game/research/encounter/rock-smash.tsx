@@ -10,10 +10,8 @@ import {
   enterRockSmashCatch,
   finishRockSmash,
 } from '@/app/(frontend)/game/research/games/rock-smash'
-import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { useAudio } from '@/context/AudioContext'
 import type { BaseGameConfig } from '@/data/games/shared'
-import type { TaskExitModal } from '@/data/tasks'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { recoverGameAction } from '@/utilities/games/action-recovery'
@@ -51,7 +49,6 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
   const [taps, setTaps] = useState(0)
   const [chipTaps, setChipTaps] = useState(0)
   const [notice, setNotice] = useState('')
-  const [milestone, setMilestone] = useState<TaskExitModal | null>(null)
   const phaseRef = useRef<Phase>('ready')
   const round = useRef<Round | null>(null)
 
@@ -108,11 +105,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
     if (result.completed) {
       setTaps(result.requiredTaps)
       transition('broken')
-      if (result.taskExitModal) {
-        setMilestone({ ...result.taskExitModal, closeButtonText: 'Continue' })
-      } else {
-        await enterCatch()
-      }
+      await enterCatch()
       return
     }
     setTaps(0)
@@ -152,11 +145,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
 
     playSfx('good')
     transition('broken')
-    if (result.taskExitModal) {
-      setMilestone({ ...result.taskExitModal, closeButtonText: 'Continue' })
-    } else {
-      await enterCatch()
-    }
+    await enterCatch()
   }
 
   const busy =
@@ -225,16 +214,6 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
       >
         {notice}
       </div>
-      <TaskExitDialog
-        data={milestone}
-        open={milestone !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setMilestone(null)
-            void enterCatch()
-          }
-        }}
-      />
     </main>
   )
 }

@@ -76,6 +76,7 @@ import {
   buildCaptureResearchXpRewards,
 } from '@/utilities/research/capture-research-rewards'
 import { buildArtisanMaterialRewards } from '@/utilities/artisan/material-drops'
+import { getRockSmashCaptureRewards } from '@/utilities/research/rock-smash-capture'
 import { calculateGemRewards } from '@/utilities/rewards/gem-logic'
 import { registerAbilityDexEntry } from '@/utilities/pokemon/abilitydex'
 import {
@@ -1002,6 +1003,11 @@ export async function attemptCapture(
     })
 
     if (location?.rewards) rewardsToGrant.push(...location.rewards)
+    rewardsToGrant.push(
+      ...await getRockSmashCaptureRewards(state.rockSmashGameId, caught, (gameId) =>
+        incrementUserActivityResult(payload, user.id, 'gameResults', gameId, { wins: 1 }, { req }),
+      ),
+    )
     rewardsToGrant.push(buildCaptureEscapeRopeReward())
     rewardsToGrant.push(buildCaptureMaterialPouchReward())
     rewardsToGrant.push(...buildCaptureRepelRewards(explorerLevel))
