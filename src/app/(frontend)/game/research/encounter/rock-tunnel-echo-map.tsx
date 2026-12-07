@@ -38,7 +38,7 @@ import {
 } from '@/data/games/grid-tiles'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import type { EchoMapFlashCompanion } from '@/utilities/research/echo-map-flash-companion'
 import { getEchoMapTileLight } from '@/utilities/research/echo-map-light'
 import {
   completeGame as completeGameActivity,
@@ -74,7 +74,7 @@ export function RockTunnelEchoMapGame({
 }: RockTunnelEchoMapGameProps) {
   useGameMusic(encounter)
   const { playSfx } = useAudio()
-  const { user, gameData, refreshUser } = useUser()
+  const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const { cols, rows } = encounter.settings.gridSize
@@ -142,29 +142,12 @@ export function RockTunnelEchoMapGame({
   const completionRef = useRef(false)
   const moveProofRef = useRef<string[]>([])
   const nextMoveAtRef = useRef(0)
-  const partnerPokemon = useMemo(
-    () =>
-      ((gameData as any)?.pokemon || []).find(
-        (pokemon: any) =>
-          pokemon.isCompanion === true || pokemon.partner === true,
-      ),
-    [gameData],
-  )
-  const partnerFormId =
-    partnerPokemon?.formId ||
-    (partnerPokemon?.speciesId ? String(partnerPokemon.speciesId) : '25')
-  const partnerSprite = getPokemonImageUrl(
-    partnerFormId,
-    'home',
-    !!partnerPokemon?.shiny,
-    (partnerPokemon as any)?.gender,
-  )
-  const partnerName = partnerPokemon?.name || 'Pikachu'
+  const [flashCompanion, setFlashCompanion] = useState<EchoMapFlashCompanion | null>(null)
   const movementEnabled = gameStarted && !gameEnded && introPhase === 'ready'
   const introBlocksMap = introPhase === 'partner' || introPhase === 'flash'
   const introText =
     introPhase === 'partner'
-      ? `${partnerName} used Flash!`
+      ? `${flashCompanion?.name ?? 'Your companion'} used Flash!`
       : introPhase === 'flash'
         ? ''
         : introPhase === 'reveal'
@@ -202,6 +185,7 @@ export function RockTunnelEchoMapGame({
       return
     }
 
+    setFlashCompanion(start.flashCompanion ?? null)
     completionRef.current = false
     moveProofRef.current = []
     nextMoveAtRef.current = 0
@@ -589,19 +573,19 @@ export function RockTunnelEchoMapGame({
         </div>
       </main>
 
-      {introPhase !== 'ready' && !result && (
+      {gameStarted && introPhase !== 'ready' && !result && (
         <div
           className={cn(
             'pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center bg-[#081014] transition-opacity duration-300',
             introPhase === 'reveal' ? 'opacity-0' : 'opacity-100',
           )}
         >
-          {introPhase === 'partner' && (
+          {introPhase === 'partner' && flashCompanion && (
             <div className="relative h-48 w-48 animate-in fade-in zoom-in-95 duration-500">
               <div className="absolute inset-[18%] rounded-full bg-indigo-300/15 blur-xl" />
               <Image
-                src={partnerSprite}
-                alt={partnerName}
+                src={flashCompanion.sprite}
+                alt={flashCompanion.name}
                 fill
                 sizes="192px"
                 className="object-contain drop-shadow-[0_0_28px_rgba(199,210,254,0.55)] [image-rendering:pixelated]"
