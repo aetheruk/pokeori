@@ -20,6 +20,7 @@ import { recoverGameAction } from '@/utilities/games/action-recovery'
 import { startGame } from '@/utilities/games/client-action-recovery'
 import { ACTIVITY_SETTLED_EVENT } from '@/utilities/games/update-safety'
 import { ROCK_SMASH_MIN_TAP_SPACING_MS } from '@/utilities/research/rock-smash'
+import { RockSmashChips } from './rock-smash-chips'
 import { RockSmashFractures } from './rock-smash-fractures'
 
 const ROCK_IMAGE = '/games/grid-tiles/basic-cave/floor/blockers/large.png'
@@ -48,6 +49,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>('ready')
   const [taps, setTaps] = useState(0)
+  const [chipTaps, setChipTaps] = useState(0)
   const [notice, setNotice] = useState('')
   const [milestone, setMilestone] = useState<TaskExitModal | null>(null)
   const phaseRef = useRef<Phase>('ready')
@@ -79,6 +81,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
   const begin = async () => {
     if (phaseRef.current !== 'ready' && phaseRef.current !== 'expired') return
     transition('starting')
+    setChipTaps(0)
     setNotice('')
     const activity = await startGame(encounter.id)
     if (!activity.success) {
@@ -129,6 +132,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
       return
     tapOffsetsMs.push(elapsed)
     setTaps(tapOffsetsMs.length)
+    setChipTaps(tapOffsetsMs.length)
     if (tapOffsetsMs.length < requiredTaps) return
 
     transition('finishing')
@@ -213,6 +217,7 @@ export function RockSmashGame({ encounter }: RockSmashGameProps) {
           />
           <RockSmashFractures requiredTaps={requiredTaps} taps={taps} />
         </span>
+        <RockSmashChips taps={chipTaps} />
       </button>
       <div
         role="status"
