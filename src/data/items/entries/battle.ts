@@ -713,13 +713,13 @@ export const battleItems: Item[] = [
   {
     id: RESEARCHERS_LENS_ID,
     name: RESEARCHERS_LENS_NAME,
-    description: 'A wearable battle recorder. Doubles the holder’s Pokémon Research XP on wins. Has a 3% chance to break after each battle it takes part in.',
+    description: 'A wearable battle recorder. Adds 1 Pokémon Research XP for the holder on wins. Has a 3% chance to break after each battle it takes part in.',
     category: 'battle',
     spriteId: 'scope-lens',
     hueRotate: 120,
     heldConfig: {
       trigger: { type: 'permanent' },
-      effect: { type: 'reward-multiplier', rewardType: 'pokemon-research-xp', rewardMultiplier: 2 },
+      effect: { type: 'pokemon-research-xp-bonus', rewardBonus: 1 },
       consumeOnUse: true,
       consumeTrigger: 'battle-end',
       consumeChance: 3,

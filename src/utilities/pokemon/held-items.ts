@@ -132,8 +132,8 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
     return `Multiplies Chansey's critical-hit chance by ${multiplier}x`
   }
 
-  if (effect.type === 'reward-multiplier' && effect.rewardType === 'pokemon-research-xp') {
-    return `${effect.rewardMultiplier || 1}× Pokémon Research XP on wins; ${item.heldConfig.consumeChance ?? 0}% chance to break after each battle the holder takes part in`
+  if (effect.type === 'pokemon-research-xp-bonus') {
+    return `+${effect.rewardBonus ?? 0} Pokémon Research XP on wins; ${item.heldConfig.consumeChance ?? 0}% chance to break after each battle the holder takes part in`
   }
 
   if (effect.type === 'reward-multiplier' && effect.rewardType === 'wild-battle-candy') {

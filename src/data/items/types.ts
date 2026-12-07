@@ -48,6 +48,7 @@ export interface BattleEffect {
     | 'attack-status-chance'
     | 'crit-chance-multiplier'
     | 'reward-multiplier'
+    | 'pokemon-research-xp-bonus'
     | 'item-charge'
   healAmount?: number // For potions - flat HP restore
   healPercent?: number // Percentage of the holder's max HP restored by a held effect
@@ -75,8 +76,9 @@ export interface BattleEffect {
   heldStat?: PokemonStatType // Battle stat multiplied by a permanent held effect
   statMultiplier?: number // Multiplier applied to heldStat
   inactiveWhenTransformed?: boolean // Suppresses the effect after the holder transforms
-  rewardType?: 'wild-battle-candy' | 'pokemon-research-xp' // Reward category affected by a held multiplier
+  rewardType?: 'wild-battle-candy' // Reward category affected by a held multiplier
   rewardMultiplier?: number // Multiplier applied to the configured reward category
+  rewardBonus?: number // Flat Pokémon research XP added on eligible battle wins
   rewardChance?: number // Chance for a configured reward multiplier to activate
   chargeOn?: 'hit-by-type' | 'damage-during-time' // How a held charge item gains charge
   chargeAmount?: number // Percent charge gained per matching trigger

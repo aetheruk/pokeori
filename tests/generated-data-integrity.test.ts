@@ -369,6 +369,7 @@ describe('generated data integrity', () => {
         item.heldConfig?.effect.type !== 'attack-status-chance' &&
         item.heldConfig?.effect.type !== 'crit-chance-multiplier' &&
         item.heldConfig?.effect.type !== 'reward-multiplier' &&
+        item.heldConfig?.effect.type !== 'pokemon-research-xp-bonus' &&
         item.heldConfig?.effect.type !== 'item-charge'
       ) {
         expect(item.battleEffect, item.id).toBeDefined()
@@ -382,8 +383,7 @@ describe('generated data integrity', () => {
         heldConfig?.effect.type === 'stance-damage-multiplier' ||
         heldConfig?.effect.type === 'held-stat-multiplier' ||
         heldConfig?.effect.type === 'crit-chance-multiplier' ||
-        (heldConfig?.effect.type === 'reward-multiplier' &&
-          heldConfig.effect.rewardType !== 'pokemon-research-xp') ||
+        heldConfig?.effect.type === 'reward-multiplier' ||
         heldConfig?.effect.type === 'item-charge' ||
         (heldConfig?.effect.type === 'type-damage-boost' &&
           !item.id.startsWith('unstable-') &&
