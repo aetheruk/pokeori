@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { User } from '@/payload-types'
-import {
-  BATTLE_PARTICIPANT_RESEARCH_XP,
-  BATTLE_WILD_TARGET_RESEARCH_XP,
-  buildBattleWinRewards,
-} from '@/app/(frontend)/game/battles/helpers/win-rewards'
+import { buildBattleWinRewards } from '@/app/(frontend)/game/battles/helpers/win-rewards'
 import {
   makeBattlePokemon,
   makePveBattleState,
@@ -303,7 +299,7 @@ describe('battle win rewards', () => {
     ).toBe(false)
   })
 
-  test('adds Pokemon research XP chance for each involved Pokemon only', () => {
+  test('adds the highest opponent tier once for each involved Pokemon only', () => {
     const state = makePveBattleState({
       playerTeam: [
         makeBattlePokemon({
@@ -323,6 +319,10 @@ describe('battle win rewards', () => {
         }),
       ],
       playerParticipantIndexes: [0, 2],
+      enemyTeam: [
+        makeBattlePokemon({ id: 'enemy-1', user: 'enemy', level: 60 }),
+        makeBattlePokemon({ id: 'enemy-2', user: 'enemy', level: 29 }),
+      ],
     })
 
     const rewards = buildBattleWinRewards(state, user, {
@@ -336,43 +336,69 @@ describe('battle win rewards', () => {
     expect(researchRewards).toContainEqual({
       type: 'pokemon_research_xp',
       targetId: '1',
-      quantity: BATTLE_PARTICIPANT_RESEARCH_XP,
+      quantity: 3,
       dropChance: 100,
     })
     expect(researchRewards).toContainEqual({
       type: 'pokemon_research_xp',
       targetId: '7',
-      quantity: BATTLE_PARTICIPANT_RESEARCH_XP,
+      quantity: 3,
       dropChance: 100,
     })
     expect(researchRewards.some((reward) => reward.targetId === '4')).toBe(false)
+    expect(researchRewards).toHaveLength(2)
   })
 
-  test('adds Pokemon research XP for wild battle targets', () => {
+  test.each([[29, 1], [30, 2], [59, 2], [60, 3]])(
+    'level %i awards %i research XP to the wild target and participant',
+    (level, expectedXp) => {
+      const state = makePveBattleState({
+        enemyTeam: [
+          makeBattlePokemon({
+            id: 'enemy-rattata',
+            user: 'enemy',
+            speciesId: 19,
+            formId: '19',
+            level,
+            name: 'Rattata',
+          }),
+        ],
+      })
+
+      const rewards = buildBattleWinRewards(state, user, {
+        isWildBattle: true,
+        rewards: [],
+      })
+
+      expect(rewards.filter((reward) => reward.type === 'pokemon_research_xp')).toEqual([
+        { type: 'pokemon_research_xp', targetId: '1', quantity: expectedXp, dropChance: 100 },
+        { type: 'pokemon_research_xp', targetId: '19', quantity: expectedXp, dropChance: 100 },
+      ])
+    },
+  )
+
+  test('awards each wild target based on its own level', () => {
     const state = makePveBattleState({
       enemyTeam: [
-        makeBattlePokemon({
-          id: 'enemy-rattata',
-          user: 'enemy',
-          speciesId: 19,
-          formId: '19',
-          level: 5,
-          name: 'Rattata',
-        }),
+        makeBattlePokemon({ id: 'wild-rattata', user: undefined, speciesId: 19, formId: '19', level: 30 }),
+        makeBattlePokemon({ id: 'wild-pidgey', user: undefined, speciesId: 16, formId: '16', level: 60 }),
       ],
     })
+    const rewards = buildBattleWinRewards(state, user, { isWildBattle: true, rewards: [] })
+    expect(rewards.filter((reward) => reward.type === 'pokemon_research_xp').map(
+      ({ targetId, quantity }) => [targetId, quantity],
+    )).toEqual([['1', 3], ['19', 2], ['16', 3]])
+  })
 
-    const rewards = buildBattleWinRewards(state, user, {
-      isWildBattle: true,
-      rewards: [],
+  test('does not scale existing participant research XP in PvP', () => {
+    const state = makePveBattleState({
+      isPvp: true,
+      enemyTeam: [makeBattlePokemon({ user: 'enemy', level: 60 })],
     })
-
-    expect(rewards).toContainEqual({
-      type: 'pokemon_research_xp',
-      targetId: '19',
-      quantity: BATTLE_WILD_TARGET_RESEARCH_XP,
-      dropChance: 100,
-    })
+    const rewards = buildBattleWinRewards(state, user, { pvp: true, rewards: [] })
+    expect(rewards.filter((reward) => reward.type === 'pokemon_research_xp')).toEqual([
+      { type: 'pokemon_research_xp', targetId: '1', quantity: 1, dropChance: 100 },
+    ])
   })
 
   test('awards participant research XP to the original form after Transform', () => {
@@ -407,7 +433,7 @@ describe('battle win rewards', () => {
     expect(rewards).toContainEqual({
       type: 'pokemon_research_xp',
       targetId: '132',
-      quantity: BATTLE_PARTICIPANT_RESEARCH_XP,
+      quantity: 1,
       dropChance: 100,
     })
     expect(
@@ -426,7 +452,7 @@ describe('battle win rewards', () => {
           user: 'enemy',
           speciesId: 19,
           formId: '19',
-          level: 5,
+          level: 60,
           name: 'Rattata',
         }),
       ],

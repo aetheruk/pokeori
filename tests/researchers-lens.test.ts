@@ -24,7 +24,7 @@ function makeResearchBattle(status: 'won' | 'lost' = 'won') {
       makeBattlePokemon({ id: 'bench', formId: '7', speciesId: 7, heldItemId: lens.id }),
     ],
     playerParticipantIndexes: [0, 1],
-    enemyTeam: [makeBattlePokemon({ id: 'enemy-pidgey', user: 'enemy', formId: '16', speciesId: 16 })],
+    enemyTeam: [makeBattlePokemon({ id: 'enemy-pidgey', user: 'enemy', formId: '16', speciesId: 16, level: 29 })],
   })
 }
 
@@ -82,9 +82,13 @@ describe('New Bark’s Researcher’s Lens', () => {
     expect(researchXp(buildBattleWinRewards({ ...state, isPvp: true }, user, config))).toEqual([
       ['1', 1], ['4', 1], ['16', 1],
     ])
+    state.enemyTeam[0].level = 60
+    expect(researchXp(buildBattleWinRewards(state, user, config))).toEqual([
+      ['1', 6], ['4', 3], ['16', 3],
+    ])
     state.playerTeam[0].heldItemBattleOnly = true
     expect(researchXp(buildBattleWinRewards(state, user, config))).toEqual([
-      ['1', 1], ['4', 1], ['16', 1],
+      ['1', 3], ['4', 3], ['16', 3],
     ])
   })
 
