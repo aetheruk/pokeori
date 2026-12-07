@@ -1,5 +1,13 @@
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
+import {
+  JOHTO_AQUATIC_MELODY_TASK_ID,
+  JOHTO_DARK_CAVE_BAG_TASK_ID,
+  JOHTO_DARK_CAVE_BOY_TASK_ID,
+  JOHTO_DARK_CAVE_GOLEM_TASK_ID,
+  JOHTO_DARK_CAVE_RETURN_TASK_ID,
+  JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
+} from '../johto-crystal-investigation'
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 
@@ -311,5 +319,29 @@ export const journalEntries = [
   {
     taskId: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,
     message: "The rock gave way and there’s a passage behind it. We’ll need Flash again if we’re going to follow it east.",
+  },
+  {
+    taskId: JOHTO_AQUATIC_MELODY_TASK_ID,
+    message: "Something’s singing beyond the deep pools. We can’t see it from here, but a dry ledge leads further into the cave.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_GOLEM_TASK_ID,
+    message: "Flash woke a Golem, and now it’s blocking the passage. We’ll need to get past it to keep looking for the boy.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_BAG_TASK_ID,
+    message: "We found the camper’s bag between some rocks. I heard a stone skid further in. Someone might still be down there.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_BOY_TASK_ID,
+    message: "We found the boy. He has the Crystal, and he won’t give it back unless I beat him in a battle.",
+  },
+  {
+    taskId: JOHTO_DARK_CAVE_RETURN_TASK_ID,
+    message: "We got the Crystal back. We promised to return the camper’s bag at New Bark harbour before heading to Elm’s Lab.",
+  },
+  {
+    taskId: JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
+    message: "The camper has their bag back. Now we can take the Crystal to Oak at Elm’s Lab.",
   },
 ] as const

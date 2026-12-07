@@ -1,4 +1,14 @@
-import { JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_ON_HIS_TRAIL_TASK_ID } from '@/data/johto-crystal-investigation'
+import {
+  JOHTO_AQUATIC_MELODY_TASK_ID,
+  JOHTO_DARK_CAVE_BAG_TASK_ID,
+  JOHTO_DARK_CAVE_FLASH_2_ID,
+  JOHTO_DARK_CAVE_FLASH_3_ID,
+  JOHTO_DARK_CAVE_FLASH_4_ID,
+  JOHTO_DARK_CAVE_FLASH_GAME_ID,
+  JOHTO_DARK_CAVE_GOLEM_BATTLE_ID,
+  JOHTO_ON_HIS_TRAIL_TASK_ID,
+} from '@/data/johto-crystal-investigation'
+import type { TaskCondition } from '@/data/types'
 import type { RockTunnelEchoMapGameConfig } from '../types'
 
 const background = '/backgrounds/johto-dark-cave.avif'
@@ -23,6 +33,48 @@ const layout = [
 const positions = layout.flatMap((row, y) =>
   [...row].map((kind, x) => ({ kind, x, y })),
 )
+
+function storyPassage(
+  id: string,
+  name: string,
+  description: string,
+  gate: TaskCondition,
+  rows: readonly string[],
+  limits: { timeLimit: number; maxMoves: number; revealDurationMs: number },
+): RockTunnelEchoMapGameConfig {
+  const tiles = rows.flatMap((row, y) => [...row].map((kind, x) => ({ kind, x, y })))
+  const point = (marker: string) => {
+    const { x, y } = tiles.find(({ kind }) => kind === marker)!
+    return { x, y }
+  }
+  return {
+    id, name, description, background,
+    category: 'Johto',
+    subCategory: 'Dark Cave',
+    icon: { type: 'item', id: 'tm-flash' },
+    requirements: [gate, { type: 'game_result', targetId: id, battleStatus: 'win', count: 1, inverse: true }],
+    criteria: [
+      { type: 'item_owned', targetId: 'tm-flash' },
+      { type: 'companion', count: 1, companionCheck: { type: 'electric' } },
+    ],
+    rewards: [],
+    isEligibleForReplay: false,
+    settings: {
+      variant: 'echo-map',
+      light: true,
+      tilePaletteId: 'basic-cave',
+      themeColour: '#9aa5ff',
+      background,
+      gridSize: { cols: rows[0].length, rows: rows.length },
+      playerStart: point('S'),
+      exit: point('E'),
+      walls: tiles.filter(({ kind, y }) => kind === '#' && y > 0).map(({ x, y }) => ({ x, y })),
+      holes: tiles.filter(({ kind }) => kind === 'o').map(({ x, y }) => ({ x, y })),
+      ...limits,
+      winRate: 1,
+    },
+  }
+}
 
 export const darkCaveEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
   {
@@ -60,4 +112,67 @@ export const darkCaveEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
       winRate: 1,
     },
   },
+  storyPassage(
+    JOHTO_DARK_CAVE_FLASH_2_ID,
+    'Along the Deep Pools',
+    'There’s a dry ledge along the pools. Use Flash to see where it leads.',
+    { type: 'task_completed', targetId: JOHTO_AQUATIC_MELODY_TASK_ID },
+    [
+      '#########E##',
+      '#.#.......##',
+      '#.#.#.o##.##',
+      '#...#...#.##',
+      '#.#o##o.####',
+      '#.#...#...##',
+      '#o#.#.###.o#',
+      '#...o.....##',
+      '#.#####o#.o#',
+      '#.#.......##',
+      '#.o#########',
+      '#S##########',
+    ],
+    { timeLimit: 100, maxMoves: 43, revealDurationMs: 3800 },
+  ),
+  storyPassage(
+    JOHTO_DARK_CAVE_FLASH_3_ID,
+    'Around the Rockfall',
+    'With Golem out of the way, Flash lights up a way around the fallen rocks.',
+    { type: 'battle_result', targetId: JOHTO_DARK_CAVE_GOLEM_BATTLE_ID, battleStatus: 'win', count: 1 },
+    [
+      '########E###',
+      '##.........#',
+      '##.#.oo###o#',
+      '##.#.#.....#',
+      '####.#.o##.#',
+      '##...#.o.#.#',
+      '##.#oo.o.#.#',
+      '#o...#.#.#.#',
+      '##.#.#.#.#.#',
+      '##.#.....#.#',
+      '#######o##.#',
+      '##########S#',
+    ],
+    { timeLimit: 115, maxMoves: 49, revealDurationMs: 3800 },
+  ),
+  storyPassage(
+    JOHTO_DARK_CAVE_FLASH_4_ID,
+    'Follow the Noise',
+    'The sound came from deeper in. Use Flash to pick your way through the last passage.',
+    { type: 'task_completed', targetId: JOHTO_DARK_CAVE_BAG_TASK_ID },
+    [
+      '#########E##',
+      '#.........##',
+      '#.#.#o######',
+      '#.#.......##',
+      '#oo##o#.#.##',
+      '#.....#.#.##',
+      '#.##o.#.#.##',
+      '#.#...#.#.##',
+      '#.o.####o.##',
+      '#.#.......o#',
+      '#.###ooo####',
+      '#S##########',
+    ],
+    { timeLimit: 130, maxMoves: 55, revealDurationMs: 3800 },
+  ),
 ]
