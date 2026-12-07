@@ -1,3 +1,5 @@
+Release `0.69.78`: The Dunnest Sparce shows the standard results after its closing dialogue, listing the Pokémon research XP actually awarded to Dunsparce and both Dudunsparce forms. The one-time reward and its amount are unchanged.
+
 Release `0.69.77`: Silver’s shared trainer portrait (including the Red-Haired Boy in Johto) uses the static first frame of the [HeartGold and SoulSilver sprite](https://archives.bulbagarden.net/wiki/File:Spr_HGSS_Silver.png). The overworld sprite is unchanged.
 
 Release `0.69.76`: The Flash intro in Dark Cave and Rock Tunnel uses the active companion’s nickname (or form name) and matching sprite when starting or resuming a course.
@@ -654,7 +656,7 @@ Release `0.51.46` fixes timed rhythm games, including Razz Berry Crushing (20 se
 - Unreleased: Kanto Meowth can drop the non-unique Shiny Koban key item at a 20% chance. Its gold coin sprite remains at `public/sprites/items/key/shiny-konban.avif` for compatibility.
 - Unreleased: After the Pallet Town tutorial chain, the one-time `pallet-pokemon-power-pitch` conversation introduces a Lass pitching a crystallised Pokémon energy scheme. The player can walk away without buying in.
 - Unreleased: After completing the Pallet Town orientation, the one-time `pallet-show-me-your-moves` conversation gives an overview of stance attacks, move teaching, and Pokémon research. The Researcher awards 300 Researching XP.
-- Unreleased: The one-time `pallet-kanto-myths-mystery-of-the-branches` task is available from the start in Pallet Town. It introduces the legendary-bird branch myth and requires Catching, Researching, and Battling level 50 to complete. Completing it unlocks Moltres, Zapdos, and Articuno in their random battle, Shadow Snap, and Field Research events; the existing skill-level, odds, and one-time reward gates remain in place.
+- Unreleased: The one-time **Kanto Legends: Elemental Branches** task (`pallet-kanto-myths-mystery-of-the-branches`) is available from the start in Pallet Town. It introduces the legend of the three elemental branches and requires Catching, Researching, and Battling level 50 to complete. Completing it unlocks Moltres, Zapdos, and Articuno in their random battle, Shadow Snap, and Field Research events; the existing skill-level, odds, and one-time reward gates remain in place.
 
 - Release `0.43.9`: The comparison answer orb's animation wrapper now fills the drop target so the dropped Pokémon remains full sized.
 
