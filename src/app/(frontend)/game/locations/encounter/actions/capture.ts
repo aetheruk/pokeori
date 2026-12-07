@@ -1002,7 +1002,8 @@ export async function attemptCapture(
       skill: xpConfig.skill,
     })
 
-    if (location?.rewards) rewardsToGrant.push(...location.rewards)
+    // Rock Smash uses the West location for presentation, but has its own reward table.
+    if (!state.rockSmashGameId && location?.rewards) rewardsToGrant.push(...location.rewards)
     rewardsToGrant.push(
       ...await getRockSmashCaptureRewards(state.rockSmashGameId, caught, (gameId) =>
         incrementUserActivityResult(payload, user.id, 'gameResults', gameId, { wins: 1 }, { req }),

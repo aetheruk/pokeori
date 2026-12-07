@@ -1,5 +1,5 @@
 import { darkCaveEastActivity, JOHTO_DARK_CAVE_GLIMMER_TASK_ID } from '../../dark-cave-east'
-import { darkCaveWestActivity } from '../../dark-cave-west'
+import { darkCaveWestActivity, JOHTO_DARK_CAVE_SLIGHT_GLIMMER_TASK_ID } from '../../dark-cave-west'
 import {
   JOHTO_AQUATIC_MELODY_TASK_ID,
   JOHTO_DARK_CAVE_BAG_TASK_ID,
@@ -24,6 +24,8 @@ const crumbling = 'The cave wall is crumbling here, and I can hear something mov
 const breakthrough = 'Oh wow, the cave opens up even more through here!'
 const glimmer = 'I swear I just saw something glint in a few different colours on that far wall… I should smash it.'
 const shardIcon = { type: 'item', id: 'blue-shard' } as const
+const memoryIcon = { type: 'item', id: 'innate-memory' } as const
+const slightGlimmer = 'Is that a TM? Hmm, no, it looks slightly different.'
 
 const golemIcon = { type: 'pokemon', id: '76' } as const
 const boyIcon = { type: 'trainer', id: 'chronicle-silver' } as const
@@ -151,6 +153,28 @@ export const darkCaveTasks: Task[] = [
     criteria: [],
     rewards: [],
     exitModal: { title: 'Crumbling Rocks', message: crumbling, closeButtonText: 'Continue', icon, background },
+  },
+  {
+    id: JOHTO_DARK_CAVE_SLIGHT_GLIMMER_TASK_ID,
+    name: 'Slight Glimmer',
+    description: slightGlimmer,
+    category: 'Johto',
+    subCategory: 'Dark Cave',
+    background,
+    icon: memoryIcon,
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: darkCaveWestActivity.requirements,
+    criteria: [],
+    rewards: [{ type: 'item', targetId: 'innate-memory', quantity: 1 }],
+    exitModal: {
+      title: 'Slight Glimmer',
+      message: slightGlimmer,
+      closeButtonText: 'Continue',
+      icon: memoryIcon,
+      background,
+    },
   },
   {
     id: JOHTO_DARK_CAVE_GLIMMER_TASK_ID,

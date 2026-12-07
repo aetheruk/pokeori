@@ -210,6 +210,7 @@ export interface Item {
       id: string
       minLevel?: number
     }
+    unlockResearchTmsThroughLevel?: 3 | 4 | 5
     grantPokemonResearchXp?: {
       formId?: string
       amount: number | { min: number; max: number }
@@ -513,6 +514,7 @@ export function getInventoryDisplayPlacement(item: Item): {
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||
+    item.effects?.unlockResearchTmsThroughLevel ||
     item.effects?.grantRandomPokemonMaterials ||
     item.effects?.grantRandomDyeNuts ||
     item.effects?.openRewards

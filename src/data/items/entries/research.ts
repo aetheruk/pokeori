@@ -2,6 +2,30 @@ import { Item } from '../types'
 
 export const researchItems: Item[] = [
   {
+    id: 'innate-memory',
+    name: 'Innate Memory',
+    description: 'Use on a Pokémon to unlock its Research Level 1–3 TMs early, without gaining Research XP.',
+    category: 'misc',
+    spriteId: 'innate-memory',
+    effects: { unlockResearchTmsThroughLevel: 3 },
+  },
+  {
+    id: 'powerful-memory',
+    name: 'Powerful Memory',
+    description: 'Use on a Pokémon to unlock its Research Level 1–4 TMs early, without gaining Research XP.',
+    category: 'misc',
+    spriteId: 'powerful-memory',
+    effects: { unlockResearchTmsThroughLevel: 4 },
+  },
+  {
+    id: 'ancestral-memory',
+    name: 'Ancestral Memory',
+    description: 'Use on a Pokémon to unlock its Research Level 1–5 TMs early, without gaining Research XP.',
+    category: 'misc',
+    spriteId: 'ancestral-memory',
+    effects: { unlockResearchTmsThroughLevel: 5 },
+  },
+  {
     id: 'pouch-of-nuts',
     name: 'Pouch of Apricorns',
     description:

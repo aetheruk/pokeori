@@ -28,7 +28,7 @@ import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { POKEMON_EV_CAPS, getPokemonEvTotal } from '@/utilities/pokemon/evs'
 import { items } from '@/data/items'
 import { ABILITIES } from '@/data/abilities'
-import { rollResearchXp } from '@/utilities/research/research-levels'
+import { getPokemonResearchMemoryTmIds, rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS } from '@/data/evolutions'
 import { getUser, serializePokemon, type StatName } from './utils'
 import { cache } from 'react'
@@ -239,6 +239,40 @@ export async function applyItemToPokemon(
         )
         if (unavailableReason) {
           throw new Error(unavailableReason)
+        }
+
+        if (itemDef.effects.unlockResearchTmsThroughLevel) {
+          if (!pokemon.identified) {
+            throw new Error('Identify this Pokémon before using a Memory.')
+          }
+          const tmIds = getPokemonResearchMemoryTmIds(
+            pokemon.formId,
+            itemDef.effects.unlockResearchTmsThroughLevel,
+            userInventory,
+          )
+          if (!tmIds.length) {
+            throw new Error('No new Research TMs for this Pokémon at those levels.')
+          }
+
+          // Consume inside the same transaction before grantRewards reads inventory.
+          // Writing the old inventory snapshot afterward would erase the new TMs.
+          if (currentQuantity > 1) userInventory[itemId] = currentQuantity - 1
+          else delete userInventory[itemId]
+          await setUserInventoryMap(payload as any, user.id, userInventory, { req })
+          const result = await grantRewards(
+            user.id,
+            tmIds.map((targetId) => ({ type: 'item', targetId, quantity: 1 })),
+            { source: 'pokemon-item', payload: basePayload, req },
+          )
+          if (!result.success || !result.summary.items.length) {
+            throw new Error('No new Research TMs for this Pokémon at those levels.')
+          }
+          return {
+            success: true as const,
+            message: `Used ${itemDef.name} on ${pokemon.name || 'Pokémon'}`,
+            pokemon,
+            summary: result.summary,
+          }
         }
 
         let updatedPokemon: typeof pokemon | null = null
@@ -786,6 +820,10 @@ export async function applyItemToPokemon(
       },
     )
     revalidatePath('/game/pokemon')
+    if (items.find((item) => item.id === itemId)?.effects?.unlockResearchTmsThroughLevel && result.success) {
+      revalidatePath('/game/pokedex')
+      revalidatePath('/game/inventory')
+    }
     return result
   } catch (error) {
     logger.error('Error applying item to Pokemon:', error)
