@@ -21,6 +21,10 @@ export const rockSmashGames: (BaseGameConfig & { gameType: 'rock-smash'; setting
     criteria: [{ type: 'item_owned', targetId: 'tm-rock-smash' }],
     // Settle configured rewards through the normal successful capture reward flow.
     rewards: [
+      { type: 'item', targetId: 'red-shard', quantity: 1, dropChance: 5 },
+      { type: 'item', targetId: 'blue-shard', quantity: 1, dropChance: 5 },
+      { type: 'item', targetId: 'green-shard', quantity: 1, dropChance: 5 },
+      { type: 'item', targetId: 'yellow-shard', quantity: 1, dropChance: 5 },
       {
         type: 'task_complete',
         targetId: JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID,

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 
 const transactionOptions = { req: {} as any }
 
@@ -207,12 +207,24 @@ describe('task_complete reward cascading', () => {
       return rewards.length ? (await grantRewards('user-1', rewards, transactionOptions)).summary : null
     }
 
-    expect(await settle(false)).toBeNull()
-    expect(gameActivityStatsState[gameId].wins).toBe(8)
-    expect((await settle(true))?.taskExitModals).toEqual([])
-    expect((await settle(true))?.taskExitModals?.map(({ title }) => title)).toEqual(['Break Through'])
-    expect((await settle(true))?.taskExitModals).toEqual([])
-    expect(completedTasksState[milestone]?.count).toBe(1)
+    const random = spyOn(Math, 'random').mockReturnValue(0.049)
+    try {
+      expect(await settle(false)).toBeNull()
+      expect(random).not.toHaveBeenCalled()
+      expect(gameActivityStatsState[gameId].wins).toBe(8)
+      expect(inventoryState).toEqual({})
+      const firstCatch = await settle(true)
+      expect(firstCatch?.taskExitModals).toEqual([])
+      const earnedShards = { 'red-shard': 1, 'blue-shard': 1, 'green-shard': 1, 'yellow-shard': 1 }
+      expect(inventoryState).toEqual(earnedShards)
+      random.mockReturnValue(0.051)
+      expect((await settle(true))?.taskExitModals?.map(({ title }) => title)).toEqual(['Break Through'])
+      expect((await settle(true))?.taskExitModals).toEqual([])
+      expect(completedTasksState[milestone]?.count).toBe(1)
+      expect(inventoryState).toEqual(earnedShards)
+    } finally {
+      random.mockRestore()
+    }
   })
 
   test('The Dunnest Sparce grants and reports 30 research XP for all three forms', async () => {

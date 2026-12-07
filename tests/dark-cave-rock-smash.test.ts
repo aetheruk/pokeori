@@ -73,20 +73,24 @@ describe('Dark Cave rock progression', () => {
 
   test('shows the remaining catches without revealing the reward and hides it once earned', () => {
     const item = { id: rockSmash.id, type: 'game', category: rockSmash.category, subCategory: rockSmash.subCategory, originalData: rockSmash }
-    const preview = (wins: number, earned = false) => {
+    const preview = (wins: number, earned = false): string[] => {
       const completedTasks = [discovery.id, ...(earned ? [milestone.id] : [])]
         .map((taskId) => ({ taskId, count: 1 }))
       const data = {
         completedTasks,
         gameResults: [{ gameId: rockSmash.id, wins, losses: 0 }],
       } as RequirementData
-      return getFormattedRewards(item, data, completedTasks)?.map(({ label }: { label: string }) => label)
+      return getFormattedRewards(item, data, completedTasks)?.map(({ label }: { label: string }) => label) ?? []
     }
-    expect(preview(0)).toEqual(['Available after 10 more catches'])
-    expect(preview(7)).toEqual(['Available after 3 more catches'])
-    expect(preview(9)).toEqual(['Available after 1 more catch'])
-    expect(preview(10)).toEqual(['Secret to Unlock'])
-    expect(preview(10, true)).toEqual([])
+    const shardLabels = preview(10, true)
+    expect(shardLabels).toHaveLength(4)
+    for (const colour of ['Red', 'Blue', 'Green', 'Yellow']) {
+      expect(shardLabels.some((label) => label.startsWith(`${colour} Shard`))).toBe(true)
+    }
+    expect(preview(0)).toEqual([...shardLabels, 'Available after 10 more catches'])
+    expect(preview(7)).toEqual([...shardLabels, 'Available after 3 more catches'])
+    expect(preview(9)).toEqual([...shardLabels, 'Available after 1 more catch'])
+    expect(preview(10)).toEqual([...shardLabels, 'Secret to Unlock'])
   })
 
   test('only a successful Rock Smash capture counts a win and supplies its configured rewards', async () => {
@@ -95,7 +99,13 @@ describe('Dark Cave rock progression', () => {
     expect(await getRockSmashCaptureRewards(undefined, true, recordWin)).toEqual([])
     expect(await getRockSmashCaptureRewards('dark-cave-west-catch', true, recordWin)).toEqual([])
     expect(recordWin).not.toHaveBeenCalled()
-    expect(await getRockSmashCaptureRewards(rockSmash.id, true, recordWin)).toBe(rockSmash.rewards)
+    const rewards = await getRockSmashCaptureRewards(rockSmash.id, true, recordWin)
+    expect(rewards).toBe(rockSmash.rewards)
+    expect(rewards.filter(({ type }) => type === 'item')).toEqual(
+      ['red-shard', 'blue-shard', 'green-shard', 'yellow-shard'].map((targetId) => ({
+        type: 'item', targetId, quantity: 1, dropChance: 5,
+      })),
+    )
     expect(recordWin).toHaveBeenCalledWith(rockSmash.id)
     expect(recordWin).toHaveBeenCalledTimes(1)
   })
