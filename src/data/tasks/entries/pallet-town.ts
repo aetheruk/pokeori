@@ -3431,8 +3431,8 @@ export const palletTownTasks: Task[] = [
   },
   {
     id: 'pallet-kanto-myths-mystery-of-the-branches',
-    name: 'Kanto Myths: Mystery of the Branches',
-    description: 'A researcher has become absorbed in a dusty old tome about Kanto mythology.',
+    name: 'Kanto Legends: Elemental Branches',
+    description: 'A researcher is absorbed in a dusty old book of Kanto legends.',
     category: 'Kanto',
     subCategory: 'Pallet Town',
     background: '/backgrounds/lab.avif',
@@ -3440,7 +3440,7 @@ export const palletTownTasks: Task[] = [
     repeatable: false,
     secret: false,
     completionTrigger: 'manual',
-    completeButtonText: 'Hear the Myth',
+    completeButtonText: 'Hear the Legend',
     requirements: [],
     criteria: [
       { type: 'skill_level', targetId: 'catching', count: 50 },
@@ -3455,7 +3455,7 @@ export const palletTownTasks: Task[] = [
         title: 'Researcher',
         icon: { type: 'trainer', id: 'researcher' },
         message:
-          "Oh Hey {trainer}, I know it's not strictly Research per se but I can't stop reading about Kanto mythology. Apparently in ancient times, 3 Legendary Pokemon Battled and their elemental powers caused chaos all over Kanto, until a 4th Pokemon appeared and quelled their rage.",
+          "Oh, hey {Trainer}! I know this isn’t exactly my field, but I can’t put this book of Kanto legends down. It says three Legendary Pokémon once fought here. Their elemental powers tore through Kanto until a fourth Pokémon showed up and stopped them.",
         buttons: [{ text: 'No way.', type: 'navigate', id: 2 }],
       },
       {
@@ -3464,7 +3464,7 @@ export const palletTownTasks: Task[] = [
         title: 'Researcher',
         icon: { type: 'trainer', id: 'researcher' },
         message:
-          'Yeah! After being overpowered by the mysterious 4th Pokemon each infused part of their power into 3 branches as a promise to keep balance in the region.',
+          'Yeah! It doesn’t say who the fourth Pokémon was. But after the fight, the other three each put some of their power into a branch as a promise to keep the peace.',
         buttons: [{ text: 'That is amazing!', type: 'success' }],
       },
     ],

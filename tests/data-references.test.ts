@@ -4624,6 +4624,8 @@ describe('static data references', () => {
     const mythsTask = tasks.find(
       (entry) => entry.id === 'pallet-kanto-myths-mystery-of-the-branches',
     )
+    expect(mythsTask?.name).toBe('Kanto Legends: Elemental Branches')
+    expect(mythsTask?.completeButtonText).toBe('Hear the Legend')
     expect(mythsTask?.subCategory).toBe('Pallet Town')
     expect(mythsTask?.requirements).toEqual([])
     expect(mythsTask?.criteria).toEqual([
