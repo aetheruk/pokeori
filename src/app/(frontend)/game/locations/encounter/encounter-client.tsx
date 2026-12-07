@@ -168,6 +168,7 @@ interface EncounterData {
   companionLevel?: number
   formResearchLevel?: number
   isEligibleForReplay?: boolean
+  rockSmashGameId?: string
   specialEncounter?: {
     type: 'silph-scope-ghost'
     requiredItemId: string

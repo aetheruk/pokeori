@@ -17,16 +17,17 @@ import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getShinyChance } from '@/utilities/pokemon/shiny-odds'
 import { redis } from '@/utilities/redis'
-import { isValidRockSmashTranscript, ROCK_SMASH_WINDOW_MS, rockSmashPokemonPool, rollRockSmashPokemon } from '@/utilities/research/rock-smash'
+import { isRockSmashTapTarget, isValidRockSmashTranscript, rockSmashPokemonPool, rollRockSmashPokemon, rollRockSmashTapTarget } from '@/utilities/research/rock-smash'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import { incrementUserActivityResult } from '@/utilities/user-state'
 
 type RockCatch = { speciesId: number; formId: string; level: number; shiny: boolean; taskExitModal?: TaskExitModal }
-type Round = { startTime: number; gameStartTime: number; cleared?: RockCatch; catchStartTime?: number; catchOpened?: boolean }
+type Round = { startTime: number; gameStartTime: number; requiredTaps: number; cleared?: RockCatch; catchStartTime?: number; catchOpened?: boolean }
 
 const roundKey = (userId: string) => `rock-smash:round:${userId}`
 const encounterKey = (userId: string) => `encounter:${userId}`
 const gameKey = (userId: string) => `game:${userId}`
+const roundRetention = (game: GameActivityState) => Math.ceil((game.expiry - Date.now()) / 1000) + 150
 
 async function getRockActivity(userId: string): Promise<GameActivityState | null> {
   const game = await redis.get(gameKey(userId)) as GameActivityState | null
@@ -44,18 +45,21 @@ export async function beginRockSmash() {
   if (!lock.acquired) return { success: false as const, error: 'Your previous action is still finishing.' }
   try {
     const game = await getRockActivity(user.id)
-    if (!game) return { success: false as const, error: 'Open Rock Smash from Explore first.' }
+    if (!game) return { success: false as const, error: 'Open Crumbling Wall from Explore first.' }
     const key = roundKey(user.id)
     const current = await redis.get(key) as Round | null
     const startTime = Date.now()
     if (current?.gameStartTime === game.startTime && !current.catchOpened) {
-      if (current.cleared) return { success: true as const, startTime: current.startTime, completed: true }
-      if (startTime < current.startTime + ROCK_SMASH_WINDOW_MS) {
-        return { success: false as const, error: 'This rock is still active. Try again when the timer ends.' }
+      if (current.cleared) {
+        return { success: true as const, startTime: current.startTime, requiredTaps: current.requiredTaps, completed: true, taskExitModal: current.cleared.taskExitModal }
+      }
+      if (isRockSmashTapTarget(current.requiredTaps)) {
+        return { success: true as const, startTime: current.startTime, requiredTaps: current.requiredTaps }
       }
     }
-    await redis.set(key, { startTime, gameStartTime: game.startTime } satisfies Round, { ex: 150 })
-    return { success: true as const, startTime }
+    const requiredTaps = rollRockSmashTapTarget()
+    await redis.set(key, { startTime, gameStartTime: game.startTime, requiredTaps } satisfies Round, { ex: roundRetention(game) })
+    return { success: true as const, startTime, requiredTaps }
   } finally {
     await releaseActionLock(lock)
   }
@@ -82,7 +86,7 @@ export async function finishRockSmash(input: { startTime: number; tapOffsetsMs: 
     if (round.cleared) {
       return { success: true as const, breakThrough: !!round.cleared.taskExitModal, taskExitModal: round.cleared.taskExitModal }
     }
-    const valid = isValidRockSmashTranscript(input.tapOffsetsMs, Date.now() - round.startTime)
+    const valid = isValidRockSmashTranscript(input.tapOffsetsMs, round.requiredTaps, Date.now() - round.startTime)
     const payload = await getPayload({ config: configPromise })
     const receipt = {
       userId: user.id,
@@ -103,7 +107,7 @@ export async function finishRockSmash(input: { startTime: number; tapOffsetsMs: 
       return { speciesId: target.speciesId, formId: target.formId, level, shiny, taskExitModal: reward?.summary.taskExitModals?.[0] }
     })
     if (!result) return { success: false as const, error: 'The rock held. Try again.' }
-    await redis.set(key, { ...round, cleared: result }, { ex: 150 })
+    await redis.set(key, { ...round, cleared: result }, { ex: roundRetention(game) })
     return { success: true as const, breakThrough: !!result.taskExitModal, taskExitModal: result.taskExitModal }
   } catch (error) {
     console.error('Could not settle Rock Smash:', error)
@@ -154,6 +158,7 @@ export async function enterRockSmashCatch(input: { startTime: number }) {
     await redis.set(key, { ...round, catchStartTime: startTime }, { ex: 150 })
     const state: EncounterState = {
       userId: user.id, locationId: 'dark-cave-west-catch', background: darkCaveWestActivity.background,
+      rockSmashGameId: game.encounterId,
       pokemonId: target.speciesId, formId: target.formId, level: target.level,
       isShiny: target.shiny, rarity: target.shiny ? 'shiny' : 'normal',
       gender: rollPokemonGender(target.speciesId), startTime, expiry: startTime + duration * 1000,

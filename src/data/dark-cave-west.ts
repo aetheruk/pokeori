@@ -24,9 +24,15 @@ export const darkCaveWestLevelRange = {
   max: route30LevelRange.max + 1,
 }
 
+export const darkCaveCommonEncounters: LocationEncounter[] = [
+  { speciesId: 75, formId: '75', chance: 40 }, // Graveler
+  { speciesId: 74, formId: '74', chance: 20 }, // Geodude
+  { speciesId: 42, formId: '42', chance: 24 }, // Golbat
+  { speciesId: 41, formId: '41', chance: 15 }, // Zubat
+]
+
 export const darkCaveWestEncounters: LocationEncounter[] = [
-  { speciesId: 75, formId: '75', chance: 60 }, // Graveler
-  { speciesId: 42, formId: '42', chance: 39 }, // Golbat
+  ...darkCaveCommonEncounters,
   { speciesId: 206, formId: '206', chance: 1 }, // Dunsparce
 ]
 

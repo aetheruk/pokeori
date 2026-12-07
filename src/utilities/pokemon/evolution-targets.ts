@@ -16,6 +16,10 @@ const DARUMAKA_SPECIES_ID = 554
 const DARMANITAN_SPECIES_ID = 555
 const TANDEMAUS_SPECIES_ID = 924
 const MAUSHOLD_SPECIES_ID = 925
+const DUNSPARCE_SPECIES_ID = 206
+const DUDUNSPARCE_SPECIES_ID = 982
+const DUDUNSPARCE_THREE_SEGMENT_FORM_ID = '10255'
+const DUDUNSPARCE_THREE_SEGMENT_CHANCE = 0.01
 const DARMANITAN_FORM_IDS = {
   standard: '555',
   zen: '10017',
@@ -153,6 +157,16 @@ export function resolveEvolutionTargetForm(
     evolution.speciesId === MAUSHOLD_SPECIES_ID
   ) {
     return random() < 0.01 ? 'Family of Three' : 'base'
+  }
+
+  // Resolve the rare outcome here so generated evolution data stays in sync.
+  if (
+    pokemon.speciesId === DUNSPARCE_SPECIES_ID &&
+    evolution.speciesId === DUDUNSPARCE_SPECIES_ID
+  ) {
+    return random() < DUDUNSPARCE_THREE_SEGMENT_CHANCE
+      ? DUDUNSPARCE_THREE_SEGMENT_FORM_ID
+      : 'base'
   }
 
   return evolution.targetForm || 'base'

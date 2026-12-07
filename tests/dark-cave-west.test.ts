@@ -36,7 +36,7 @@ describe('Dark Cave (West)', () => {
   })
 
   test('shares the same level 27–34 weighted land pool across all three modes', () => {
-    const pool = [[75, 60], [42, 39], [206, 1]]
+    const pool = [[75, 40], [74, 20], [42, 24], [41, 15], [206, 1]]
     const range = { min: 27, max: 34 }
     expect(catching.levelRange).toEqual(range)
     expect(research.settings.levelRange).toEqual(range)

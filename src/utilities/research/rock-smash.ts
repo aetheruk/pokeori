@@ -1,20 +1,22 @@
-import {
-  JOHTO_ROCK_SMASH_TAPS,
-  JOHTO_ROCK_SMASH_TIME_SECONDS,
-} from '@/data/johto-crystal-investigation'
-
-export const ROCK_SMASH_WINDOW_MS = JOHTO_ROCK_SMASH_TIME_SECONDS * 1000
+export const ROCK_SMASH_MIN_TAPS = 15
+export const ROCK_SMASH_MAX_TAPS = 35
 export const ROCK_SMASH_MIN_TAP_SPACING_MS = 45
-// Allow for the start response and finish request travelling over a mobile connection.
-const FINISH_NETWORK_GRACE_MS = 2200
 
-export function isValidRockSmashTranscript(taps: unknown, serverElapsedMs: number): boolean {
-  if (!Array.isArray(taps) || taps.length !== JOHTO_ROCK_SMASH_TAPS ||
-      !Number.isFinite(serverElapsedMs) || serverElapsedMs < 0 ||
-      serverElapsedMs > ROCK_SMASH_WINDOW_MS + FINISH_NETWORK_GRACE_MS) return false
+export function isRockSmashTapTarget(target: unknown): target is number {
+  return typeof target === 'number' && Number.isInteger(target) &&
+    target >= ROCK_SMASH_MIN_TAPS && target <= ROCK_SMASH_MAX_TAPS
+}
+
+export function rollRockSmashTapTarget(random = Math.random): number {
+  return ROCK_SMASH_MIN_TAPS + Math.floor(random() * (ROCK_SMASH_MAX_TAPS - ROCK_SMASH_MIN_TAPS + 1))
+}
+
+export function isValidRockSmashTranscript(taps: unknown, requiredTaps: number, serverElapsedMs: number): boolean {
+  if (!isRockSmashTapTarget(requiredTaps) || !Array.isArray(taps) || taps.length !== requiredTaps ||
+      !Number.isFinite(serverElapsedMs) || serverElapsedMs < 0) return false
   return taps.every((offset, i) =>
     typeof offset === 'number' && Number.isFinite(offset) && offset >= 0 &&
-    offset <= ROCK_SMASH_WINDOW_MS && offset <= serverElapsedMs &&
+    offset <= serverElapsedMs &&
     (i === 0 || offset - taps[i - 1] >= ROCK_SMASH_MIN_TAP_SPACING_MS),
   )
 }

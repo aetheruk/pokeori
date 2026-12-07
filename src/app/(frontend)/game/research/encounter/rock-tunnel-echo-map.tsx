@@ -39,6 +39,7 @@ import {
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getEchoMapTileLight } from '@/utilities/research/echo-map-light'
 import {
   completeGame as completeGameActivity,
   startGame,
@@ -440,7 +441,12 @@ export function RockTunnelEchoMapGame({
               const playerHere = samePosition(player, cell)
               const exitHere = samePosition(encounter.settings.exit, cell)
               const exitSprite = cell.y === 0 ? wallGoalSprite : winTileSprite
-              const visible = !introBlocksMap && (revealActive || playerHere)
+              const illumination = getEchoMapTileLight(cell, player, {
+                introBlocksMap,
+                revealActive,
+                light: encounter.settings.light,
+              })
+              const visible = illumination > 0
 
               return (
                 <div
@@ -478,8 +484,14 @@ export function RockTunnelEchoMapGame({
                       aria-hidden="true"
                     />
                   )}
-                  {!visible && (
-                    <div className="absolute inset-0 z-30 bg-[#081014]/95" />
+                  {illumination < 1 && (
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute inset-0 z-30',
+                        illumination === 0.5 ? 'bg-[#081014]/50' : 'bg-[#081014]/95',
+                      )}
+                    />
                   )}
 
                   {exitHere && visible && exitSprite && (
@@ -507,7 +519,7 @@ export function RockTunnelEchoMapGame({
                       />
                     </div>
                   )}
-                  {visible && !playerHere && (
+                  {illumination === 1 && !playerHere && (
                     <div
                       className={cn(
                         'pointer-events-none absolute inset-0 z-20 transition-opacity',

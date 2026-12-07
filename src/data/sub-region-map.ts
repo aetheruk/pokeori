@@ -447,7 +447,7 @@ export const subCategories: Record<string, RegionData> = {
     region: 'Johto',
     order: 30,
     image: '/backgrounds/johto-dark-cave.avif',
-    icon: { type: 'pokemon', id: '41' },
+    icon: { type: 'pokemon', id: '206' },
     music: '/music/johto-dark-cave.m4a',
     description: 'A sprawling, dim cave with entrances across Johto.',
     unlockRequirements: [{ type: 'task_completed', targetId: JOHTO_ON_HIS_TRAIL_TASK_ID }],

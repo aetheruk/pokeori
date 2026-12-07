@@ -12,6 +12,9 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import type { TaskExitModal, TaskIcon } from '@/data/tasks'
 import type { TcgCard } from '@/data/tcg/types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
+import { getGameActivityRoute } from '@/utilities/games/activity-domain'
+import { startGame } from '@/utilities/games/client-action-recovery'
+import { startEncounterReplay } from '@/utilities/games/encounter-replay'
 import { isGridExploreReturnPath } from '@/utilities/games/grid-explore-return'
 import { startEncounter } from '../actions'
 
@@ -336,8 +339,10 @@ export function EncounterResults({
                 setReplayLoading(true)
                 onReplayStart()
                 try {
-                  const res = await startEncounter(encounter.locationId)
-                  if (res?.success) {
+                  const target = await startEncounterReplay(encounter, startEncounter, startGame)
+                  if (target === 'rock-smash') {
+                    router.push(getGameActivityRoute('rock-smash'))
+                  } else if (target === 'location') {
                     onReplay()
                   } else {
                     setReplayLoading(false)

@@ -1127,9 +1127,9 @@ export const getEncounter = cache(async () => {
     (entry: any) => !!entry?.caught,
   )
 
-  let isEligibleForReplay = false
+  let isEligibleForReplay = !!state.rockSmashGameId
   const location = (state.locationSnapshot as any)?.eventContexts?.length ? await getEffectiveContent('location', state.locationId, user) : state.locationSnapshot || locations.find((l) => l.id === state.locationId)
-  if (location && !state.chronicle && !state.alphaBattleId) {
+  if (location && !state.rockSmashGameId && !state.chronicle && !state.alphaBattleId) {
     isEligibleForReplay = await isActivityEligibleForReplay(
       user as User,
       location,
@@ -1157,6 +1157,7 @@ export const getEncounter = cache(async () => {
     inventory: inventoryArray,
     locationId: state.locationId,
     locationSnapshot: state.locationSnapshot,
+    rockSmashGameId: state.rockSmashGameId,
     background: (state as any).background, // From fishing or location encounter
     encounterLevel: state.level,
     kidMode: user.kidMode || false,

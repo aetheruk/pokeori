@@ -443,6 +443,7 @@ export interface GameSettings {
   maxRotations?: number
   // Rock Tunnel Echo Map specific
   revealDurationMs?: number
+  light?: boolean
   // Art Academy specific
   formId?: string
   paletteSize?: number

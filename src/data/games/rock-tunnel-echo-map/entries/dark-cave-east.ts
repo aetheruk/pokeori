@@ -46,6 +46,7 @@ export const darkCaveEastEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
     isEligibleForReplay: false,
     settings: {
       variant: 'echo-map',
+      light: true,
       tilePaletteId: 'basic-cave',
       themeColour: '#80d6cf',
       background,

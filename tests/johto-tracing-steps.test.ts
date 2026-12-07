@@ -118,6 +118,7 @@ describe('Tracing Our Steps', () => {
     expect(witness.enterModal?.at(-1)?.buttons).toEqual([{ text: 'Head for Route 31', type: 'success' }])
     expect(cave).toMatchObject({
       region: 'Johto', image: '/backgrounds/johto-dark-cave.avif',
+      icon: { type: 'pokemon', id: '206' },
       unlockRequirements: [{ type: 'task_completed', targetId: witness.id }],
     })
     expect(met(cave.unlockRequirements!, [JOHTO_BOY_AT_HARBOUR_TASK_ID])).toBe(false)
