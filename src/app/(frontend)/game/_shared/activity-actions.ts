@@ -93,6 +93,7 @@ import {
 } from '@/utilities/research/research-levels'
 import { maybeBuildFieldObservationEggReward } from '@/utilities/day-care/eggs'
 import { getRequiredResearchWins } from '@/utilities/research/required-wins'
+import { getEchoMapFlashCompanion } from '@/utilities/research/echo-map-flash-companion'
 import { validateProcedureOrder } from '@/utilities/research/procedure-order'
 import type { FieldObservationSettings } from '@/data/games/field-observation'
 import type { ArtAcademySettings } from '@/data/games/art-academy'
@@ -1370,6 +1371,21 @@ export async function startGameActivity(
 
       encounter = await applyChronicleGridPlayerIcon(encounter, user.id, true)
 
+      const isEchoMap = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'echo-map'
+      const readActiveCompanion = async () => {
+        const result = await payload.find({
+          collection: 'pokemon',
+          where: {
+            and: [
+              { user: { equals: user.id } },
+              { isCompanion: { equals: true } },
+            ],
+          },
+          limit: 1,
+        })
+        return result.docs[0]
+      }
+
       if (domain === 'grid-minigame') {
         const parentGridState = await ensureGridAdventureSessionForUser(user.id)
         if (!isAuthoredGridMinigameTarget(parentGridState, encounter.id)) {
@@ -1556,6 +1572,9 @@ export async function startGameActivity(
           return {
             success: true,
             restored: true,
+            ...(isEchoMap && {
+              flashCompanion: getEchoMapFlashCompanion(await readActiveCompanion()),
+            }),
             encounterId: existingState.encounterId,
             nextPokemonId: existingState.currentPokemonId,
             nextItemId: existingState.currentItemId,
@@ -1842,19 +1861,9 @@ export async function startGameActivity(
         }
       }
 
-      const activePoke = await payload.find({
-        collection: 'pokemon',
-        where: {
-          and: [
-            { user: { equals: user.id } },
-            { isCompanion: { equals: true } },
-          ],
-        },
-        limit: 1,
-      })
-      const activeAbilityId = (activePoke.docs[0] as any)?.ability || undefined
-      const activeAbilitySourceFormId =
-        (activePoke.docs[0] as any)?.formId || undefined
+      const activeCompanion = await readActiveCompanion()
+      const activeAbilityId = activeCompanion?.ability || undefined
+      const activeAbilitySourceFormId = activeCompanion?.formId || undefined
       const activeAbility = activeAbilityId
         ? ABILITIES[activeAbilityId]
         : undefined
@@ -2383,6 +2392,9 @@ export async function startGameActivity(
 
       return {
         success: true,
+        ...(isEchoMap && {
+          flashCompanion: getEchoMapFlashCompanion(activeCompanion),
+        }),
         nextPokemonId: state.currentPokemonId,
         nextItemId: state.currentItemId,
         roundData: state.roundData,
