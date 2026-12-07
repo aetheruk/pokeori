@@ -16,7 +16,32 @@ const breakthrough = 'Oh wow, the cave opens up even more through here!'
 const glimmer = 'I swear I just saw something glint in a few different colours on that far wall… I should smash it.'
 const shardIcon = { type: 'item', id: 'blue-shard' } as const
 
+const melodyIcon = { type: 'item', id: 'clear-bell' } as const
+
 export const darkCaveTasks: Task[] = [
+  {
+    id: 'dark-cave-aquatic-melody',
+    name: 'Aquatic Melody',
+    description: 'It’s so dark in here, but I can hear something singing in the distance.',
+    category: darkCaveWestActivity.category,
+    subCategory: darkCaveWestActivity.subCategory,
+    background,
+    icon: melodyIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Listen',
+    requirements: darkCaveWestActivity.requirements,
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Aquatic Melody',
+      message: 'The singing seems to be coming from deeper in the cave, past the deep pools. It’s too dark to make out what it is, even with Flash, and I really don’t fancy a swim.',
+      closeButtonText: 'Continue',
+      icon: melodyIcon,
+      background,
+    },
+  },
   {
     id: JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID,
     name: 'Crumbling Rocks',
