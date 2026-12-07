@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { getPixelGridMetrics } from '@/components/game/shared/pixel-grid-board'
 import { allGames } from '@/data/games'
+import { validateGameItem } from '@/data/games/schemas'
+import { JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID } from '@/data/dark-cave-east'
 import { rockTunnelEchoMapGames, type RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map'
 import { JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_ON_HIS_TRAIL_TASK_ID } from '@/data/johto-crystal-investigation'
 import { verifyEchoMapProof } from '@/utilities/research/puzzle-verification'
+import { getEchoMapTileLight } from '@/utilities/research/echo-map-light'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const game = rockTunnelEchoMapGames.find(({ id }) => id === JOHTO_DARK_CAVE_FLASH_GAME_ID)!
@@ -37,6 +40,33 @@ function shortestRoute(settings: RockTunnelEchoMapSettings) {
 }
 
 describe('Dark Cave Flash maze', () => {
+  test('opts both Dark Cave boards into half light and leaves the existing boards off', () => {
+    const litIds = rockTunnelEchoMapGames.filter(({ settings }) => settings.light).map(({ id }) => id)
+    expect(litIds.sort()).toEqual([JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID].sort())
+    const entry = allGames.find(({ id }) => id === game.id)!
+    expect(validateGameItem(entry).success).toBe(true)
+    expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: false } }).success).toBe(true)
+    expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: 'true' } }).success).toBe(false)
+  })
+
+  test('half lights the eight neighbouring tiles and follows the player after Flash fades', () => {
+    const player = { x: 3, y: 3 }
+    const options = { introBlocksMap: false, revealActive: false, light: true }
+    const halfLit: string[] = []
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 7; x++) {
+        if (getEchoMapTileLight({ x, y }, player, options) === 0.5) halfLit.push(`${x},${y}`)
+      }
+    }
+    expect(halfLit).toEqual(['2,2', '3,2', '4,2', '2,3', '4,3', '2,4', '3,4', '4,4'])
+    expect(getEchoMapTileLight(player, player, options)).toBe(1)
+    expect(getEchoMapTileLight({ x: 2, y: 3 }, { x: 4, y: 3 }, options)).toBe(0)
+    expect(getEchoMapTileLight({ x: 5, y: 3 }, { x: 4, y: 3 }, options)).toBe(0.5)
+    expect(getEchoMapTileLight({ x: 4, y: 3 }, player, { introBlocksMap: false, revealActive: false })).toBe(0)
+    expect(getEchoMapTileLight({ x: 0, y: 0 }, player, { ...options, revealActive: true })).toBe(1)
+    expect(getEchoMapTileLight(player, player, { ...options, introBlocksMap: true, revealActive: true })).toBe(0)
+  })
+
   test('appears after the harbour witness, can be retried, and closes after the first win', () => {
     expect(allGames.find(({ id }) => id === game.id)).toMatchObject({
       gameType: 'grid-puzzle', category: 'Johto', subCategory: 'Dark Cave',

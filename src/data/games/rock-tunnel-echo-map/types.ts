@@ -25,6 +25,8 @@ export interface RockTunnelEchoMapSettings {
   timeLimit?: number
   maxMoves?: number
   revealDurationMs?: number
+  /** Keep the eight neighbouring tiles half lit after the opening Flash. Defaults to false. */
+  light?: boolean
   winRate?: number
   themeColour?: string
   background?: string

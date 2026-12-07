@@ -288,6 +288,7 @@ WebKit, which may still permit history swipes despite that CSS property.
 
 ## Grid Puzzle: Echo Map variant
 - Rock Tunnel Echo Map entries are authored through `settings.gridSize`, `playerStart`, `exit`, `walls`, optional `holes`, optional `timeLimit`, optional `maxMoves`, opening echo reveal timing, and a shared `tilePaletteId`.
+- Optional `settings.light: true` keeps the eight tiles around the player half lit after the opening Flash, including diagonals, hazards and walls. Omit the flag or set it to false for the original visibility rules.
 - The maze reveals once at the start, then goes dark except for the tile under the player. Hole tiles are shown during the opening echo and instantly fail the run when stepped on.
 
 ## Art Academy
