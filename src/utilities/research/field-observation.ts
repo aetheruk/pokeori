@@ -120,6 +120,23 @@ export interface FieldObservationRewardSubject {
   pokemonResearchXp: number
 }
 
+export function rollFieldObservationPhotoSubject(
+  settings: FieldObservationSettings,
+  random: RandomFn = Math.random,
+): FieldObservationRewardSubject | undefined {
+  const pool = normalizePool(settings.pokemonPool)
+  if (!pool.length) return undefined
+  const { speciesId, formId } = pickWeighted(pool, random)
+  const form = getPokemonForm(formId) || getPokemonSpecies(speciesId)
+  return {
+    speciesId,
+    formId,
+    level: rollLevel(settings.levelRange.min, settings.levelRange.max, random),
+    baseExperience: form?.base_experience,
+    pokemonResearchXp: 1,
+  }
+}
+
 export interface FieldObservationPrivateRoundData {
   correctOptionId: string
   questionType: string
