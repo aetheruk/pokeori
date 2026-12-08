@@ -74,6 +74,7 @@ import {
   SAFARI_ENCOUNTER_TTL_SECONDS,
 } from '@/utilities/pokemon/safari-catch'
 import { BASE_SHINY_CHANCE, getShinyChance } from '@/utilities/pokemon/shiny-odds'
+import { FIELD_RESEARCH_SNAP_CATCH_PREFIX } from '@/utilities/research/field-research-snap'
 import { getEffectiveContent } from '@/utilities/events/server'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
 import { combinedShinyChance, resolveRarityChances, resolveGeneratedPokemonRarity } from '@/utilities/pokemon/rarity-chances'
@@ -1129,7 +1130,7 @@ export const getEncounter = cache(async () => {
 
   let isEligibleForReplay = !!state.rockSmashGameId
   const location = (state.locationSnapshot as any)?.eventContexts?.length ? await getEffectiveContent('location', state.locationId, user) : state.locationSnapshot || locations.find((l) => l.id === state.locationId)
-  if (location && !state.rockSmashGameId && !state.chronicle && !state.alphaBattleId) {
+  if (location && !state.locationId.startsWith(FIELD_RESEARCH_SNAP_CATCH_PREFIX) && !state.rockSmashGameId && !state.chronicle && !state.alphaBattleId) {
     isEligibleForReplay = await isActivityEligibleForReplay(
       user as User,
       location,
