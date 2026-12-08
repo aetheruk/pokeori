@@ -16,6 +16,7 @@ const currencyIds = new Set(currencies.map((currency) => currency.id))
 const conditionTargets: Record<string, EventKind> = {
   battle_result: 'battle',
   location_encounter_result: 'location',
+  location_catch_streak: 'location',
   field_research_result: 'field-research',
   task_completed: 'task',
   task_active: 'task',

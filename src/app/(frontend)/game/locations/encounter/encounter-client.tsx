@@ -28,7 +28,7 @@ import {
 } from '@/data/items/types'
 import { cn } from '@/lib/utils'
 import { recoverGameAction } from '@/utilities/games/action-recovery'
-import { getCaptureRingScale } from '@/utilities/pokemon/capture-timing'
+import { canBeginEarlyCapture, getCaptureRingScale } from '@/utilities/pokemon/capture-timing'
 import { resolveEncounterMusic } from '@/utilities/pokemon/encounter-music'
 import { beginCaptureAim } from './actions/capture-aim'
 import {
@@ -114,6 +114,7 @@ const LevelUpModal = nextDynamic(
   },
 )
 
+import { isCatchStreakMilestone } from '@/utilities/pokemon/catch-streak'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
@@ -147,6 +148,8 @@ interface EncounterData {
   duration: number
   currentCatchRate: number
   questionsAnsweredCount: number
+  captureAttempts?: number
+  catchStreak?: number
   barrier?: {
     strength: number
     regeneration?: number
@@ -215,6 +218,7 @@ function getBallAdjustedCatchRate(
   activeAbility?: AbilityConfig,
   sourceFormId?: string,
   extraQuestionBonus = 0,
+  captureAttempt = 0,
 ): number {
   const hour = new Date().getHours()
   const baseRate = species?.capture_rate || 100
@@ -232,6 +236,7 @@ function getBallAdjustedCatchRate(
     ballId: effectiveBallId,
     species,
     turnCount,
+    captureAttempt,
     targetLevel,
     userActiveLevel,
     isCaughtBefore: hasCaughtEncounterSpecies,
@@ -587,6 +592,11 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const [phase, setPhase] = useState<'quiz' | 'safari' | 'capture' | 'result'>(
     'quiz',
   )
+  // An early aim is just a view of the existing quiz phase, not a free escape.
+  const [earlyAimOpen, setEarlyAimOpen] = useState(false)
+  const earlyAimActive = phase === 'quiz' && earlyAimOpen
+  const captureView = phase === 'capture' || earlyAimActive
+  const earlyAimOpenedRef = useRef(false)
   const [catchRate, setCatchRate] = useState(0)
   const [currentLocation, setCurrentLocation] = useState<
     (typeof locations)[0] | null
@@ -828,7 +838,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   useEffect(() => {
     if (!isCapturing) captureInFlightRef.current = false
     const isCaptureAimPhase =
-      phase === 'capture' ||
+      captureView ||
       (phase === 'safari' && encounter?.encounterMode === 'safari')
     if (
       !isCaptureAimPhase ||
@@ -851,7 +861,17 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       frame = window.requestAnimationFrame(tick)
     }
     void (async () => {
-      const response = await recoverGameAction(() => beginCaptureAim(), 'Unable to prepare this throw. Retry to aim.', (value) => value.success ? undefined : value.error || 'Unable to prepare this throw.')
+      const response = await recoverGameAction(
+        () => beginCaptureAim(earlyAimActive ? 'early' : undefined),
+        'Unable to prepare this throw. Retry to aim.',
+        // A timer expiry can legitimately prevent early aiming; the natural
+        // capture view will prepare its own challenge without a restart prompt.
+        (value) => value.success || earlyAimActive ? undefined : value.error || 'Unable to prepare this throw.',
+      )
+      if (!disposed && earlyAimActive && !response.success) {
+        setEarlyAimOpen(false)
+        return
+      }
       if (disposed || !response.success || !response.timing) return
       captureTimingRef.current = { id: response.timing.id, age: response.timing.serverNow - response.timing.startedAt, receivedAt: performance.now() }
       setCaptureAimReady(true)
@@ -862,6 +882,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     encounter?.currentCatchRate,
     encounter?.encounterMode,
     encounter?.safari?.actions,
+    captureView,
+    earlyAimActive,
     hasAttemptedCapture,
     isCapturing,
     phase,
@@ -1247,6 +1269,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             messages?: string[]
             failMessage?: string
             secondChance?: boolean
+            catchStreak?: number
             keepNetLost?: boolean
             throwQuality?: ThrowQuality
             throwStageBonus?: number
@@ -1262,6 +1285,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               status: 'active' | 'ready_to_claim' | 'failed'
               progressed: boolean
             }
+          }
+          if (captureData.secondChance) {
+            setEncounter((current) => current ? {
+              ...current,
+              captureAttempts: (current.captureAttempts || 0) + 1,
+              catchStreak: captureData.catchStreak ?? current.catchStreak,
+            } : current)
           }
           setCaptureAnimationData((current) => ({
             ballId: current?.ballId || ball.id,
@@ -1694,9 +1724,25 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     encounter.rarity ?? (encounter.isShiny ? 'shiny' : 'normal')
   const encounterRarityLabel = getPokemonRarityEffect(encounterRarity).label
   const isSafariEncounter = encounter.encounterMode === 'safari'
+  const showEarlyAimToggle = earlyAimActive || (
+    phase === 'quiz' && balls.length > 0 &&
+    canBeginEarlyCapture({ ...encounter, currentCatchRate: catchRate, qte: activeQte }, Date.now())
+  )
+  const toggleEarlyAim = () => {
+    if (!earlyAimActive && !earlyAimOpenedRef.current) {
+      earlyAimOpenedRef.current = true
+      if (!encounter.questionsAnsweredCount && !encounter.captureAttempts) {
+        const quickBallIndex = balls.findIndex(({ id }) => id === 'quick-ball')
+        if (quickBallIndex >= 0) setSelectedBallIndex(quickBallIndex)
+      }
+    }
+    setCaptureAimReady(false)
+    captureTimingRef.current = null
+    setEarlyAimOpen(!earlyAimActive)
+  }
   const selectedBall =
     (isSafariEncounter && balls[0]) ||
-    (phase === 'capture' && balls[selectedBallIndex]
+    (captureView && balls[selectedBallIndex]
       ? balls[selectedBallIndex]
       : null)
   const targetLevel =
@@ -1706,7 +1752,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const barrierActive = encounter?.barrier?.active === true
   const visibleCatchRate = catchRate
   const throwDisplayStageBonus =
-    (phase === 'capture' || (phase === 'safari' && isSafariEncounter)) &&
+    (captureView || (phase === 'safari' && isSafariEncounter)) &&
     throwFeedback
       ? getThrowStageBonus(throwFeedback.quality)
       : 0
@@ -1726,6 +1772,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           encounter?.activeAbility,
           encounter?.companionFormId,
           throwDisplayStageBonus,
+          encounter.captureAttempts || 0,
         )
       : applyCatchAbilityModifier(visibleCatchRate, {
           activeAbility: encounter?.activeAbility,
@@ -1866,6 +1913,18 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           </div>
         )}
 
+        {typeof encounter.catchStreak === 'number' && (
+          <div
+            role="status"
+            aria-label={`Catch streak: ${encounter.catchStreak}`}
+            className={cn(
+              'pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-game-night-border bg-game-night-surface/90 px-2.5 py-1 text-xs font-semibold text-game-night-ink',
+              isCatchStreakMilestone(encounter.catchStreak + 1) && 'border-game-ochre text-game-ochre',
+            )}
+          >
+            Streak {encounter.catchStreak}
+          </div>
+        )}
         {/* Catch Rate Arc Ring - Top Left */}
         {!isSilphScopeGhostLocked && !isSafariEncounter && (
           <div className="absolute top-3 left-3 z-10">
@@ -1874,6 +1933,25 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         )}
 
         {/* Answer feedback flash overlay on sprite area */}
+        {showEarlyAimToggle && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
+            aria-pressed={earlyAimActive}
+            title={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
+            disabled={isCapturing || showCaptureAnimation || submittingAnswer || submittingQte || usingItem || showItemsModal || questionLoading || answerStatus !== null}
+            onClick={toggleEarlyAim}
+            className={cn(
+              'absolute bottom-3 right-3 z-40 size-11 rounded-full border-game-night-border bg-game-night-surface/90 shadow-md hover:bg-game-night-surface',
+              earlyAimActive && 'border-game-ochre ring-1 ring-game-ochre/70',
+            )}
+          >
+            <ItemSprite itemId="poke-ball" alt="" width={24} height={24} className="size-6 object-contain pixelated" />
+          </Button>
+        )}
+
         <AnimatePresence>
           {answerStatus && (
             <motion.div
@@ -1913,7 +1991,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             {encounter.isAlpha && !isSilphScopeGhostLocked && (
               <AlphaParticles className="-inset-x-5 -inset-y-8 z-0" />
             )}
-            {(phase === 'capture' ||
+            {(captureView ||
               (phase === 'safari' && isSafariEncounter)) &&
               !showCaptureAnimation &&
               !isCapturing &&
@@ -1947,7 +2025,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               )}
             <AnimatePresence>
               {throwFeedback &&
-                (phase === 'capture' ||
+                (captureView ||
                   (phase === 'safari' && isSafariEncounter)) && (
                   <motion.div
                     key={throwFeedback.id}
@@ -2058,13 +2136,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       <div
         className={cn(
           'game-paper-background relative flex flex-1 flex-col justify-center border-t border-game-border bg-game-canvas p-4 text-game-ink xl:col-start-2 xl:row-start-1 xl:row-span-2 xl:min-h-0 xl:border-l xl:border-t-0 xl:p-5',
-          phase === 'capture'
+          captureView
             ? 'overflow-visible z-20 lg:overflow-y-auto'
             : 'overflow-hidden lg:overflow-y-auto',
         )}
       >
         <AnimatePresence mode="wait">
-          {phase === 'quiz' &&
+          {phase === 'quiz' && !earlyAimActive &&
             (isSilphScopeGhostLocked ? null : activeQte ? (
               <EncounterQte
                 qte={activeQte}
@@ -2158,7 +2236,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           </motion.div>
         )}
 
-        {phase === 'capture' && (
+        {captureView && (
           <CaptureScene
             balls={balls}
             selectedBallIndex={selectedBallIndex}
@@ -2173,7 +2251,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             handleCapture={handleCapture}
             nextBall={nextBall}
             prevBall={prevBall}
-            handleRunAway={handleRunAway}
+            handleRunAway={earlyAimActive ? toggleEarlyAim : handleRunAway}
+            earlyAim={earlyAimActive}
           />
         )}
       </div>

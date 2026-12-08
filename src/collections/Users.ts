@@ -477,6 +477,9 @@ export const Users: CollectionConfig = {
         },
       ],
     },
+    { name: 'catchStreakLocationId', type: 'text', admin: { hidden: true } },
+    { name: 'catchStreakCount', type: 'number', min: 0, admin: { hidden: true } },
+    { name: 'catchStreakEncounterStartedAt', type: 'number', admin: { hidden: true } },
     {
       name: 'lastRoll',
       type: 'number',

@@ -83,6 +83,7 @@ export interface BattleStats {
 export interface LocationStats {
   wins?: number
   losses?: number
+  highScore?: number
   lastPlayed?: string
   updatedAt?: string
   metadata?: Record<string, unknown>
@@ -308,6 +309,7 @@ export interface LocationResultEntry {
   locationId: string
   wins: number
   losses: number
+  highScore?: number
   lastPlayed?: string
   attemptsToday?: number
 }
@@ -445,6 +447,7 @@ export namespace UserDataConverters {
       locationId,
       wins: stats.wins || 0,
       losses: stats.losses || 0,
+      ...(stats.highScore !== undefined ? { highScore: stats.highScore } : {}),
       lastPlayed: stats.lastPlayed,
       ...getDailyAttemptFields(
         stats.metadata?.dailyAttemptCount,

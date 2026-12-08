@@ -1,3 +1,4 @@
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
@@ -263,5 +264,6 @@ export async function initializeSharedPvpBattle(
     return await redis.get<BattleState>(`${PVP_BATTLE_PREFIX}${battleId}`)
   }
 
+  await Promise.all([interruptCatchStreak(payload, matchData.player1), interruptCatchStreak(payload, matchData.player2)])
   return initialState
 }

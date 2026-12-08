@@ -125,6 +125,7 @@ export interface RequirementData {
     locationId: string
     wins: number
     losses: number
+    highScore?: number
     lastPlayed?: string
     attemptsToday?: number
   }[]
@@ -536,6 +537,20 @@ export function getRequirementProgress(
       } else {
         current = result?.wins || 0
       }
+      break
+    }
+
+    case 'location_catch_streak': {
+      const locationId = condition.targetId
+      const count = condition.count
+      if (typeof locationId !== 'string' || !locationId.trim() ||
+        typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1
+      ) return { current: 0, target, completed: false }
+
+      // Historical personal best, not cumulative catches or the current streak.
+      current = data.locationEncounterResults.find(
+        (result) => result.locationId === locationId,
+      )?.highScore ?? 0
       break
     }
 

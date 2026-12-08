@@ -23,6 +23,7 @@ interface BallQuestionBonusInput {
     stats: { speed: number }
   } | null
   turnCount: number
+  captureAttempt?: number
   targetLevel: number
   userActiveLevel?: number
   isCaughtBefore?: boolean
@@ -205,6 +206,7 @@ export function getBallQuestionBonus(input: BallQuestionBonusInput): number {
     ballId,
     species,
     turnCount,
+    captureAttempt = 0,
     targetLevel,
     userActiveLevel,
     isCaughtBefore,
@@ -265,7 +267,7 @@ export function getBallQuestionBonus(input: BallQuestionBonusInput): number {
     return clamp(Math.floor(turnCount / 2), 0, 8)
   }
   if (ballId === 'quick-ball') {
-    return turnCount === 0 ? 8 : 0
+    return turnCount === 0 && captureAttempt === 0 ? 8 : 0
   }
   if (ballId === 'heavy-ball') {
     const weight = species?.weight || 0

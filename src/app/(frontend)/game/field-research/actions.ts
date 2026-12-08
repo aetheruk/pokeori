@@ -1,5 +1,8 @@
 'use server'
 
+import configPromise from '@payload-config'
+import { getPayload } from 'payload'
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import {
   completeGameActivity,
   getGameActivityState,
@@ -117,6 +120,7 @@ export async function openFieldResearchSnapCatch(fieldResearchId: string, photoS
       { key: receiptKey, value: { ...receipt, snapCatch: { ...offer, openedAt: now } }, ttlSeconds: ttl },
       { key: catchKey, value: encounter, ttlSeconds: duration + 60 },
     ])
+    if (opened) await interruptCatchStreak(await getPayload({ config: configPromise }), user.id)
     return opened ? { success: true } : { success: false, error: 'Couldn’t open the encounter. Try again.' }
   } catch (error) {
     console.error('Could not open field photo catch:', error)

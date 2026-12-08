@@ -458,6 +458,9 @@ export interface User {
       | boolean
       | null;
   };
+  catchStreakLocationId?: string | null;
+  catchStreakCount?: number | null;
+  catchStreakEncounterStartedAt?: number | null;
   /**
    * Random roll used for event requirements (0-1,000,000)
    */
@@ -1315,6 +1318,9 @@ export interface UsersSelect<T extends boolean = true> {
         totalCompleted?: T;
         completedVoyages?: T;
       };
+  catchStreakLocationId?: T;
+  catchStreakCount?: T;
+  catchStreakEncounterStartedAt?: T;
   lastRoll?: T;
   weatherSlot?: T;
   weatherUpdatedAt?: T;

@@ -18,6 +18,10 @@ import { pewterCityTasks } from '@/data/tasks/entries/pewter-city'
 import { palletTownBattles } from '@/data/battles/entries/pallet-town'
 import { isToday } from '@/utilities/date-utils'
 import { allGames } from '@/data/games'
+import { taskConditionSchema } from '@/data/tasks/condition-schema'
+import { taskConditionSchema as gameTaskConditionSchema } from '@/data/games/schemas'
+import { UserDataConverters } from '@/types/user-data'
+
 
 const baseRequirementData = {
   user: { id: 'user-1' },
@@ -33,6 +37,36 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('requirements and criteria semantics', () => {
+  test('catch streak criteria use only the named location’s historical personal best', () => {
+    const condition: TaskCondition = {
+      type: 'location_catch_streak',
+      targetId: 'route-1',
+      count: 10,
+    }
+    const locationEncounterResults = UserDataConverters.locationStatsToArray({
+      'route-1': { wins: 100, losses: 6, highScore: 9 },
+      'route-2': { wins: 40, highScore: 16 },
+    })
+    const data = { ...baseRequirementData, locationEncounterResults }
+    expect(analyzeRequirements([condition])).toContain('locationEncounterResults')
+    expect(getRequirementProgress(data, condition)).toEqual({ current: 9, target: 10, completed: false })
+    expect(checkRequirement(data, { ...condition, targetId: 'route-2' })).toBe(true)
+    expect(checkRequirement(data, { ...condition, targetId: ['route-1', 'route-2'] })).toBe(false)
+    expect(checkRequirement(data, { ...condition, targetId: 'never-played' })).toBe(false)
+    expect(checkRequirement(data, { ...condition, count: 0, inverse: true })).toBe(false)
+  })
+
+  test('catch streak schemas require one location and a positive whole-number count', () => {
+    for (const schema of [taskConditionSchema, gameTaskConditionSchema]) {
+      const criterion = { type: 'location_catch_streak', targetId: 'route-1', count: 10 }
+      expect(schema.safeParse(criterion).success).toBe(true)
+      expect(schema.safeParse({ ...criterion, targetId: ['route-1', 'route-2'] }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, targetId: '' }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, count: 1.5 }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, count: 0 }).success).toBe(false)
+    }
+  })
+
   test('Savage Raticate uses a one-in-sixteen shared roll', () => {
     const battle = palletTownBattles.find(
       (entry) => entry.id === 'pallet-town-savage-raticate',

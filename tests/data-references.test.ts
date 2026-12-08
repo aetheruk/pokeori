@@ -327,7 +327,7 @@ describe('static data references', () => {
                   ? ids.allExplore
                   : condition.type === 'battle_result'
                     ? ids.battle
-                    : condition.type === 'location_encounter_result'
+                    : condition.type === 'location_encounter_result' || condition.type === 'location_catch_streak'
                       ? ids.location
                       : condition.type === 'game_result'
                         ? ids.game

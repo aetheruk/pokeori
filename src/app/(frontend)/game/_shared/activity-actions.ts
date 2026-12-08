@@ -1,3 +1,4 @@
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import 'server-only'
 
 // Shared server runtime for Mini Games and Field Research.
@@ -1766,6 +1767,7 @@ export async function startGameActivity(
           existingState.expiry > Date.now() &&
           !isIncompatibleFieldObservation && !isIncompatibleMatch3 && !isIncompatibleRockPush && !isIncompatibleInspection && !isIncompatibleArcade && !isIncompatibleDiglett && !isIncompatibleUndergroundMining
         ) {
+          await interruptCatchStreak(payload, user.id)
           return {
             success: true,
             restored: true,
@@ -2474,6 +2476,7 @@ export async function startGameActivity(
           ? 3600
           : (fieldResearchVariantSubject ? FIELD_RESEARCH_VARIANT_TIME_LIMIT : sessionTimeLimit) + 120
 
+      await interruptCatchStreak(payload, user.id)
       await setGameActivityStateForUser(user.id, domain, state, sessionTTL)
 
       return {

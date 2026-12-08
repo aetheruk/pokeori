@@ -6,8 +6,42 @@ export type CaptureAimTiming = {
   serverNow: number
   periodMs: number
   attempt: number
+  mode?: 'early'
 }
 export type CaptureTimingProof = { challengeId: string; elapsedMs: number }
+
+export function canBeginEarlyCapture(
+  encounter: {
+    locationId: string
+    expiry: number
+    currentCatchRate: number
+    encounterMode?: 'standard' | 'safari'
+    barrier?: { active: boolean }
+    specialEncounter?: unknown
+    qte?: unknown
+    rockSmashGameId?: string
+  },
+  now: number,
+) {
+  return encounter.encounterMode !== 'safari' &&
+    !encounter.barrier?.active &&
+    !encounter.specialEncounter &&
+    !encounter.qte &&
+    !encounter.rockSmashGameId &&
+    !encounter.locationId.startsWith('fishing:') &&
+    !encounter.locationId.startsWith('field-research-snap:') &&
+    encounter.currentCatchRate < 255 &&
+    encounter.expiry > now
+}
+
+export function isUnassistedEarlyCapture(
+  timing: CaptureAimTiming | undefined,
+  correctAnswers: number | undefined,
+  expiry: number,
+  now: number,
+) {
+  return timing?.mode === 'early' && !correctAnswers && now < expiry
+}
 
 /**
  * The quiz timer ending moves a live encounter into its capture phase. The

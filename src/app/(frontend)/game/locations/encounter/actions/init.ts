@@ -74,6 +74,8 @@ import {
   SAFARI_ENCOUNTER_TTL_SECONDS,
 } from '@/utilities/pokemon/safari-catch'
 import { BASE_SHINY_CHANCE, getShinyChance } from '@/utilities/pokemon/shiny-odds'
+import { getCatchStreakShinySourceMultiplier, isCatchStreakLocation, rollCatchStreakAlpha } from '@/utilities/pokemon/catch-streak'
+import { interruptCatchStreak, registerCatchStreakEncounter } from '@/utilities/pokemon/catch-streak-server'
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX } from '@/utilities/research/field-research-snap'
 import { getEffectiveContent } from '@/utilities/events/server'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
@@ -109,7 +111,6 @@ import { serializeEncounterQte } from '@/utilities/pokemon/encounter-qte'
 import {
   ALPHA_CAPTURE_SECONDS,
   canRollCaptureAlpha,
-  rollCaptureAlpha,
   generateAlphaStats,
 } from '@/utilities/pokemon/alpha'
 
@@ -740,12 +741,23 @@ export async function startEncounter(
       initialCatchRate + (location.catchRateModifier || 0),
     )
 
+    const startTime = Date.now()
+    const trackCatchStreak = isCatchStreakLocation(
+      location, !!chronicleContext || isExpeditionActivityContent || !!gridAdventureContext,
+    )
+    let catchStreak: number | undefined
+    if (trackCatchStreak) {
+      catchStreak = await registerCatchStreakEncounter(payload, user.id, location.id, startTime)
+    } else {
+      await interruptCatchStreak(payload, user.id)
+    }
+
     // Roll for Shiny
     // Base rate: 1/512 (~0.195%), modified by location, Researcher level, and ability.
     const researcherLevel = getSkillLevel(user.skills, 'researching')
     const rarityChances = resolveRarityChances(location.rarityChances, selectedEncounter.rarityChances)
     const shinyChance = getShinyChance({
-      sourceModifier: rarityChances.shiny! / BASE_SHINY_CHANCE,
+      sourceModifier: (rarityChances.shiny! / BASE_SHINY_CHANCE) * getCatchStreakShinySourceMultiplier(catchStreak ?? 0),
       researcherModifier: getResearcherShinyModifier(researcherLevel),
       abilityModifier: getAbilityShinyMultiplier({
         ability: effectiveAbility,
@@ -770,12 +782,13 @@ export async function startEncounter(
       }))
     const encounterRarity = resolveGeneratedPokemonRarity(selectedEncounter, rarityChances)
     const isShiny = encounterRarity === 'shiny'
-    const isAlpha = rollCaptureAlpha(
+    const isAlpha = rollCatchStreakAlpha(
       canRollCaptureAlpha(
         location,
         pokemonId,
         !!chronicleContext || isExpeditionActivityContent,
       ),
+      catchStreak ?? 0,
     )
 
     // Timer Modifier
@@ -794,7 +807,6 @@ export async function startEncounter(
     )
 
     if (isAlpha) duration = ALPHA_CAPTURE_SECONDS
-    const startTime = Date.now()
     const expiry =
       startTime +
       (location.encounterMode === 'safari'
@@ -803,6 +815,7 @@ export async function startEncounter(
         1000
 
     const state: EncounterState = {
+      catchStreak,
       gridAdventureContext,
       userId: user.id,
       locationId: location.id,
@@ -1153,6 +1166,12 @@ export const getEncounter = cache(async () => {
     duration: Math.floor((state.expiry - state.startTime) / 1000),
     currentCatchRate: state.currentCatchRate,
     questionsAnsweredCount: state.questionsAnswered?.length || 0,
+    captureAttempts: state.captureAttempts || 0,
+    catchStreak: state.catchStreak === undefined
+      ? undefined
+      : user.catchStreakLocationId === state.locationId &&
+        user.catchStreakEncounterStartedAt === state.startTime
+        ? user.catchStreakCount ?? 0 : 0,
     barrier: serializeEncounterBarrier(state),
     fleeRate: state.fleeRate,
     inventory: inventoryArray,

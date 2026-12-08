@@ -67,6 +67,7 @@ const REQUIREMENT_TYPES: TaskRequirementType[] = [
   'date_range',
   'battle_result',
   'location_encounter_result',
+  'location_catch_streak',
   'game_result',
   'field_research_result',
   'expedition_result',
@@ -279,14 +280,14 @@ export function TaskConditionForm({
               />
             </div>
           )}
-          {condition.type === 'location_encounter_result' && (
+          {(condition.type === 'location_encounter_result' || condition.type === 'location_catch_streak') && (
             <div className="space-y-2">
               <Label>Location</Label>
               <DataSelector
                 value={String(condition.targetId || '')}
                 onSelect={(id) => handleChange('targetId', id)}
                 fetcher={getLocationList}
-                placeholder="Select Location (Leave empty for any)"
+                placeholder={condition.type === 'location_catch_streak' ? 'Select one catch location' : 'Select Location (Leave empty for any)'}
               />
             </div>
           )}
