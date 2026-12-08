@@ -1,6 +1,8 @@
 'use client'
 
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
+import { completeFieldResearch, startFieldResearch, submitFieldResearchAnswer } from '@/app/(frontend)/game/field-research/actions'
+import { FieldResearchShinyCatchChoice } from '@/app/(frontend)/game/field-research/shiny-catch-choice'
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Loader2, Timer, Volume2, VolumeX, X } from 'lucide-react'
@@ -27,7 +29,8 @@ import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getPokemonForm, getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { recoverGameAction } from '@/utilities/games/action-recovery'
 import {
   completeGame,
   startGame,
@@ -37,6 +40,7 @@ import {
 interface CryRecognitionGameProps {
   encounter: GameItem
   initialState?: any
+  fieldResearch?: boolean
 }
 
 import { useUser } from '@/context/UserContext'
@@ -44,11 +48,13 @@ import { useUser } from '@/context/UserContext'
 export function CryRecognitionGame({
   encounter,
   initialState,
+  fieldResearch = false,
 }: CryRecognitionGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx, playPokemonCry, isAudioEnabled } = useAudio()
   const router = useRouter()
   const { refreshUser } = useUser()
+  const startActivity = fieldResearch ? startFieldResearch : startGame
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const winRateNum =
     typeof encounter.settings.winRate === 'number'
@@ -67,6 +73,12 @@ export function CryRecognitionGame({
   const [isPlaying, setIsPlaying] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [result, setResult] = useState<any | null>(null)
+  const [showCatchChoice, setShowCatchChoice] = useState(false)
+  const [fieldAnswerError, setFieldAnswerError] = useState<string>()
+  const fieldAttemptInProgressRef = useRef(false)
+  const fieldFinishStartedRef = useRef(false)
+  const fieldFormId = fieldResearch ? initialState?.roundData?.targetFormId as string | undefined : undefined
+  const targetShiny = fieldResearch && initialState?.roundData?.shiny === true
   const [success, setSuccess] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [pokemonPool, setPokemonPool] = useState<number[]>([])
@@ -90,7 +102,7 @@ export function CryRecognitionGame({
     if (gameStarted) return
 
     // Start or get existing session
-    const result = await startGame(encounter.id)
+    const result = await startActivity(encounter.id)
 
     if (!result.success) {
       console.error('Failed to start encounter:', result.error)
@@ -125,7 +137,7 @@ export function CryRecognitionGame({
     setIsPlaying(false)
     setTopSpriteVisible(false)
     setPulseActive(false)
-  }, [encounter.id, encounter.settings.timeLimit, gameStarted])
+  }, [encounter.id, encounter.settings.timeLimit, gameStarted, startActivity, router])
 
   // Auto-start the encounter on mount
   useEffect(() => {
@@ -137,9 +149,50 @@ export function CryRecognitionGame({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pokemonPool])
 
+  const finishFieldResearch = useCallback(async (didWin: boolean, message: string) => {
+    if (fieldFinishStartedRef.current) return
+    fieldFinishStartedRef.current = true
+    setGameEnded(true)
+    const response = await recoverGameAction(
+      () => completeFieldResearch(encounter.id, didWin),
+      'Couldn’t confirm the result. Retry to save this same run.',
+      (result) => result.error || undefined,
+    )
+    completionInvalidatesRef.current = response.invalidates
+    const accepted = didWin && response.success && response.activitySuccess === true
+    setSuccess(accepted)
+    setResult({
+      success: accepted,
+      rewards: response.summary,
+      expeditionProgress: response.expeditionProgress,
+      shinyCatchAvailable: accepted && !!response.snapCatch,
+      message: response.error || message,
+    })
+  }, [encounter.id])
+
+  useEffect(() => {
+    if (!fieldResearch || !initialState?.history?.length) return
+    const didWin = initialState.wins >= 1
+    void finishFieldResearch(didWin, didWin ? 'Cry identified.' : 'That wasn’t the right Pokémon.')
+  }, [fieldResearch, initialState, finishFieldResearch])
+
+  useEffect(() => {
+    if (!fieldResearch || !gameStarted || gameEnded || !initialState?.expiry) return
+    const checkTime = () => {
+      const remaining = Math.max(0, Math.ceil((initialState.expiry - Date.now()) / 1000))
+      setTimeLeft(remaining)
+      if (!remaining && !fieldAttemptInProgressRef.current) {
+        void finishFieldResearch(false, 'Time is up!')
+      }
+    }
+    checkTime()
+    const timer = setInterval(checkTime, 250)
+    return () => clearInterval(timer)
+  }, [fieldResearch, gameStarted, gameEnded, initialState?.expiry, finishFieldResearch])
+
   // Timer effect for game time limit
   useEffect(() => {
-    if (!gameStarted || gameEnded) return
+    if (fieldResearch || !gameStarted || gameEnded) return
     const timer = setInterval(() => {
       setTimeLeft((prev: number) => {
         if (prev <= 1) {
@@ -158,11 +211,16 @@ export function CryRecognitionGame({
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [gameStarted, gameEnded, encounter.id])
+  }, [gameStarted, gameEnded, encounter.id, fieldResearch])
 
   // Play cry (attempt to play local asset, else synth a tone)
   const playCry = useCallback(async () => {
     if (!currentPokemon || isPlaying) return
+    if (fieldResearch) {
+      if (!isAudioEnabled) return
+      playPokemonCry(currentPokemon)
+      return
+    }
 
     setIsPlaying(true)
     const id = currentPokemon
@@ -230,11 +288,12 @@ export function CryRecognitionGame({
     }
 
     setIsPlaying(false)
-  }, [currentPokemon, isPlaying])
+  }, [currentPokemon, isPlaying, fieldResearch, isAudioEnabled, playPokemonCry])
 
   // Make guess
   const makeGuess = useCallback(async (selectedGuess = guess) => {
-    if (!currentPokemon || !selectedGuess || isProcessing) return
+    if (!currentPokemon || !selectedGuess || isProcessing || gameEnded) return
+    if (fieldResearch && (!isAudioEnabled || fieldAttemptInProgressRef.current || fieldFinishStartedRef.current)) return
     setIsProcessing(true)
 
     // Find the ID of the guess (which is a name)
@@ -249,6 +308,36 @@ export function CryRecognitionGame({
     // We send the ID of the guessed pokemon as the answer
     const answerId = guessedPokemon ? guessedPokemon.id : selectedGuess
 
+    if (fieldResearch) {
+      if (typeof answerId !== 'number') {
+        setIsProcessing(false)
+        return
+      }
+      fieldAttemptInProgressRef.current = true
+      setFieldAnswerError(undefined)
+      try {
+        const answer = await submitFieldResearchAnswer(answerId)
+        if (!answer.success && !answer.gameOver) {
+          setFieldAnswerError(answer.error || 'Couldn’t save your answer. Try again.')
+          return
+        }
+        const didWin = answer.correct === true && answer.wins === 1
+        setCorrectCount(didWin ? 1 : 0)
+        setTopSpriteVisible(true)
+        setAnswerFeedback(didWin ? 'correct' : 'incorrect')
+        playSfx(didWin ? 'good' : 'bad')
+        await finishFieldResearch(didWin,
+          didWin && targetShiny ? 'You identified a shiny Pokémon!'
+            : didWin ? 'Cry identified.' : answer.message || 'That wasn’t the right Pokémon.',
+        )
+      } catch {
+        setFieldAnswerError('Couldn’t confirm your answer. Try again.')
+      } finally {
+        fieldAttemptInProgressRef.current = false
+        setIsProcessing(false)
+      }
+      return
+    }
     const result = await submitGameAnswer(answerId)
 
     if (!result.success) {
@@ -344,7 +433,7 @@ export function CryRecognitionGame({
     }
 
     setIsProcessing(false)
-  }, [currentPokemon, guess, encounter.id, isProcessing])
+  }, [currentPokemon, guess, encounter.id, isProcessing, gameEnded, fieldResearch, isAudioEnabled, finishFieldResearch, targetShiny, playSfx, router, winRateNum])
 
   // Pokemon options for select
   const pokemonOptions = useMemo(() => {
@@ -369,6 +458,7 @@ export function CryRecognitionGame({
     ? pokemonData.find((p) => p.id === currentPokemon)
     : null
   const pokemonName =
+    (fieldFormId ? getPokemonForm(fieldFormId)?.name : undefined) ||
     pokemon?.forms.find((f) => f.form === 'base')?.name ||
     pokemon?.forms[0]?.name ||
     '???'
@@ -447,7 +537,7 @@ export function CryRecognitionGame({
                     )}
                   >
                     <Image
-                      src={getPokemonImageUrl(pokemon.id.toString(), 'home')}
+                      src={getPokemonImageUrl(fieldFormId || pokemon.id.toString(), 'home', targetShiny)}
                       alt={pokemonName}
                       fill
                       className="object-contain drop-shadow-2xl scale-110"
@@ -507,7 +597,19 @@ export function CryRecognitionGame({
           {/* Answer Area (Bottom 70%) */}
           <div className="game-paper-background h-[70%] overflow-y-auto border-t border-game-border bg-game-surface px-4 py-5 text-game-ink">
             <div className="mx-auto flex h-full max-w-md flex-col lg:max-w-2xl">
-              <SectionDivider>Identify the Pokemon</SectionDivider>
+              <SectionDivider>{fieldResearch ? 'Whose cry is it?' : 'Identify the Pokemon'}</SectionDivider>
+              {fieldResearch && (
+                <Button
+                  type="button"
+                  onClick={playCry}
+                  disabled={isProcessing || gameEnded || !isAudioEnabled}
+                  className="mt-3 h-12 w-full bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
+                >
+                  <Volume2 aria-hidden="true" className="size-5" />
+                  {isAudioEnabled ? 'Play Cry' : 'Game audio is off'}
+                </Button>
+              )}
+              {fieldAnswerError && <p role="alert" className="mt-2 text-sm text-game-danger">{fieldAnswerError}</p>}
               {/* Horizontal Rule */}
               <hr className="mt-auto mb-6" />
 
@@ -531,7 +633,7 @@ export function CryRecognitionGame({
                           onClick={() => {
                             void makeGuess(option.value)
                           }}
-                          disabled={isProcessing || isPlaying}
+                          disabled={isProcessing || isPlaying || (fieldResearch && (!isAudioEnabled || gameEnded))}
                           aria-busy={isProcessing}
                           className="aspect-square h-auto flex-col gap-1 p-2"
                         >
@@ -592,7 +694,7 @@ export function CryRecognitionGame({
                       </SelectContent>
                     </Select>
                   )}
-                  <Button
+                  {!fieldResearch && <Button
                     variant="default"
                     type="button"
                     onClick={useIconChoices || !guess ? playCry : () => makeGuess()}
@@ -614,14 +716,22 @@ export function CryRecognitionGame({
                         {useIconChoices || !guess ? 'Play Cry' : 'Guess'}
                       </>
                     )}
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             </div>
           </div>
         </div>
       </main>
-      {result && (
+      {showCatchChoice && (
+        <FieldResearchShinyCatchChoice
+          activityId={encounter.id}
+          startedAt={initialState.startTime}
+          pokemonName={pokemonName}
+          onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
+        />
+      )}
+      {result && !showCatchChoice && (
         <RewardResultOverlay
           result={result}
           background={encounter.background}
@@ -632,15 +742,16 @@ export function CryRecognitionGame({
           icon={encounter.icon}
           iconAlt={encounter.name}
           title={result.success ? 'Success' : 'Fail'}
+          onFollowUp={result.shinyCatchAvailable ? () => setShowCatchChoice(true) : undefined}
           secondaryAction={
-            initialState?.encounter?.isEligibleForReplay ||
-            encounter?.isEligibleForReplay ? (
+            !result.shinyCatchAvailable && (initialState?.encounter?.isEligibleForReplay ||
+            encounter?.isEligibleForReplay) ? (
               <Button
                 size="lg"
                 type="button"
                 onClick={async () => {
                   try {
-                    const res = await startGame(
+                    const res = await startActivity(
                       (initialState?.encounter || encounter).id,
                       true,
                     )

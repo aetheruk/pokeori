@@ -1,6 +1,7 @@
 import type { WeatherSnapshot } from '@/utilities/weather'
 
-export const FIELD_RESEARCH_SNAP_TIME_LIMIT = 30
+export const FIELD_RESEARCH_VARIANT_TIME_LIMIT = 30
+export const FIELD_RESEARCH_SNAP_TIME_LIMIT = FIELD_RESEARCH_VARIANT_TIME_LIMIT
 export const FIELD_RESEARCH_SNAP_WINDOW_MS = 2000
 export const FIELD_RESEARCH_SNAP_CATCH_PREFIX = 'field-research-snap:'
 
@@ -13,8 +14,48 @@ export interface FieldResearchSnapRound {
   decoyIds: number[]
 }
 
-export function shouldStartFieldResearchSnap(roll: number) {
-  return roll === 0
+export function getFieldResearchVariant(roll: number, gameAudioEnabled: boolean): 'snap' | 'cry' | 'observation' {
+  if (roll === 0) return 'snap'
+  if (roll === 1 && gameAudioEnabled) return 'cry'
+  return 'observation'
+}
+
+export interface FieldResearchCryRound {
+  gameType: 'field-research-cry'
+  targetFormId: string
+  shiny?: boolean
+  optionIds: number[]
+}
+
+export function createFieldResearchCryRound(
+  target: { speciesId: number; formId: string; shiny?: boolean },
+  eligibleIds: number[],
+  random: () => number = Math.random,
+): FieldResearchCryRound {
+  const decoys = [...new Set(eligibleIds)].filter((id) => id !== target.speciesId)
+  for (let i = decoys.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[decoys[i], decoys[j]] = [decoys[j], decoys[i]]
+  }
+  // Keep short or single-species route pools from revealing the answer.
+  for (const id of [16, 19, 41, 25]) {
+    if (decoys.length >= 3) break
+    if (id !== target.speciesId && !decoys.includes(id)) decoys.push(id)
+  }
+  return {
+    gameType: 'field-research-cry',
+    targetFormId: target.formId,
+    shiny: target.shiny || undefined,
+    optionIds: [target.speciesId, ...decoys.slice(0, 5)].sort((a, b) => a - b),
+  }
+}
+
+export function isFieldResearchCryCorrect(
+  targetSpeciesId: number,
+  answer: unknown,
+  elapsedMs: number,
+) {
+  return answer === targetSpeciesId && elapsedMs >= 0 && elapsedMs < FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
 }
 
 export function createFieldResearchSnapRound(

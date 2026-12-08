@@ -7,11 +7,11 @@ import { Camera, Check, Crosshair } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { completeFieldResearch, openFieldResearchSnapCatch, startFieldResearch, submitFieldResearchAnswer } from '@/app/(frontend)/game/field-research/actions'
+import { completeFieldResearch, startFieldResearch, submitFieldResearchAnswer } from '@/app/(frontend)/game/field-research/actions'
 import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
-import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
+import { FieldResearchShinyCatchChoice } from '@/app/(frontend)/game/field-research/shiny-catch-choice'
 import { Button } from '@/components/ui/button'
 import { useAudio } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
@@ -84,7 +84,6 @@ export function PokemonSnapGame({
   const reduceMotion = useReducedMotion()
   const { playSfx } = useAudio()
   const { refreshUser } = useUser()
-  const gridActivityReturn = useGridActivityReturn()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const targetPokemonId =
     typeof encounter.settings.target === 'number'
@@ -125,8 +124,6 @@ export function PokemonSnapGame({
   const [spritesReady, setSpritesReady] = useState(false)
   const [result, setResult] = useState<any | null>(null)
   const [showCatchChoice, setShowCatchChoice] = useState(false)
-  const [openingCatch, setOpeningCatch] = useState(false)
-  const [catchError, setCatchError] = useState<string>()
   const [isProcessing, setIsProcessing] = useState(false)
   const [timeLeft, setTimeLeft] = useState(
     initialState?.timeLeft ?? (encounter.settings.timeLimit || 60),
@@ -891,35 +888,12 @@ export function PokemonSnapGame({
         </div>
       </main>
       {showCatchChoice && (
-        <div role="dialog" aria-modal="true" aria-label="Shiny sighting" className="fixed inset-0 z-50 grid place-items-center bg-game-charcoal/60 p-4">
-          <div className="w-full max-w-sm space-y-3 rounded-xl border border-game-border bg-game-surface p-5 text-game-ink">
-            <h2 className="text-lg font-bold">Shiny {requestedName}</h2>
-            <p>It’s still nearby. Want to try catching it?</p>
-            {catchError && <p role="alert" className="text-game-danger">{catchError}</p>}
-            <Button className="w-full" disabled={openingCatch} onClick={async () => {
-              setOpeningCatch(true)
-              setCatchError(undefined)
-              try {
-                const opened = await openFieldResearchSnapCatch(encounter.id, initialState.startTime)
-                if (opened.success) {
-                  refreshUser(true, completionInvalidatesRef.current)
-                  router.push('/game/locations/encounter')
-                } else {
-                  setCatchError(opened.error)
-                }
-              } catch {
-                setCatchError('Couldn’t open the encounter. Try again.')
-              } finally {
-                setOpeningCatch(false)
-              }
-            }}>Try to catch it</Button>
-            <Button className="w-full" variant="outline" disabled={openingCatch} onClick={() => {
-              refreshUser(true, completionInvalidatesRef.current)
-              if (gridActivityReturn) gridActivityReturn.returnFromActivity(true)
-              else router.push('/game/explore')
-            }}>Leave</Button>
-          </div>
-        </div>
+        <FieldResearchShinyCatchChoice
+          activityId={encounter.id}
+          startedAt={initialState.startTime}
+          pokemonName={requestedName}
+          onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
+        />
       )}
       {result && !showCatchChoice && (
         <RewardResultOverlay

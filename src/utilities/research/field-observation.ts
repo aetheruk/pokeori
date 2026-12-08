@@ -120,7 +120,7 @@ export interface FieldObservationRewardSubject {
   pokemonResearchXp: number
 }
 
-export function rollFieldObservationPhotoSubject(
+export function rollFieldObservationVariantSubject(
   settings: FieldObservationSettings,
   random: RandomFn = Math.random,
 ): FieldObservationRewardSubject | undefined {

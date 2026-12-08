@@ -2,17 +2,19 @@ import { describe, expect, test } from 'bun:test'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { chikoritaDiscoveryTaskId } from '@/data/route-29'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
-import { rollFieldObservationPhotoSubject } from '@/utilities/research/field-observation'
+import { rollFieldObservationVariantSubject } from '@/utilities/research/field-observation'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
 import { BASE_SHINY_CHANCE } from '@/utilities/pokemon/shiny-odds'
 import {
   createFieldResearchSnapRound,
+  createFieldResearchCryRound,
   FIELD_RESEARCH_SNAP_TIME_LIMIT,
   FIELD_RESEARCH_SNAP_WINDOW_MS,
   getFieldResearchSnapCatchStatus,
   getFieldResearchSnapWindows,
   isFieldResearchSnapCorrect,
-  shouldStartFieldResearchSnap,
+  getFieldResearchVariant,
+  isFieldResearchCryCorrect,
 } from '@/utilities/research/field-research-snap'
 
 describe('Field Research Snap', () => {
@@ -48,9 +50,23 @@ describe('Field Research Snap', () => {
     expect(createFieldResearchSnapRound({ speciesId: 152, formId: '152', shiny: true }, [152]).shiny).toBe(true)
   })
 
-  test('only one of the eight start rolls picks Snap', () => {
-    expect(Array.from({ length: 8 }, (_, roll) => shouldStartFieldResearchSnap(roll)))
-      .toEqual([true, false, false, false, false, false, false, false])
+  test('audio on enables a separate 1-in-8 Cry slot; turning audio off never changes Snap', () => {
+    expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, true)))
+      .toEqual(['snap', 'cry', ...Array(6).fill('observation')])
+    expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, false)))
+      .toEqual(['snap', ...Array(7).fill('observation')])
+  })
+
+  test('Cry retains shiny/form identity and lets the player distinguish one target from distinct choices', () => {
+    const round = createFieldResearchCryRound({ speciesId: 19, formId: '19-alola', shiny: true }, [19, 19, 41])
+    expect(round).toMatchObject({ gameType: 'field-research-cry', targetFormId: '19-alola', shiny: true })
+    expect(round.optionIds).toHaveLength(4)
+    expect(new Set(round.optionIds).size).toBe(4)
+    expect(round.optionIds).toContain(19)
+    expect(round.optionIds).toContain(41)
+    expect(isFieldResearchCryCorrect(19, 19, 29_999)).toBe(true)
+    expect(isFieldResearchCryCorrect(19, 41, 1000)).toBe(false)
+    expect(isFieldResearchCryCorrect(19, 19, 30_000)).toBe(false)
   })
 
   test('chooses from the eligible route pool, keeping the selected form and route level', () => {
@@ -67,13 +83,13 @@ describe('Field Research Snap', () => {
           category: route.category, subCategory: route.subCategory,
         })),
       )
-      return rollFieldObservationPhotoSubject({ ...route.settings, pokemonPool }, () => 0.999)
+      return rollFieldObservationVariantSubject({ ...route.settings, pokemonPool }, () => 0.999)
     }
     expect(subject('2026-12-08T04:00:00Z', false)).toMatchObject({ speciesId: 161, level: 32 })
     expect(subject('2026-12-08T12:00:00Z', false)).toMatchObject({ speciesId: 163, level: 32 })
     expect(subject('2026-12-08T12:00:00Z', true)).toMatchObject({ speciesId: 152, formId: '152', level: 32 })
-    expect(rollFieldObservationPhotoSubject({ ...route.settings, pokemonPool: [] })).toBeUndefined()
-    expect(rollFieldObservationPhotoSubject({
+    expect(rollFieldObservationVariantSubject({ ...route.settings, pokemonPool: [] })).toBeUndefined()
+    expect(rollFieldObservationVariantSubject({
       ...route.settings, pokemonPool: [{ speciesId: 19, formId: '19-alola', weight: 1 }],
     }, () => 0)).toMatchObject({ speciesId: 19, formId: '19-alola', level: 25 })
   })

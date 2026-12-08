@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getGridAdventureState } from '@/app/(frontend)/game/games/actions'
 import { FieldObservationGame } from '@/app/(frontend)/game/research/encounter/field-observation'
+import { CryRecognitionGame } from '@/app/(frontend)/game/research/encounter/cry-recognition'
 import { PokemonSnapGame } from '@/app/(frontend)/game/research/encounter/pokemon-snap'
 import { GridActivityReturnProvider } from '@/components/game/shared/GridActivityReturnContext'
 import { getFieldResearchState, type FieldResearchState } from './actions'
@@ -9,7 +10,9 @@ import { hasRockPushActivityTarget } from '@/utilities/research/rock-push-verifi
 import {
   FIELD_RESEARCH_SNAP_TIME_LIMIT,
   FIELD_RESEARCH_SNAP_WINDOW_MS,
+  FIELD_RESEARCH_VARIANT_TIME_LIMIT,
   type FieldResearchSnapRound,
+  type FieldResearchCryRound,
 } from '@/utilities/research/field-research-snap'
 
 export const dynamic = 'force-dynamic'
@@ -57,7 +60,20 @@ export default async function FieldResearchPage({
   const snapRound = state.roundData?.gameType === 'field-research-snap'
     ? state.roundData as FieldResearchSnapRound
     : undefined
-  const game = snapRound ? (
+  const cryRound = state.roundData?.gameType === 'field-research-cry'
+    ? state.roundData as FieldResearchCryRound
+    : undefined
+  const game = cryRound ? (
+    <CryRecognitionGame
+      key={state.startTime}
+      fieldResearch
+      encounter={{
+        ...state.encounter,
+        settings: { pokemonPool: cryRound.optionIds, timeLimit: FIELD_RESEARCH_VARIANT_TIME_LIMIT, death: true, winRate: 1 },
+      }}
+      initialState={state}
+    />
+  ) : snapRound ? (
     <PokemonSnapGame
       key={state.startTime}
       fieldResearch

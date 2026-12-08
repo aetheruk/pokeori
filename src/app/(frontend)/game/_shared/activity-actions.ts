@@ -14,7 +14,8 @@ import {
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { AUDIO_ENABLED_COOKIE } from '@/utilities/audio/game-audio-preference'
 import { checkRequirement, isPokemonEligible } from '@/utilities/requirements'
 import { grantRewards, Reward } from '@/utilities/rewards/reward-logic'
 import { redis } from '@/utilities/redis'
@@ -76,16 +77,18 @@ import {
   getFieldObservationSessionSeconds,
   getFieldObservationSkillXpLevel,
   isFieldObservationAnswerCorrect,
-  rollFieldObservationPhotoSubject,
+  rollFieldObservationVariantSubject,
   type FieldObservationPrivateRoundData,
   type FieldObservationRewardSubject,
 } from '@/utilities/research/field-observation'
 import {
   createFieldResearchSnapRound,
-  FIELD_RESEARCH_SNAP_TIME_LIMIT,
+  createFieldResearchCryRound,
+  getFieldResearchVariant,
+  isFieldResearchCryCorrect,
+  FIELD_RESEARCH_VARIANT_TIME_LIMIT,
   type FieldResearchSnapCatchOffer,
   isFieldResearchSnapCorrect,
-  shouldStartFieldResearchSnap,
 } from '@/utilities/research/field-research-snap'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
 import {
@@ -227,6 +230,8 @@ export interface GameActivityState {
   snapRoundStartTime?: number
   // Field Observation specific
   fieldObservationPrivate?: FieldObservationPrivateRoundData
+  fieldResearchVariantSubject?: FieldObservationRewardSubject & { shiny?: boolean }
+  /** Compatibility for an in-flight Snap from v0.69.86. */
   fieldResearchSnapSubject?: FieldObservationRewardSubject & { shiny?: boolean }
   // Art Academy specific
   artAcademyPrivate?: ArtAcademyPrivateRoundData
@@ -741,7 +746,13 @@ export async function getGameActivityStateForUser(
 ): Promise<GameActivityState | null> {
   const sessionKey = getGameActivitySessionKey(userId, domain)
   const currentState = await redis.get<GameActivityState>(sessionKey)
-  if (currentState) return currentState
+  if (currentState) {
+    if (currentState.fieldResearchSnapSubject && !currentState.fieldResearchVariantSubject) {
+      const { fieldResearchSnapSubject, ...state } = currentState
+      return { ...state, fieldResearchVariantSubject: fieldResearchSnapSubject }
+    }
+    return currentState
+  }
 
   const legacyKey = `research:${userId}`
   const legacyState = await redis.get<GameActivityState>(legacyKey)
@@ -1092,9 +1103,10 @@ function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
 
 function sanitizeResearchState(
   state: GameActivityState,
-): Omit<GameActivityState, 'fieldObservationPrivate' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
+): Omit<GameActivityState, 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
   const {
     fieldObservationPrivate,
+    fieldResearchVariantSubject,
     fieldResearchSnapSubject,
     artAcademyPrivate,
     undergroundMiningPrivate,
@@ -1107,6 +1119,7 @@ function sanitizeResearchState(
   void gridAdventureContext
   void gridAdventureRollSnapshot
   void fieldObservationPrivate
+  void fieldResearchVariantSubject
   void fieldResearchSnapSubject
   void artAcademyPrivate
   void undergroundMiningPrivate
@@ -1737,7 +1750,7 @@ export async function startGameActivity(
           existingState.roundData?.question?.type === 'kid-most-appeared'
         const isIncompatibleFieldObservation =
           isFieldObservation &&
-          !existingState.fieldResearchSnapSubject &&
+          !existingState.fieldResearchVariantSubject &&
           restoredRoundUsesKidModeQuestion !== (user.kidMode === true)
         const isIncompatibleMatch3 = encounter.gameType === 'match3' && existingState.roundData?.kind !== 'match3'
         const isIncompatibleRockPush = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push' && existingState.roundData?.kind !== 'rock-push'
@@ -2052,7 +2065,7 @@ export async function startGameActivity(
       let currentPokemonId: number | undefined
       let currentItemId: string | undefined
       let fieldObservationPrivate: FieldObservationPrivateRoundData | undefined
-      let fieldResearchSnapSubject: GameActivityState['fieldResearchSnapSubject']
+      let fieldResearchVariantSubject: GameActivityState['fieldResearchVariantSubject']
       let artAcademyPrivate: ArtAcademyPrivateRoundData | undefined
       let undergroundMiningPrivate: UndergroundMiningPrivateRound | undefined
 
@@ -2305,11 +2318,15 @@ export async function startGameActivity(
             ...abilityContext,
           },
         )
-        if (domain === 'field-research' && shouldStartFieldResearchSnap(randomInt(0, 8))) {
-          fieldResearchSnapSubject = rollFieldObservationPhotoSubject(eligibleSettings)
+        const roll = randomInt(0, 8)
+        const variant = getFieldResearchVariant(
+          roll, roll === 1 && (await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1',
+        )
+        if (domain === 'field-research' && variant !== 'observation') {
+          fieldResearchVariantSubject = rollFieldObservationVariantSubject(eligibleSettings)
         }
-        if (fieldResearchSnapSubject) {
-          const { speciesId, formId } = fieldResearchSnapSubject
+        if (fieldResearchVariantSubject) {
+          const { speciesId, formId } = fieldResearchVariantSubject
           const { pokedex } = await getGameUserData(user, ['pokedex'], { payload })
           const abilityModifier = getAbilityShinyMultiplier({
             ability: activeAbility, speciesId, formId, sourceFormId: activeAbilitySourceFormId,
@@ -2317,7 +2334,7 @@ export async function startGameActivity(
           })
           const researcherModifier = getResearcherShinyModifier(getSkillLevel(user.skills, 'researching'))
           const chance = getShinyChance({ researcherModifier, abilityModifier })
-          fieldResearchSnapSubject.shiny = rollFieldResearchSnapShiny({
+          fieldResearchVariantSubject.shiny = rollFieldResearchSnapShiny({
             chance,
             formResearchLevel: getPokemonResearchLevel(pokedex, speciesId, formId),
             extraChance: getExtraShinyRollChance({
@@ -2326,11 +2343,11 @@ export async function startGameActivity(
             }),
           })
           currentPokemonId = speciesId
-          expiry = startTime + FIELD_RESEARCH_SNAP_TIME_LIMIT * 1000
-          roundData = createFieldResearchSnapRound(
-            fieldResearchSnapSubject,
-            eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId),
-          )
+          expiry = startTime + FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
+          const choices = eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId)
+          roundData = variant === 'cry'
+            ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
+            : createFieldResearchSnapRound(fieldResearchVariantSubject, choices)
         } else {
           const generated = await buildFieldObservationSession({
             encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
@@ -2433,7 +2450,7 @@ export async function startGameActivity(
           encounter.gameType === 'snap' ? Date.now() : undefined,
         roundData,
         fieldObservationPrivate,
-        fieldResearchSnapSubject,
+        fieldResearchVariantSubject,
         artAcademyPrivate,
         undergroundMiningPrivate,
         weather: weatherSnapshot,
@@ -2455,7 +2472,7 @@ export async function startGameActivity(
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
-          : (fieldResearchSnapSubject ? FIELD_RESEARCH_SNAP_TIME_LIMIT : sessionTimeLimit) + 120
+          : (fieldResearchVariantSubject ? FIELD_RESEARCH_VARIANT_TIME_LIMIT : sessionTimeLimit) + 120
 
       await setGameActivityStateForUser(user.id, domain, state, sessionTTL)
 
@@ -2530,8 +2547,12 @@ export async function submitGameActivityAnswer(
     if (!['snap', 'field-observation', 'silhouette', 'cry', 'identify', 'compare', 'spelling', 'sliding-puzzle', 'procedure-order'].includes(encounter.gameType)) {
       return { success: false, error: 'This game requires verified input checkpoints' }
     }
-    const isFieldResearchSnap = domain === 'field-research' && !!state.fieldResearchSnapSubject
-    const answerValidation = validateResearchAnswer(isFieldResearchSnap ? 'snap' : encounter.gameType, answer)
+    const variantSubject = domain === 'field-research' ? state.fieldResearchVariantSubject : undefined
+    const isFieldResearchCry = variantSubject && state.roundData?.gameType === 'field-research-cry'
+    const answerValidation = validateResearchAnswer(
+      variantSubject ? (isFieldResearchCry ? 'cry' : 'snap') : encounter.gameType,
+      answer,
+    )
     if (!answerValidation.success) {
       return { success: false, error: answerValidation.error }
     }
@@ -2552,7 +2573,7 @@ export async function submitGameActivityAnswer(
     const activeAbility = getResearchStateAbility(state)
     const abilityContext = getResearchAbilityContext(encounter, state)
 
-    if (isFieldResearchSnap && state.history.length > 0) {
+    if (variantSubject && state.history.length > 0) {
       return {
         success: true,
         correct: state.history[0].correct,
@@ -2597,7 +2618,11 @@ export async function submitGameActivityAnswer(
     const itemPool = encounter.settings.itemPool || []
 
     // Verification Logic
-    if (isFieldResearchSnap) {
+    if (variantSubject && isFieldResearchCry) {
+      isCorrect = isFieldResearchCryCorrect(
+        variantSubject.speciesId, validatedAnswer, Date.now() - state.startTime,
+      )
+    } else if (variantSubject) {
       isCorrect = isFieldResearchSnapCorrect(
         state.roundData,
         validatedAnswer,
@@ -2833,6 +2858,7 @@ export async function submitGameActivityAnswer(
 
     if (
       !isCorrect &&
+      !isFieldResearchCry &&
       shouldApplyResearchAnswerGrace({
         ability: activeAbility,
         ...abilityContext,
@@ -2845,7 +2871,7 @@ export async function submitGameActivityAnswer(
     if (isCorrect) {
       state.wins +=
         1 +
-        (isFieldResearchSnap ? 0 : getResearchWinDelta({
+        (variantSubject ? 0 : getResearchWinDelta({
           ability: activeAbility,
           ...abilityContext,
           trigger: 'correct',
@@ -3480,7 +3506,7 @@ export async function completeGameActivity(
         }
       }
 
-      if (encounter.gameType === 'field-observation' && !state.fieldResearchSnapSubject) {
+      if (encounter.gameType === 'field-observation' && !state.fieldResearchVariantSubject) {
         const verifiedDropClaims = verifyFieldObservationDropClaims(
           state,
           submittedFieldObservationDropClaims,
@@ -3964,11 +3990,11 @@ export async function completeGameActivity(
             ...abilityCompletionRewards,
           ]
           const researchingLevel = getSkillLevel(user.skills, 'researching')
-          const snap = state.fieldResearchSnapSubject
+          const variantSubject = state.fieldResearchVariantSubject
           const settings = encounter.settings as FieldObservationSettings
-          // At a verified win, roll the same survey and bubble tables as an ordinary run.
+          // At a verified variant win, roll the same survey and bubble tables as an ordinary run.
           // Using that survey's subjects keeps the Researcher skill payout on the same basis.
-          const snapSurvey = snap ? await (async () => {
+          const variantSurvey = variantSubject ? await (async () => {
             const userData = applyGridAdventureRollSnapshot(
               await getGameUserData(user, analyzeRequirements([
                 ...settings.pokemonPool.flatMap(({ requirements }) => requirements || []),
@@ -3988,10 +4014,10 @@ export async function completeGameActivity(
             })
           })() : undefined
           const rewardSubjects =
-            snapSurvey?.privateRoundData.rewardSubjects ??
+            variantSurvey?.privateRoundData.rewardSubjects ??
             state.fieldObservationPrivate?.rewardSubjects ?? []
-          const collectibleRewards = snapSurvey
-            ? snapSurvey.privateRoundData.collectibleDrops.map(({ reward }) => ({ ...reward, dropChance: 100 }))
+          const collectibleRewards = variantSurvey
+            ? variantSurvey.privateRoundData.collectibleDrops.map(({ reward }) => ({ ...reward, dropChance: 100 }))
             : collectedFieldObservationRewards
           const skillXpReward = buildGeneratedResearchSkillXpReward(
             encounter,
@@ -4004,9 +4030,9 @@ export async function completeGameActivity(
           )
           if (skillXpReward) rewardsToGrant.push(skillXpReward)
 
-          if (snap) {
+          if (variantSubject) {
             rewardsToGrant.push(...getFieldResearchSnapPokemonXpRewards(
-              snap.formId, state.activeAbilitySourceFormId, researchingLevel,
+              variantSubject.formId, state.activeAbilitySourceFormId, researchingLevel,
             ))
           } else {
             for (const subject of rewardSubjects) {
@@ -4085,8 +4111,8 @@ export async function completeGameActivity(
         if (encounter.gameType === 'field-observation') {
           const rewardsToGrant: Reward[] = []
           const rewardSubjects =
-            state.fieldResearchSnapSubject
-              ? [state.fieldResearchSnapSubject]
+            state.fieldResearchVariantSubject
+              ? [state.fieldResearchVariantSubject]
               : state.fieldObservationPrivate?.rewardSubjects || []
           const skillXpLevel = getFieldObservationSkillXpLevel(
             rewardSubjects,
@@ -4176,11 +4202,11 @@ export async function completeGameActivity(
         summary: summaryWithExpedition,
         expeditionProgress: expeditionResult.expedition,
         message: completionMessage,
-        ...(actualSuccess && state.fieldResearchSnapSubject?.shiny && {
+        ...(actualSuccess && state.fieldResearchVariantSubject?.shiny && {
           snapCatch: {
-            speciesId: state.fieldResearchSnapSubject.speciesId,
-            formId: state.fieldResearchSnapSubject.formId,
-            level: state.fieldResearchSnapSubject.level,
+            speciesId: state.fieldResearchVariantSubject.speciesId,
+            formId: state.fieldResearchVariantSubject.formId,
+            level: state.fieldResearchVariantSubject.level,
             category: encounter.category,
             subCategory: encounter.subCategory,
             background: encounter.background,
@@ -4235,10 +4261,10 @@ export async function getGameActivityState(domain: GameActivityDomain) {
     if (!isGameActivityDomainAllowed(encounter.gameType, domain)) return null
 
     const timeLimit = getResearchSessionTimeLimit(encounter)
-    const gameEndTime = state.fieldResearchSnapSubject
+    const gameEndTime = state.fieldResearchVariantSubject
       ? state.expiry
       : state.startTime + timeLimit * 1000
-    const timeLeft = Math.max(0, state.fieldResearchSnapSubject
+    const timeLeft = Math.max(0, state.fieldResearchVariantSubject
       ? Math.ceil((gameEndTime - Date.now()) / 1000)
       : Math.floor((gameEndTime - Date.now()) / 1000))
 

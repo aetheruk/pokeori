@@ -8,6 +8,7 @@ import React, {
   useState,
   useEffect,
 } from 'react'
+import { AUDIO_ENABLED_COOKIE, AUDIO_ENABLED_STORAGE_KEY } from '@/utilities/audio/game-audio-preference'
 import {
   createMidiMusicPlayer,
   type MidiMusicPlayer,
@@ -94,7 +95,6 @@ interface AudioContextType {
 }
 
 const AudioContext = createContext<AudioContextType | undefined>(undefined)
-const AUDIO_ENABLED_STORAGE_KEY = 'pokemon-app-audio-enabled'
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   // SFX pools for frequently used sounds
@@ -218,6 +218,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         // Ignore persistence errors.
       }
 
+      try {
+        const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+        // biome-ignore lint/suspicious/noDocumentCookie: Backward-compatible mirror of the existing audio preference for server-routed Cry rounds.
+        document.cookie = `${AUDIO_ENABLED_COOKIE}=${enabled ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+      } catch {
+        // Without a readable preference the server keeps the Cry slot as Observation.
+      }
+
       if (enabled) return
 
       clearFadeInterval()
@@ -262,9 +270,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(AUDIO_ENABLED_STORAGE_KEY)
-      if (stored === '0') {
-        setAudioEnabled(false)
-      }
+      setAudioEnabled(stored !== '0')
     } catch {
       // Ignore storage access errors.
     }

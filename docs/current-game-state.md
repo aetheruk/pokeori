@@ -1,3 +1,5 @@
+Release `0.69.87`: With game audio enabled, Field Research rolls 6/8 Field Observation, 1/8 Snap and 1/8 Cry Recognition. With audio off it remains 7/8 Observation and 1/8 Snap. Cry gives 30 seconds and one guess. It shares Snap's Field Research rewards, Pokémon Research XP and shiny catch follow-up.
+
 Release `0.69.86`: A successful Field Research photo rolls the usual bubble drops directly and uses a normal survey roll to calculate Researcher skill XP. The subject and active partner each receive 5 Pokémon Research XP, rising to 6/7/8/9 at Researcher 18/50/70/100. Photo targets use standard shiny odds and boosts, including a second roll at form Research Level 5. A successful shiny photo offers one standard catch encounter with that shiny.
 
 Release `0.69.85`: One in eight new Field Research runs uses Snap instead of Field Observation. Snap uses the route's eligible weighted Pokémon pool and levels, a 30-second session and one photo. A verified success uses the original activity's XP, requirements, quest counters and reward rolls; Snap has no collectible bubbles.
