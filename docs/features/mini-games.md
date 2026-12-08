@@ -47,6 +47,13 @@ session, and `game` activity-stat rows. Field Observation alone uses the
 `field-research` activity-stat rows. A player can therefore keep one active
 Mini Game and one active Field Research study at the same time.
 
+New Field Research sessions have a global 1-in-8 chance to use the Snap
+viewfinder instead of the usual observation game. The server chooses a photo
+target from the activity's eligible weighted pool. Snap gives 30 seconds and
+one shot; a wrong or empty shot ends the attempt. It remains the same
+Field Research activity for entry rules, progress, XP and success reward
+rolls, but doesn't spawn collectible bubbles. Resuming keeps the original roll.
+
 Grid Adventure can launch any authored Mini Game or Field Observation
 as an interactive object. The parent board uses a dedicated `grid-adventure`
 session while the child runs in its normal `game` or `field-research` domain.

@@ -1,3 +1,5 @@
+Release `0.69.85`: One in eight new Field Research runs uses Snap instead of Field Observation. Snap uses the route's eligible weighted Pokémon pool and levels, a 30-second session and one photo. A verified success uses the original activity's XP, requirements, quest counters and reward rolls; Snap has no collectible bubbles.
+
 Release `0.69.84`: Catch the Emperor, then complete Route 29 Field Observation for a 15% chance per success to discover **Out of the Hedgerow**. This one-time secret permanently adds level 25–32 Chikorita to Route 29 catches, wild battles and Field Observation, day and night. Existing encounter weights stay unchanged; Chikorita has weight 5 out of 105 (about 4.76% before modifiers).
 
 Release `0.69.83`: Completing a Stamp Rally card lets you claim the first stamp on its replacement on the same UTC day, for a maximum of two stamps on completion days. Wobbuffet is now a 10% base encounter in Dark Cave (East) catches, wild battles and Field Observation. The remaining East pool is Graveler 36%, Geodude 18%, Golbat 22% and Zubat 14%; the West pool is unchanged.
