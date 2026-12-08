@@ -1724,11 +1724,15 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     encounter.rarity ?? (encounter.isShiny ? 'shiny' : 'normal')
   const encounterRarityLabel = getPokemonRarityEffect(encounterRarity).label
   const isSafariEncounter = encounter.encounterMode === 'safari'
-  const showEarlyAimToggle = earlyAimActive || (
-    phase === 'quiz' && balls.length > 0 &&
-    canBeginEarlyCapture({ ...encounter, currentCatchRate: catchRate, qte: activeQte }, Date.now())
+  const now = Date.now()
+  const showEarlyAimToggle = phase === 'quiz' && now < encounter.expiry && (
+    earlyAimActive || (
+      balls.length > 0 &&
+      canBeginEarlyCapture({ ...encounter, currentCatchRate: catchRate, qte: activeQte }, now)
+    )
   )
   const toggleEarlyAim = () => {
+    if (Date.now() >= encounter.expiry) return
     if (!earlyAimActive && !earlyAimOpenedRef.current) {
       earlyAimOpenedRef.current = true
       if (!encounter.questionsAnsweredCount && !encounter.captureAttempts) {
@@ -1934,22 +1938,38 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
         {/* Answer feedback flash overlay on sprite area */}
         {showEarlyAimToggle && (
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             aria-label={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
             aria-pressed={earlyAimActive}
             title={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
             disabled={isCapturing || showCaptureAnimation || submittingAnswer || submittingQte || usingItem || showItemsModal || questionLoading || answerStatus !== null}
             onClick={toggleEarlyAim}
-            className={cn(
-              'absolute bottom-3 right-3 z-40 size-11 rounded-full border-game-night-border bg-game-night-surface/90 shadow-md hover:bg-game-night-surface',
-              earlyAimActive && 'border-game-ochre ring-1 ring-game-ochre/70',
-            )}
+            className="absolute bottom-3 right-3 z-40 grid size-11 place-items-center rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
           >
-            <ItemSprite itemId="poke-ball" alt="" width={24} height={24} className="size-6 object-contain pixelated" />
-          </Button>
+            {earlyAimActive ? (
+              <Image
+                src={getPokemonImageUrl(
+                  encounter.formId,
+                  'sprite',
+                  getPokemonRarityEffect(encounterRarity).sourcePalette === 'shiny',
+                  encounter.gender,
+                )}
+                alt=""
+                width={36}
+                height={36}
+                className="pointer-events-none size-9 object-contain pixelated drop-shadow-md"
+              />
+            ) : (
+              <ItemSprite
+                itemId="poke-ball"
+                alt=""
+                width={32}
+                height={32}
+                className="pointer-events-none size-8 object-contain pixelated drop-shadow-md"
+              />
+            )}
+          </button>
         )}
 
         <AnimatePresence>
