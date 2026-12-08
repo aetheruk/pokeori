@@ -5,13 +5,13 @@ After completing The Pokémon Professor (the Route 29 unlock), the player can ta
 Explore → Dailies has a Pokémon Center section directly below My Journal. It shows Chansey Wheel after its Viridian unlock and Stamp Rally after its own intro. Each shortcut opens the existing activity, and neither replaces its original Explore location.
 
 - Pick up a Stamp Card and claim a first stamp on any day. The Pokémon Center and Inventory → Key Items share the same card design, with five Pokémon seals and a centred start date. Stamp species and types are included in accessible labels. The inventory view is read-only.
-- Claim once per account per UTC day, using the same midnight reset as other daily activities. Missed days do not erase anything. Stamp species are equally weighted from the player's seen or caught Pokédex species, with replacement. Use the base form only if the player has seen it; otherwise use a known form.
+- Claim one stamp per account per UTC day, plus one on the replacement card on the day you complete a card. Missed days do not erase anything. Stamp species are equally weighted from the player's seen or caught Pokédex species, with replacement. Use the base form only if the player has seen it; otherwise use a known form.
 - Each stamp has an independent 1-in-50 shiny roll. Stamps never change the Pokédex or grant Pokémon.
 - The fifth stamp awards 100 PokéMiles only when there is no type or shiny reward. The highest shared-type tier pays 250 for three or four stamps, or 1,000 for all five. Dual-type stamps count once toward each of their types. Each shiny stamp pays 500, on top of any type reward.
 - The card uses a red header and white progress chip. The bonus guide highlights matches in four full-width rows with ball sprites and PokéMiles amounts. PokéMiles use the standard currency balance with a certificate icon, and appear in Inventory → Key Items → Currency after the first payout.
-- The result shows the finished card followed by the total earned and the payout breakdown. The claim transaction also issues a fresh card. No stamp can be claimed on the fresh card until the next reset.
+- The result shows the finished card, total earned and payout breakdown. The claim transaction also issues a fresh card; choose **Stamp my new card** immediately or return before the UTC reset to collect its first stamp. The bonus claim does not award PokéMiles.
 
-The user-scoped rally state and currency are server-owned. A server-derived daily economy receipt makes retrying a successful claim safe; the inventory item, stamps, rollover and currency settle together in the existing transaction.
+The user-scoped rally state and currency are server-owned. Separate economy receipts for the daily stamp and the fresh-card stamp make either claim safe to retry. The inventory item, stamps, rollover and currency settle in the existing transaction.
 
 ## PokéMiles Shop
 
