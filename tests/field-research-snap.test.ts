@@ -97,9 +97,12 @@ describe('Field Research Snap', () => {
   test('accepts the right photo in its window, not an empty, wrong or late shot', () => {
     const round = createFieldResearchSnapRound({ speciesId: 152, formId: '152' }, [152, 16, 19, 19], () => 0.99999)
     expect(round).toMatchObject({ gameType: 'field-research-snap', decoyIds: [16, 19] })
+    expect(FIELD_RESEARCH_SNAP_WINDOW_MS).toBe(1000)
     const start = round.snapTargetAppearAtMs
     expect(start + FIELD_RESEARCH_SNAP_WINDOW_MS).toBeLessThan(FIELD_RESEARCH_SNAP_TIME_LIMIT * 1000)
     expect(isFieldResearchSnapCorrect(round, 152, start)).toBe(true)
+    expect(isFieldResearchSnapCorrect(round, 152, start + 1_999)).toBe(true)
+    expect(isFieldResearchSnapCorrect(round, 152, start + 2_001)).toBe(false)
     expect(isFieldResearchSnapCorrect(round, 152, start + 6000)).toBe(false)
     expect(isFieldResearchSnapCorrect(round, 152, getFieldResearchSnapWindows(start)[1])).toBe(true)
     expect(isFieldResearchSnapCorrect(round, null, start)).toBe(false)

@@ -51,8 +51,9 @@ New Field Research sessions have a global 1-in-8 chance to use Snap, and
 a separate 1-in-8 chance to use Cry Recognition when game audio is on.
 Otherwise the Cry slot falls back to Observation. The server chooses the
 subject from the activity's eligible weighted pool. A photo or cry round gives
-30 seconds and one answer. It remains the same Field Research activity for
-entry rules, progress, and success reward rolls.
+30 seconds and one answer. In Snap, Pokémon are visible for one second per
+appearance, and the target appears twice. Both modes use the original Field
+Research activity for entry rules, progress, and success reward rolls.
 A successful photo or guess rolls the usual survey and bubble tables for Researcher skill
 XP and direct loot without spawning visible bubbles. The subject form and
 active companion each receive 5 Pokémon Research XP, increasing at the usual
