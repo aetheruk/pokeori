@@ -107,7 +107,7 @@ describe('shop requirements', () => {
     }, shop)).toBe(true)
     expect(shop.items.map(({ name, cost }) => [name, cost])).toEqual([
       ['Premier Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 100 }]],
-      ['Pokémon Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 200 }]],
+      ['Innate Memory', [{ type: 'currency', id: POKE_MILES_ID, amount: 500 }]],
       ['Unusual Egg', [{ type: 'currency', id: POKE_MILES_ID, amount: 5_000 }]],
       ['Master Ball', [{ type: 'currency', id: POKE_MILES_ID, amount: 50_000 }]],
     ])
@@ -115,7 +115,7 @@ describe('shop requirements', () => {
       [type, targetId ?? eggData?.rarity],
     ))).toEqual([
       [['item', 'premier-ball']],
-      [['egg', 'normal']],
+      [['item', 'innate-memory']],
       [['egg', 'shiny']],
       [['item', 'master-ball']],
     ])

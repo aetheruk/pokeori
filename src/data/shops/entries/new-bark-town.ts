@@ -27,11 +27,11 @@ export const newBarkTownShops: ShopConfig[] = [
         rewards: [{ type: 'item', targetId: 'premier-ball', quantity: 1 }],
       },
       {
-        id: 'poke-miles-pokemon-egg',
-        name: 'Pokémon Egg',
-        icon: eggIcon,
-        cost: [{ type: 'currency', id: POKE_MILES_ID, amount: 200 }],
-        rewards: [{ type: 'egg', quantity: 1, eggData: { ...eggOrigin, rarity: 'normal' } }],
+        id: 'poke-miles-innate-memory',
+        name: 'Innate Memory',
+        icon: { type: 'item', id: 'innate-memory' },
+        cost: [{ type: 'currency', id: POKE_MILES_ID, amount: 500 }],
+        rewards: [{ type: 'item', targetId: 'innate-memory', quantity: 1 }],
       },
       {
         id: 'poke-miles-shiny-pokemon-egg',

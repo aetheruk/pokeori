@@ -26,6 +26,7 @@ mock.module('@/components/game/shared/RewardResultOverlay', () => ({ RewardResul
 const { ShopDetailContent } = await import('@/components/game/shops/shop-detail-content')
 const markup = renderToStaticMarkup(<ShopDetailContent shop={newBarkTownShops[0]} />)
 assert.match(markup, /pokemon-rarity-egg[^"]*pokemon-rarity-sprite--shiny[\s\S]*?title="Unusual Egg"/)
-assert.match(markup, /pokemon-rarity-egg[^"]*pokemon-rarity-sprite--normal[\s\S]*?title="Pokémon Egg"/)
+assert.match(markup, /innate-memory\.avif[\s\S]*?title="Innate Memory"[\s\S]*?>500</)
+assert.doesNotMatch(markup, /title="Pokémon Egg"/)
 assert.doesNotMatch(markup, /Shiny Pokémon Egg/)
 console.log('PokéMiles shop appearance passed')
