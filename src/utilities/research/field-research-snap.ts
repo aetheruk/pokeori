@@ -2,7 +2,7 @@ import type { WeatherSnapshot } from '@/utilities/weather'
 
 export const FIELD_RESEARCH_VARIANT_TIME_LIMIT = 30
 export const FIELD_RESEARCH_SNAP_TIME_LIMIT = FIELD_RESEARCH_VARIANT_TIME_LIMIT
-export const FIELD_RESEARCH_SNAP_WINDOW_MS = 2000
+export const FIELD_RESEARCH_SNAP_WINDOW_MS = 1000
 export const FIELD_RESEARCH_SNAP_CATCH_PREFIX = 'field-research-snap:'
 
 export interface FieldResearchSnapRound {

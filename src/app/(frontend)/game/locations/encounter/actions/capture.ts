@@ -1100,7 +1100,7 @@ export async function attemptCapture(
 
     // Consolidate messages
     const messages = [...statMessages]
-    if (milestone) messages.push(`Catch streak ${catchStreak}! Bonus XP and an extra item roll.`)
+    if (milestone) messages.push('You earned extra rewards for your catch streak.')
 
     if (abilityId) {
       if (abilityRegistration.isNew) {

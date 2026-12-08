@@ -20,8 +20,8 @@ After the Stamp Rally introduction, the shop appears in Explore → Johto → Ne
 | Offer | PokéMiles |
 | --- | ---: |
 | Premier Ball | 100 |
-| Pokémon Egg | 200 |
+| Innate Memory | 500 |
 | Unusual Egg | 5,000 |
 | Master Ball | 50,000 |
 
-Balls go to the inventory. Eggs go to the Pokémon Box, use the existing incubation and hatching rules, and record New Bark Town as their origin. The Unusual Egg uses the shiny egg's blue shell in the shop and always hatches shiny. If the Box or egg capacity prevents delivery, the purchase does not deduct any PokéMiles.
+Balls and Innate Memory go to the inventory. Innate Memory unlocks eligible Research TMs through rank 3 without granting Research XP. The Unusual Egg goes to the Pokémon Box, records New Bark Town as its origin, and uses the existing incubation and hatching rules. It uses the shiny egg's blue shell in the shop and always hatches shiny. If the Box or egg capacity prevents delivery, the purchase does not deduct any PokéMiles.
