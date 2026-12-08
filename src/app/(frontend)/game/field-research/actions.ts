@@ -64,7 +64,7 @@ export async function getFieldResearchState() {
 
 export async function openFieldResearchSnapCatch(fieldResearchId: string, photoStartedAt: number) {
   const id = validateResearchEncounterId(fieldResearchId).value
-  if (!id || !Number.isSafeInteger(photoStartedAt)) return { success: false, error: 'Invalid photo result.' }
+  if (!id || !Number.isSafeInteger(photoStartedAt)) return { success: false, error: 'Invalid research result.' }
   const user = await getUser()
   if (!user) return { success: false, error: 'Sign in to continue.' }
   if (!(await checkActionRateLimit(user.id, 'field-research-snap-catch', 20, 60)).allowed) {
@@ -82,7 +82,7 @@ export async function openFieldResearchSnapCatch(fieldResearchId: string, photoS
     ])
     const offer = receipt?.snapCatch
     const locationId = FIELD_RESEARCH_SNAP_CATCH_PREFIX + id
-    if (!receipt?.activitySuccess || !offer) return { success: false, error: 'That photo encounter is no longer available.' }
+    if (!receipt?.activitySuccess || !offer) return { success: false, error: 'That shiny sighting is no longer available.' }
     const now = Date.now()
     const status = getFieldResearchSnapCatchStatus(offer, active, locationId, now)
     if (status === 'resume') return { success: true }
@@ -96,7 +96,7 @@ export async function openFieldResearchSnapCatch(fieldResearchId: string, photoS
       userId: user.id, locationId,
       locationSnapshot: {
         id: locationId, category: offer.category, subCategory: offer.subCategory,
-        name: 'Shiny Field Sighting', description: 'A shiny Pokémon from your field photo.',
+        name: 'Shiny Field Sighting', description: 'A shiny Pokémon found during field research.',
         background: offer.background, icon: { type: 'pokemon', id: offer.formId },
         requirements: [], encounters: [target], rewards: [],
       },
@@ -112,7 +112,7 @@ export async function openFieldResearchSnapCatch(fieldResearchId: string, photoS
       gridAdventureReturnOutcome: offer.gridAdventureContext ? 'won' : undefined,
     }
     const ttl = await redis.ttl(receiptKey)
-    if (ttl <= 0) return { success: false, error: 'That photo encounter is no longer available.' }
+    if (ttl <= 0) return { success: false, error: 'That shiny sighting is no longer available.' }
     const opened = await redis.setManyIfValue(receiptKey, receipt, [
       { key: receiptKey, value: { ...receipt, snapCatch: { ...offer, openedAt: now } }, ttlSeconds: ttl },
       { key: catchKey, value: encounter, ttlSeconds: duration + 60 },

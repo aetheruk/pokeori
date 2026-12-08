@@ -47,17 +47,18 @@ session, and `game` activity-stat rows. Field Observation alone uses the
 `field-research` activity-stat rows. A player can therefore keep one active
 Mini Game and one active Field Research study at the same time.
 
-New Field Research sessions have a global 1-in-8 chance to use the Snap
-viewfinder instead of the usual observation game. The server chooses a photo
-target from the activity's eligible weighted pool. Snap gives 30 seconds and
-one shot; a wrong or empty shot ends the attempt. It remains the same
-Field Research activity for entry rules, progress, and success reward rolls.
-A successful photo rolls the usual survey and bubble tables for Researcher skill
-XP and direct loot without spawning visible bubbles. The photographed form and
+New Field Research sessions have a global 1-in-8 chance to use Snap, and
+a separate 1-in-8 chance to use Cry Recognition when game audio is on.
+Otherwise the Cry slot falls back to Observation. The server chooses the
+subject from the activity's eligible weighted pool. A photo or cry round gives
+30 seconds and one answer. It remains the same Field Research activity for
+entry rules, progress, and success reward rolls.
+A successful photo or guess rolls the usual survey and bubble tables for Researcher skill
+XP and direct loot without spawning visible bubbles. The subject form and
 active companion each receive 5 Pokémon Research XP, increasing at the usual
 Researcher milestones. The subject uses standard shiny odds and modifiers,
-including the level 5 form research reroll. A verified shiny photo offers one
-standard catch attempt. Resuming keeps the original photo and shiny roll.
+including the level 5 form research reroll. A verified shiny photo or cry
+offers one standard catch attempt. Resuming keeps the original mode and shiny roll.
 
 Grid Adventure can launch any authored Mini Game or Field Observation
 as an interactive object. The parent board uses a dedicated `grid-adventure`
