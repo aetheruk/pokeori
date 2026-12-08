@@ -11,6 +11,8 @@ import { route30MrPokemonHouseTaskId } from '../../route-30'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../../rocket-ball-embargo'
 import { RESEARCHERS_LENS_ID, GENIUS_INVENTION_TASK_ID, SCRAPS_FOR_SCIENCE_TASK_ID } from '../../researchers-lens'
 import {
+  chikoritaDiscoveryRequirements,
+  chikoritaDiscoveryTaskId,
   lyraChallengeTaskId,
   noctowlCapturedTaskId,
   noctowlPosterTaskId,
@@ -710,6 +712,28 @@ export const newBarkTownTasks: Task[] = [
     requirements: [{ type: 'task_completed', targetId: noctowlSightingTaskId }],
     criteria: [],
     rewards: [{ type: 'icon', targetId: 'pokemon-164' }],
+  },
+  {
+    id: chikoritaDiscoveryTaskId,
+    name: 'Out of the Hedgerow',
+    description: 'Something stirs in the hedges along Route 29 now that the Emperor is gone.',
+    category: 'Secret',
+    subCategory: 'New Bark Town',
+    background: route29Background,
+    icon: { type: 'pokemon', id: '152' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: chikoritaDiscoveryRequirements,
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      background: route29Background,
+      title: 'Out of the Hedgerow',
+      icon: { type: 'pokemon', id: '152' },
+      message: 'A leaf pokes out of the hedge. Then another. I’ve walked this path so many times and never seen a single Chikorita. Looks like they were here the whole time.',
+      closeButtonText: 'Continue',
+    },
   },
   {
     id: ethanTaskId,
