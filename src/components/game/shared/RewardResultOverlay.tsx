@@ -122,6 +122,8 @@ interface RewardResultOverlayProps {
   container?: HTMLElement | null
   /** Optional secondary action button */
   secondaryAction?: React.ReactNode
+  /** Show a follow-up choice after the normal result steps, before leaving the activity. */
+  onFollowUp?: () => void
 }
 
 export function getRewardResultExitModalQueue(
@@ -159,6 +161,7 @@ export function RewardResultOverlay({
   message,
   container,
   secondaryAction,
+  onFollowUp,
 }: RewardResultOverlayProps) {
   const { playSfx } = useAudio()
   const gridActivityReturn = useGridActivityReturn()
@@ -323,7 +326,9 @@ export function RewardResultOverlay({
     setCurrentStep('idle')
     setExitModalData(null)
     setExitModalQueue([])
-    if (gridActivityReturn) {
+    if (onFollowUp) {
+      onFollowUp()
+    } else if (gridActivityReturn) {
       gridActivityReturn.returnFromActivity(
         result?.activitySuccess ?? result?.success === true,
       )

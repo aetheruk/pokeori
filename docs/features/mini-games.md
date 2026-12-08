@@ -51,8 +51,13 @@ New Field Research sessions have a global 1-in-8 chance to use the Snap
 viewfinder instead of the usual observation game. The server chooses a photo
 target from the activity's eligible weighted pool. Snap gives 30 seconds and
 one shot; a wrong or empty shot ends the attempt. It remains the same
-Field Research activity for entry rules, progress, XP and success reward
-rolls, but doesn't spawn collectible bubbles. Resuming keeps the original roll.
+Field Research activity for entry rules, progress, and success reward rolls.
+A successful photo rolls the usual survey and bubble tables for Researcher skill
+XP and direct loot without spawning visible bubbles. The photographed form and
+active companion each receive 5 Pokémon Research XP, increasing at the usual
+Researcher milestones. The subject uses standard shiny odds and modifiers,
+including the level 5 form research reroll. A verified shiny photo offers one
+standard catch attempt. Resuming keeps the original photo and shiny roll.
 
 Grid Adventure can launch any authored Mini Game or Field Observation
 as an interactive object. The parent board uses a dedicated `grid-adventure`

@@ -1,3 +1,5 @@
+Release `0.69.86`: A successful Field Research photo rolls the usual bubble drops directly and uses a normal survey roll to calculate Researcher skill XP. The subject and active partner each receive 5 Pokémon Research XP, rising to 6/7/8/9 at Researcher 18/50/70/100. Photo targets use standard shiny odds and boosts, including a second roll at form Research Level 5. A successful shiny photo offers one standard catch encounter with that shiny.
+
 Release `0.69.85`: One in eight new Field Research runs uses Snap instead of Field Observation. Snap uses the route's eligible weighted Pokémon pool and levels, a 30-second session and one photo. A verified success uses the original activity's XP, requirements, quest counters and reward rolls; Snap has no collectible bubbles.
 
 Release `0.69.84`: Catch the Emperor, then complete Route 29 Field Observation for a 15% chance per success to discover **Out of the Hedgerow**. This one-time secret permanently adds level 25–32 Chikorita to Route 29 catches, wild battles and Field Observation, day and night. Existing encounter weights stay unchanged; Chikorita has weight 5 out of 105 (about 4.76% before modifiers).
