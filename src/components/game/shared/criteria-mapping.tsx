@@ -419,6 +419,17 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Battle Requirement',
       }
     }
+    case 'location_catch_streak': {
+      const location = locations.find((entry) => entry.id === condition.targetId)
+      return {
+        icon: getContentIcon(
+          location?.icon,
+          <MdCatchingPokemon className="w-5 h-5 text-game-moss-strong" />,
+        ),
+        label: `Catch ${count} in a row ${getLocationPreposition(location?.name)} ${location?.name || 'this location'}`,
+        subLabel: 'Catch Streak',
+      }
+    }
     case 'location_encounter_result': {
       const locationId = Array.isArray(condition.targetId)
         ? condition.targetId[0]

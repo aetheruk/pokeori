@@ -1,3 +1,4 @@
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { getPayload } from 'payload'
 import { randomUUID } from 'node:crypto'
 import configPromise from '@payload-config'
@@ -1055,6 +1056,7 @@ export async function startBattleFromConfig(
     if (normalizeChronicleBattleBudgets(existingState, battleConfig)) {
       await redis.set(`battle:${user.id}`, existingState, { ex: BATTLE_TTL })
     }
+    await interruptCatchStreak(payload, user.id)
     return { success: true, state: existingState }
   }
 
@@ -1067,6 +1069,7 @@ export async function startBattleFromConfig(
     await setUserInventoryMap(payload as any, user.id, playerInventory)
   }
 
+  await interruptCatchStreak(payload, user.id)
   await redis.del(`battle:${user.id}`)
   await redis.set(`battle:${user.id}`, initialState, { ex: BATTLE_TTL })
   revalidatePath('/game/battles/encounter')

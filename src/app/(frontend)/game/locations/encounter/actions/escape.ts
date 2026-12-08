@@ -1,5 +1,6 @@
 'use server'
 
+import { settleCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
 import { locations, type LocationReward } from '@/data/locations'
 import { items } from '@/data/items'
@@ -65,6 +66,8 @@ async function performRunAway(
 ): Promise<ExpeditionProgressSnapshot | undefined> {
   const encounterId = `encounter:${user.id}`
   const redis = transaction.redis
+
+  await settleCatchStreak(payload, transaction.req, user, state, 'miss')
 
   // Clear encounter first to prevent duplicate action races.
   await redis.del(encounterId)

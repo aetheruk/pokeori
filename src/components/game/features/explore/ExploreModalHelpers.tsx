@@ -843,8 +843,8 @@ export function getFormattedStats(
       }
     }
   } else if (selectedItem.type === 'location') {
-    const locRes = (userData as any).locationEncounterResults?.find(
-      (r: any) => r.locationId === selectedItem.id,
+    const locRes = userData.locationEncounterResults?.find(
+      (result) => result.locationId === selectedItem.id,
     )
     if (locRes) {
       stats.push({
@@ -857,6 +857,13 @@ export function getFormattedStats(
         value: locRes.losses || 0,
         icon: <DoorOpen />,
       })
+      if (locRes.highScore !== undefined) {
+        stats.push({
+          label: 'Best Streak',
+          value: locRes.highScore,
+          icon: <Trophy />,
+        })
+      }
     }
   } else if (selectedItem.type === 'expedition') {
     const expeditionRes = (userData as any).expeditionResults?.find(

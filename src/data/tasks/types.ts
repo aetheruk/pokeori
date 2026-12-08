@@ -19,6 +19,7 @@ export type TaskRequirementType =
   | 'date_range'
   | 'battle_result'
   | 'location_encounter_result'
+  | 'location_catch_streak'
   | 'game_result'
   | 'field_research_result'
   | 'expedition_result'
@@ -135,6 +136,7 @@ export interface DailyTaskMetadata {
 
 export interface TaskCondition {
   type: TaskRequirementType
+  /** location_catch_streak uses one catch activity/location ID. */
   targetId?: string | number | string[]
   /** Progress target; for `daily_not_completed`, this is the maximum attempts allowed per UTC day (defaults to one). */
   count?: number

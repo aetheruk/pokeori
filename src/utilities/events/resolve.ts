@@ -211,6 +211,7 @@ function scopeReferences(value: any, ids: Map<string, string>): any {
           'task_complete',
           'battle_result',
           'location_encounter_result',
+          'location_catch_streak',
           'field_research_result',
           'game_result',
         ].includes(value.type)) ||

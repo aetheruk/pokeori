@@ -1,5 +1,7 @@
 'use server'
 
+import { settleCatchStreak } from '@/utilities/pokemon/catch-streak-server'
+import { applyCatchStreakXp, getCatchStreakItemRerolls, isCatchStreakMilestone } from '@/utilities/pokemon/catch-streak'
 import { redis } from '@/utilities/redis'
 import { locations, type LocationReward } from '@/data/locations'
 import { items } from '@/data/items'
@@ -86,7 +88,7 @@ import {
 import { getTotalPokemonExperienceForLevel } from '@/utilities/pokemon/experience'
 import { replayCaptureSettlement, runCaptureSettlement, type CaptureSettlementContext } from './capture-settlement'
 import { getEncounterMechanicsLockKey } from './lock'
-import { verifyCaptureRingScale } from '@/utilities/pokemon/capture-timing'
+import { canBeginEarlyCapture, isUnassistedEarlyCapture, verifyCaptureRingScale } from '@/utilities/pokemon/capture-timing'
 import {
   ALPHA_RESEARCH_XP,
   applyAlphaCaptureBonuses,
@@ -217,6 +219,11 @@ export async function attemptCapture(
     if (cachedCaptureResult) {
       return cachedCaptureResult
     }
+    const throwStartedAt = Date.now()
+    if (state.captureTiming?.mode === 'early' && state.expiry > throwStartedAt &&
+        !canBeginEarlyCapture(state, throwStartedAt)) {
+      return { success: false, message: 'Early aiming is no longer available.', code: 'CAPTURE_TIMING_INVALID', noCharge: true }
+    }
     let verifiedRingScale: number
     try {
       verifiedRingScale = verifyCaptureRingScale(state.captureTiming, throwInput?.timing, captureAttempt, Date.now())
@@ -280,6 +287,7 @@ export async function attemptCapture(
     // Check Max Pokemon
     const maxPokemon = user.maxPokemon || 50
     if (!isChronicle && pokemon + eggCount >= maxPokemon) {
+      await settleCatchStreak(payload, req, user, state, 'miss')
       // Clear Redis
       const keepNetLost = await forfeitFishingNetOnFailure(
         user.id,
@@ -427,6 +435,7 @@ export async function attemptCapture(
       ballId: effectiveBallId,
       species,
       turnCount,
+      captureAttempt,
       targetLevel:
         ballItemId === 'level-ball' ? targetMaxLevel : targetMinLevel,
       userActiveLevel,
@@ -623,6 +632,8 @@ export async function attemptCapture(
     }
 
     if (secondChanceTriggered) {
+      await settleCatchStreak(payload, req, user, state, 'retry')
+      if (state.catchStreak !== undefined) state.catchStreak = 0
       state.secondChanceUsed = true
       state.captureAttempts = captureAttempt + 1
       await redis.set(encounterId, state, {
@@ -633,6 +644,7 @@ export async function attemptCapture(
         success: true,
         caught: false,
         secondChance: true,
+        catchStreak: state.catchStreak,
         keepNetLost: false,
         message: 'The Pokemon broke free, but it stayed nearby!',
         formId: state.formId,
@@ -668,13 +680,17 @@ export async function attemptCapture(
     // Clear Redis
     await redis.del(encounterId)
 
+    const catchStreak = await settleCatchStreak(payload, req, user, state, caught ? 'catch' : 'miss')
+    const milestone = isCatchStreakMilestone(catchStreak ?? 0)
+
     // Update Location Stats (Wins/Losses)
     await incrementUserActivityResult(
       payload as any,
       user.id,
       'locationEncounterResults',
       state.locationId,
-      caught ? { wins: 1 } : { losses: 1 },
+      caught ? { wins: 1, highScore: catchStreak ?? undefined } : { losses: 1 },
+      { req },
     )
 
     // Update Research Stats (Fishing Win/Loss logic handled here? No, Loss is only final)
@@ -720,17 +736,19 @@ export async function attemptCapture(
         location?.skillXp,
       )
       const failureResearcherLevel = getSkillLevel(user.skills, 'researching')
-      rewardsToGrant.push({
-        type: 'xp',
-        quantity: calculatePokemonContentSkillXp(
-          xpConfig.skill,
-          xpConfig.level,
-          formData?.base_experience,
-          0.5,
-        ),
-        dropChance: 100,
-        skill: xpConfig.skill,
-      })
+      if (!isUnassistedEarlyCapture(state.captureTiming, state.totalCorrectAnswers, state.expiry, throwStartedAt)) {
+        rewardsToGrant.push({
+          type: 'xp',
+          quantity: calculatePokemonContentSkillXp(
+            xpConfig.skill,
+            xpConfig.level,
+            formData?.base_experience,
+            0.5,
+          ),
+          dropChance: 100,
+          skill: xpConfig.skill,
+        })
+      }
       const abilityRewards = getCaptureAbilityRewards({
         state,
         ability: activeAbility,
@@ -1002,29 +1020,33 @@ export async function attemptCapture(
       skill: xpConfig.skill,
     })
 
-    // Rock Smash uses the West location for presentation, but has its own reward table.
-    if (!state.rockSmashGameId && location?.rewards) rewardsToGrant.push(...location.rewards)
+    // Keep location quest rewards on the original roll; only ordinary items qualify for a reroll.
+    const authoredRewards = !state.rockSmashGameId ? location?.rewards || [] : []
+    const rollCommonCatchLoot = (): LocationReward[] => [
+      buildCaptureEscapeRopeReward(),
+      buildCaptureMaterialPouchReward(),
+      ...buildCaptureRepelRewards(explorerLevel),
+      ...buildArtisanMaterialRewards({
+        speciesId: state.pokemonId,
+        formId: state.formId,
+        level,
+        types: formData?.types || [],
+        researchingLevel: researcherLevel,
+      }, 'capture'),
+      ...calculateGemRewards(formData?.types || []),
+    ]
+    rewardsToGrant.push(...authoredRewards, ...rollCommonCatchLoot())
     rewardsToGrant.push(
       ...await getRockSmashCaptureRewards(state.rockSmashGameId, caught, (gameId) =>
         incrementUserActivityResult(payload, user.id, 'gameResults', gameId, { wins: 1 }, { req }),
       ),
     )
-    rewardsToGrant.push(buildCaptureEscapeRopeReward())
-    rewardsToGrant.push(buildCaptureMaterialPouchReward())
-    rewardsToGrant.push(...buildCaptureRepelRewards(explorerLevel))
-    rewardsToGrant.push(
-      ...buildArtisanMaterialRewards(
-        {
-          speciesId: state.pokemonId,
-          formId: state.formId,
-          level,
-          types: formData?.types || [],
-          researchingLevel: researcherLevel,
-        },
-        'capture',
-      ),
-    )
-    rewardsToGrant.push(...calculateGemRewards(formData?.types || []))
+    if (milestone) {
+      rewardsToGrant.push(...getCatchStreakItemRerolls(
+        [...authoredRewards, ...rollCommonCatchLoot()],
+        (id) => items.find((item) => item.id === id),
+      ))
+    }
     rewardsToGrant.push(
       ...buildFishingKeepNetCaptureRewards(state.fishingKeepNet || []),
     )
@@ -1048,7 +1070,7 @@ export async function attemptCapture(
     }
 
     const rewardsWithAlphaModifiers = applyAlphaCaptureBonuses(
-      applyAlphaCaptureXp(rewardsToGrant, isAlphaCapture),
+      applyAlphaCaptureXp(applyCatchStreakXp(rewardsToGrant, catchStreak ?? 0), isAlphaCapture),
       isAlphaCapture,
     )
     if (state.locationId.startsWith('fishing:')) {
@@ -1078,6 +1100,7 @@ export async function attemptCapture(
 
     // Consolidate messages
     const messages = [...statMessages]
+    if (milestone) messages.push(`Catch streak ${catchStreak}! Bonus XP and an extra item roll.`)
 
     if (abilityId) {
       if (abilityRegistration.isNew) {

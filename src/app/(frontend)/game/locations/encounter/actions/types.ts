@@ -14,6 +14,8 @@ export interface EncounterBarrierState {
 }
 
 export interface EncounterState {
+  /** Consecutive catches before this eligible encounter started. */
+  catchStreak?: number
   /** Replay the originating wall game instead of replaying the shared catch location. */
   rockSmashGameId?: string
   gridAdventureContext?: {

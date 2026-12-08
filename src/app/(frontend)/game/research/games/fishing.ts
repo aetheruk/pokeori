@@ -1,5 +1,6 @@
 'use server'
 
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
 import { allGames } from '@/data/games'
 import { getPayload } from 'payload'
@@ -624,6 +625,7 @@ export async function castFishingLine(rodType: RodType) {
           ),
         )
       }
+      await interruptCatchStreak(payload, user.id)
       await redis.set(`fishing:${user.id}`, fishingState, { ex: 120 }) // 2 min expiry
 
       // Refresh research session TTL to keep it alive while fishing
@@ -1388,6 +1390,8 @@ export async function startFishingCatch(options?: {
           background: encounter.background,
         }
       }
+
+      await interruptCatchStreak(await getPayload({ config: configPromise }), user.id)
 
       // Store as location encounter for attemptCapture compatibility
       await redis.set(`encounter:${user.id}`, encounterState, {

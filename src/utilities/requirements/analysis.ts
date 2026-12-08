@@ -78,6 +78,7 @@ export function analyzeRequirements(
         break
 
       case 'location_encounter_result':
+      case 'location_catch_streak':
         keys.add('locationEncounterResults')
         break
 

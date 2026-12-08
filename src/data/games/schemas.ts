@@ -91,6 +91,7 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
         'date_range',
         'battle_result',
         'location_encounter_result',
+        'location_catch_streak',
         'game_result',
         'field_research_result',
         'expedition_result',
@@ -158,7 +159,13 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       label: z.string().optional(),
       conditions: z.array(taskConditionSchema).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((condition) => condition.type !== 'location_catch_streak' || (
+      typeof condition.targetId === 'string' &&
+      condition.targetId.trim().length > 0 &&
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0
+    ), 'A catch streak requires one catch location ID and a positive integer count'),
 )
 
 export const rewardSchema = z

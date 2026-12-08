@@ -1,5 +1,6 @@
 'use server'
 
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { darkCaveWestActivity, darkCaveWestLevelRange } from '@/data/dark-cave-west'
@@ -155,6 +156,7 @@ export async function enterRockSmashCatch(input: { startTime: number }) {
       levelRange: darkCaveWestLevelRange, catchRateModifier: 30, encounterMode: 'standard',
       encounterPool: [...rockSmashPokemonPool], weather: game.weather,
     }
+    await interruptCatchStreak(await getPayload({ config: configPromise }), user.id)
     await redis.set(encounterKey(user.id), state, { ex: duration + 60 })
     await redis.set(key, { ...round, catchStartTime: startTime, catchOpened: true }, { ex: 150 })
     await redis.del(gameKey(user.id))
