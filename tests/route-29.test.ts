@@ -6,6 +6,7 @@ import { locations } from '@/data/locations'
 import { getIcon } from '@/data/user'
 import {
   cherrygroveGuideTaskId,
+  chikoritaDiscoveryTaskId,
   exploreCherrygroveTaskId,
   noctowlCapturedTaskId,
   noctowlEmperorBattleId,
@@ -44,6 +45,23 @@ const done = (...taskIds: string[]) => ({
 })
 
 describe('The Emperor of Dark Nights', () => {
+  test('only successful Route 29 Field Observation can discover Chikorita after the Emperor is caught', () => {
+    const reward = field.rewards.find((entry) => entry.targetId === chikoritaDiscoveryTaskId)!
+    const discovery = tasks.find(({ id }) => id === chikoritaDiscoveryTaskId)!
+    expect(reward).toMatchObject({ type: 'task_complete', dropChance: 15, secret: true })
+    expect([...battle.rewards, ...catching.rewards].some((entry) => entry.targetId === chikoritaDiscoveryTaskId)).toBe(false)
+    expect(discovery).toMatchObject({
+      repeatable: false, secret: true, completionTrigger: 'auto',
+      exitModal: { title: 'Out of the Hedgerow', icon: { type: 'pokemon', id: '152' } },
+    })
+    for (const currentTime of ['2026-12-06T04:00:00Z', '2026-12-06T12:00:00Z']) {
+      for (const requirements of [reward.requirements, discovery.requirements]) {
+        expect(check(requirements, { ...done(noctowlSightingTaskId), currentTime })).toBe(false)
+        expect(check(requirements, { ...done(noctowlCapturedTaskId), currentTime })).toBe(true)
+      }
+    }
+  })
+
   test('the poster shows alongside the Poké Mart but needs Researcher 42 to read', () => {
     const poster = tasks.find((entry) => entry.id === noctowlPosterTaskId)!
     expect(poster).toMatchObject({
@@ -278,6 +296,20 @@ describe('Johto’s first main-story handoff', () => {
       for (const [roll, id] of [[0.3499, 16], [0.35, 19], [0.6999, 19], [0.7, species]]) {
         expect(rollLuredEncounter(enemies, undefined, () => roll)?.speciesId).toBe(id)
       }
+
+      const caughtEmperor = (entry: { requirements?: TaskCondition[] }) =>
+        check(entry.requirements, { ...done(noctowlCapturedTaskId), currentTime: utc })
+      expect(catching.encounters.filter(caughtEmperor).map(({ speciesId }) => speciesId)).not.toContain(152)
+
+      const afterDiscovery = (entry: { requirements?: TaskCondition[] }) =>
+        check(entry.requirements, { ...done(noctowlCapturedTaskId, chikoritaDiscoveryTaskId), currentTime: utc })
+      const expandedPool = [...expected, [152, 5]]
+      const expandedEnemies = battle.enemyTeam.filter(afterDiscovery)
+      expect(expandedEnemies.map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expandedPool)
+      expect(catching.encounters.filter(afterDiscovery).map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expandedPool)
+      expect(field.settings.pokemonPool.filter(afterDiscovery).map(({ speciesId, weight }) => [speciesId, weight])).toEqual(expandedPool)
+      expect(rollLuredEncounter(expandedEnemies, undefined, () => 0.9523)?.speciesId).toBe(species)
+      expect(rollLuredEncounter(expandedEnemies, undefined, () => 0.9524)?.speciesId).toBe(152)
     })
   }
 })
