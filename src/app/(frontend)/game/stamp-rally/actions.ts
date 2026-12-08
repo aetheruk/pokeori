@@ -6,10 +6,11 @@ import config from '@payload-config'
 import {
   advanceStampCard,
   getStampRallyState,
-  isStampClaimAvailable,
+  getStampClaimSlot,
   POKE_MILES_ID,
   STAMP_CARD_ITEM_ID,
   STAMP_RALLY_INTRO_ID,
+  type StampClaimSlot,
 } from '@/data/stamp-rally'
 import { getUtcDateKey } from '@/utilities/date-utils'
 import {
@@ -21,10 +22,13 @@ import { buildStampPool, rollPokemonStamp } from '@/utilities/stamp-rally'
 
 class StampClaimUnavailable extends Error {}
 
-export async function claimPokemonStamp(expectedDay: string) {
+export async function claimPokemonStamp(expectedDay: string, slot: StampClaimSlot = 'daily') {
   const day = getUtcDateKey(new Date())
   if (expectedDay !== day) {
     return { ok: false, error: 'The day has changed. Please try again.' } as const
+  }
+  if (slot !== 'daily' && slot !== 'rollover') {
+    return { ok: false, error: 'That stamp is not available.' } as const
   }
   try {
     const payload = await getPayload({ config })
@@ -38,7 +42,7 @@ export async function claimPokemonStamp(expectedDay: string) {
       payload,
       userId,
       action: 'stamp-rally-claim',
-      requestId: day,
+      requestId: slot === 'daily' ? day : `${day}:rollover`,
     }, async ({ payload: transaction, req }) => {
       const unlocked = await transaction.find({
         collection: 'user-task-progress',
@@ -61,8 +65,10 @@ export async function claimPokemonStamp(expectedDay: string) {
         select: { stampRally: true, currency: true },
       })
       const state = getStampRallyState(player.stampRally)
-      if (!isStampClaimAvailable(state, day)) {
-        throw new StampClaimUnavailable('You’ve already collected today’s stamp.')
+      if (getStampClaimSlot(state, day) !== slot) {
+        throw new StampClaimUnavailable(slot === 'rollover'
+          ? 'The fresh-card stamp isn’t available.'
+          : 'You’ve already collected today’s stamp.')
       }
 
       const pokedex = await transaction.find({

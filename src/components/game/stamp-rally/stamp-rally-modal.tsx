@@ -5,7 +5,7 @@ import { claimPokemonStamp } from '@/app/(frontend)/game/stamp-rally/actions'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import {
-  isStampClaimAvailable,
+  getStampClaimSlot,
   POKE_MILES_ID,
   type StampRallyState,
 } from '@/data/stamp-rally'
@@ -30,10 +30,13 @@ export function StampRallyModal({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const claimInFlight = useRef(false)
-  const current = result && (!state || result.state.lastClaimDay >= state.lastClaimDay)
+  const current = result && (!state
+    || result.state.lastClaimDay > state.lastClaimDay
+    || (result.state.lastClaimDay === state.lastClaimDay
+      && result.state.card.stamps.length >= state.card.stamps.length))
     ? result.state
     : state
-  const available = isStampClaimAvailable(current, day)
+  const slot = getStampClaimSlot(current, day)
 
   useEffect(() => {
     const syncDay = () => setDay(getUtcDateKey(new Date()))
@@ -46,12 +49,12 @@ export function StampRallyModal({
   }, [])
 
   async function claim() {
-    if (claimInFlight.current || !available) return
+    if (claimInFlight.current || !slot) return
     claimInFlight.current = true
     setPending(true)
     setError(null)
     try {
-      const outcome = await claimPokemonStamp(day)
+      const outcome = await claimPokemonStamp(day, slot)
       if (outcome.ok) {
         setResult(outcome)
         onClaimed()
@@ -70,7 +73,8 @@ export function StampRallyModal({
   const payout = result?.payout
   const displayCard = result?.completedCard ?? current?.card ?? null
   const actionText = pending ? 'Stamping…'
-    : payout || !available ? 'Leave'
+    : !slot ? 'Leave'
+    : slot === 'rollover' ? 'Stamp my new card'
     : current ? 'Claim today’s stamp'
     : 'Get my Stamp Card'
   return (
@@ -80,13 +84,13 @@ export function StampRallyModal({
       title={payout ? 'Card complete' : 'Stamp Rally'}
       description={payout
         ? 'You earned PokéMiles and received a fresh card.'
-        : 'Collect one Pokémon stamp per day. Five fill a card, with no deadline.'}
+        : 'Five stamps fill a card. Finish one and you can stamp the next on the same day.'}
       footer={
         <Button
           type="button"
           disabled={pending}
           className="min-h-12 w-full rounded-xl bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong"
-          onClick={payout || !available ? onClose : () => { void claim() }}
+          onClick={!slot ? onClose : () => { void claim() }}
         >
           {actionText}
         </Button>
@@ -101,7 +105,9 @@ export function StampRallyModal({
             </div>
             <div>
               <p className="text-lg font-extrabold leading-tight tracking-tight">+{payout.total.toLocaleString()} PokéMiles</p>
-              <p className="mt-0.5 text-xs text-game-muted">A fresh card is ready for your next visit.</p>
+              <p className="mt-0.5 text-xs text-game-muted">{slot === 'rollover'
+                ? 'You can collect the first stamp on your new card now.'
+                : 'A fresh card has been issued.'}</p>
             </div>
           </div>
           <dl className="space-y-1.5 px-1 tabular-nums">

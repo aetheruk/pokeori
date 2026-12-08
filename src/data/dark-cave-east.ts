@@ -1,4 +1,4 @@
-import { darkCaveCommonEncounters, darkCaveWestLevelRange } from './dark-cave-west'
+import { darkCaveWestLevelRange } from './dark-cave-west'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
 export const JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID = 'dark-cave-through-the-fissure'
@@ -32,6 +32,9 @@ export const darkCaveGlimmerDrop: Reward = {
 }
 
 export const darkCaveEastEncounters: LocationEncounter[] = [
-  ...darkCaveCommonEncounters,
-  { speciesId: 202, formId: '202', chance: 1 }, // Wobbuffet
+  { speciesId: 75, formId: '75', chance: 36 }, // Graveler
+  { speciesId: 74, formId: '74', chance: 18 }, // Geodude
+  { speciesId: 42, formId: '42', chance: 22 }, // Golbat
+  { speciesId: 41, formId: '41', chance: 14 }, // Zubat
+  { speciesId: 202, formId: '202', chance: 10 }, // Wobbuffet
 ]

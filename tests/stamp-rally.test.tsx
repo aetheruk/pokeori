@@ -8,6 +8,7 @@ import { route29Requirements } from '@/data/route-29'
 import {
   advanceStampCard,
   getStampCardPayout,
+  getStampClaimSlot,
   getStampTypeCounts,
   POKE_MILES_ID,
   STAMP_CARD_ITEM_ID,
@@ -23,7 +24,7 @@ const wooper: PokemonStamp = { formId: '194', name: 'Wooper', types: ['water', '
 const marill: PokemonStamp = { formId: '183', name: 'Marill', types: ['water', 'fairy'], shiny: false }
 const pikachu: PokemonStamp = { formId: '25', name: 'Pikachu', types: ['electric'], shiny: false }
 
-test('card does not expire and the fifth stamp replaces it without allowing a second stamp that day', () => {
+test('cards do not expire and the fifth stamp allows one stamp on the replacement that day', () => {
   const first = advanceStampCard(null, '2026-12-04', pidgey)!
   expect(first.state.card.startedOn).toBe('2026-12-04')
   const days = ['2026-12-27', '2026-12-30', '2027-01-01', '2027-01-10']
@@ -32,9 +33,14 @@ test('card does not expire and the fifth stamp replaces it without allowing a se
   expect(result.completedCard).toEqual({ startedOn: '2026-12-04', stamps: Array(5).fill(pidgey) })
   expect(result.payout?.total).toBe(1_000)
   expect(result.state.card).toEqual({ startedOn: '2027-01-10', stamps: [] })
-  expect(advanceStampCard(result.state, '2027-01-10', pidgey)).toBeNull()
+  expect(getStampClaimSlot(result.state, '2027-01-10')).toBe('rollover')
+  const rollover = advanceStampCard(result.state, '2027-01-10', rattata)!
+  expect(rollover.state.card).toEqual({ startedOn: '2027-01-10', stamps: [rattata] })
+  expect(rollover.payout).toBeNull()
+  expect(advanceStampCard(rollover.state, '2027-01-10', pidgey)).toBeNull()
   expect(advanceStampCard(result.state, '2027-01-09', pidgey)).toBeNull()
   expect(advanceStampCard(result.state, '2027-01-11', pidgey)?.state.card.stamps).toEqual([pidgey])
+  expect(getStampClaimSlot(rollover.state, '2027-01-11')).toBe('daily')
 })
 
 test('only the top type reward stacks with shinies, never the standard reward', () => {

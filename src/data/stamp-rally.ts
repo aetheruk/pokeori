@@ -73,8 +73,18 @@ export function getStampCardPayout(stamps: readonly PokemonStamp[]) {
   return stamps.length === STAMPS_PER_CARD ? getStampRewards(stamps) : null
 }
 
+export type StampClaimSlot = 'daily' | 'rollover'
+
+export function getStampClaimSlot(state: StampRallyState | null, day: string): StampClaimSlot | null {
+  if (!state || state.lastClaimDay < day) return 'daily'
+  if (state.lastClaimDay === day && state.card.startedOn === day && state.card.stamps.length === 0) {
+    return 'rollover'
+  }
+  return null
+}
+
 export function isStampClaimAvailable(state: StampRallyState | null, day: string) {
-  return !state || state.lastClaimDay < day
+  return getStampClaimSlot(state, day) !== null
 }
 
 export function advanceStampCard(

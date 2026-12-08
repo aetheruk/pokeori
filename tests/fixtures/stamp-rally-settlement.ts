@@ -93,6 +93,7 @@ assert.equal((await claimPokemonStamp(day)).ok, false)
 assert.equal(committed.inventory.length, 0)
 assert.equal(committed.receipts.length, 0)
 hasSeenPokemon = true
+assert.equal((await claimPokemonStamp(day, 'rollover')).ok, false)
 
 const first = await claimPokemonStamp(day)
 assert(first.ok)
@@ -101,6 +102,7 @@ assert.deepEqual(committed.inventory, [{ user: userId, itemId: STAMP_CARD_ITEM_I
 assert.deepEqual(await claimPokemonStamp(day), first)
 assert.equal(committed.user.stampRally?.card.stamps.length, 1)
 assert.equal(committed.user.currency[POKE_MILES_ID], 20)
+assert.equal((await claimPokemonStamp(day, 'rollover')).ok, false)
 
 // Set up four earlier stamps on an existing card and simulate a failed settlement.
 committed.receipts = []
@@ -127,5 +129,17 @@ assert.equal(committed.user.currency[POKE_MILES_ID], 1520)
 assert.equal(committed.user.currency.crystals, 99)
 assert.equal(committed.inventory.length, 1)
 assert.deepEqual(await claimPokemonStamp(day), fifth)
+assert.equal(committed.user.stampRally.card.stamps.length, 0)
+
+const rollover = await claimPokemonStamp(day, 'rollover')
+assert(rollover.ok)
+assert.equal(rollover.payout, null)
+assert.equal(rollover.completedCard, null)
+assert.equal(rollover.balance, 1520)
+assert.equal(committed.user.stampRally.card.stamps.length, 1)
+assert.deepEqual(await claimPokemonStamp(day, 'rollover'), rollover)
+assert.deepEqual(await claimPokemonStamp(day), fifth)
+assert.equal(committed.user.stampRally.card.stamps.length, 1)
+assert.equal(committed.receipts.length, 2)
 assert.equal(committed.user.currency[POKE_MILES_ID], 1520)
 console.log('Stamp Rally settlement passed')
