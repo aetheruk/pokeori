@@ -3,6 +3,9 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
+import { RewardCarousel } from '@/components/game/reward-carousel'
+import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
+import { SectionDivider } from '@/components/ui/section-divider'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import {
   RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUEST_TIERS,
@@ -10,32 +13,34 @@ import {
 } from '@/data/research-requests'
 
 const primaryClass = 'min-h-12 w-full rounded-xl bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong'
-const number = (value: number) => value.toLocaleString('en-GB')
-
-function Payout({ offer }: { offer: ResearchRequestOffer }) {
-  const { researcherXp, pokemonXp: [min, max] } = RESEARCH_REQUEST_TIERS[offer.tier]
+function RequestHeading({ offer }: { offer: ResearchRequestOffer }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-game-muted">
-      <span><strong className="tabular-nums text-game-ink">{number(researcherXp)}</strong> Researcher XP</span>
-      <span><strong className="tabular-nums text-game-ink">{min === max ? min : `${min}–${max}`}</strong> Pokémon Research XP</span>
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-game-border/35">
+        <TaskIconDisplay icon={{ type: 'pokemon', id: offer.formId }} className="size-8" normalizeVisibleBounds />
+      </span>
+      <span className="min-w-0 text-sm font-bold leading-snug text-game-ink sm:text-base">
+        {researchRequestTitle(offer)}
+      </span>
     </div>
   )
 }
 
-function RequestHeading({ offer, compact = false }: { offer: ResearchRequestOffer; compact?: boolean }) {
+function TurnInRewards({ offer }: { offer: ResearchRequestOffer }) {
+  const { researcherXp, pokemonXp: [min, max] } = RESEARCH_REQUEST_TIERS[offer.tier]
+  const rewards = [
+    mapRewardToDisplayItem({ type: 'xp', skill: 'researching', quantity: researcherXp }),
+    mapRewardToDisplayItem({
+      type: 'pokemon_research_xp',
+      targetId: offer.formId,
+      quantity: min === max ? min : { min, max },
+    }),
+  ].filter((reward) => reward !== null)
+
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-game-border bg-game-surface-muted">
-        <TaskIconDisplay icon={{ type: 'pokemon', id: offer.formId }} className="size-9" normalizeVisibleBounds />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-extrabold leading-tight text-game-ink">{researchRequestTitle(offer)}</p>
-        <p className="mt-0.5 text-xs text-game-muted">
-          {compact
-            ? `Tier ${offer.tier + 1} · ${offer.habitats[0]}${offer.habitats.length > 1 ? ` +${offer.habitats.length - 1}` : ''}`
-            : `Tier ${offer.tier + 1} of 5`}
-        </p>
-      </div>
+    <div className="mb-3 space-y-2">
+      <SectionDivider>Rewards</SectionDivider>
+      <RewardCarousel rewards={rewards} variant="journal" autoScroll />
     </div>
   )
 }
@@ -86,7 +91,6 @@ export function ResearchRequestPanel({
                     </div>
                     <progress aria-label="Research points" value={active.points} max={goal} className="block h-2 w-full overflow-hidden rounded-full accent-game-ochre [&::-webkit-progress-bar]:bg-game-border [&::-webkit-progress-value]:bg-game-ochre" />
                   </div>
-                  <div className="border-t border-game-border pt-3"><Payout offer={active} /></div>
                 </article>
                 {!ready && (
                   <div className="rounded-xl border border-game-border p-3 text-sm text-game-muted">
@@ -107,12 +111,11 @@ export function ResearchRequestPanel({
                   return (
                     <button key={offer.id} type="button" aria-pressed={checked} disabled={pending}
                       onClick={() => setSelectedId(offer.id)}
-                      className={`game-focus-ring block w-full space-y-1.5 rounded-2xl border px-3 py-2 text-left transition-colors ${checked ? 'border-game-ochre bg-game-ochre/10 ring-1 ring-game-ochre' : 'border-game-card-border bg-game-surface-raised hover:border-game-ochre/60'}`}>
-                      <div className="flex items-center justify-between gap-2">
-                        <RequestHeading offer={offer} compact />
-                        <span className="shrink-0 rounded-full border border-game-border bg-game-canvas px-2.5 py-1 text-xs font-bold tabular-nums text-game-ink">{RESEARCH_REQUEST_TIERS[offer.tier].goal} pts</span>
-                      </div>
-                      <Payout offer={offer} />
+                      className={`game-focus-ring flex min-h-14 w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors ${checked ? 'border-game-ochre bg-game-ochre/10' : 'border-game-card-border bg-game-surface-raised hover:border-game-ochre/60'}`}>
+                      <RequestHeading offer={offer} />
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${checked ? 'bg-game-ochre text-white' : 'bg-game-border/40 text-game-ink'}`}>
+                        {RESEARCH_REQUEST_TIERS[offer.tier].goal} pts
+                      </span>
                     </button>
                   )
                 })}
@@ -124,6 +127,7 @@ export function ResearchRequestPanel({
         </div>
         <div className="shrink-0 border-t border-game-card-border bg-game-surface-raised px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-[32rem]">
+            {ready && <TurnInRewards offer={active} />}
             <Button className={primaryClass} type="button" disabled={pending || (!!board?.offers.length && !selected)}
               onClick={ready ? () => onTurnIn(active.id) : selected ? () => onAccept(selected.id) : onClose}>
               {pending ? 'Please wait…' : ready ? 'Turn in notes' : board?.offers.length ? 'Accept request' : 'Leave'}
