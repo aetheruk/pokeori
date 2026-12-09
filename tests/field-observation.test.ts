@@ -100,6 +100,28 @@ describe('field observation research mode', () => {
     )
   })
 
+  test('shuffles numeric and species answer positions without changing which choice scores', () => {
+    const numericSlots = new Set<number>()
+    const speciesSlots = new Set<number>()
+    for (let seed = 1; seed <= 512; seed++) {
+      const { publicRoundData, privateRoundData } = generateFieldObservationRound(
+        routeOneSettings,
+        seededRandom(seed),
+      )
+      const { type, options } = publicRoundData.question
+      const slots = type === 'total-count' ? numericSlots : type === 'first-appeared' ? speciesSlots : null
+      if (!slots) continue
+      const expectedId = type === 'total-count'
+        ? `number:${publicRoundData.spawns.length}`
+        : `species:${publicRoundData.spawns[0].speciesId}`
+      slots.add(options.findIndex((option) => option.id === expectedId))
+      expect(options.filter((option) => isFieldObservationAnswerCorrect(privateRoundData, option.id))
+        .map((option) => option.id)).toEqual([expectedId])
+    }
+    expect([...numericSlots].sort()).toEqual([0, 1, 2, 3])
+    expect([...speciesSlots].sort()).toEqual([0, 1])
+  })
+
   test('can inject one global special Pokemon spawn into a field observation round', () => {
     const enteiEvent = fieldObservationGlobalPokemonEvents.find(
       (event) => event.id === 'field-observation-entei',

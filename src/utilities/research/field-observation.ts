@@ -279,6 +279,14 @@ export function generateFieldObservationRound(
       ? buildCountSurveyQuestion(spawns)
       : buildStandardQuestion(spawns, pool, random)
   const rewardSubjects = buildRewardSubjects(spawns)
+  // Shuffle once at round creation; scoring still uses the original option ID.
+  const answerOptions = [...selected.question.options]
+  for (let index = answerOptions.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1))
+    const option = answerOptions[index]
+    answerOptions[index] = answerOptions[other]
+    answerOptions[other] = option
+  }
 
   return {
     publicRoundData: {
@@ -290,7 +298,7 @@ export function generateFieldObservationRound(
       spawns,
       availablePokemon: buildAvailablePokemon(countSurveyPool, spawns),
       collectibleDrops: [],
-      question: selected.question,
+      question: { ...selected.question, options: answerOptions },
     },
     privateRoundData: {
       correctOptionId: selected.correctOptionId,
