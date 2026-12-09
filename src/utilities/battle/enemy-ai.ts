@@ -18,6 +18,7 @@ import {
 } from './weather-effects'
 import { applyStanceDisable, getDisabledStanceMessage } from './stance-disable'
 import { getEffectiveBattleTypes } from './tera'
+import { getSameTypeMoveMultiplier } from './stab'
 import {
   DEFAULT_STAT_STAGES,
   clampStatStage,
@@ -375,11 +376,13 @@ function getBestAttackTypeForDamage(params: {
 } {
   const { move, attacker, defender, weather } = params
   const effectiveAttackerTypes = getEffectiveBattleTypes(attacker)
-  const attackTypes = move
-    ? getMoveAttackTypes(move, attacker, weather)
-    : effectiveAttackerTypes.length
-      ? effectiveAttackerTypes.map((type) => type.toLowerCase())
-      : ['normal']
+  const attackTypes = attacker.teraTypeOverride
+    ? [attacker.teraTypeOverride]
+    : move
+      ? getMoveAttackTypes(move, attacker, weather)
+      : effectiveAttackerTypes.length
+        ? effectiveAttackerTypes.map((type) => type.toLowerCase())
+        : ['normal']
 
   let best = {
     attackType: attackTypes[0] || 'normal',
@@ -396,8 +399,10 @@ function getBestAttackTypeForDamage(params: {
       weather,
     })
     const weatherMultiplier = getWeatherAttackMultiplier(attackType, weather)
-    const score = typeEffectiveness * weatherMultiplier
-    const bestScore = best.typeEffectiveness * best.weatherMultiplier
+    const score = typeEffectiveness * weatherMultiplier *
+      getSameTypeMoveMultiplier(attacker, attackType, move?.id)
+    const bestScore = best.typeEffectiveness * best.weatherMultiplier *
+      getSameTypeMoveMultiplier(attacker, best.attackType, move?.id)
     if (score > bestScore) {
       best = { attackType, typeEffectiveness, weatherMultiplier }
     }
@@ -667,17 +672,18 @@ function estimateDamageScore(params: {
 
   const attackStat = Math.max(1, statForStance(attacker, stance, true))
   const defenseStat = Math.max(1, statForStance(defender, stance, false))
-  const typeInfo = attackType
+  const resolvedAttackType = attacker.teraTypeOverride || attackType
+  const typeInfo = resolvedAttackType
     ? {
-        attackType,
+        attackType: resolvedAttackType,
         typeEffectiveness: getAiTypeEffectiveness({
           attacker,
           defender,
-          attackType,
+          attackType: resolvedAttackType,
           move,
           weather,
         }),
-        weatherMultiplier: getWeatherAttackMultiplier(attackType, weather),
+        weatherMultiplier: getWeatherAttackMultiplier(resolvedAttackType, weather),
       }
     : getBestAttackTypeForDamage({ move, attacker, defender, weather })
 
@@ -695,13 +701,7 @@ function estimateDamageScore(params: {
     typeInfo.typeEffectiveness *
     typeInfo.weatherMultiplier
 
-  const effectiveAttackerTypes = getEffectiveBattleTypes(attacker).map((type) =>
-    type.toLowerCase(),
-  )
-  const usedType = attackType || typeInfo.attackType
-  if (usedType && !effectiveAttackerTypes.includes(usedType.toLowerCase())) {
-    score *= 0.85
-  }
+  score *= getSameTypeMoveMultiplier(attacker, typeInfo.attackType, move?.id)
 
   if (attacker.status?.id === 'burn' && stance === 'power') score *= 0.5
   if (attacker.status?.id === 'frostbite' && stance === 'tech') score *= 0.5

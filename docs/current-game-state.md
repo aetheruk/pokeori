@@ -1,3 +1,5 @@
+Release `0.69.97`: Damaging moves get 1.35× damage when their resolved type matches the attacker’s effective battle typing. The old off-type penalty is removed; basic stance attacks get neither bonus nor penalty. Enemy move scoring uses the same bonus.
+
 Release `0.69.96`: Elm’s Lab offers up to five Research Requests. Existing unaccepted boards retain their offers and add eligible new subjects where possible. The five tiers require 10 / 20 / 35 / 65 / 125 points, including for active requests without resetting progress. Progress rolls and XP payouts are unchanged.
 
 Release `0.69.94`: Stamp Rally, the inventory Stamp Card and Research Requests now use the same scenic modal header as Explore activities such as Route 29. Research request choices and Stamp Rally bonuses use Explore’s long-card artwork and title ribbons. Activity rules, progress and rewards are unchanged.

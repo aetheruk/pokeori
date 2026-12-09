@@ -4837,26 +4837,21 @@ describe('move damage helpers', () => {
     }
   })
 
-  test('reverse stab applies a 15% damage reduction for non-matching move types', () => {
+  test('same-type damaging moves get 1.35×; coverage and stance attacks stay at baseline', () => {
     const originalRandom = Math.random
-    const attacker = makeBattlePokemon({ types: ['Fire'] })
+    const attacker = makeBattlePokemon({ types: ['Fire', 'Electric'] })
     const defender = makeBattlePokemon({ types: ['Ghost'] })
 
     try {
       Math.random = () => 0.99
-      const matching = calculateDamage(attacker, defender, 'power', 1, 'fire')
-      const nonMatching = calculateDamage(
-        attacker,
-        defender,
-        'power',
-        1,
-        'electric',
-      )
-
-      const ratio = nonMatching.damage / matching.damage
-      expect(ratio).toBeGreaterThan(0.82)
-      expect(ratio).toBeLessThan(0.88)
-      expect(nonMatching.damage).toBeLessThan(matching.damage)
+      const damage = (type: string, moveId?: string) =>
+        calculateDamage(attacker, defender, 'power', 1, type, 100, 1, undefined, undefined, undefined, { moveId }).damage
+      const baseline = damage('fire')
+      expect(damage('water')).toBe(baseline)
+      expect(damage('water', 'surf')).toBe(baseline)
+      expect(damage('fire', createBasicAttackMove('power').id)).toBe(baseline)
+      expect(damage('fire', 'flamethrower')).toBe(Math.floor(baseline * 1.35))
+      expect(damage('electric', 'thunderbolt')).toBe(Math.floor(baseline * 1.35))
     } finally {
       Math.random = originalRandom
     }
@@ -4904,7 +4899,7 @@ describe('move damage helpers', () => {
     }
   })
 
-  test('tera type is used for reverse stab matching', () => {
+  test('tera-resolved moves receive same-type damage while tera stance attacks do not', () => {
     const originalRandom = Math.random
     const attacker = makeBattlePokemon({
       types: ['Fire'],
@@ -4930,6 +4925,12 @@ describe('move damage helpers', () => {
       )
 
       expect(secondTypeDamage).toEqual(firstTypeDamage)
+      const moveDamage = calculateDamage(
+        attacker, defender, 'power', 1, 'electric', undefined, undefined, undefined,
+        undefined, undefined, { moveId: 'thunderbolt' },
+      )
+      expect(moveDamage.usedType).toBe('water')
+      expect(moveDamage.damage).toBeGreaterThan(firstTypeDamage.damage)
     } finally {
       Math.random = originalRandom
     }

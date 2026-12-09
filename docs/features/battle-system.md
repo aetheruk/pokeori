@@ -116,7 +116,7 @@ can still carry stages from a surviving Pokemon to its replacement.
 ### Type Chart
 Located in `src/utilities/battle/engine/type-chart.ts` - standard Pokemon type effectiveness.
 
-Damage calculation uses a shared 50 BP baseline for normal stance attacks and 1x battle moves before stance, stats, type, weather, held-item, and other modifiers. It also includes reverse-STAB as a final multiplier: if the resolved attack type does not match any of the attacker’s effective battle types (including tera override), damage is reduced by 15%.
+Damage calculation uses a shared 50 BP baseline for normal stance attacks and 1x battle moves before stance, stats, type, weather, held-item, and other modifiers. Damaging moves receive a 1.35× same-type attack bonus (STAB) when their resolved attack type matches an effective battle type of the attacker, including battle type changes and Terastallisation. Off-type moves and basic stance attacks get no STAB multiplier. Type effectiveness and fixed-damage move rules are unchanged.
 
 ### Wild Battle Rewards
 - Battle player-side stat syncing uses the highest rolled opposing level at battle start. Ordinary trainer battles give the player a five-level advantage and ordinary wild battles give a ten-level advantage; the result is bounded by the player's persistent badge level cap. Explicit `levelCap` overrides remain for gyms, bosses, tutorials, chronicles, PvP, special events, and other deliberately authored encounters. VS Seeker keeps its selected level as its own override.

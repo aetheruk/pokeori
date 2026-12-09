@@ -12,7 +12,7 @@ import {
 } from './held-items'
 import type { WeatherType } from '@/data/weather'
 import type { TerrainType } from '@/data/terrain'
-import { getEffectiveBattleTypes } from './tera'
+import { getSameTypeMoveMultiplier } from './stab'
 import {
   getWeatherAttackMultiplier,
   getWeatherDamageBlockMessage,
@@ -334,13 +334,7 @@ export function calculateDamage(
     damage *= 1.1
   }
 
-  const effectiveAttackerTypes = getEffectiveBattleTypes(attacker).map((type) =>
-    type.toLowerCase(),
-  )
-  const isReverseStab = !effectiveAttackerTypes.includes(usedType.toLowerCase())
-  if (isReverseStab) {
-    damage *= 0.85
-  }
+  damage *= getSameTypeMoveMultiplier(attacker, usedType, options?.moveId)
 
   // Random variance 0.85 to 1.0
   damage *= (Math.floor(Math.random() * 16) + 85) / 100
