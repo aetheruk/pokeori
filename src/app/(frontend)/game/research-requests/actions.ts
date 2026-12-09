@@ -5,7 +5,7 @@ import { headers } from 'next/headers'
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 import {
-  EGG_MAN_TASK_ID, EMPTY_RESEARCH_BOARD, RESEARCH_REQUEST_TIERS, type ResearchRequestBoard,
+  EGG_MAN_TASK_ID, EMPTY_RESEARCH_BOARD, RESEARCH_REQUEST_OFFER_LIMIT, RESEARCH_REQUEST_TIERS, type ResearchRequestBoard,
 } from '@/data/research-requests'
 import { getGameUserData } from '@/utilities/game-data'
 import { checkActionRateLimit } from '@/utilities/game-integrity'
@@ -13,7 +13,7 @@ import {
   getEconomyActionErrorMessage, isValidEconomyActionToken, runEconomyAction,
 } from '@/utilities/economy/transactions'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
-import { generateResearchOffers, getResearchRequestBoard } from '@/utilities/research/research-requests'
+import { generateResearchOffers, getResearchRequestBoard, researchRequestBoardNeedsOffers } from '@/utilities/research/research-requests'
 import { getResearchRequestSubjects, researchBoardDataKeys } from '@/utilities/research/research-request-board'
 
 class RequestUnavailable extends Error {}
@@ -50,15 +50,15 @@ export async function loadResearchRequests() {
   try {
     const context = await accessBoard()
     const { board } = await readBoard(context.payload, context.userId)
-    if (board.active || board.offers.length) return { ok: true, board } as const
+    if (!researchRequestBoardNeedsOffers(board)) return { ok: true, board } as const
     return await runEconomyAction({
       ...context, action: 'research-request-board', requestId: randomUUID(),
     }, async ({ payload, req, userId }) => {
       const current = await readBoard(payload, userId)
-      if (current.board.active || current.board.offers.length) return { ok: true, board: current.board } as const
+      if (!researchRequestBoardNeedsOffers(current.board)) return { ok: true, board: current.board } as const
       const data = await getGameUserData(current.user, [...new Set(['pokedex' as const, ...researchBoardDataKeys])], { payload, req })
-      const offers = generateResearchOffers(getResearchRequestSubjects(data), Math.random, randomUUID)
-      const board: ResearchRequestBoard = { offers, active: null }
+      const offers = generateResearchOffers(getResearchRequestSubjects(data), Math.random, randomUUID, current.board.offers)
+      const board: ResearchRequestBoard = { offers, active: null, offerLimit: RESEARCH_REQUEST_OFFER_LIMIT }
       if (offers.length) {
         await payload.update({ collection: 'users', id: userId, data: { researchRequests: { ...board } }, req })
       }
