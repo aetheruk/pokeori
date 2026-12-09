@@ -1,3 +1,4 @@
+import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_ICON } from '../../research-requests'
 import type { Task } from '../../types'
 import {
   JOHTO_BOY_AT_HARBOUR_TASK_ID,
@@ -111,6 +112,57 @@ export const newBarkTownTasks: Task[] = [
       icon: { type: 'trainer', id: 'detective' },
       message: 'Well, he seemed friendly enough. Onwards to Elm’s Lab!',
       closeButtonText: 'Let’s go',
+    },
+  },
+  {
+    id: EGG_MAN_TASK_ID,
+    name: 'The Egg Man',
+    description: 'One of Elm’s researchers is rushing between desks, arms full of notebooks. I wonder if they need a hand.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: elmLabBackground,
+    icon: RESEARCH_REQUESTS_ICON,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Need a hand?',
+    requirements: [{ type: 'task_completed', targetId: 'new-bark-the-pokemon-professor' }],
+    criteria: [{ type: 'skill_level', targetId: 'researching', count: 35 }],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background: elmLabBackground, title: 'Researcher', icon: RESEARCH_REQUESTS_ICON,
+        message: 'Oh, {Trainer}, right? Sorry, I overheard you talking to Elm. I’d have said hello, but I was looking for a report that turns out to be in my hand.',
+        buttons: [{ text: 'Busy day?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background: elmLabBackground, title: 'Researcher', icon: RESEARCH_REQUESTS_ICON,
+        message: 'Bit of a busy year, really. All the labs share their research, and we each have a quota to fill.',
+        buttons: [{ text: 'What’s the problem?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background: elmLabBackground, title: 'Researcher', icon: RESEARCH_REQUESTS_ICON,
+        message: 'Do you know what’s not on that quota? Eggs. Do you know what Elm’s been working on for the past eighteen months? Eggs.',
+        buttons: [{ text: 'How far behind are you?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background: elmLabBackground, title: 'Researcher', icon: RESEARCH_REQUESTS_ICON,
+        message: 'Eighteen months. Hang on, you do field research, don’t you?',
+        buttons: [{ text: 'I do.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5, background: elmLabBackground, title: 'Researcher', icon: RESEARCH_REQUESTS_ICON,
+        message: 'You see things out in the field that we never get to see in the lab. And we’ve got notes you might find useful. Fancy comparing? Nothing formal, and I can’t pay you, but I reckon we’d both learn something.',
+        buttons: [{ text: 'Deal.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: elmLabBackground,
+      title: 'The Egg Man',
+      icon: RESEARCH_REQUESTS_ICON,
+      message: 'I think I just signed up to be an unpaid intern at Elm’s Lab…',
+      closeButtonText: 'Leave',
     },
   },
   {
