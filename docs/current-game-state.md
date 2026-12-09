@@ -1,3 +1,5 @@
+Release `0.69.99`: Rock Tunnel Field Research only rolls each numbered Onix Totem while that specific piece is unowned. Missing pieces keep their 4% drop chance.
+
 Release `0.69.98`: Field Observation shuffles multiple-choice answers once per round instead of consistently placing correct answers in predictable slots. Counter surveys, scoring, and rewards are unchanged.
 
 Release `0.69.97`: Damaging moves get 1.35× damage when their resolved type matches the attacker’s effective battle typing. The old off-type penalty is removed; basic stance attacks get neither bonus nor penalty. Enemy move scoring uses the same bonus.

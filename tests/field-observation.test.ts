@@ -19,6 +19,7 @@ import {
   fieldObservationGlobalPokemonEvents,
 } from '@/data/games/field-observation/global-events'
 import { fieldObservationGames } from '@/data/games/field-observation'
+import { rockTunnelFieldObservationEntries } from '@/data/games/field-observation/entries/rock-tunnel'
 import { FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE } from '@/data/games/field-observation/rewards'
 import { locations } from '@/data/locations'
 import { getPokemonSpecies } from '@/utilities/pokemon/pokedex'
@@ -356,6 +357,23 @@ describe('field observation research mode', () => {
       }),
     )
     expect(JSON.stringify(publicDrops)).not.toContain('reward')
+  })
+
+  test('each Rock Tunnel study only rolls its Onix Totem when that piece is unowned', () => {
+    const totems = rockTunnelFieldObservationEntries.flatMap(({ settings }) =>
+      (settings.itemDrops || []).filter(({ itemId }) => itemId.startsWith('onix-totem-')),
+    )
+    expect(totems).toHaveLength(5)
+    for (const totem of totems) {
+      const roll = (inventory: { itemId: string; quantity: number }[], random: () => number) =>
+        rollFieldObservationItemDrops([totem], { inventory } as Parameters<typeof rollFieldObservationItemDrops>[1], 'Kanto', 'Rock Tunnel', random)
+      const differentTotem = totems.find(({ itemId }) => itemId !== totem.itemId)!
+
+      expect(roll([], () => 0.039)).toEqual([totem])
+      expect(roll([], () => 0.04)).toEqual([])
+      expect(roll([{ itemId: differentTotem.itemId, quantity: 1 }], () => 0)).toEqual([totem])
+      expect(roll([{ itemId: totem.itemId, quantity: 1 }], () => 0)).toEqual([])
+    }
   })
 
   test('field observation keeps authored drop pools independent', () => {
