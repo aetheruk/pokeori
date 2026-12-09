@@ -6,9 +6,34 @@ export function isVoyagePokemonEligible(
     speciesId: number
     formId?: string | null
     level?: number | null
+    obtainedMethod?: string | null
+    obtainedSourceId?: string | null
+    partner?: boolean | null
+    isCompanion?: boolean | null
+    onBattleTeam?: boolean | null
+    fusedWithPokemonId?: string | null
+    fusedIntoPokemonId?: string | null
   },
   criteria: VoyageCriteria,
 ): boolean {
+  if (
+    criteria.caughtSourceIds &&
+    (pokemon.obtainedMethod !== 'caught' ||
+      !pokemon.obtainedSourceId ||
+      !criteria.caughtSourceIds.includes(pokemon.obtainedSourceId))
+  ) {
+    return false
+  }
+  if (
+    criteria.reserveOnly &&
+    (pokemon.partner ||
+      pokemon.isCompanion ||
+      pokemon.onBattleTeam ||
+      pokemon.fusedWithPokemonId ||
+      pokemon.fusedIntoPokemonId)
+  ) {
+    return false
+  }
   if (
     criteria.allowedSpeciesIds?.length &&
     !criteria.allowedSpeciesIds.includes(pokemon.speciesId)

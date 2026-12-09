@@ -18,6 +18,8 @@ export interface VoyageCriteria {
   allowedTypes?: string[] // e.g. 'fire'
   minLevel?: number
   minIv?: number
+  caughtSourceIds?: string[]
+  reserveOnly?: boolean
 }
 
 export interface TeamRequirement {
@@ -58,6 +60,7 @@ export interface VoyageConfig {
   rewards: Reward[]
   background?: string
   isRandomEvent?: boolean
+  confirmRelease?: boolean
 }
 
 // User state interface extension

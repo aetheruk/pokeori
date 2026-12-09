@@ -110,6 +110,11 @@ export async function startVoyage(
     return { success: false, message: `Too many Pokemon selected (Max ${voyage.maxPokemon})` }
   }
 
+  // Locked Pokémon are excluded by the selector and may not be consumed.
+  if (userPokemon.some((p) => p.locked)) {
+    return { success: false, message: 'Locked Pokémon cannot be sent on a voyage' }
+  }
+
   // Check Criteria (Individual)
   if (voyage.pokemonCriteria) {
     for (const p of userPokemon) {
