@@ -1,3 +1,5 @@
+Release `0.69.92`: Safari Release & Monitor uses the standard voyage screen, Start Voyage button, and permanent-departure warning. Eligibility, duration, rewards, and Explorer slot usage are unchanged.
+
 Release `0.69.91`: Fuchsia Research Institute Rank 3 unlocks Release & Monitor in the Safari Zone. Permanently release five eligible Safari catches to claim 50-100 Safari Notes (Institute XP) and 1,000 Researcher XP after three hours. Monitoring counts toward the normal Explorer-level voyage cap. A Wider Survey introduces the activity.
 
 Release `0.69.90`: Each voyage opens with a fresh crew selection. Pokemon no longer eligible or in the Box are excluded from the crew count and launch request. Starting one voyage no longer blocks a different voyage by carrying over the first crew.
