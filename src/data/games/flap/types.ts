@@ -39,6 +39,7 @@ export interface FlapGameConfig extends BaseGameConfig {
     enemyFrequency: { min: number; max: number } // Frames between enemy spawns
     enemySprite: string | SpriteConfig // URL for flying enemy sprite
     enemySize?: number // Size of enemy in pixels
+    enemyCollision?: 'sprite' // Shared, precomputed sprite masks instead of rectangular hitboxes
     // Endless mode
     endless?: {
       enabled: boolean

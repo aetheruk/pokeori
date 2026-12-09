@@ -1,3 +1,5 @@
+Release `0.69.93`: Flap (Pidgey Training) checks overlapping opaque pixels of the current Pokémon animation frames instead of rectangular enemy hitboxes. Browser prediction and server replay use the same masks. Wall and boundary rules, scoring and rewards are unchanged.
+
 Release `0.69.92`: Safari Release & Monitor uses the standard voyage screen, Start Voyage button, and permanent-departure warning. Eligibility, duration, rewards, and Explorer slot usage are unchanged.
 
 Release `0.69.91`: Fuchsia Research Institute Rank 3 unlocks Release & Monitor in the Safari Zone. Permanently release five eligible Safari catches to claim 50-100 Safari Notes (Institute XP) and 1,000 Researcher XP after three hours. Monitoring counts toward the normal Explorer-level voyage cap. A Wider Survey introduces the activity.

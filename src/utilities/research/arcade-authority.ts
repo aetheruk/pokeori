@@ -1,4 +1,5 @@
 import type { LocationReward } from '@/data/types'
+import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, flapSpritesOverlap, getFlapAnimationTime } from './flap-collision'
 import {
   createTrajectoryState,
   stepTrajectoryState,
@@ -602,7 +603,7 @@ export function stepArcadeSimulation(
     sim.enemies = sim.enemies
       .map((e) => ({ ...e, x: e.x - sim.speed * dt }))
       .filter((e) => e.x + e.size > 0)
-    const player = paddedBox(100, sim.playerY, 60, 60, 0.65)
+    const player = paddedBox(FLAP_PLAYER_X, sim.playerY, FLAP_PLAYER_SIZE, FLAP_PLAYER_SIZE, 0.65)
     if (
       sim.walls.some(
         (w) =>
@@ -622,9 +623,18 @@ export function stepArcadeSimulation(
     )
       sim.status = 'lost'
     if (
-      sim.enemies.some((e) =>
-        overlap(player, paddedBox(e.x, e.y, e.size, e.size, 0.7)),
-      )
+      sim.enemies.some((enemy) => {
+        const spriteHit = settings.enemyCollision === 'sprite'
+          ? flapSpritesOverlap(
+              settings.sprite,
+              settings.enemySprite,
+              sim.playerY,
+              enemy,
+              getFlapAnimationTime(sim.tick, ARCADE_TICK_RATE),
+            )
+          : undefined
+        return spriteHit ?? overlap(player, paddedBox(enemy.x, enemy.y, enemy.size, enemy.size, 0.7))
+      })
     )
       sim.status = 'lost'
   } else {
