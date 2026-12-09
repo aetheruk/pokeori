@@ -1,10 +1,12 @@
 import { Check } from 'lucide-react'
+import { ActivityCardBackdrop, activityCardChip, activityCardFrame, activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import {
   getStampRewards,
   POKE_MILES_ID,
   STAMP_CARD_BASE_REWARD,
+  STAMP_RALLY_BACKGROUND,
   STAMP_SHINY_REWARD,
   STAMP_TYPE_REWARD_3,
   STAMP_TYPE_REWARD_5,
@@ -30,21 +32,25 @@ export function StampBonusGuide({ card }: { card: StampCard | null }) {
       <dl className="grid grid-cols-1 gap-1.5">
         {bonuses.map(({ icon, label, amount, matched, perShiny }) => (
           <div key={label} className={cn(
-            'flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-1.5',
-            matched ? 'border-game-ochre/30 bg-game-ochre/[0.085]' : 'border-game-card-border/80 bg-game-surface-raised/70',
+            activityCardFrame,
+            'grid min-h-[5rem] grid-cols-[4rem_minmax(0,1fr)] grid-rows-[auto_1fr]',
+            matched && 'border-game-ochre',
           )}>
-            <dt className="flex min-w-0 items-center gap-2 text-xs font-bold text-game-ink sm:text-sm">
-              <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center">
-                <ItemSprite itemId={icon} alt="" width={22} height={22} />
+            <ActivityCardBackdrop background={STAMP_RALLY_BACKGROUND} />
+            <dt className="relative z-10 col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid">
+              <span aria-hidden="true" className="row-span-2 grid place-items-center">
+                <ItemSprite itemId={icon} alt="" width={32} height={32} normalizeVisibleBounds />
               </span>
-              <span>{label}{matched && <span className="sr-only">, matched on this card</span>}</span>
-              {matched && (
-                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-game-ochre/15 text-game-ochre-strong">
-                  <Check className="size-3" aria-hidden="true" />
-                </span>
-              )}
+              <span className={cn(activityCardRibbon, 'justify-self-end')}>
+                {label}{matched && <span className="sr-only">, matched on this card</span>}
+              </span>
             </dt>
-            <dd className="flex shrink-0 items-center gap-1.5 text-base font-extrabold leading-tight tabular-nums tracking-tight text-game-ink">
+            <dd className={cn(
+              activityCardChip,
+              'relative z-10 col-start-2 row-start-2 mb-2 mr-2 mt-2 self-end justify-self-end',
+              matched && 'border-game-ochre/45 bg-game-surface-raised/90',
+            )}>
+              {matched && <Check className="size-3.5 text-game-ochre-strong" aria-hidden="true" />}
               <span>{`${perShiny ? '+' : ''}${amount.toLocaleString('en-GB')}`}</span>
               <CurrencySprite currencyId={POKE_MILES_ID} width={19} height={19} />
             </dd>

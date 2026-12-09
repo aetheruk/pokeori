@@ -1,11 +1,12 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import Image from 'next/image'
+import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
+import { DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
-import { POKE_MILES_ID, STAMP_RALLY_BACKGROUND, type StampCard } from '@/data/stamp-rally'
+import { POKE_MILES_ID, STAMP_RALLY_BACKGROUND, STAMP_RALLY_ICON, type StampCard } from '@/data/stamp-rally'
 import { StampCardView } from './stamp-card'
 
 export function StampRallyFrame({
@@ -26,22 +27,24 @@ export function StampRallyFrame({
   return (
     <ResponsivePanel
       open
-      showHero={false}
       title={title}
-      description={description}
+      background={STAMP_RALLY_BACKGROUND}
+      icon={
+        <TaskIconDisplay
+          icon={STAMP_RALLY_ICON}
+          className="size-8"
+          normalizeVisibleBounds
+          outlineVisiblePixels
+          priority
+        />
+      }
+      heroLabel="Pokémon Center"
       dismissible={dismissible}
       onOpenChange={(open) => { if (!open && dismissible) onClose() }}
     >
+      <DialogDescription className="sr-only">{description}</DialogDescription>
       <div className="flex min-h-0 flex-1 flex-col bg-game-canvas">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <header className="relative isolate flex min-h-[9rem] items-end overflow-hidden border-b border-game-card-border pb-4 pt-14 text-white sm:min-h-[10rem]">
-            <Image src={STAMP_RALLY_BACKGROUND} alt="" fill sizes="100vw" priority className="-z-20 object-cover object-[50%_45%]" />
-            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-game-night-canvas/95 via-game-night-canvas/57 to-game-night-canvas/10" />
-            <div className="mx-auto w-full max-w-[36rem] px-5 sm:px-6">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.19em] text-white/85">New Bark Town · Pokémon Center</p>
-              <p aria-hidden="true" className="text-[28px] font-extrabold leading-none tracking-tight text-white sm:text-3xl">{title}</p>
-            </div>
-          </header>
           <div className="mx-auto w-full max-w-[36rem] space-y-4 px-4 pb-5 pt-4 sm:px-6 sm:pt-6">
             {children}
           </div>
