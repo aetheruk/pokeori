@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import { ActivityCardBackdrop, activityCardChip, activityCardFrame, activityCardRibbon } from '@/components/game/shared/activity-card-style'
+import { SectionDivider } from '@/components/ui/section-divider'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import {
@@ -25,10 +26,7 @@ export function StampBonusGuide({ card }: { card: StampCard | null }) {
 
   return (
     <section aria-label="PokéMiles rewards" className="space-y-2.5 px-0.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-sm font-extrabold tracking-tight text-game-ink">PokéMiles rewards</h2>
-        <p className="text-xs text-game-muted">On a full card</p>
-      </div>
+      <SectionDivider textClassName="font-medium"><h2>PokéMiles rewards</h2></SectionDivider>
       <dl className="grid grid-cols-1 gap-1.5">
         {bonuses.map(({ icon, label, amount, matched, perShiny }) => (
           <div key={label} className={cn(
