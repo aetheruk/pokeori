@@ -1,3 +1,5 @@
+Release `0.69.91`: Fuchsia Research Institute Rank 3 unlocks Release & Monitor in the Safari Zone. Permanently release five eligible Safari catches to claim 50-100 Safari Notes (Institute XP) and 1,000 Researcher XP after three hours. The voyage has its own slot and can run alongside ordinary voyages. A Wider Survey introduces the activity.
+
 Release `0.69.90`: Each voyage opens with a fresh crew selection. Pokemon no longer eligible or in the Box are excluded from the crew count and launch request. Starting one voyage no longer blocks a different voyage by carrying over the first crew.
 
 Release `0.69.89`: The New Bark Town PokéMiles Shop replaces the regular Pokémon Egg with Innate Memory for 500 PokéMiles. Premier Ball, Unusual Egg, and Master Ball offers are unchanged. Pokémon in Field Research Snap are visible for one second each; the 30-second round and two target appearances are unchanged.

@@ -22,6 +22,16 @@ import {
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { VoyageConfig } from '@/data/voyages/types'
@@ -54,6 +64,7 @@ export function VoyageSelectionModal({
 }: VoyageSelectionModalProps) {
   const [draftPokemonIds, setDraftPokemonIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [confirmingRelease, setConfirmingRelease] = useState(false)
   const userPokemon = userData.pokemon || []
 
   const { formatted: timeLeft, isFinished } = useCountdown(
@@ -190,7 +201,7 @@ export function VoyageSelectionModal({
     originalData: voyage,
   }
 
-  return (
+  const modal = (
     <GameInfoModal
       open={open}
       onOpenChange={onOpenChange}
@@ -214,7 +225,10 @@ export function VoyageSelectionModal({
       )}
       actionButton={
         <Button
-          onClick={handleAction}
+          onClick={() => {
+            if (voyage.confirmRelease && !activeVoyageData) setConfirmingRelease(true)
+            else void handleAction()
+          }}
           disabled={
             isSubmitting ||
             (!activeVoyageData &&
@@ -248,7 +262,9 @@ export function VoyageSelectionModal({
               ? isFinished
                 ? 'Check Results'
                 : timeLeft
-              : 'Start Voyage'}
+              : voyage.confirmRelease
+                ? 'Review Release'
+                : 'Start Voyage'}
         </Button>
       }
     >
@@ -394,8 +410,9 @@ export function VoyageSelectionModal({
               <div className="flex items-start gap-3 rounded-md border border-game-clay/35 bg-game-clay/10 p-4">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-game-clay-strong" />
                 <p className="text-[11px] font-medium leading-relaxed text-game-clay-strong">
-                  Caution: Pokemon sent on this voyage are permanently consumed
-                  upon completion. Ensure you want to part with them.
+                  {voyage.confirmRelease
+                    ? 'Only Safari Zone catches from your reserves are eligible. Released Pokémon leave your Box permanently when you start the voyage.'
+                    : 'Caution: Pokémon sent on this voyage are permanently consumed when it starts. Make sure you want to part with them.'}
                 </p>
               </div>
 
@@ -478,5 +495,33 @@ export function VoyageSelectionModal({
         )}
       </div>
     </GameInfoModal>
+  )
+
+  return (
+    <>
+      {modal}
+      {voyage.confirmRelease && (
+        <AlertDialog open={confirmingRelease} onOpenChange={setConfirmingRelease}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Release these Pokémon?</AlertDialogTitle>
+              <AlertDialogDescription>
+                These {selectedPokemonIds.length} Pokémon will leave your Box permanently.
+                The rangers’ report will be ready in three hours.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep Pokémon</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => void handleAction()}
+                disabled={isSubmitting || selectedPokemonIds.length !== voyage.minPokemon}
+              >
+                Release &amp; Monitor
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   )
 }

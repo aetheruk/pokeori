@@ -90,6 +90,7 @@ export const EXPLORE_POKEMON_SELECT = {
   markingCircle: true,
   markingTriangle: true,
   markingDiamond: true,
+  obtainedMethod: true,
   obtainedRegion: true,
   obtainedLocation: true,
   obtainedSourceId: true,
