@@ -82,6 +82,11 @@ import { voyages } from '@/data/voyages'
 import { expeditions } from '@/data/expeditions'
 import { completeTask, refreshDailyTasks } from '@/utilities/tasks/actions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
+import {
+  findCompletedNotificationVoyage,
+  readExploreNotificationTarget,
+  type VoyageNotificationLink,
+} from '@/utilities/notifications/explore-links'
 
 // Data
 import {
@@ -176,12 +181,16 @@ function ExploreListContent({
   const [eggRevealed, setEggRevealed] = useState(false)
   const goldenTapRef = useRef(0)
   const hasHandledExpeditionReturnRef = useRef(false)
+  const notificationVisitRef = useRef<boolean | null>(null)
+  const notificationItemRef = useRef<{ item: ExploreItem; voyage: VoyageNotificationLink } | null>(null)
 
   useEffect(() => {
+    const isNotificationVisit = notificationVisitRef.current ||
+      readExploreNotificationTarget(new URLSearchParams(window.location.search)) !== null
     refreshDailyTasks()
       .then((res) => {
         if (res.success) {
-          setShowDailyRefresh(true)
+          if (!isNotificationVisit) setShowDailyRefresh(true)
           refreshUser()
         }
       })
@@ -209,6 +218,7 @@ function ExploreListContent({
     setAreaModalOpen,
     regionCategories,
     getFallbackLocation,
+    isCategoryLoaded,
     isSubCategoryLoaded, // We need this for music effect
     subCategoryStatuses,
   } = useExploreState(allUnlockedItems, userData)
@@ -300,6 +310,14 @@ function ExploreListContent({
       }),
     [activeVoyages],
   )
+  // A result claimed in another window must not turn the linked result modal
+  // into an invitation to start a different run.
+  const linkedItem = notificationItemRef.current
+  const selectedDetails =
+    linkedItem && linkedItem.item === actions.selectedItem &&
+    !findCompletedNotificationVoyage(activeVoyages, linkedItem.voyage)
+      ? null
+      : actions.selectedItem
   const activeExpedition = (userData as any).activeExpedition || null
   const activeExpeditionConfig = activeExpedition
     ? expeditions.find((entry) => entry.id === activeExpedition.expeditionId)
@@ -360,6 +378,7 @@ function ExploreListContent({
     : subCategoryStatuses
 
   const openDailyChallenges = () => {
+    if (isDailies) return
     const currentLocation = getFallbackLocation(
       activeCategory,
       activeSubCategory,
@@ -369,6 +388,35 @@ function ExploreListContent({
     setActiveCategory('Dailies')
     setActiveSubCategory('')
   }
+
+  useLayoutEffect(() => {
+    if (notificationVisitRef.current !== null || !isCategoryLoaded || !isSubCategoryLoaded) return
+    const url = new URL(window.location.href)
+    const target = readExploreNotificationTarget(url.searchParams)
+    notificationVisitRef.current = target !== null
+    if (!target) return
+
+    // Consume the link so closing the dialog or returning to Explore does not
+    // reopen it. Another tap on the notice can navigate here again.
+    url.searchParams.delete('view')
+    url.searchParams.delete('voyage')
+    url.searchParams.delete('voyageEnd')
+    window.history.replaceState(window.history.state, '', url)
+    if (isTakeover) return
+
+    openDailyChallenges()
+    if (target.voyage && findCompletedNotificationVoyage(activeVoyages, target.voyage)) {
+      const card = activeVoyageCardItems.find(({ id }) => id === target.voyage?.voyageId)
+      if (card) {
+        const item = { ...card }
+        notificationItemRef.current = { item, voyage: target.voyage }
+        actions.setSelectedItem(item)
+      }
+    }
+  }, [
+    isCategoryLoaded, isSubCategoryLoaded, isTakeover,
+    activeVoyages, activeVoyageCardItems, actions.setSelectedItem, openDailyChallenges,
+  ])
 
   const triggerStruggleCompletion = async () => {
     if (!userData) return
@@ -608,12 +656,12 @@ function ExploreListContent({
       {/* --- MODALS --- */}
 
       {/* Item Details Modals */}
-      {actions.selectedItem && (
+      {selectedDetails && (
         <Suspense fallback={null}>
           <ExploreDetailsModal
-            open={!!actions.selectedItem && !isSelectionTaskModalOpen}
+            open={!isSelectionTaskModalOpen}
             onOpenChange={(open) => !open && actions.setSelectedItem(null)}
-            item={actions.selectedItem}
+            item={selectedDetails}
             userData={userData}
             trainerName={trainerName}
             activeVoyages={activeVoyages}

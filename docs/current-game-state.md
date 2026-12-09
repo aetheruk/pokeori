@@ -1,3 +1,5 @@
+Release `0.69.93`: Voyage completion notifications open the matching completed voyage's Explore info modal. Daily reset and stale voyage notifications open the Dailies list. Tapping an alert never claims rewards automatically.
+
 Release `0.69.92`: Safari Release & Monitor uses the standard voyage screen, Start Voyage button, and permanent-departure warning. Eligibility, duration, rewards, and Explorer slot usage are unchanged.
 
 Release `0.69.91`: Fuchsia Research Institute Rank 3 unlocks Release & Monitor in the Safari Zone. Permanently release five eligible Safari catches to claim 50-100 Safari Notes (Institute XP) and 1,000 Researcher XP after three hours. Monitoring counts toward the normal Explorer-level voyage cap. A Wider Survey introduces the activity.

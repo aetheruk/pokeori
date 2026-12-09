@@ -8,7 +8,7 @@ Voyage notifications announce that a result is ready, not that the success roll 
 
 Daily reminders use the same UTC date boundary as daily task refresh (00:00 UTC), and require `tutorial-16` completion. Enabling does not immediately send today's reminder. After an outage only the current day's reminder is considered. Players still refresh tasks in Explore; push does not generate tasks or affect streaks.
 
-Notification clicks open Explore, or focus an existing Explore window. They do not deliberately navigate an active battle away. Voyage messages supply authored activity artwork; daily messages use the Explorer journal. The operating system controls presentation and may show only the installed app icon, especially on iOS. Focus modes and OS delivery policies can delay or silence alerts.
+Voyage notifications open Dailies and the completed voyage's usual info modal, with **Check Results** left for the player to press. If the run has already been claimed or is no longer available, Dailies opens without a modal. Daily reset notifications open the Dailies list directly, while the normal Explore refresh still runs. An existing Explore window can be reused; an active battle is not deliberately navigated away. Voyage messages supply authored activity artwork; daily messages use the Explorer journal. The operating system controls presentation and may show only the installed app icon, especially on iOS. Focus modes and OS delivery policies can delay or silence alerts.
 
 Settings shows the three alert toggles, a short device scope note, and a collapsed Details disclosure for reset timing and Home Screen guidance. Disable alerts individually; there are no test or disable-all buttons. Status messages appear only when needed.
 
