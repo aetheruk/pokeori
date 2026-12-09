@@ -68,10 +68,7 @@ export async function startVoyage(
 
   // Check max concurrent voyages from Explorer progression.
   const maxVoyages = getExplorerVoyageSlotCount(getSkillLevel(user.skills, 'catching'))
-  if (
-    !voyage.independentSlot &&
-    activeVoyages.filter((v) => !getVoyage(v.voyageId)?.independentSlot).length >= maxVoyages
-  ) {
+  if (activeVoyages.length >= maxVoyages) {
     return { success: false, message: `Active voyage limit reached (${maxVoyages})` }
   }
 

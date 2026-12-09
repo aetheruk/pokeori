@@ -99,7 +99,7 @@ describe('Safari Release & Monitor', () => {
   test('takes five catches and guarantees the approved Researcher and Institute payouts', () => {
     expect(voyage).toMatchObject({
       minPokemon: 5, maxPokemon: 5, durationMinutes: 180, isRepeatable: true,
-      confirmRelease: true, independentSlot: true, successChance: 100,
+      confirmRelease: true, successChance: 100,
     })
     expect(voyage.rewards).toEqual([
       {

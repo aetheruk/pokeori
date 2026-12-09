@@ -20,4 +20,4 @@ Send Pokemon on timed voyages for rewards.
 
 ## Safari Zone: Release & Monitor
 
-Rank 3 (Surveyor) of the Fuchsia Research Institute unlocks this repeatable three-hour voyage. Choose five reserve Pokémon whose recorded catch source is in the Safari Zone; the ball type and species mix do not matter. The release confirmation permanently removes the chosen Pokémon at launch. A completed report always grants 50–100 Safari Notes (Institute XP) and 1,000 Researcher XP. One report can be underway at a time in its own slot, alongside ordinary voyages.
+Rank 3 (Surveyor) of the Fuchsia Research Institute unlocks this repeatable three-hour voyage. Choose five reserve Pokémon whose recorded catch source is in the Safari Zone; the ball type and species mix do not matter. The release confirmation permanently removes the chosen Pokémon at launch. A completed report always grants 50–100 Safari Notes (Institute XP) and 1,000 Researcher XP. Monitoring uses one standard voyage slot and shares the Explorer-level cap with every other voyage.

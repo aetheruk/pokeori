@@ -60,7 +60,6 @@ export interface VoyageConfig {
   rewards: Reward[]
   background?: string
   isRandomEvent?: boolean
-  independentSlot?: boolean
   confirmRelease?: boolean
 }
 
