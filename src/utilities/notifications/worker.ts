@@ -12,6 +12,7 @@ import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity
 import { getUserCompletedTasksMap } from '@/utilities/user-state'
 import { getPushConfig } from './config'
 import { dailyResetDue, dueVoyages, pushSubscriptionSchema, voyageNotificationKey } from './model'
+import { DAILIES_NOTIFICATION_URL, voyageCompletionNotificationUrl } from './explore-links'
 
 function voyageIcon(voyage: NonNullable<ReturnType<typeof getVoyage>>) {
   if (voyage.icon.type === 'item') return getItemSpriteUrl(voyage.icon.id)
@@ -44,8 +45,8 @@ async function processSubscription(payload: Payload, id: string) {
     const activeKeys = new Set(active.map(voyageNotificationKey))
     let sent = (Array.isArray(record.sentVoyages) ? record.sentVoyages : []).filter((key): key is string => typeof key === 'string' && activeKeys.has(key))
     let cursor = record.dailyCursor
-    const send = async (message: { title: string; body: string; icon: string; tag: string }) => {
-      await sendNotification(subscription, JSON.stringify({ ...message, url: '/game/explore' }), {
+    const send = async (message: { title: string; body: string; icon: string; tag: string; url: string }) => {
+      await sendNotification(subscription, JSON.stringify(message), {
         vapidDetails: settings, TTL: 3600, urgency: 'normal', timeout: 5000,
       })
     }
@@ -54,7 +55,7 @@ async function processSubscription(payload: Payload, id: string) {
       const voyage = getVoyage(activeVoyage.voyageId || '')
       if (!voyage) continue
       const key = voyageNotificationKey(activeVoyage)
-      await send({ title: 'Voyage complete', body: `${voyage.name} has returned. Open Explore to collect the result.`, icon: voyageIcon(voyage), tag: `voyage:${key}` })
+      await send({ title: 'Voyage complete', body: `${voyage.name} has returned. Tap to check the results.`, icon: voyageIcon(voyage), tag: `voyage:${key}`, url: voyageCompletionNotificationUrl(activeVoyage) })
       sent = [...sent, key]
       // Persist each successful delivery independently so later failures don't replay it.
       await payload.update({ collection: 'push-subscriptions', id, data: { sentVoyages: sent } })
@@ -62,7 +63,7 @@ async function processSubscription(payload: Payload, id: string) {
     if (record.dailyReset && dailyResetDue(cursor, now)) {
       const tasks = await getUserCompletedTasksMap(payload, userId)
       if (tasks['tutorial-16']) {
-        await send({ title: 'Daily tasks have reset', body: 'A new day of challenges is ready. Open Explore to refresh your daily tasks.', icon: getItemSpriteUrl('explorers-journal'), tag: `daily:${getUtcDateKey(new Date(now))}` })
+        await send({ title: 'Daily tasks have reset', body: 'A new day of challenges is ready. Tap to open Dailies.', icon: getItemSpriteUrl('explorers-journal'), tag: `daily:${getUtcDateKey(new Date(now))}`, url: DAILIES_NOTIFICATION_URL })
       }
       cursor = new Date(now).toISOString()
     }
