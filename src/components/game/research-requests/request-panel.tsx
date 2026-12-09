@@ -64,7 +64,7 @@ export function ResearchRequestPanel({
   const title = result ? 'Request Complete' : 'Research Requests'
   return (
     <ResponsivePanel
-      open title={title} description="Trade field notes with Elm’s Lab."
+      open title={title}
       background={RESEARCH_REQUESTS_BACKGROUND}
       icon={<TaskIconDisplay icon={RESEARCH_REQUESTS_ICON} className="size-12" priority />} heroLabel="New Bark Town · Elm’s Lab"
       iconClassName="!size-12" heroClassName="!min-h-0 !pb-3 !pt-[max(3.25rem,env(safe-area-inset-top))]" dismissible={!pending}
@@ -104,7 +104,6 @@ export function ResearchRequestPanel({
               <>
                 <div>
                   <h2 className="text-sm font-bold text-game-ink">Choose a request</h2>
-                  <p className="mt-0.5 text-xs text-game-muted">Take one at a time. Accepted requests can’t be dropped.</p>
                 </div>
                 {board.offers.map((offer) => {
                   const checked = offer.id === selectedId
