@@ -376,6 +376,24 @@ describe('field observation research mode', () => {
     }
   })
 
+  test('collectible quantity bonuses do not multiply a unique Onix Totem', () => {
+    const drops = buildFieldObservationCollectibleDrops({
+      rewardSubjects: [],
+      spawns: [],
+      researchingLevel: 1,
+      surveyFocus: 'berry-survey',
+      observationDurationMs: 12_000,
+      globalItemEvents: [
+        { id: 'totem', itemId: 'onix-totem-1', dropChance: 100 },
+        { id: 'wood', itemId: 'charred-wood', dropChance: 100 },
+      ],
+      collectibleModifiers: [{ quantityBonus: 1 }],
+      random: () => 0.5,
+    })
+    expect(drops.find(({ itemId }) => itemId === 'onix-totem-1')?.reward.quantity).toBe(1)
+    expect(drops.find(({ itemId }) => itemId === 'charred-wood')?.reward.quantity).toBe(2)
+  })
+
   test('field observation keeps authored drop pools independent', () => {
     const ordinaryDrops = Array.from({ length: 6 }, (_, index) => ({
       id: `ordinary-drop-${index}`,

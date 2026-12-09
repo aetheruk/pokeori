@@ -246,6 +246,9 @@ function applyQuantityBonus(
     modifiers.reduce((total, modifier) => total + (modifier.quantityBonus ?? 0), 0),
   )
   if (quantityBonus <= 0) return reward
+  if (reward.type === 'item' && items.some((item) => item.id === reward.targetId && item.unique)) {
+    return reward
+  }
   const quantity = (reward as Reward & { quantity?: unknown }).quantity
   if (typeof quantity === 'number') {
     return { ...reward, quantity: quantity + quantityBonus }

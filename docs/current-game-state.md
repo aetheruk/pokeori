@@ -1,4 +1,4 @@
-Release `0.69.99`: Rock Tunnel Field Research only rolls each numbered Onix Totem while that specific piece is unowned. Missing pieces keep their 4% drop chance.
+Release `0.69.99`: Rock Tunnel Field Research only rolls each numbered Onix Totem while that specific piece is unowned. Missing pieces keep their 4% drop chance. Field Research quantity bonuses skip unique items, and the shared reward grant caps new unique-item awards at one copy. Existing inventories are unchanged.
 
 Release `0.69.98`: Field Observation shuffles multiple-choice answers once per round instead of consistently placing correct answers in predictable slots. Counter surveys, scoring, and rewards are unchanged.
 

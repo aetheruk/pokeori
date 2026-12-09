@@ -127,6 +127,19 @@ describe('task_complete reward cascading', () => {
     expect(second.summary.taskExitModals || []).toEqual([])
   })
 
+  test('grants at most one copy of a unique Totem, even from a boosted reward', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const reward = { type: 'item' as const, targetId: 'onix-totem-1', quantity: { min: 3, max: 3 } }
+
+    const first = await grantRewards('user-1', [reward, reward], transactionOptions)
+    expect(inventoryState['onix-totem-1']).toBe(1)
+    expect(first.summary.items).toEqual([{ id: 'onix-totem-1', name: 'Onix Totem (1)', quantity: 1 }])
+
+    const next = await grantRewards('user-1', [reward], transactionOptions)
+    expect(inventoryState['onix-totem-1']).toBe(1)
+    expect(next.summary.items).toEqual([])
+  })
+
   test('grants rewards owned by a task completed from an activity reward', async () => {
     activityStatsState = {
       'rock-tunnel-b1f-se-field-observation': { wins: 5 },
