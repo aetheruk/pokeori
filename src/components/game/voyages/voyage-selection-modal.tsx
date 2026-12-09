@@ -52,7 +52,7 @@ export function VoyageSelectionModal({
   userData,
   onSuccess,
 }: VoyageSelectionModalProps) {
-  const [selectedPokemonIds, setSelectedPokemonIds] = useState<string[]>([])
+  const [draftPokemonIds, setDraftPokemonIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const userPokemon = userData.pokemon || []
 
@@ -70,6 +70,15 @@ export function VoyageSelectionModal({
       return isVoyagePokemonEligible(p, criteria)
     })
   }, [userPokemon, voyage, activeVoyageData])
+
+  const eligiblePokemonIds = useMemo(
+    () => new Set(eligiblePokemon.map((pokemon) => pokemon.id)),
+    [eligiblePokemon],
+  )
+  const selectedPokemonIds = useMemo(
+    () => draftPokemonIds.filter((id) => eligiblePokemonIds.has(id)),
+    [draftPokemonIds, eligiblePokemonIds],
+  )
 
   // Calculate current stats of selected team
   const teamStats = useMemo(() => {
@@ -111,7 +120,8 @@ export function VoyageSelectionModal({
   }, [voyage, teamStats])
 
   const handleToggle = (id: string) => {
-    setSelectedPokemonIds((prev) => {
+    setDraftPokemonIds((draft) => {
+      const prev = draft.filter((pid) => eligiblePokemonIds.has(pid))
       if (prev.includes(id)) return prev.filter((pid) => pid !== id)
       if (voyage && prev.length >= voyage.maxPokemon) return prev
       return [...prev, id]
@@ -119,7 +129,13 @@ export function VoyageSelectionModal({
   }
 
   const handleAction = async () => {
-    if (!voyage) return
+    if (!voyage || isSubmitting) return
+    if (
+      !activeVoyageData &&
+      (!requirementsMet ||
+        selectedPokemonIds.length < (voyage.minPokemon || 1) ||
+        selectedPokemonIds.length > voyage.maxPokemon)
+    ) return
     setIsSubmitting(true)
 
     try {
@@ -200,10 +216,11 @@ export function VoyageSelectionModal({
         <Button
           onClick={handleAction}
           disabled={
+            isSubmitting ||
             (!activeVoyageData &&
               (!requirementsMet ||
                 selectedPokemonIds.length < (voyage.minPokemon || 1) ||
-                isSubmitting)) ||
+                selectedPokemonIds.length > voyage.maxPokemon)) ||
             (!!activeVoyageData && !isFinished)
           }
           className={cn(
