@@ -64,7 +64,8 @@ export function ResearchRequestPanel({
   const selected = board?.offers.find((offer) => offer.id === selectedId)
   const active = board?.active
   const goal = active ? RESEARCH_REQUEST_TIERS[active.tier].goal : 0
-  const ready = !!active && active.points >= goal
+  const points = Math.min(active?.points ?? 0, goal)
+  const ready = !!active && points >= goal
   const title = result ? 'Request Complete' : 'Research Requests'
   return (
     <ResponsivePanel
@@ -101,9 +102,9 @@ export function ResearchRequestPanel({
                   <div>
                     <div className="mb-2 flex justify-between gap-2 text-xs font-semibold text-game-muted">
                       <span>Research points</span>
-                      <span className="font-bold tabular-nums text-game-ink">{active.points} / {goal}</span>
+                      <span className="font-bold tabular-nums text-game-ink">{points} / {goal}</span>
                     </div>
-                    <progress aria-label="Research points" value={active.points} max={goal} className="block h-2 w-full overflow-hidden rounded-full accent-game-ochre [&::-webkit-progress-bar]:bg-game-border [&::-webkit-progress-value]:bg-game-ochre" />
+                    <progress aria-label="Research points" value={points} max={goal} className="block h-2 w-full overflow-hidden rounded-full accent-game-ochre [&::-webkit-progress-bar]:bg-game-border [&::-webkit-progress-value]:bg-game-ochre" />
                   </div>
                 </article>
                 {!ready && (

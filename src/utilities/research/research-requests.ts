@@ -1,5 +1,6 @@
 import {
   EMPTY_RESEARCH_BOARD,
+  RESEARCH_REQUEST_OFFER_LIMIT,
   RESEARCH_REQUEST_TIERS,
   type ResearchRequestBoard,
   type ResearchRequestOffer,
@@ -18,22 +19,32 @@ export function getResearchRequestFormId(entry: FieldObservationPokemonPoolEntry
   return entry.formId || String(entry.speciesId)
 }
 
+export function researchRequestBoardNeedsOffers(board: ResearchRequestBoard) {
+  return !board.active && (
+    !board.offers.length
+    || (board.offers.length < RESEARCH_REQUEST_OFFER_LIMIT && (board.offerLimit ?? 0) < RESEARCH_REQUEST_OFFER_LIMIT)
+  )
+}
+
 export function generateResearchOffers(
   subjects: readonly ResearchRequestSubject[],
   random: () => number,
   makeId: () => string,
+  existing: readonly ResearchRequestOffer[] = [],
 ): ResearchRequestOffer[] {
   // One offer per species, preferring the most researched eligible form.
   const bySpecies = new Map<number, ResearchRequestSubject>()
+  const offeredSpecies = new Set(existing.map((offer) => offer.speciesId))
   for (const subject of subjects) {
+    if (offeredSpecies.has(subject.speciesId)) continue
     const previous = bySpecies.get(subject.speciesId)
     if (!previous || subject.researchLevel > previous.researchLevel) {
       bySpecies.set(subject.speciesId, subject)
     }
   }
   const pool = [...bySpecies.values()]
-  const offers: ResearchRequestOffer[] = []
-  while (pool.length && offers.length < 3) {
+  const offers = [...existing]
+  while (pool.length && offers.length < RESEARCH_REQUEST_OFFER_LIMIT) {
     const [subject] = pool.splice(Math.floor(random() * pool.length), 1)
     const { researchLevel, ...details } = subject
     const tiers = RESEARCH_REQUEST_TIERS.filter((tier) => researchLevel >= tier.minLevel)
