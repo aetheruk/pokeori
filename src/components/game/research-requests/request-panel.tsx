@@ -6,6 +6,8 @@ import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { RewardCarousel } from '@/components/game/reward-carousel'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { SectionDivider } from '@/components/ui/section-divider'
+import { ActivityCardBackdrop, activityCardChip, activityCardFrame, activityCardRibbon } from '@/components/game/shared/activity-card-style'
+import { cn } from '@/lib/utils'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import {
   RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUEST_TIERS,
@@ -13,6 +15,8 @@ import {
 } from '@/data/research-requests'
 
 const primaryClass = 'min-h-12 w-full rounded-xl bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong'
+const REQUEST_LENGTHS = ['Very Short', 'Short', 'Medium', 'Long', 'Very Long'] as const
+
 function RequestHeading({ offer }: { offer: ResearchRequestOffer }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -64,10 +68,20 @@ export function ResearchRequestPanel({
   const title = result ? 'Request Complete' : 'Research Requests'
   return (
     <ResponsivePanel
-      open title={title}
+      open
+      title={title}
       background={RESEARCH_REQUESTS_BACKGROUND}
-      icon={<TaskIconDisplay icon={RESEARCH_REQUESTS_ICON} className="size-12" priority />} heroLabel="New Bark Town · Elm’s Lab"
-      iconClassName="!size-12" heroClassName="!min-h-0 !pb-3 !pt-[max(3.25rem,env(safe-area-inset-top))]" dismissible={!pending}
+      icon={
+        <TaskIconDisplay
+          icon={RESEARCH_REQUESTS_ICON}
+          className="size-8"
+          normalizeVisibleBounds
+          outlineVisiblePixels
+          priority
+        />
+      }
+      heroLabel="Elm’s Lab"
+      dismissible={!pending}
       onOpenChange={(open) => { if (!open && !pending) onClose() }}
     >
       <div className="flex min-h-0 flex-1 flex-col">
@@ -102,19 +116,27 @@ export function ResearchRequestPanel({
               </>
             ) : board?.offers.length ? (
               <>
-                <div>
-                  <h2 className="text-sm font-bold text-game-ink">Choose a request</h2>
-                </div>
+                <SectionDivider textClassName="font-medium"><h2>Choose a request</h2></SectionDivider>
                 {board.offers.map((offer) => {
                   const checked = offer.id === selectedId
                   return (
                     <button key={offer.id} type="button" aria-pressed={checked} disabled={pending}
                       onClick={() => setSelectedId(offer.id)}
-                      className={`game-focus-ring flex min-h-14 w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors ${checked ? 'border-game-ochre bg-game-ochre/10' : 'border-game-card-border bg-game-surface-raised hover:border-game-ochre/60'}`}>
-                      <RequestHeading offer={offer} />
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${checked ? 'bg-game-ochre text-white' : 'bg-game-border/40 text-game-ink'}`}>
-                        {RESEARCH_REQUEST_TIERS[offer.tier].goal} pts
-                      </span>
+                      className={cn(
+                        activityCardFrame,
+                        'game-focus-ring flex min-h-[5rem] w-full items-stretch gap-3 text-left transition-colors',
+                        checked ? 'border-game-ochre ring-1 ring-game-ochre' : 'hover:border-game-ochre/60',
+                      )}>
+                      <ActivityCardBackdrop background={RESEARCH_REQUESTS_BACKGROUND} />
+                      <div className="relative z-10 grid w-16 shrink-0 place-items-center">
+                        <TaskIconDisplay icon={{ type: 'pokemon', id: offer.formId }} className="size-9" normalizeVisibleBounds outlineVisiblePixels />
+                      </div>
+                      <div className="relative z-10 flex min-w-0 flex-1 flex-col items-end justify-between">
+                        <span className={activityCardRibbon}>{researchRequestTitle(offer)}</span>
+                        <span className={cn(activityCardChip, 'mb-2 mr-2 mt-2', checked && 'border-game-ochre bg-game-ochre text-white')}>
+                          {REQUEST_LENGTHS[offer.tier]}
+                        </span>
+                      </div>
                     </button>
                   )
                 })}

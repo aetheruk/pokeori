@@ -1,3 +1,4 @@
+import { ActivityCardBackdrop, activityCardFrame, activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
@@ -258,33 +259,17 @@ function ExploreCardComponent({
   return (
     <Card
       className={cn(
-        'relative flex flex-row items-center gap-4 overflow-hidden rounded-md rounded-tr-none border p-4',
+        activityCardFrame,
+        'flex flex-row items-center gap-4 p-4',
         isEventCard
           ? 'border-game-ochre/60 bg-game-surface-raised'
           : isHighlighted
             ? 'border-game-ochre/45 bg-game-surface-raised'
-            : 'border-game-card-border bg-game-surface',
+            : null,
         centered && 'justify-center',
       )}
     >
-      {cardBackground && (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-70"
-            style={{ backgroundImage: `url(${cardBackground})` }}
-          />
-          <div
-            aria-hidden="true"
-            className={cn(
-              'pointer-events-none absolute inset-0 bg-gradient-to-r',
-              isEventCard
-                ? 'from-game-surface-raised/78 via-game-surface/58 to-game-ochre/10'
-                : 'from-game-surface-raised/76 via-game-surface/56 to-game-surface/10',
-            )}
-          />
-        </>
-      )}
+      {cardBackground && <ActivityCardBackdrop background={cardBackground} event={isEventCard} />}
 
       {!centered && (
         <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center">
@@ -306,7 +291,7 @@ function ExploreCardComponent({
             : 'items-end text-right',
         )}
       >
-        <h3 className="-mr-4 -mt-4 line-clamp-2 w-fit max-w-full rounded-md rounded-tl-none rounded-tr-none rounded-br-none bg-game-charcoal px-2 py-1 text-right text-xs font-bold leading-tight tracking-[0.12em] text-white">
+        <h3 className={cn(activityCardRibbon, '-mr-4 -mt-4')}>
           {parseText(displayName, trainerName)}
           {activeExpeditionProgress && (
             <span className="ml-1 text-game-battle-orange">

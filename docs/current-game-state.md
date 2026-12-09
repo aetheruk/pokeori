@@ -1,3 +1,5 @@
+Release `0.69.94`: Stamp Rally, the inventory Stamp Card and Research Requests now use the same scenic modal header as Explore activities such as Route 29. Research request choices and Stamp Rally bonuses use Explore’s long-card artwork and title ribbons. Activity rules, progress and rewards are unchanged.
+
 Release `0.69.93`:
 
 - Flap (Pidgey Training) checks overlapping opaque pixels of the current Pokémon animation frames instead of rectangular enemy hitboxes. Browser prediction and server replay use the same masks. Wall and boundary rules, scoring and rewards are unchanged.
