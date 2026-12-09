@@ -682,6 +682,7 @@ function ExploreListContent({
       />
 
       <VoyageSelectionModal
+        key={actions.activeVoyage?.id}
         voyage={actions.activeVoyage}
         activeVoyageData={
           actions.activeVoyage
