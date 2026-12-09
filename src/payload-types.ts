@@ -267,6 +267,7 @@ export interface User {
   /**
    * Active Johto Stamp Card and the last UTC claim day.
    */
+  researchRequests?: string | number | boolean | unknown[] | { [k: string]: unknown } | null;
   stampRally?:
     | {
         [k: string]: unknown;
@@ -1270,6 +1271,7 @@ export interface UsersSelect<T extends boolean = true> {
         'safari-notes'?: T;
         'poke-miles'?: T;
       };
+  researchRequests?: T;
   stampRally?: T;
   maxPokemon?: T;
   maxBoxes?: T;

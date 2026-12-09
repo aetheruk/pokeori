@@ -1,5 +1,7 @@
 'use client'
 
+import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUESTS_ID } from '@/data/research-requests'
+
 import React, {
   useState,
   useEffect,
@@ -82,6 +84,11 @@ import { voyages } from '@/data/voyages'
 import { expeditions } from '@/data/expeditions'
 import { completeTask, refreshDailyTasks } from '@/utilities/tasks/actions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
+import {
+  findCompletedNotificationVoyage,
+  readExploreNotificationTarget,
+  type VoyageNotificationLink,
+} from '@/utilities/notifications/explore-links'
 
 // Data
 import {
@@ -97,6 +104,11 @@ const ExploreDetailsModal = lazy(() =>
   })),
 )
 
+const ResearchRequestModal = lazy(() =>
+  import('@/components/game/research-requests/request-modal').then((module) => ({
+    default: module.ResearchRequestModal,
+  })),
+)
 const StampRallyModal = lazy(() =>
   import('@/components/game/stamp-rally/stamp-rally-modal').then((module) => ({
     default: module.StampRallyModal,
@@ -169,6 +181,7 @@ function ExploreListContent({
   const eventItems = (playerEvents.data?.content || []) as ExploreItem[]
   const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
+  const [showResearchRequests, setShowResearchRequests] = useState(false)
   const [showStampRally, setShowStampRally] = useState(false)
   const [blackoutShaking, setBlackoutShaking] = useState(false)
   const [goldenTapCount, setGoldenTapCount] = useState(0)
@@ -176,12 +189,16 @@ function ExploreListContent({
   const [eggRevealed, setEggRevealed] = useState(false)
   const goldenTapRef = useRef(0)
   const hasHandledExpeditionReturnRef = useRef(false)
+  const notificationVisitRef = useRef<boolean | null>(null)
+  const notificationItemRef = useRef<{ item: ExploreItem; voyage: VoyageNotificationLink } | null>(null)
 
   useEffect(() => {
+    const isNotificationVisit = notificationVisitRef.current ||
+      readExploreNotificationTarget(new URLSearchParams(window.location.search)) !== null
     refreshDailyTasks()
       .then((res) => {
         if (res.success) {
-          setShowDailyRefresh(true)
+          if (!isNotificationVisit) setShowDailyRefresh(true)
           refreshUser()
         }
       })
@@ -209,6 +226,7 @@ function ExploreListContent({
     setAreaModalOpen,
     regionCategories,
     getFallbackLocation,
+    isCategoryLoaded,
     isSubCategoryLoaded, // We need this for music effect
     subCategoryStatuses,
   } = useExploreState(allUnlockedItems, userData)
@@ -241,10 +259,24 @@ function ExploreListContent({
   const pokemonCenterItems = useMemo(() =>
     getPokemonCenterDailyItems(displayCategory, allUnlockedItems, stampActivity),
   [displayCategory, allUnlockedItems, stampActivity])
+  const researchRequestsActivity = useMemo<ExploreItem | null>(() =>
+    userData.completedTasks.some((task) => task.taskId === EGG_MAN_TASK_ID && task.count > 0)
+      ? {
+          id: RESEARCH_REQUESTS_ID, type: 'task', name: 'Research Requests', category: 'Johto',
+          subCategory: 'New Bark Town', description: 'Trade field notes with Elm’s Lab.',
+          icon: RESEARCH_REQUESTS_ICON,
+          originalData: { background: RESEARCH_REQUESTS_BACKGROUND, repeatable: true },
+        }
+      : null,
+  [userData.completedTasks])
   const displayedItems = useMemo<ExploreItem[]>(() => {
-    if (!isNewBark || !stampActivity) return filteredItems
-    return [stampActivity, ...filteredItems]
-  }, [filteredItems, isNewBark, stampActivity])
+    if (!isNewBark) return filteredItems
+    return [
+      ...(researchRequestsActivity ? [researchRequestsActivity] : []),
+      ...(stampActivity ? [stampActivity] : []),
+      ...filteredItems,
+    ]
+  }, [filteredItems, isNewBark, stampActivity, researchRequestsActivity])
 
   // 4. Actions & Modals State
   const actions = useExploreActions(userData, refreshUser)
@@ -300,6 +332,14 @@ function ExploreListContent({
       }),
     [activeVoyages],
   )
+  // A result claimed in another window must not turn the linked result modal
+  // into an invitation to start a different run.
+  const linkedItem = notificationItemRef.current
+  const selectedDetails =
+    linkedItem && linkedItem.item === actions.selectedItem &&
+    !findCompletedNotificationVoyage(activeVoyages, linkedItem.voyage)
+      ? null
+      : actions.selectedItem
   const activeExpedition = (userData as any).activeExpedition || null
   const activeExpeditionConfig = activeExpedition
     ? expeditions.find((entry) => entry.id === activeExpedition.expeditionId)
@@ -360,6 +400,7 @@ function ExploreListContent({
     : subCategoryStatuses
 
   const openDailyChallenges = () => {
+    if (isDailies) return
     const currentLocation = getFallbackLocation(
       activeCategory,
       activeSubCategory,
@@ -369,6 +410,35 @@ function ExploreListContent({
     setActiveCategory('Dailies')
     setActiveSubCategory('')
   }
+
+  useLayoutEffect(() => {
+    if (notificationVisitRef.current !== null || !isCategoryLoaded || !isSubCategoryLoaded) return
+    const url = new URL(window.location.href)
+    const target = readExploreNotificationTarget(url.searchParams)
+    notificationVisitRef.current = target !== null
+    if (!target) return
+
+    // Consume the link so closing the dialog or returning to Explore does not
+    // reopen it. Another tap on the notice can navigate here again.
+    url.searchParams.delete('view')
+    url.searchParams.delete('voyage')
+    url.searchParams.delete('voyageEnd')
+    window.history.replaceState(window.history.state, '', url)
+    if (isTakeover) return
+
+    openDailyChallenges()
+    if (target.voyage && findCompletedNotificationVoyage(activeVoyages, target.voyage)) {
+      const card = activeVoyageCardItems.find(({ id }) => id === target.voyage?.voyageId)
+      if (card) {
+        const item = { ...card }
+        notificationItemRef.current = { item, voyage: target.voyage }
+        actions.setSelectedItem(item)
+      }
+    }
+  }, [
+    isCategoryLoaded, isSubCategoryLoaded, isTakeover,
+    activeVoyages, activeVoyageCardItems, actions.setSelectedItem, openDailyChallenges,
+  ])
 
   const triggerStruggleCompletion = async () => {
     if (!userData) return
@@ -565,10 +635,20 @@ function ExploreListContent({
           setActiveShop={actions.setActiveShop}
           setSelectedItem={(item) => {
             if (item.id === STAMP_RALLY_ACTIVITY_ID) setShowStampRally(true)
+            else if (item.id === RESEARCH_REQUESTS_ID) setShowResearchRequests(true)
             else actions.setSelectedItem(item)
           }}
         />
       </div>
+
+      {researchRequestsActivity && isNewBark && showResearchRequests && (
+        <Suspense fallback={null}>
+          <ResearchRequestModal
+            onClose={() => setShowResearchRequests(false)}
+            onClaimed={() => { void refreshUser().catch(console.error) }}
+          />
+        </Suspense>
+      )}
 
       {stampActivity && (isNewBark || displayCategory === 'Dailies') && showStampRally && (
         <Suspense fallback={null}>
@@ -608,12 +688,12 @@ function ExploreListContent({
       {/* --- MODALS --- */}
 
       {/* Item Details Modals */}
-      {actions.selectedItem && (
+      {selectedDetails && (
         <Suspense fallback={null}>
           <ExploreDetailsModal
-            open={!!actions.selectedItem && !isSelectionTaskModalOpen}
+            open={!isSelectionTaskModalOpen}
             onOpenChange={(open) => !open && actions.setSelectedItem(null)}
-            item={actions.selectedItem}
+            item={selectedDetails}
             userData={userData}
             trainerName={trainerName}
             activeVoyages={activeVoyages}

@@ -125,6 +125,7 @@ export interface RewardSummary {
   icons: { id: string; name: string }[]
   titles: { id: string; name: string }[]
   upgrades: { type: 'storage' | 'boxes'; value: number; label: string }[]
+  researchRequestNote?: { title: string; request: string; awarded: number; points: number; goal: number; icon: TaskIcon }
   notices?: { id: string; title: string; message?: string; icon?: TaskIcon }[]
   researchXp?: {
     formId: string

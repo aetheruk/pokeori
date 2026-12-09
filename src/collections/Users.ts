@@ -238,6 +238,11 @@ export const Users: CollectionConfig = {
       ],
     },
     {
+      name: 'researchRequests',
+      type: 'json',
+      admin: { hidden: true },
+    },
+    {
       name: 'stampRally',
       type: 'json',
       admin: { description: 'Active Johto Stamp Card and the last UTC claim day.' },

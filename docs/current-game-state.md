@@ -1,3 +1,9 @@
+Release `0.69.93`:
+
+- Flap (Pidgey Training) checks overlapping opaque pixels of the current Pokémon animation frames instead of rectangular enemy hitboxes. Browser prediction and server replay use the same masks. Wall and boundary rules, scoring and rewards are unchanged.
+- Voyage completion notifications open the matching completed voyage's Explore info modal. Daily reset and stale voyage notifications open the Dailies list. Tapping an alert never claims rewards automatically.
+- After meeting Elm, Researcher level 35 unlocks **The Egg Man**, an optional conversation that opens **Research Requests** in New Bark Town. Choose one persistent request at a time from up to three previously caught, non-legendary and non-mythical Pokémon found in unlocked Field Research habitats. Activity clears in an eligible habitat grant 1, 3 or 5 points regardless of Observation, Snap or Cry. Five tiers pay Pokémon Research XP and Researcher XP when turned in at the lab.
+
 Release `0.69.92`: Safari Release & Monitor uses the standard voyage screen, Start Voyage button, and permanent-departure warning. Eligibility, duration, rewards, and Explorer slot usage are unchanged.
 
 Release `0.69.91`: Fuchsia Research Institute Rank 3 unlocks Release & Monitor in the Safari Zone. Permanently release five eligible Safari catches to claim 50-100 Safari Notes (Institute XP) and 1,000 Researcher XP after three hours. Monitoring counts toward the normal Explorer-level voyage cap. A Wider Survey introduces the activity.

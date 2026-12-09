@@ -8,13 +8,13 @@ import type { RunGameConfig } from '@/data/games/run/types'
 import type { LocationReward, SpriteConfig } from '@/data/games/shared'
 import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
 import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { ARCADE_TICK_RATE } from '@/utilities/research/arcade-authority'
+import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, getFlapAnimationTime } from '@/utilities/research/flap-collision'
 
 const STAGE_SIZE = 600
 const RUN_PLAYER_X = 100
 const RUN_PLAYER_SIZE = 60
 const RUN_GROUND_Y = 5
-const FLAP_PLAYER_X = 100
-const FLAP_PLAYER_SIZE = 60
 
 type RunSettings = RunGameConfig['settings']
 type FlapSettings = FlapGameConfig['settings']
@@ -508,8 +508,12 @@ function drawFlap(
   drawParallax(context, settings, frame, images)
   const current = frame.current
   const previous = frame.previous
-  const playerY = lerp(previous.playerY, current.playerY, frame.alpha)
+  const alpha = current.status === 'playing' ? frame.alpha : 1
+  const playerY = lerp(previous.playerY, current.playerY, alpha)
   const velocity = lerp(previous.velocity, current.velocity, frame.alpha)
+  const spriteTime = settings.enemyCollision === 'sprite'
+    ? getFlapAnimationTime(current.tick, ARCADE_TICK_RATE)
+    : now
 
   if (active && velocity < -1) {
     const gradient = context.createLinearGradient(
@@ -539,7 +543,7 @@ function drawFlap(
         settings.sprite,
         FLAP_PLAYER_X,
         playerY,
-        now,
+        spriteTime,
         true,
       )
     }
@@ -586,8 +590,8 @@ function drawFlap(
 
   current.enemies.forEach((enemy, index) => {
     const oldEnemy = getPreviousById(previous.enemies, enemy.id, index)
-    const x = oldEnemy ? lerp(oldEnemy.x, enemy.x, frame.alpha) : enemy.x
-    const y = oldEnemy ? lerp(oldEnemy.y, enemy.y, frame.alpha) : enemy.y
+    const x = oldEnemy ? lerp(oldEnemy.x, enemy.x, alpha) : enemy.x
+    const y = oldEnemy ? lerp(oldEnemy.y, enemy.y, alpha) : enemy.y
 
     if (isSpriteConfig(settings.enemySprite)) {
       const image = images.get(settings.enemySprite.sheetUrl)
@@ -598,7 +602,7 @@ function drawFlap(
           settings.enemySprite,
           x,
           y,
-          now,
+          spriteTime,
         )
       }
       return

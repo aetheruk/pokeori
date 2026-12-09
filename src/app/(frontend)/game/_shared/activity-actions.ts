@@ -18,7 +18,7 @@ import configPromise from '@payload-config'
 import { cookies, headers } from 'next/headers'
 import { AUDIO_ENABLED_COOKIE } from '@/utilities/audio/game-audio-preference'
 import { checkRequirement, isPokemonEligible } from '@/utilities/requirements'
-import { grantRewards, Reward } from '@/utilities/rewards/reward-logic'
+import { grantRewards, Reward, type RewardSummary } from '@/utilities/rewards/reward-logic'
 import { redis } from '@/utilities/redis'
 import type { Pokemon, User } from '@/payload-types'
 import { getGameUserData } from '@/utilities/game-data'
@@ -184,6 +184,12 @@ import { randomInt } from 'node:crypto'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getResearcherShinyModifier, getSkillLevel } from '@/utilities/skills/unlocks'
 import { getShinyChance } from '@/utilities/pokemon/shiny-odds'
+import { researchRequestTitle, RESEARCH_REQUESTS_ICON } from '@/data/research-requests'
+import {
+  getResearchRequestBoard,
+  getResearchRequestFormId,
+  researchRequestProgress,
+} from '@/utilities/research/research-requests'
 import { createArcadeRound, getArcadeSessionSettings, normalizeArcadeRound, isArcadeGameType, verifyArcadeCheckpoint } from '@/utilities/research/arcade-authority'
 import {
   createUndergroundMiningRound,
@@ -230,6 +236,7 @@ export interface GameActivityState {
   // Snap specific
   snapRoundStartTime?: number
   // Field Observation specific
+  researchRequestId?: string
   fieldObservationPrivate?: FieldObservationPrivateRoundData
   fieldResearchVariantSubject?: FieldObservationRewardSubject & { shiny?: boolean }
   /** Compatibility for an in-flight Snap from v0.69.86. */
@@ -1104,8 +1111,9 @@ function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
 
 function sanitizeResearchState(
   state: GameActivityState,
-): Omit<GameActivityState, 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
+): Omit<GameActivityState, 'researchRequestId' | 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
   const {
+    researchRequestId,
     fieldObservationPrivate,
     fieldResearchVariantSubject,
     fieldResearchSnapSubject,
@@ -1119,6 +1127,7 @@ function sanitizeResearchState(
   void eventConfigSnapshot
   void gridAdventureContext
   void gridAdventureRollSnapshot
+  void researchRequestId
   void fieldObservationPrivate
   void fieldResearchVariantSubject
   void fieldResearchSnapSubject
@@ -2066,6 +2075,7 @@ export async function startGameActivity(
 
       let currentPokemonId: number | undefined
       let currentItemId: string | undefined
+      let researchRequestId: string | undefined
       let fieldObservationPrivate: FieldObservationPrivateRoundData | undefined
       let fieldResearchVariantSubject: GameActivityState['fieldResearchVariantSubject']
       let artAcademyPrivate: ArtAcademyPrivateRoundData | undefined
@@ -2320,6 +2330,16 @@ export async function startGameActivity(
             ...abilityContext,
           },
         )
+        // Note the committed request and eligible habitat at round start, before the
+        // Observation/Snap/Cry draw. A rare subject doesn't need to spawn to count.
+        const activeRequest = getResearchRequestBoard(user.researchRequests).active
+        if (
+          activeRequest && domain === 'field-research' && !isExpeditionActivityContent &&
+          !gridAdventureContext && encounter.category !== "Secret" && !encounter.isRandomEvent &&
+          eligibleSettings.pokemonPool.some((entry) =>
+            entry.weight > 0 && getResearchRequestFormId(entry) === activeRequest.formId,
+          )
+        ) researchRequestId = activeRequest.id
         const roll = randomInt(0, 8)
         const variant = getFieldResearchVariant(
           roll, roll === 1 && (await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1',
@@ -2451,6 +2471,7 @@ export async function startGameActivity(
         snapRoundStartTime:
           encounter.gameType === 'snap' ? Date.now() : undefined,
         roundData,
+        researchRequestId,
         fieldObservationPrivate,
         fieldResearchVariantSubject,
         artAcademyPrivate,
@@ -4180,6 +4201,26 @@ export async function completeGameActivity(
         rewardSummary = summary
       }
 
+      let researchRequestNote: RewardSummary['researchRequestNote']
+      if (actualSuccess && domain === 'field-research' && state.researchRequestId) {
+        const player = await payload.findByID({
+          collection: 'users', id: user.id, depth: 0, select: { researchRequests: true },
+        })
+        const board = getResearchRequestBoard(player.researchRequests)
+        const progress = researchRequestProgress(board, state.researchRequestId, Math.random())
+        if (progress) {
+          await payload.update({
+            collection: 'users', id: user.id, req,
+            data: { researchRequests: { offers: [], active: progress.active } },
+          })
+          researchRequestNote = {
+            title: progress.title, request: researchRequestTitle(progress.active),
+            awarded: progress.awarded, points: progress.active.points, goal: progress.goal,
+            icon: RESEARCH_REQUESTS_ICON,
+          }
+        }
+      }
+
       const expeditionResult = await recordExpeditionActivityResult(
         user.id,
         getExpeditionActivityDomain(domain),
@@ -4197,6 +4238,7 @@ export async function completeGameActivity(
           cards: [],
         }),
         expeditionProgress: expeditionResult.expedition,
+        researchRequestNote,
       }
 
       return {
