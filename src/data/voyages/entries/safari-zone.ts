@@ -19,7 +19,6 @@ export const safariZoneVoyages: VoyageConfig[] = [
     minPokemon: 5,
     maxPokemon: 5,
     successChance: 100,
-    confirmRelease: true,
     requirements: [{ type: 'guild_rank', targetId: 'fuchsia-research-guild', count: 3 }],
     pokemonCriteria: {
       reserveOnly: true,

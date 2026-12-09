@@ -60,7 +60,6 @@ export interface VoyageConfig {
   rewards: Reward[]
   background?: string
   isRandomEvent?: boolean
-  confirmRelease?: boolean
 }
 
 // User state interface extension
