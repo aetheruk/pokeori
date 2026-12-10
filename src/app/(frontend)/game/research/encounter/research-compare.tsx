@@ -702,13 +702,13 @@ export function ResearchCompareGame({
         </div>
 
         {/* Question & Cards Area (Bottom) */}
-        <div className="game-paper-background relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto border-t border-game-border bg-game-surface px-4 pb-4 pt-9 text-game-ink sm:px-6">
+        <div className="game-paper-background relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto border-t border-game-border bg-game-surface px-4 pb-6 pt-[clamp(2.25rem,6dvh,3.5rem)] text-game-ink sm:px-6">
           {currentStat ? (
             <>
               <span className={cn(activityCardRibbon, 'absolute right-0 top-0')}>
                 Compare {STATS[currentStat].label}
               </span>
-              <SectionDivider className="mb-4 w-full max-w-xl flex-none" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
+              <SectionDivider className="mb-6 w-full max-w-xl flex-none sm:mb-8" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
                 <h1>{isHighest
                   ? STATS[currentStat].questions.highest
                   : STATS[currentStat].questions.lowest}</h1>
@@ -720,7 +720,7 @@ export function ResearchCompareGame({
 
           <motion.div
             className={cn(
-              'grid shrink-0 place-items-center gap-x-5 gap-y-2 sm:gap-x-8',
+              'grid shrink-0 place-items-center gap-x-6 gap-y-5 sm:gap-x-10 sm:gap-y-6',
               currentPokemon.length > 4 ? 'grid-cols-3' : 'grid-cols-2',
             )}
             initial="hidden"
