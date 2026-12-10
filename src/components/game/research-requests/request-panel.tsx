@@ -88,14 +88,13 @@ export function ResearchRequestPanel({
                   <div className="relative z-10 flex min-w-0 flex-1 flex-col items-end self-stretch">
                     <h3 className={cn(activityCardRibbon, '-mr-4 -mt-4')}>{researchRequestTitle(active)}</h3>
                     <div className="mt-auto w-full pt-3">
-                      <p className="mb-1 text-right text-xs font-bold tabular-nums text-game-ink [text-shadow:0_0_4px_var(--color-game-surface)]">{points} / {goal}</p>
                       <progress aria-label="Research points" value={points} max={goal} className="block h-3.5 w-full overflow-hidden rounded-full border border-game-charcoal/20 bg-game-surface-raised/90 accent-game-ochre [&::-webkit-progress-bar]:bg-game-surface-raised/90 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-game-ochre" />
                     </div>
                   </div>
                 </article>
                 {!ready && (
                   <section aria-labelledby="research-request-habitats" className="space-y-2">
-                    <h3 id="research-request-habitats" className={cn(activityCardRibbon, 'ml-auto')}>Where to look</h3>
+                    <SectionDivider textClassName="font-medium"><h2 id="research-request-habitats">Where to look</h2></SectionDivider>
                     {renderHabitats?.(active.formId)}
                   </section>
                 )}
