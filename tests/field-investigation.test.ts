@@ -101,6 +101,26 @@ describe('360 Investigation loop and session rules', () => {
     expect(verifyInvestigationProof(r, sideClosure(r, 12, -105), 500)?.won).toBe(false)
   })
 
+  test('a generous circle counts but a screen-wide stroke clears without losing progress or hearts', () => {
+    const r = round({ loops: 2 })
+    const frame = [
+      [20, 20], [130, 20], [240, 20], [340, 20], [340, 160],
+      [340, 300], [340, 440], [230, 440], [120, 440], [20, 440],
+      [20, 300], [20, 160], [20, 20],
+    ].map(([x, y], i): InvestigationEvent => ({
+      type: i === 0 ? 'down' : 'move', t: 550 + i * 45, x, y,
+    }))
+    const trace = [...circle(r, 0, 480, 95), { type: 'up' as const, t: 500 }, ...frame]
+    const state = verifyInvestigationProof(r, trace, 1100)
+    expect(state).toMatchObject({ loops: 1, lives: 3, path: [], won: false })
+    expect(state?.lineTooLongAt).toBeGreaterThan(550)
+    const resumed = verifyInvestigationProof(
+      r, [...trace, { type: 'up', t: 1150 }, ...circle(r, 1200, 480)], 1700,
+    )
+    expect(resumed).toMatchObject({ loops: 2, lives: 3, won: true })
+    expect(verifyInvestigationProof({ ...r, maxLineLength: undefined }, trace, 1100)?.won).toBe(true)
+  })
+
   test('the target can break a stroke and charges only one life before release', () => {
     const r = round()
     const state = createInvestigationState(r)

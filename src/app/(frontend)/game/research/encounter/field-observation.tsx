@@ -839,25 +839,28 @@ export function FieldDropButton({
   drop,
   collecting,
   onCollect,
+  collectOnRelease = false,
 }: {
   drop: FieldObservationPublicCollectibleDrop
   collecting: boolean
   onCollect: () => void
+  collectOnRelease?: boolean
 }) {
   return (
     <button
       type="button"
       aria-label={`Collect ${drop.label}`}
       onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return
+        if (collectOnRelease || !event.isPrimary || event.button !== 0) return
         onCollect()
       }}
       onClick={(event) => {
-        if (event.detail === 0) onCollect()
+        if (collectOnRelease || event.detail === 0) onCollect()
       }}
       disabled={collecting}
       className={cn(
-        'game-focus-ring absolute z-[220] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation select-none items-center justify-center rounded-full border border-transparent bg-transparent transition-transform active:scale-90',
+        'game-focus-ring absolute z-[220] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 select-none items-center justify-center rounded-full border border-transparent bg-transparent transition-transform active:scale-90',
+        collectOnRelease ? 'touch-none' : 'touch-manipulation',
         collecting && 'field-observation-drop-collect pointer-events-none',
       )}
       aria-busy={collecting}

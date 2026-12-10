@@ -5,6 +5,7 @@ export const INVESTIGATION_WIDTH = 360
 export const INVESTIGATION_HEIGHT = 460
 export const INVESTIGATION_EVENT_LIMIT = 1_900
 export const INVESTIGATION_TIMING_GRACE_MS = 1_500
+const INVESTIGATION_MAX_LINE_LENGTH = 740
 const LOOP_CONTACT_TOLERANCE = 9
 
 export type InvestigationSettings = {
@@ -28,6 +29,8 @@ export interface InvestigationRound {
   settings: InvestigationSettings
   specimens: Specimen[]
   collectibleDrops: FieldObservationPublicCollectibleDrop[]
+  /** Absent for rounds started before the line limit was introduced. */
+  maxLineLength?: number
 }
 
 export function getInvestigationSettings(
@@ -69,6 +72,7 @@ export function createInvestigationRound(
     settings,
     specimens: [target, ...options.slice(offset).concat(options.slice(0, offset)).slice(0, settings.hazards)],
     collectibleDrops,
+    maxLineLength: INVESTIGATION_MAX_LINE_LENGTH,
   }
 }
 
@@ -105,6 +109,8 @@ type InvestigationState = {
   loops: number
   lives: number
   path: Point[]
+  lineLength: number
+  lineTooLongAt: number
   brokenPath: Point[]
   hitAt: number
   hitBy: number
@@ -112,7 +118,7 @@ type InvestigationState = {
 }
 
 export function createInvestigationState(round: InvestigationRound): InvestigationState {
-  return { time: 0, startedAt: 0, loops: 0, lives: round.settings.lives, path: [], brokenPath: [], hitAt: -Infinity, hitBy: -1, won: false }
+  return { time: 0, startedAt: 0, loops: 0, lives: round.settings.lives, path: [], lineLength: 0, lineTooLongAt: -Infinity, brokenPath: [], hitAt: -Infinity, hitBy: -1, won: false }
 }
 
 function segmentProjection(p: Point, a: Point, dx: number, dy: number): number {
@@ -139,6 +145,7 @@ function hitTest(round: InvestigationRound, path: Point[], t: number) {
 function breakInvestigationLine(state: InvestigationState, by: number, t: number) {
   state.brokenPath = state.path
   state.path = []
+  state.lineLength = 0
   state.hitAt = t
   state.hitBy = by
   state.lives--
@@ -216,6 +223,7 @@ export function applyInvestigationEvent(
   advanceInvestigation(round, state, event.t)
   if (event.type === 'up') {
     state.path = []
+    state.lineLength = 0
     state.brokenPath = []
     return
   }
@@ -223,17 +231,23 @@ export function applyInvestigationEvent(
   const point = { x: event.x, y: event.y }
   if (event.type === 'down') {
     state.path = [point]
+    state.lineLength = 0
+    state.lineTooLongAt = -Infinity
     state.brokenPath = []
     state.startedAt = event.t
   } else if (!state.path.length) {
     return
   } else {
     const previous = state.path[state.path.length - 1]
-    if (Math.hypot(point.x - previous.x, point.y - previous.y) < 3) return
-    if (state.path.length >= 220) {
+    const segmentLength = Math.hypot(point.x - previous.x, point.y - previous.y)
+    if (segmentLength < 3) return
+    if (state.path.length >= 220 || state.lineLength + segmentLength > (round.maxLineLength ?? Infinity)) {
       state.path = []
+      state.lineLength = 0
+      state.lineTooLongAt = event.t
       return
     }
+    state.lineLength += segmentLength
     state.path.push(point)
   }
   const hit = hitTest(round, state.path, event.t)
@@ -247,6 +261,7 @@ export function applyInvestigationEvent(
       state.loops++
       state.won = state.loops >= round.settings.loops
       state.path = state.won ? [] : [point]
+      state.lineLength = 0
       state.startedAt = event.t
     }
   }

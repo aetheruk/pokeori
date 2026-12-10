@@ -130,7 +130,7 @@ export function FieldInvestigationGame({
 
   const draw = (event: PointerEvent<HTMLDivElement>, type: 'down' | 'move') => {
     if (request.current || !event.isPrimary) return
-    if (type === 'down' ? pointer.current !== null || event.button !== 0 : event.pointerId !== pointer.current) return
+    if (type === 'down' ? event.button !== 0 : event.pointerId !== pointer.current) return
     if (type === 'move' && !live.current.path.length) return
     const t = Math.max(live.current.time, Date.now() - startTime)
     if (t >= limit || events.current.length >= INVESTIGATION_EVENT_LIMIT - 1) return
@@ -138,8 +138,21 @@ export function FieldInvestigationGame({
     const x = Math.max(0, Math.min(INVESTIGATION_WIDTH, Math.round((event.clientX - bounds.left) / bounds.width * INVESTIGATION_WIDTH)))
     const y = Math.max(0, Math.min(INVESTIGATION_HEIGHT, Math.round((event.clientY - bounds.top) / bounds.height * INVESTIGATION_HEIGHT)))
     if (type === 'down') {
+      if (pointer.current !== null) {
+        if (event.currentTarget.hasPointerCapture(pointer.current)) return
+        // Recover if a browser released capture without delivering the previous end event.
+        // Close the old stroke in the replay log before recording the new one.
+        pointer.current = null
+        record({ type: 'up', t })
+        if (request.current || events.current.length >= INVESTIGATION_EVENT_LIMIT - 1) return
+      }
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {
+        // The pointer may have been canceled before capture could be acquired.
+        return
+      }
       pointer.current = event.pointerId
-      event.currentTarget.setPointerCapture(event.pointerId)
     } else {
       const last = events.current.at(-1)
       if (last && t - last.t < 13) return
@@ -164,6 +177,7 @@ export function FieldInvestigationGame({
     ? round.collectibleDrops.filter((drop) => !claims.current.has(drop.id) && view.time >= drop.startMs && view.time <= drop.startMs + drop.durationMs)
     : []
   const struck = view.time - view.hitAt < 850
+  const lineTooLong = view.time - view.lineTooLongAt < 1_300
   const drawPath = view.path.map(({ x, y }) => `${x},${y}`).join(' ')
   const brokenPath = view.time - view.hitAt < 240
     ? view.brokenPath.map(({ x, y }) => `${x},${y}`).join(' ') : ''
@@ -208,7 +222,7 @@ export function FieldInvestigationGame({
         <div className="pointer-events-none absolute inset-0">
           {activeDrops.map((drop) => (
             <div key={drop.id} className={cn('absolute inset-0', pointer.current === null ? '[&>button]:pointer-events-auto' : '[&>button]:pointer-events-none')}>
-              <FieldDropButton drop={drop} collecting={false} onCollect={() => {
+              <FieldDropButton drop={drop} collecting={false} collectOnRelease onCollect={() => {
                 if (pointer.current !== null || request.current || claims.current.has(drop.id)) return
                 const elapsed = Date.now() - startTime
                 if (elapsed < drop.startMs || elapsed > Math.min(limit, drop.startMs + drop.durationMs)) return
@@ -241,10 +255,11 @@ export function FieldInvestigationGame({
         <SectionDivider className="mt-3 w-full max-w-xl" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
           <h1>Circle {subjectName}</h1>
         </SectionDivider>
-        <p aria-live="polite" className={cn('mt-3 max-w-sm text-center text-sm text-game-muted', struck && 'text-game-danger')}>
-          {saving ? 'Saving your field notes…' : struck
-            ? `${name(view.hitBy)} broke the line. Completed loops still count.`
-            : 'Cross your own line to close a loop. Lift to clear it.'}
+        <p aria-live="polite" className={cn('mt-3 max-w-sm text-center text-sm text-game-muted', struck && !lineTooLong && 'text-game-danger')}>
+          {saving ? 'Saving your field notes…' : lineTooLong
+            ? 'Line too long. Lift and draw a closer loop.'
+            : struck ? `${name(view.hitBy)} broke the line. Completed loops still count.`
+              : 'Cross your own line to close a loop. Lift to clear it.'}
         </p>
         <div aria-hidden="true" className="mt-3 flex w-full max-w-56 justify-center gap-1.5">
           {Array.from({ length: round.settings.loops }, (_, i) => <span key={i} className={cn('h-1.5 max-w-6 flex-1 rounded-full bg-game-border', i < view.loops && 'bg-game-moss-strong')} />)}
