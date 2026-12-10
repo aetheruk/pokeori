@@ -835,7 +835,7 @@ function FieldNotesCanvas({ resetKey }: { resetKey: string }) {
   )
 }
 
-function FieldDropButton({
+export function FieldDropButton({
   drop,
   collecting,
   onCollect,

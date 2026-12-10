@@ -94,6 +94,13 @@ import {
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
 import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
+  createInvestigationRound,
+  getInvestigationSettings,
+  INVESTIGATION_TIMING_GRACE_MS,
+  type InvestigationRound,
+  verifyInvestigationProof,
+} from '@/utilities/research/field-investigation'
+import {
   buildFieldObservationCollectibleDrops,
   toPublicFieldObservationCollectibleDrop,
 } from '@/utilities/research/field-observation-drops'
@@ -2106,7 +2113,7 @@ export async function startGameActivity(
             ...abilityContext,
           }),
       )
-      const startTime = Date.now()
+      let startTime = Date.now()
       let expiry = startTime + (
         encounter.gameType === 'match3' && (encounter.settings.endless?.enabled || !encounter.settings.timeLimit)
           ? 3_600_000 : sessionTimeLimit * 1000
@@ -2376,9 +2383,30 @@ export async function startGameActivity(
           currentPokemonId = compareRound ? undefined : speciesId
           expiry = startTime + FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
           const choices = eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId)
-          roundData = compareRound ?? (variant === 'cry'
-            ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
-            : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
+          if (variant === 'investigation') {
+            const investigation = getInvestigationSettings(eligibleSettings.difficulty, eligibleSettings.investigation)
+            const generated = await buildFieldObservationSession({
+              encounter,
+              eligibleSettings: { ...eligibleSettings, timeLimit: investigation.timeLimit },
+              user, userData, payload, weatherSnapshot, activeAbility,
+            })
+            fieldObservationPrivate = generated.privateRoundData
+            roundData = createInvestigationRound(
+              { speciesId, formId, shiny: fieldResearchVariantSubject.shiny },
+              eligibleSettings.pokemonPool,
+              investigation,
+              randomInt(1, 2 ** 31),
+              generated.publicRoundData.collectibleDrops.filter((drop) => drop.startMs < investigation.timeLimit * 1000),
+            )
+            fieldObservationPrivate.collectibleDrops = fieldObservationPrivate.collectibleDrops
+              .filter((drop) => drop.startMs < investigation.timeLimit * 1000)
+            startTime = Date.now()
+            expiry = startTime + investigation.timeLimit * 1000
+          } else {
+            roundData = compareRound ?? (variant === 'cry'
+              ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
+              : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
+          }
         } else {
           const generated = await buildFieldObservationSession({
             encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
@@ -2504,7 +2532,7 @@ export async function startGameActivity(
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
-          : (fieldResearchVariantSubject ? FIELD_RESEARCH_VARIANT_TIME_LIMIT : sessionTimeLimit) + 120
+          : (fieldResearchVariantSubject ? Math.ceil((expiry - startTime) / 1000) : sessionTimeLimit) + 120
 
       await interruptCatchStreak(payload, user.id)
       await setGameActivityStateForUser(user.id, domain, state, sessionTTL)
@@ -2581,6 +2609,9 @@ export async function submitGameActivityAnswer(
       return { success: false, error: 'This game requires verified input checkpoints' }
     }
     const variantSubject = domain === 'field-research' ? state.fieldResearchVariantSubject : undefined
+    if (state.roundData?.gameType === 'field-investigation') {
+      return { success: false, error: 'Investigation requires a drawing replay' }
+    }
     const isFieldResearchCry = variantSubject && state.roundData?.gameType === 'field-research-cry'
     const isFieldResearchCompare = variantSubject && state.roundData?.gameType === 'field-research-compare'
     const answerValidation = validateResearchAnswer(
@@ -3179,6 +3210,9 @@ export async function collectFieldObservationDrop(dropId: string) {
       if (!state?.fieldObservationPrivate) {
         return { success: false, error: 'No active field survey' }
       }
+      if (state.roundData?.gameType === 'field-investigation') {
+        return { success: false, error: 'Investigation items are saved with the drawing' }
+      }
 
       const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
       if (encounter?.gameType !== 'field-observation') {
@@ -3252,6 +3286,7 @@ function getCollectedFieldObservationRewards(
 function verifyFieldObservationDropClaims(
   state: GameActivityState,
   submittedDropClaims: unknown,
+  latestClaimMs = Infinity,
 ): { success: true; dropIds: string[] } | { success: false } {
   const privateRound = state.fieldObservationPrivate
   if (!privateRound) return { success: false }
@@ -3287,7 +3322,7 @@ function verifyFieldObservationDropClaims(
 
       return (
         entry.elapsedMs < Math.max(0, drop.startMs - 300) ||
-        entry.elapsedMs > drop.startMs + drop.durationMs + 750
+        entry.elapsedMs > Math.min(latestClaimMs, drop.startMs + drop.durationMs + 750)
       )
     })
   ) {
@@ -3541,10 +3576,31 @@ export async function completeGameActivity(
         }
       }
 
-      if (encounter.gameType === 'field-observation' && !state.fieldResearchVariantSubject) {
+      const isInvestigation = domain === 'field-research' && state.roundData?.gameType === 'field-investigation'
+      let latestClaimMs = Infinity
+      let investigationWon = false
+      if (isInvestigation) {
+        const elapsedMs = Date.now() - state.startTime
+        const proof = gameplayProof as { startedAt?: unknown; events?: unknown } | undefined
+        const round = state.roundData as InvestigationRound
+        if (proof?.startedAt !== state.startTime) return { success: false, error: 'Invalid Investigation session' }
+        const replay = verifyInvestigationProof(round, proof.events, elapsedMs)
+        if (!replay) return { success: false, error: 'Invalid Investigation drawing' }
+        investigationWon = validatedSuccess &&
+          elapsedMs <= round.settings.timeLimit * 1000 + INVESTIGATION_TIMING_GRACE_MS &&
+          replay.won
+        if (validatedSuccess && !investigationWon) {
+          return { success: false, error: 'The completed loops could not be verified' }
+        }
+        latestClaimMs = Math.min(elapsedMs + 250, round.settings.timeLimit * 1000,
+          investigationWon ? replay.time : Infinity)
+      }
+
+      if (encounter.gameType === 'field-observation' && (!state.fieldResearchVariantSubject || isInvestigation)) {
         const verifiedDropClaims = verifyFieldObservationDropClaims(
           state,
           submittedFieldObservationDropClaims,
+          latestClaimMs,
         )
         if (!verifiedDropClaims.success) {
           return { success: false, error: 'Invalid collected field items' }
@@ -3776,6 +3832,7 @@ export async function completeGameActivity(
       ].includes(encounter.gameType)
       const currentWins =
         isUndergroundMining ? (undergroundMiningCleared ? requiredWins : 0)
+        : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
         : isTranscriptPuzzle ? (transcriptVerified && validatedSuccess ? requiredWins : 0)
@@ -4029,7 +4086,7 @@ export async function completeGameActivity(
           const settings = encounter.settings as FieldObservationSettings
           // At a verified variant win, roll the same survey and bubble tables as an ordinary run.
           // Using that survey's subjects keeps the Researcher skill payout on the same basis.
-          const variantSurvey = variantSubject ? await (async () => {
+          const variantSurvey = variantSubject && !isInvestigation ? await (async () => {
             const userData = applyGridAdventureRollSnapshot(
               await getGameUserData(user, analyzeRequirements([
                 ...settings.pokemonPool.flatMap(({ requirements }) => requirements || []),

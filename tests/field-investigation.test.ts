@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  advanceInvestigation,
+  applyInvestigationEvent,
+  createInvestigationRound,
+  createInvestigationState,
+  getInvestigationSettings,
+  investigationBody,
+  INVESTIGATION_EVENT_LIMIT,
+  type InvestigationEvent,
+  type InvestigationRound,
+  verifyInvestigationProof,
+} from '../src/utilities/research/field-investigation'
+
+const target = { speciesId: 75, formId: '75' }
+function round(overrides = {}, seed = 0) {
+  return createInvestigationRound(target, [], getInvestigationSettings(2, { hazards: 0, ...overrides }), seed)
+}
+
+function circle(r: InvestigationRound, start: number, duration: number, radius = 56, offsetX = 0, direction = 1): InvestigationEvent[] {
+  const center = investigationBody(r, 0, start + duration / 2)
+  return Array.from({ length: 21 }, (_, index) => ({
+    type: index === 0 ? 'down' : 'move',
+    x: Math.round(center.x + offsetX + radius * Math.cos(direction * index * Math.PI / 10)),
+    y: Math.round(center.y + radius * Math.sin(direction * index * Math.PI / 10)),
+    t: Math.round(start + index * duration / 20),
+  }))
+}
+
+describe('360 Investigation loop and session rules', () => {
+  test('standard defaults and lower-difficulty override', () => {
+    expect(getInvestigationSettings()).toEqual({
+      loops: 7, lives: 3, timeLimit: 20, targetSize: 94, movementSpeed: 100, hazards: 2,
+    })
+    expect(getInvestigationSettings(1).loops).toBe(4)
+    expect(getInvestigationSettings(2, { loops: 200, hazards: -1 }).hazards).toBe(0)
+    expect(getInvestigationSettings(2, { loops: 200 }).loops).toBe(15)
+  })
+
+  test('local hazards exclude the subject, duplicates and unavailable appearances', () => {
+    const r = createInvestigationRound({ ...target, shiny: true }, [
+      { speciesId: 75, weight: 10 },
+      { speciesId: 41, formId: '41', weight: 1 },
+      { speciesId: 41, formId: 'other', weight: 2 },
+      { speciesId: 74, weight: 0 },
+    ], getInvestigationSettings(), 42)
+    expect(r.specimens).toEqual([{ ...target, shiny: true }, { speciesId: 41, formId: '41' }])
+  })
+
+  test('lifting clears the stroke immediately and never spends a heart or banked loop', () => {
+    const r = round()
+    const state = createInvestigationState(r)
+    for (const event of circle(r, 0, 480)) applyInvestigationEvent(r, state, event)
+    expect(state.loops).toBe(1)
+    expect(state.path.length).toBeGreaterThan(0)
+    applyInvestigationEvent(r, state, { type: 'up', t: 481 })
+    expect(state.path).toEqual([])
+    expect(state.lives).toBe(3)
+    expect(state.loops).toBe(1)
+  })
+
+  test('release on an unfinished line grants nothing; reverse loops count', () => {
+    const r = round({ loops: 1 })
+    const unfinished = [...circle(r, 0, 500).slice(0, 8), { type: 'up', t: 205 }]
+    expect(verifyInvestigationProof(r, unfinished, 400)?.loops).toBe(0)
+    expect(verifyInvestigationProof(r, circle(r, 0, 480, 72, 0, -1), 500)?.won).toBe(true)
+  })
+
+  test('a closed loop away from the subject does not count', () => {
+    const r = round({ loops: 1 })
+    expect(verifyInvestigationProof(r, circle(r, 0, 480, 28, -84), 500)?.won).toBe(false)
+  })
+
+  test('the target can break a stroke and charges only one life before release', () => {
+    const r = round()
+    const state = createInvestigationState(r)
+    const body = investigationBody(r, 0, 0)
+    applyInvestigationEvent(r, state, { type: 'down', t: 0, x: body.x, y: body.y })
+    expect(state.lives).toBe(2)
+    expect(state.hitBy).toBe(0)
+    applyInvestigationEvent(r, state, { type: 'move', t: 10, x: body.x, y: body.y })
+    expect(state.lives).toBe(2)
+    applyInvestigationEvent(r, state, { type: 'up', t: 11 })
+    expect(state.brokenPath).toEqual([])
+  })
+
+  test('a moving hazard can break a paused stroke exactly as it does in replay', () => {
+    const r = createInvestigationRound(target, [{ speciesId: 41, weight: 1 }], getInvestigationSettings(), 0)
+    const body = investigationBody(r, 1, 540)
+    const down = { type: 'down' as const, t: 0, x: Math.round(body.x), y: Math.round(body.y) }
+    const state = createInvestigationState(r)
+    applyInvestigationEvent(r, state, down)
+    expect(state.lives).toBe(3)
+    advanceInvestigation(r, state, 540)
+    expect(state.hitBy).toBe(1)
+    expect(state.lives).toBe(2)
+    expect(verifyInvestigationProof(r, [down, { type: 'up', t: 540 }], 540)?.lives).toBe(2)
+  })
+
+  test('rejects fabricated scores, input out of order, future data, and over-budget traces', () => {
+    const r = round({ loops: 1 })
+    const closed = circle(r, 0, 480)
+    expect(verifyInvestigationProof(r, { won: true, loops: 7 }, 500)).toBeNull()
+    expect(verifyInvestigationProof(r, closed, 50)).toBeNull()
+    expect(verifyInvestigationProof(r, [...closed].reverse(), 500)).toBeNull()
+    expect(verifyInvestigationProof(r, Array(INVESTIGATION_EVENT_LIMIT + 1).fill(closed[0]), 500)).toBeNull()
+    expect(verifyInvestigationProof(r, circle(r, 19_900, 480), 21_000)).toBeNull()
+    expect(verifyInvestigationProof(r, closed.slice(0, 5), 500)?.won).toBe(false)
+  })
+})
