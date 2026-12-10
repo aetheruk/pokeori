@@ -44,9 +44,11 @@ function sideClosure(r: InvestigationRound, endY: number, offsetY = 0): Investig
 describe('360 Investigation loop and session rules', () => {
   test('standard defaults and lower-difficulty override', () => {
     expect(getInvestigationSettings()).toEqual({
-      loops: 7, lives: 3, timeLimit: 20, targetSize: 94, movementSpeed: 100, hazards: 2,
+      loops: 5, lives: 3, timeLimit: 20, targetSize: 94, movementSpeed: 100, hazards: 2,
     })
     expect(getInvestigationSettings(1).loops).toBe(4)
+    expect(getInvestigationSettings(3).loops).toBe(8)
+    expect(getInvestigationSettings(2, { loops: 6 }).loops).toBe(6)
     expect(getInvestigationSettings(2, { loops: 200, hazards: -1 }).hazards).toBe(0)
     expect(getInvestigationSettings(2, { loops: 200 }).loops).toBe(15)
   })
