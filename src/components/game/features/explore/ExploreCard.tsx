@@ -30,6 +30,9 @@ interface ExploreCardProps {
   setActiveShop: (shop: any) => void // Type this properly if possible
   setSelectedItem: (item: ExploreItem) => void
   centered?: boolean
+  visibleActions?: ExploreItem[]
+  actionsDisabled?: boolean
+  launchActionsDirectly?: boolean
 }
 
 const getActivityTone = (modeItem: ExploreItem) => {
@@ -168,6 +171,9 @@ function ExploreCardComponent({
   setActiveShop,
   setSelectedItem,
   centered = false,
+  visibleActions,
+  actionsDisabled = false,
+  launchActionsDirectly = false,
 }: ExploreCardProps) {
   const item = entry.kind === 'single' ? entry.item : entry.group.items[0]!
   const groupedItems = entry.kind === 'group' ? entry.group.items : []
@@ -193,7 +199,7 @@ function ExploreCardComponent({
   const cardBackground = getExploreItemBackground(item, userData)
   const isEventCard = item.type === 'events'
   const isGrouped = groupedItems.length > 0
-  const actionItems = isGrouped ? groupedItems : [item]
+  const actionItems = visibleActions ?? (isGrouped ? groupedItems : [item])
   const isActiveVoyage =
     item.type === 'voyage' && activeVoyages.some((v) => v.voyageId === item.id)
   const isActiveExpedition =
@@ -343,13 +349,14 @@ function ExploreCardComponent({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  disabled={actionsDisabled}
                   title={getModeLabel(groupedItem)}
                   className={cn(
                     'relative z-20 size-11 rounded-md border border-game-charcoal/15 bg-game-surface-raised/50 p-0 shadow-none backdrop-blur-[2px] hover:border-game-charcoal/30 hover:bg-game-surface-raised/75 active:bg-game-surface-raised/90',
                     activeVoyageData && 'h-11 w-auto min-w-28 px-2',
                     isActive && 'border-game-ochre/60',
                   )}
-                  onClick={() => selectItem(groupedItem)}
+                  onClick={() => launchActionsDirectly ? onAction(groupedItem) : selectItem(groupedItem)}
                 >
                   <span className="sr-only">
                     {activeVoyageData
@@ -412,5 +419,9 @@ export const ExploreCard = memo(
     prev.trainerName === next.trainerName &&
     prev.userData === next.userData &&
     prev.activeVoyages === next.activeVoyages &&
-    prev.activeExpedition === next.activeExpedition,
+    prev.activeExpedition === next.activeExpedition &&
+    prev.visibleActions === next.visibleActions &&
+    prev.actionsDisabled === next.actionsDisabled &&
+    prev.launchActionsDirectly === next.launchActionsDirectly &&
+    (!next.launchActionsDirectly || prev.onAction === next.onAction),
 )

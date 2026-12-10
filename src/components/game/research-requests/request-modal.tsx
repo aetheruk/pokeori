@@ -1,13 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { acceptResearchRequest, loadResearchRequests, turnInResearchRequest } from '@/app/(frontend)/game/research-requests/actions'
 import { RewardSummaryDisplay } from '@/components/game/reward-summary'
 import type { ResearchRequestBoard } from '@/data/research-requests'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { ResearchRequestPanel } from './request-panel'
 
-export function ResearchRequestModal({ onClose, onClaimed }: { onClose: () => void; onClaimed: () => void }) {
+export function ResearchRequestModal({ onClose, onClaimed, renderHabitats }: {
+  onClose: () => void
+  onClaimed: () => void
+  renderHabitats: (formId: string) => ReactNode
+}) {
   const [board, setBoard] = useState<ResearchRequestBoard | null>(null)
   const [summary, setSummary] = useState<RewardSummary | null>(null)
   const [error, setError] = useState<string>()
@@ -48,7 +52,7 @@ export function ResearchRequestModal({ onClose, onClaimed }: { onClose: () => vo
     }
   }
 
-  return <ResearchRequestPanel board={board} onClose={onClose} pending={pending} error={error}
+  return <ResearchRequestPanel board={board} onClose={onClose} pending={pending} error={error} renderHabitats={renderHabitats}
     onAccept={(id) => { void mutate(id, false) }}
     onTurnIn={(id) => { void mutate(id, true) }}
     result={summary && <RewardSummaryDisplay summary={summary} />}
