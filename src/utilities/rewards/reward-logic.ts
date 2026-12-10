@@ -495,9 +495,10 @@ export async function grantRewards(
       const itemDef = items.find((i) => i.id === itemId)
       const itemName = itemDef?.name || itemId
 
-      // Check for unique items
-      if (itemDef?.unique && inventory[itemId] && inventory[itemId] > 0) {
-        return
+      // Quantity modifiers must not award multiple copies on the first grant.
+      if (itemDef?.unique) {
+        if (inventory[itemId] > 0) return
+        quantity = Math.min(quantity, 1)
       }
 
       // Update Inventory Map

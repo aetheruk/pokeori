@@ -5796,6 +5796,7 @@ describe('static data references', () => {
         itemId: totemId,
         dropChance: 4,
         secret: true,
+        requirements: [{ type: 'item_owned', targetId: totemId, inverse: true }],
       })
       expect(rumble?.requirements).toContainEqual({
         type: 'item_owned',

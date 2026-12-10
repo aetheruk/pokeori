@@ -19,6 +19,7 @@ import {
   fieldObservationGlobalPokemonEvents,
 } from '@/data/games/field-observation/global-events'
 import { fieldObservationGames } from '@/data/games/field-observation'
+import { rockTunnelFieldObservationEntries } from '@/data/games/field-observation/entries/rock-tunnel'
 import { FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE } from '@/data/games/field-observation/rewards'
 import { locations } from '@/data/locations'
 import { getPokemonSpecies } from '@/utilities/pokemon/pokedex'
@@ -356,6 +357,41 @@ describe('field observation research mode', () => {
       }),
     )
     expect(JSON.stringify(publicDrops)).not.toContain('reward')
+  })
+
+  test('each Rock Tunnel study only rolls its Onix Totem when that piece is unowned', () => {
+    const totems = rockTunnelFieldObservationEntries.flatMap(({ settings }) =>
+      (settings.itemDrops || []).filter(({ itemId }) => itemId.startsWith('onix-totem-')),
+    )
+    expect(totems).toHaveLength(5)
+    for (const totem of totems) {
+      const roll = (inventory: { itemId: string; quantity: number }[], random: () => number) =>
+        rollFieldObservationItemDrops([totem], { inventory } as Parameters<typeof rollFieldObservationItemDrops>[1], 'Kanto', 'Rock Tunnel', random)
+      const differentTotem = totems.find(({ itemId }) => itemId !== totem.itemId)!
+
+      expect(roll([], () => 0.039)).toEqual([totem])
+      expect(roll([], () => 0.04)).toEqual([])
+      expect(roll([{ itemId: differentTotem.itemId, quantity: 1 }], () => 0)).toEqual([totem])
+      expect(roll([{ itemId: totem.itemId, quantity: 1 }], () => 0)).toEqual([])
+    }
+  })
+
+  test('collectible quantity bonuses do not multiply a unique Onix Totem', () => {
+    const drops = buildFieldObservationCollectibleDrops({
+      rewardSubjects: [],
+      spawns: [],
+      researchingLevel: 1,
+      surveyFocus: 'berry-survey',
+      observationDurationMs: 12_000,
+      globalItemEvents: [
+        { id: 'totem', itemId: 'onix-totem-1', dropChance: 100 },
+        { id: 'wood', itemId: 'charred-wood', dropChance: 100 },
+      ],
+      collectibleModifiers: [{ quantityBonus: 1 }],
+      random: () => 0.5,
+    })
+    expect(drops.find(({ itemId }) => itemId === 'onix-totem-1')?.reward.quantity).toBe(1)
+    expect(drops.find(({ itemId }) => itemId === 'charred-wood')?.reward.quantity).toBe(2)
   })
 
   test('field observation keeps authored drop pools independent', () => {

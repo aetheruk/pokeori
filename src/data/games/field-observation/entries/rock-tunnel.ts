@@ -43,6 +43,7 @@ function totemDrop(targetId: string) {
     itemId: targetId,
     dropChance: 4,
     secret: true,
+    requirements: [{ type: 'item_owned' as const, targetId, inverse: true }],
   }
 }
 
