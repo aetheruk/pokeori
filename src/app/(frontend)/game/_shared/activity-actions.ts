@@ -92,6 +92,7 @@ import {
   isFieldResearchSnapCorrect,
 } from '@/utilities/research/field-research-snap'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
+import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
   buildFieldObservationCollectibleDrops,
   toPublicFieldObservationCollectibleDrop,
@@ -2331,7 +2332,7 @@ export async function startGameActivity(
           },
         )
         // Note the committed request and eligible habitat at round start, before the
-        // Observation/Snap/Cry draw. A rare subject doesn't need to spawn to count.
+        // minigame draw. A rare subject doesn't need to spawn to count.
         const activeRequest = getResearchRequestBoard(user.researchRequests).active
         if (
           activeRequest && domain === 'field-research' && !isExpeditionActivityContent &&
@@ -2347,6 +2348,13 @@ export async function startGameActivity(
         if (domain === 'field-research' && variant !== 'observation') {
           fieldResearchVariantSubject = rollFieldObservationVariantSubject(eligibleSettings)
         }
+        const compareRound = variant === 'compare' && fieldResearchVariantSubject
+          ? createFieldResearchCompareRound(
+              fieldResearchVariantSubject,
+              eligibleSettings.pokemonPool.filter(({ weight }) => weight > 0),
+            )
+          : undefined
+        if (variant === 'compare' && !compareRound) fieldResearchVariantSubject = undefined
         if (fieldResearchVariantSubject) {
           const { speciesId, formId } = fieldResearchVariantSubject
           const { pokedex } = await getGameUserData(user, ['pokedex'], { payload })
@@ -2364,12 +2372,13 @@ export async function startGameActivity(
               targetFormId: formId, shinyChance: chance,
             }),
           })
-          currentPokemonId = speciesId
+          // Unlike Snap or Cry, Compare does not need the answer sent to the client.
+          currentPokemonId = compareRound ? undefined : speciesId
           expiry = startTime + FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
           const choices = eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId)
-          roundData = variant === 'cry'
+          roundData = compareRound ?? (variant === 'cry'
             ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
-            : createFieldResearchSnapRound(fieldResearchVariantSubject, choices)
+            : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
         } else {
           const generated = await buildFieldObservationSession({
             encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
@@ -2573,8 +2582,9 @@ export async function submitGameActivityAnswer(
     }
     const variantSubject = domain === 'field-research' ? state.fieldResearchVariantSubject : undefined
     const isFieldResearchCry = variantSubject && state.roundData?.gameType === 'field-research-cry'
+    const isFieldResearchCompare = variantSubject && state.roundData?.gameType === 'field-research-compare'
     const answerValidation = validateResearchAnswer(
-      variantSubject ? (isFieldResearchCry ? 'cry' : 'snap') : encounter.gameType,
+      variantSubject ? (isFieldResearchCompare ? 'compare' : isFieldResearchCry ? 'cry' : 'snap') : encounter.gameType,
       answer,
     )
     if (!answerValidation.success) {
@@ -2642,7 +2652,7 @@ export async function submitGameActivityAnswer(
     const itemPool = encounter.settings.itemPool || []
 
     // Verification Logic
-    if (variantSubject && isFieldResearchCry) {
+    if (variantSubject && (isFieldResearchCry || isFieldResearchCompare)) {
       isCorrect = isFieldResearchCryCorrect(
         variantSubject.speciesId, validatedAnswer, Date.now() - state.startTime,
       )
@@ -2883,6 +2893,7 @@ export async function submitGameActivityAnswer(
     if (
       !isCorrect &&
       !isFieldResearchCry &&
+      !isFieldResearchCompare &&
       shouldApplyResearchAnswerGrace({
         ability: activeAbility,
         ...abilityContext,
@@ -2911,7 +2922,7 @@ export async function submitGameActivityAnswer(
     }
 
     state.history.push({
-      questionId: state.currentItemId || state.currentPokemonId || 0,
+      questionId: state.currentItemId || state.currentPokemonId || variantSubject?.speciesId || 0,
       answer: validatedAnswer,
       correct: isCorrect,
       timestamp: Date.now(),

@@ -3,6 +3,7 @@ import { getGridAdventureState } from '@/app/(frontend)/game/games/actions'
 import { FieldObservationGame } from '@/app/(frontend)/game/research/encounter/field-observation'
 import { CryRecognitionGame } from '@/app/(frontend)/game/research/encounter/cry-recognition'
 import { PokemonSnapGame } from '@/app/(frontend)/game/research/encounter/pokemon-snap'
+import { ResearchCompareGame } from '@/app/(frontend)/game/research/encounter/research-compare'
 import { GridActivityReturnProvider } from '@/components/game/shared/GridActivityReturnContext'
 import { getFieldResearchState, type FieldResearchState } from './actions'
 import type { GameItem } from '@/data/games'
@@ -63,7 +64,17 @@ export default async function FieldResearchPage({
   const cryRound = state.roundData?.gameType === 'field-research-cry'
     ? state.roundData as FieldResearchCryRound
     : undefined
-  const game = cryRound ? (
+  const game = state.roundData?.gameType === 'field-research-compare' ? (
+    <ResearchCompareGame
+      key={state.startTime}
+      fieldResearch
+      encounter={{
+        ...state.encounter,
+        settings: { timeLimit: FIELD_RESEARCH_VARIANT_TIME_LIMIT, death: true, winRate: 1 },
+      }}
+      initialState={state}
+    />
+  ) : cryRound ? (
     <CryRecognitionGame
       key={state.startTime}
       fieldResearch

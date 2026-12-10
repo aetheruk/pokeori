@@ -1,6 +1,8 @@
 'use client'
 
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
+import { completeFieldResearch, startFieldResearch, submitFieldResearchAnswer } from '@/app/(frontend)/game/field-research/actions'
+import { FieldResearchShinyCatchChoice } from '@/app/(frontend)/game/field-research/shiny-catch-choice'
 
 import {
   closestCenter,
@@ -38,7 +40,8 @@ import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { logger } from '@/utilities/logger'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getPokemonForm, getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { recoverGameAction } from '@/utilities/games/action-recovery'
 import {
   completeGame,
   startGame,
@@ -211,7 +214,7 @@ function PokemonAnswerTile({
       )}
     >
       <Image
-        src={getPokemonImageUrl(pokemon.id.toString(), 'home')}
+        src={getPokemonImageUrl(pokemon.formId ?? pokemon.id, 'home', pokemon.shiny)}
         alt={pokemon.name}
         fill
         className="object-contain"
@@ -272,9 +275,11 @@ import { useUser } from '@/context/UserContext'
 export function ResearchCompareGame({
   encounter,
   initialState,
+  fieldResearch = false,
 }: {
   encounter: GameItem
   initialState?: any
+  fieldResearch?: boolean
 }) {
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
@@ -311,6 +316,11 @@ export function ResearchCompareGame({
   const [isProcessing, setIsProcessing] = useState(false)
   const [result, setResult] = useState<any | null>(null)
   const [success, setSuccess] = useState(false)
+  const [fieldError, setFieldError] = useState<string>()
+  const [shinyCatchName, setShinyCatchName] = useState<string>()
+  const [showCatchChoice, setShowCatchChoice] = useState(false)
+  const fieldAttemptRef = useRef(false)
+  const fieldFinishRef = useRef(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -377,7 +387,11 @@ export function ResearchCompareGame({
   const setRoundData = (roundData: any) => {
     if (roundData.pokemon) {
       const pokemonObjects = roundData.pokemon
-        .map((id: number) => pokemonData.find((p) => p.id === id))
+        .map((id: number, index: number) => {
+          const formId = fieldResearch ? roundData.formIds?.[index] : undefined
+          const form = formId ? getPokemonForm(formId) : null
+          return form ? { id, formId, name: form.name } : pokemonData.find((p) => p.id === id)
+        })
         .filter(Boolean)
       setCurrentPokemon(pokemonObjects)
     }
@@ -406,9 +420,51 @@ export function ResearchCompareGame({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const finishFieldResearch = useCallback(async (didWin: boolean, message: string) => {
+    if (fieldFinishRef.current) return
+    fieldFinishRef.current = true
+    setGameEnded(true)
+    const response = await recoverGameAction(
+      () => completeFieldResearch(encounter.id, didWin),
+      'Couldn’t confirm the result. Retry to save this same run.',
+      (result) => result.error || undefined,
+    )
+    completionInvalidatesRef.current = response.invalidates
+    const accepted = didWin && response.success && response.activitySuccess === true
+    if (accepted && response.snapCatch) {
+      setShinyCatchName(getPokemonForm(response.snapCatch.formId)?.name ?? 'Pokémon')
+    }
+    setResult({
+      success: accepted,
+      rewards: response.summary,
+      expeditionProgress: response.expeditionProgress,
+      message: response.error || (accepted && response.snapCatch
+        ? 'You spotted a shiny Pokémon!'
+        : message),
+    })
+  }, [encounter.id])
+
+  useEffect(() => {
+    if (!fieldResearch || !initialState?.history?.length) return
+    const didWin = initialState.wins >= 1
+    void finishFieldResearch(didWin, didWin ? 'Comparison complete.' : 'That wasn’t the right Pokémon.')
+  }, [fieldResearch, initialState, finishFieldResearch])
+
+  useEffect(() => {
+    if (!fieldResearch || gameEnded || !initialState?.expiry) return
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((initialState.expiry - Date.now()) / 1000))
+      setTimeLeft(remaining)
+      if (!remaining && !fieldAttemptRef.current) void finishFieldResearch(false, 'Time is up!')
+    }
+    tick()
+    const timer = setInterval(tick, 250)
+    return () => clearInterval(timer)
+  }, [fieldResearch, gameEnded, initialState?.expiry, finishFieldResearch])
+
   // Timer
   useEffect(() => {
-    if (!gameStarted || gameEnded || !encounter.settings.timeLimit) return
+    if (fieldResearch || !gameStarted || gameEnded || !encounter.settings.timeLimit) return
     const timer = setInterval(() => {
       setTimeLeft((prev: number) => {
         if (prev <= 1) {
@@ -427,7 +483,7 @@ export function ResearchCompareGame({
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [gameStarted, gameEnded, encounter.settings.timeLimit, score])
+  }, [fieldResearch, gameStarted, gameEnded, encounter.settings.timeLimit, score])
 
   const handleDragStart = (event: any) => {
     setActiveId(event.active.id)
@@ -443,11 +499,38 @@ export function ResearchCompareGame({
     setActiveId(null)
     setIsOverAnswerZone(false)
 
-    if (over && over.id === 'answer-zone' && !feedback && !isProcessing) {
+    if (over && over.id === 'answer-zone' && !feedback && !isProcessing && !gameEnded) {
+      if (fieldResearch && (fieldAttemptRef.current || fieldFinishRef.current)) return
       setIsProcessing(true)
       setDroppedId(active.id)
 
       const answerId = parseInt(active.id)
+      if (fieldResearch) {
+        fieldAttemptRef.current = true
+        setFieldError(undefined)
+        try {
+          const answer = await submitFieldResearchAnswer(answerId)
+          if (!answer.success && !answer.gameOver) {
+            setFieldError(answer.error || 'Couldn’t save your answer. Try again.')
+            setDroppedId(null)
+            return
+          }
+          const didWin = answer.correct === true && answer.wins === 1
+          setScore(didWin ? 1 : 0)
+          setFeedback(didWin ? 'correct' : 'incorrect')
+          playSfx(didWin ? 'good' : 'bad')
+          await finishFieldResearch(didWin, didWin
+            ? 'Comparison complete.'
+            : answer.message || 'That wasn’t the right Pokémon.')
+        } catch {
+          setFieldError('Couldn’t confirm your answer. Try again.')
+          setDroppedId(null)
+        } finally {
+          fieldAttemptRef.current = false
+          setIsProcessing(false)
+        }
+        return
+      }
       const result = await submitGameAnswer(answerId)
 
       if (!result.success) {
@@ -676,13 +759,14 @@ export function ResearchCompareGame({
                   <DraggablePokemonCard
                     id={p.id.toString()}
                     pokemon={p}
-                    disabled={!!feedback || isProcessing}
+                    disabled={!!feedback || isProcessing || gameEnded}
                     hidden={droppedId === p.id.toString()}
                   />
                 </motion.div>
               )
             })}
           </motion.div>
+          {fieldError && <p role="alert" className="mt-3 text-sm text-game-danger">{fieldError}</p>}
         </div>
 
         <DragOverlay
@@ -698,7 +782,15 @@ export function ResearchCompareGame({
           ) : null}
         </DragOverlay>
       </div>
-      {result && (
+      {showCatchChoice && shinyCatchName && (
+        <FieldResearchShinyCatchChoice
+          activityId={encounter.id}
+          startedAt={initialState.startTime}
+          pokemonName={shinyCatchName}
+          onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
+        />
+      )}
+      {result && !showCatchChoice && (
         <RewardResultOverlay
           result={result}
           background={encounter.background}
@@ -709,14 +801,15 @@ export function ResearchCompareGame({
           icon={encounter.icon}
           iconAlt={encounter.name}
           title={result.success ? 'Success' : 'Fail'}
+          onFollowUp={shinyCatchName ? () => setShowCatchChoice(true) : undefined}
           secondaryAction={
-            initialState?.encounter?.isEligibleForReplay ||
-            encounter?.isEligibleForReplay ? (
+            !shinyCatchName && (initialState?.encounter?.isEligibleForReplay ||
+            encounter?.isEligibleForReplay) ? (
               <Button
                 size="lg"
                 onClick={async () => {
                   try {
-                    const res = await startGame(
+                    const res = await (fieldResearch ? startFieldResearch : startGame)(
                       (initialState?.encounter || encounter).id,
                       true,
                     )
