@@ -17,19 +17,6 @@ import {
 const primaryClass = 'min-h-12 w-full rounded-xl bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong'
 const REQUEST_LENGTHS = ['Very Short', 'Short', 'Medium', 'Long', 'Very Long'] as const
 
-function RequestHeading({ offer }: { offer: ResearchRequestOffer }) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-game-border/35">
-        <TaskIconDisplay icon={{ type: 'pokemon', id: offer.formId }} className="size-8" normalizeVisibleBounds />
-      </span>
-      <span className="min-w-0 text-sm font-bold leading-snug text-game-ink sm:text-base">
-        {researchRequestTitle(offer)}
-      </span>
-    </div>
-  )
-}
-
 function TurnInRewards({ offer }: { offer: ResearchRequestOffer }) {
   const { researcherXp, pokemonXp: [min, max] } = RESEARCH_REQUEST_TIERS[offer.tier]
   const rewards = [
@@ -50,12 +37,13 @@ function TurnInRewards({ offer }: { offer: ResearchRequestOffer }) {
 }
 
 export function ResearchRequestPanel({
-  board, onClose, onAccept, onTurnIn, pending = false, error, result,
+  board, onClose, onAccept, onTurnIn, renderHabitats, pending = false, error, result,
 }: {
   board: ResearchRequestBoard | null
   onClose: () => void
   onAccept: (id: string) => void
   onTurnIn: (id: string) => void
+  renderHabitats?: (formId: string) => ReactNode
   pending?: boolean
   error?: string
   result?: ReactNode
@@ -92,25 +80,23 @@ export function ResearchRequestPanel({
             {result || (active ? (
               <>
                 <SectionDivider textClassName="font-medium"><h2>Your request</h2></SectionDivider>
-                <article className="space-y-4 rounded-2xl border border-game-card-border bg-game-surface-raised p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <RequestHeading offer={active} />
-                    <span className="shrink-0 rounded-full border border-game-border bg-game-surface-raised px-2.5 py-1 text-[11px] font-bold text-game-ink">
-                      {ready ? 'Ready to turn in' : 'In progress'}
-                    </span>
+                <article className={cn(activityCardFrame, 'flex flex-row items-center gap-4 p-4')}>
+                  <ActivityCardBackdrop background={RESEARCH_REQUESTS_BACKGROUND} />
+                  <div className="relative z-10 grid size-14 shrink-0 place-items-center">
+                    <TaskIconDisplay icon={{ type: 'pokemon', id: active.formId }} className="size-9" normalizeVisibleBounds outlineVisiblePixels />
                   </div>
-                  <div>
-                    <div className="mb-2 flex justify-between gap-2 text-xs font-semibold text-game-muted">
-                      <span>Research points</span>
-                      <span className="font-bold tabular-nums text-game-ink">{points} / {goal}</span>
+                  <div className="relative z-10 flex min-w-0 flex-1 flex-col items-end self-stretch">
+                    <h3 className={cn(activityCardRibbon, '-mr-4 -mt-4')}>{researchRequestTitle(active)}</h3>
+                    <div className="mt-auto w-full pt-3">
+                      <p className="mb-1 text-right text-xs font-bold tabular-nums text-game-ink [text-shadow:0_0_4px_var(--color-game-surface)]">{points} / {goal}</p>
+                      <progress aria-label="Research points" value={points} max={goal} className="block h-3.5 w-full overflow-hidden rounded-full border border-game-charcoal/20 bg-game-surface-raised/90 accent-game-ochre [&::-webkit-progress-bar]:bg-game-surface-raised/90 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-game-ochre" />
                     </div>
-                    <progress aria-label="Research points" value={points} max={goal} className="block h-2 w-full overflow-hidden rounded-full accent-game-ochre [&::-webkit-progress-bar]:bg-game-border [&::-webkit-progress-value]:bg-game-ochre" />
                   </div>
                 </article>
                 {!ready && (
-                  <section aria-labelledby="research-request-habitats" className={activityCardFrame}>
+                  <section aria-labelledby="research-request-habitats" className="space-y-2">
                     <h3 id="research-request-habitats" className={cn(activityCardRibbon, 'ml-auto')}>Where to look</h3>
-                    <p className="px-3 pb-3 pt-2 text-sm text-game-muted">{active.habitats.join(' · ')}</p>
+                    {renderHabitats?.(active.formId)}
                   </section>
                 )}
               </>

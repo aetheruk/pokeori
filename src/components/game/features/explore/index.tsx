@@ -40,6 +40,8 @@ import { ExploreHeader } from './ExploreHeader'
 import { CategoryTabs } from './CategoryTabs'
 import { AreaTabs } from './AreaTabs'
 import { ExploreGrid } from './ExploreGrid'
+import { ExploreCard } from './ExploreCard'
+import { getResearchRequestHabitatCards } from './research-request-habitats'
 import { ExploreJournal } from './ExploreJournal'
 import { getPokemonCenterDailyItems, getStampRallyExploreItem } from './pokemon-center'
 import { FilterBar } from './FilterBar'
@@ -646,6 +648,26 @@ function ExploreListContent({
           <ResearchRequestModal
             onClose={() => setShowResearchRequests(false)}
             onClaimed={() => { void refreshUser().catch(console.error) }}
+            renderHabitats={(formId) => {
+              const cards = getResearchRequestHabitatCards(allUnlockedItems, formId, userData)
+              return cards.length ? cards.map(({ entry, studies }) => (
+                <ExploreCard
+                  key={entry.kind === 'group' ? entry.group.id : entry.item.id}
+                  entry={entry}
+                  visibleActions={studies}
+                  actionsDisabled={!!actions.loadingId}
+                  launchActionsDirectly
+                  trainerName={trainerName}
+                  userData={userData}
+                  activeVoyages={activeVoyages}
+                  activeExpedition={activeExpedition}
+                  onAction={actions.handleAction}
+                  playSelectSfx={actions.playSelectSfx}
+                  setActiveShop={actions.setActiveShop}
+                  setSelectedItem={actions.setSelectedItem}
+                />
+              )) : <p className="px-2 text-sm text-game-muted">No matching Field Research is available right now.</p>
+            }}
           />
         </Suspense>
       )}
