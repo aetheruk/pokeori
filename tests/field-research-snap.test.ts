@@ -15,7 +15,7 @@ import {
   getFieldResearchSnapCatchStatus,
   getFieldResearchSnapWindows,
   isFieldResearchSnapCorrect,
-  getFieldResearchVariant,
+  getFieldResearchVariants,
   isFieldResearchCryCorrect,
 } from '@/utilities/research/field-research-snap'
 
@@ -52,20 +52,19 @@ describe('Field Research Snap', () => {
     expect(createFieldResearchSnapRound({ speciesId: 152, formId: '152', shiny: true }, [152]).shiny).toBe(true)
   })
 
-  test('Snap, Cry, Compare and Investigation each get 1-in-8; muted Cry returns to Observation', () => {
-    expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, true)))
-      .toEqual(['snap', 'cry', 'compare', 'investigation', ...Array(4).fill('observation')])
-    expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, false)))
-      .toEqual(['snap', 'observation', 'compare', 'investigation', ...Array(4).fill('observation')])
+  test('each Field Research mode has one slot, with Cry excluded when muted', () => {
+    expect(getFieldResearchVariants(true))
+      .toEqual(['observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation'])
+    expect(getFieldResearchVariants(false))
+      .toEqual(['observation', 'count-survey', 'snap', 'compare', 'investigation'])
   })
 
   test('only Observation and 360 Investigation support claiming bubbles', () => {
-    const bubbleModes = (audio: boolean) => Array.from({ length: 8 }, (_, roll) => {
-      const mode = getFieldResearchVariant(roll, audio)
-      return allowsFieldResearchBubbleClaims(mode !== 'observation', mode === 'investigation')
-    })
-    expect(bubbleModes(true)).toEqual([false, false, false, true, true, true, true, true])
-    expect(bubbleModes(false)).toEqual([false, true, false, true, true, true, true, true])
+    const bubbleModes = (audio: boolean) => getFieldResearchVariants(audio).filter((mode) =>
+      allowsFieldResearchBubbleClaims(mode !== 'observation' && mode !== 'count-survey', mode === 'investigation'),
+    )
+    expect(bubbleModes(true)).toEqual(['observation', 'count-survey', 'investigation'])
+    expect(bubbleModes(false)).toEqual(['observation', 'count-survey', 'investigation'])
   })
 
   test('Compare asks about unequal stats, keeps real forms, and shuffles the answer slot', () => {

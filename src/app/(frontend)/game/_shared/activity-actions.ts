@@ -80,13 +80,14 @@ import {
   isFieldObservationAnswerCorrect,
   rollFieldObservationVariantSubject,
   type FieldObservationPrivateRoundData,
+  type FieldObservationQuestionMode,
   type FieldObservationRewardSubject,
 } from '@/utilities/research/field-observation'
 import {
   allowsFieldResearchBubbleClaims,
   createFieldResearchSnapRound,
   createFieldResearchCryRound,
-  getFieldResearchVariant,
+  getFieldResearchVariants,
   isFieldResearchCryCorrect,
   FIELD_RESEARCH_VARIANT_TIME_LIMIT,
   type FieldResearchSnapCatchOffer,
@@ -1245,7 +1246,7 @@ function getFieldObservationCollectibleRequirements(settings: FieldObservationSe
 
 async function buildFieldObservationSession({
   encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
-  includeCollectibles = true,
+  includeCollectibles = true, questionMode,
 }: {
   encounter: (typeof allGames)[number]
   eligibleSettings: FieldObservationSettings
@@ -1255,6 +1256,7 @@ async function buildFieldObservationSession({
   weatherSnapshot?: WeatherSnapshot
   activeAbility?: AbilityConfig
   includeCollectibles?: boolean
+  questionMode?: FieldObservationQuestionMode
 }) {
   const abilityContext = getResearchAbilityContext(encounter, { weather: weatherSnapshot })
   const durationDelta = getFieldObservationDurationDelta({
@@ -1314,6 +1316,7 @@ async function buildFieldObservationSession({
     {
       globalPokemonEvent,
       kidModeQuestion: user.kidMode === true,
+      questionMode,
       spawnModifierResolver: (surveyFocus) =>
         getFieldObservationSpawnModifiers({
           ability: activeAbility,
@@ -2352,11 +2355,11 @@ export async function startGameActivity(
             entry.weight > 0 && getResearchRequestFormId(entry) === activeRequest.formId,
           )
         ) researchRequestId = activeRequest.id
-        const roll = randomInt(0, 8)
-        const variant = getFieldResearchVariant(
-          roll, roll === 1 && (await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1',
-        )
-        if (domain === 'field-research' && variant !== 'observation') {
+        const variants = domain === 'field-research'
+          ? getFieldResearchVariants((await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1')
+          : undefined
+        const variant = variants ? variants[randomInt(0, variants.length)] : undefined
+        if (variant && variant !== 'observation' && variant !== 'count-survey') {
           fieldResearchVariantSubject = rollFieldObservationVariantSubject(eligibleSettings)
         }
         const compareRound = variant === 'compare' && fieldResearchVariantSubject
@@ -2412,8 +2415,14 @@ export async function startGameActivity(
               : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
           }
         } else {
+          const questionMode = variant === 'observation' || variant === 'count-survey'
+            ? variant
+            : variants
+              ? (randomInt(0, 2) === 0 ? 'observation' : 'count-survey')
+              : undefined
           const generated = await buildFieldObservationSession({
             encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
+            questionMode,
           })
           roundData = generated.publicRoundData
           fieldObservationPrivate = generated.privateRoundData

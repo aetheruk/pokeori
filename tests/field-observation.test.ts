@@ -910,6 +910,31 @@ describe('field observation research mode', () => {
     ).toBe(false)
   })
 
+  test('the Count slot forces a counter report, while the other slot retains all question-focused surveys', () => {
+    const count = generateFieldObservationRound(routeOneSettings, seededRandom(7), {
+      questionMode: 'count-survey',
+    })
+    expect(count.publicRoundData.question.type).toBe('count-survey')
+    expect(count.privateRoundData.countAnswer).toBeDefined()
+
+    const counts: Record<string, number> = {}
+    for (let index = 0; index < 88; index++) {
+      const round = generateFieldObservationRound(
+        routeOneSettings,
+        sequencedRandom([(index + 0.5) / 88], index + 1),
+        { questionMode: 'observation' },
+      )
+      expect(round.publicRoundData.question.type).not.toBe('count-survey')
+      expect(round.privateRoundData.countAnswer).toBeUndefined()
+      const focus = round.publicRoundData.surveyFocus
+      counts[focus] = (counts[focus] ?? 0) + 1
+    }
+    expect(counts).toEqual({
+      standard: 36, 'material-survey': 14, 'berry-survey': 12,
+      'salvage-survey': 12, 'swarm-survey': 9, 'rare-trace': 5,
+    })
+  })
+
   test('count surveys expose no more than six different species', () => {
     const settings: FieldObservationSettings = {
       ...routeOneSettings,
@@ -968,7 +993,7 @@ describe('field observation research mode', () => {
     const round = generateFieldObservationRound(
       routeOneSettings,
       seededRandom(42),
-      { kidModeQuestion: true },
+      { kidModeQuestion: true, questionMode: 'count-survey' },
     )
     const counts = new Map<number, number>()
     for (const spawn of round.publicRoundData.spawns) {

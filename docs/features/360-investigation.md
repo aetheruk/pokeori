@@ -1,6 +1,6 @@
 # 360 Investigation
 
-Field Research roll slot 3 opens a drawing round in the same eligible habitat. Audio settings do not affect this slot. The selected research subject uses the habitat's real eligible forms and level range; up to two other species roam the same area by default.
+360 Investigation has one equal slot in the Field Research rotation and opens a drawing round in the same eligible habitat. It is available with or without audio (one in six with audio on, one in five when muted). The selected research subject uses the habitat's real eligible forms and level range; up to two other species roam the same area by default.
 
 The player draws around the subject in either direction. A loop closes and banks immediately when the line crosses any earlier part of itself and the closed section encloses the subject. There is a small touch tolerance; the player does not have to return to the first point. Lifting or canceling the gesture discards only the active line. Each unbanked stroke has a generous 740-unit length limit (the board is 360×460); exceeding it clears the stroke without costing a heart or completed loop. Lift to start a new stroke. If either the subject or a roaming Pokémon crosses that line, the stroke breaks and a heart is lost; a new stroke requires lifting. A ground glow signals the subject's pause before it moves again.
 

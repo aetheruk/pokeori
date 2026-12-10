@@ -1,3 +1,5 @@
+Release `0.69.111`: Field Research gives one equally weighted slot each to Count Survey, other Observation questions, Snap, Cry Recognition, Compare, and 360 Investigation. Muting game audio removes Cry and divides the roll across the remaining five. Kid Mode keeps its simplified Observation question. Bubble and XP rules per mode are unchanged, although bubble-enabled modes now make up 3 of 6 slots with audio on and 3 of 5 with audio off.
+
 Release `0.69.110`: The Emperor sighting now rolls at 1 in 64 on eligible nighttime Route 29 Field Research wins. Snap, Cry, Compare, and 360 Investigation give 3 base Pokémon Research XP each to the target and companion, gaining +1 at Researcher levels 18, 50, 70, and 100. Trainer Researcher XP is unchanged.
 
 Release `0.69.109`: 360 Investigation claims tapped bubbles after the touch ends rather than removing the touch target mid-gesture. A new stroke can also recover cleanly from a missed pointer-release event. New rounds also cap the length of each active stroke so screen-wide loops cannot bypass hazards. Going over the limit clears only the active stroke, not hearts or completed loops. Bubble odds are unchanged.

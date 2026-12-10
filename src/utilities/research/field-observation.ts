@@ -26,6 +26,7 @@ export type FieldObservationMovement =
   | 'down'
 
 export type FieldObservationSizeVariant = 'normal' | 'large' | 'small'
+export type FieldObservationQuestionMode = 'count-survey' | 'observation'
 export type FieldObservationSurveyFocus =
   | 'standard'
   | 'count-survey'
@@ -227,6 +228,7 @@ export function generateFieldObservationRound(
     spawnModifiers?: FieldObservationSpawnModifiers
     spawnModifierResolver?: (surveyFocus: FieldObservationSurveyFocus) => FieldObservationSpawnModifiers
     kidModeQuestion?: boolean
+    questionMode?: FieldObservationQuestionMode
   } = {},
 ): GeneratedFieldObservationRound {
   const difficulty = clampInteger(settings.difficulty || 1, 1, 10)
@@ -235,7 +237,9 @@ export function generateFieldObservationRound(
   const answerDurationMs =
     resolveFieldObservationDurationSeconds(settings.answerTimeLimit, 15, 'roll', random) * 1000
   const pool = normalizePool(settings.pokemonPool)
-  const surveyFocus = pickSurveyFocus(random)
+  const surveyFocus = options.questionMode === 'count-survey' && !options.kidModeQuestion
+    ? 'count-survey'
+    : pickSurveyFocus(random, options.questionMode === undefined)
   const countSurveyPool =
     surveyFocus === 'count-survey'
       ? limitCountSurveyPool(pool, options.globalPokemonEvent, random)
@@ -594,10 +598,12 @@ function generateSpawns(
   return spawns.sort((a, b) => a.startMs - b.startMs)
 }
 
-function pickSurveyFocus(random: RandomFn): FieldObservationSurveyFocus {
-  const roll = random()
+function pickSurveyFocus(random: RandomFn, allowCountSurvey: boolean): FieldObservationSurveyFocus {
+  const slot = random() * (allowCountSurvey ? 1 : 0.88)
+  // Preserve the relative weights of the other survey focuses by skipping Count's 12% band.
+  const roll = !allowCountSurvey && slot >= 0.36 ? slot + 0.12 : slot
   if (roll < 0.36) return 'standard'
-  if (roll < 0.48) return 'count-survey'
+  if (allowCountSurvey && roll < 0.48) return 'count-survey'
   if (roll < 0.62) return 'material-survey'
   if (roll < 0.74) return 'berry-survey'
   if (roll < 0.86) return 'salvage-survey'
