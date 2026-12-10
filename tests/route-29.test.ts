@@ -78,7 +78,7 @@ describe('The Emperor of Dark Nights', () => {
 
   test('only Route 29 Field Observation rolls the once-only sighting, after the poster and only at night', () => {
     const reward = field.rewards.find((entry) => entry.targetId === noctowlSightingTaskId)!
-    expect(reward).toMatchObject({ type: 'task_complete', dropChance: 1, secret: true })
+    expect(reward).toMatchObject({ type: 'task_complete', dropChance: 100 / 64, secret: true })
     expect([...battle.rewards, ...catching.rewards].some((entry) => entry.targetId === noctowlSightingTaskId)).toBe(false)
     expect(check(reward.requirements, { currentTime: '2026-12-06T09:00:00Z' })).toBe(false)
     for (const [utc, allowed] of [

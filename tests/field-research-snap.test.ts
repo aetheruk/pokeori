@@ -32,14 +32,14 @@ describe('Field Research Snap', () => {
   })
 
   test('grants deterministic Pokémon research XP for both roles at the standard milestones', () => {
-    for (const [level, quantity] of [[1, 5], [17, 5], [18, 6], [50, 7], [70, 8], [100, 9]]) {
+    for (const [level, quantity] of [[1, 3], [17, 3], [18, 4], [50, 5], [70, 6], [100, 7]]) {
       expect(getFieldResearchSnapPokemonXpRewards('152', '25', level)).toEqual([
         { type: 'pokemon_research_xp', targetId: '152', quantity, dropChance: 100 },
         { type: 'pokemon_research_xp', targetId: '25', quantity, dropChance: 100 },
       ])
     }
-    expect(getFieldResearchSnapPokemonXpRewards('152', '152', 1)).toMatchObject([{ targetId: '152', quantity: 10 }])
-    expect(getFieldResearchSnapPokemonXpRewards('152', undefined, 1)).toMatchObject([{ targetId: '152', quantity: 5 }])
+    expect(getFieldResearchSnapPokemonXpRewards('152', '152', 1)).toMatchObject([{ targetId: '152', quantity: 6 }])
+    expect(getFieldResearchSnapPokemonXpRewards('152', undefined, 1)).toMatchObject([{ targetId: '152', quantity: 3 }])
   })
 
   test('uses normal shiny odds, the form level 5 extra roll, and additional bonuses', () => {

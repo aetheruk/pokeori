@@ -56,12 +56,14 @@ subject from the activity's eligible weighted pool. A photo or cry round gives
 30 seconds and one answer. In Snap, Pokémon are visible for one second per
 appearance, and the target appears twice. Both modes use the original Field
 Research activity for entry rules, progress, and success reward rolls.
-A successful photo or guess rolls the usual survey and bubble tables for Researcher skill
-XP and direct loot without spawning visible bubbles. The subject form and
-active companion each receive 5 Pokémon Research XP, increasing at the usual
-Researcher milestones. The subject uses standard shiny odds and modifiers,
-including the level 5 form research reroll. A verified shiny photo or cry
-offers one standard catch attempt. Resuming keeps the original mode and shiny roll.
+Snap, Cry and Compare use a normal survey roll to calculate trainer Researcher
+XP but do not roll bubble loot. Observation and 360 Investigation retain
+tappable bubbles. In Snap, Cry, Compare, and 360 Investigation, a win gives
+the subject form and active companion 3 Pokémon Research XP each, gaining
++1 at Researcher levels 18, 50, 70 and 100. These modes use standard shiny
+odds and modifiers, including the level 5 form research reroll. A verified
+shiny success offers one standard catch attempt. Resuming keeps the original
+mode and shiny roll.
 
 Grid Adventure can launch any authored Mini Game or Field Observation
 as an interactive object. The parent board uses a dedicated `grid-adventure`

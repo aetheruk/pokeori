@@ -18,7 +18,7 @@ export function getFieldResearchSnapPokemonXpRewards(
   partnerFormId: string | undefined,
   researcherLevel: number,
 ): Reward[] {
-  const xp = 4 + getFieldObservationResearchXpBaseAmount(researcherLevel)
+  const xp = 2 + getFieldObservationResearchXpBaseAmount(researcherLevel)
   const forms = partnerFormId && partnerFormId !== targetFormId
     ? [targetFormId, partnerFormId]
     : [targetFormId]
