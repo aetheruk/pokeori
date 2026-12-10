@@ -4,7 +4,7 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import type { TaskCondition } from '@/data/tasks/types'
 import type { ResearchRequestSubject } from '@/data/research-requests'
-import { getResearchRequestFormId } from './research-requests'
+import { getResearchRequestFormId, meetsResearchHabitatRequirement } from './research-requests'
 
 const habitatGames = fieldObservationGames.filter(
   (game) => game.category !== "Secret" && !game.expeditionOnly && !game.gridAdventureOnly && !game.isRandomEvent && !game.daily,
@@ -22,10 +22,9 @@ export function getResearchRequestSubjects(data: RequirementData): ResearchReque
   for (const game of habitatGames) {
     const context = { category: game.category, subCategory: game.subCategory }
     // Time windows govern when a run counts, not whether a species has a permanent habitat.
-    const meets = (condition: TaskCondition): boolean => condition.type === 'time_range'
-      || (condition.type === 'any_of'
-        ? (condition.conditions || []).some(meets)
-        : checkRequirement(data, condition, context))
+    const meets = (condition: TaskCondition) => meetsResearchHabitatRequirement(
+      condition, (entry) => checkRequirement(data, entry, context),
+    )
     if ((game.hide && data.completedTasks.some((task) => task.taskId === game.hide && task.count > 0))
         || !game.requirements.every(meets) || !(game.criteria || []).every(meets)) continue
     for (const entry of game.settings.pokemonPool) {

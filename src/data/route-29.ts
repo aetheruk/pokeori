@@ -75,7 +75,7 @@ export const route29Encounters: LocationEncounter[] = [
     speciesId: 152,
     formId: '152',
     chance: 5,
-    requirements: [{ type: 'task_completed', targetId: chikoritaDiscoveryTaskId }],
+    requirements: [{ type: 'task_completed', targetId: chikoritaDiscoveryTaskId, secret: true }],
   },
 ]
 

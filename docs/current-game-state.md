@@ -1,3 +1,5 @@
+Release `0.69.107`: Field Research info shows the location’s encounter pool using the same previews as catching and wild battles. Route 29’s Chikorita remains anonymous until Out of the Hedgerow is complete. Research Requests keep timed habitats visible with their regional hours, including daytime Ledyba on Route 30.
+
 Release `0.69.106`: Standard 360 Investigation rounds now require five loops instead of seven. The timer, hearts, movement, rewards and rotation odds are unchanged.
 
 Release `0.69.105`: In 360 Investigation, a stroke can close a loop against any earlier part of its line, not just the start. The closed part must still enclose the target Pokémon. Difficulty, timers, collisions, rewards and rotation odds are unchanged.
