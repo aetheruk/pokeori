@@ -26,7 +26,7 @@ export const noctowlSightingReward: Reward = {
   type: 'task_complete',
   targetId: noctowlSightingTaskId,
   requirements: [{ type: 'task_completed', targetId: noctowlPosterTaskId }, route29Night],
-  dropChance: 1,
+  dropChance: 100 / 64,
   secret: true,
 }
 
