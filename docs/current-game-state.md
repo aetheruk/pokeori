@@ -1,3 +1,5 @@
+Release `0.69.105`: In 360 Investigation, a stroke can close a loop against any earlier part of its line, not just the start. The closed part must still enclose the target Pokémon. Difficulty, timers, collisions, rewards and rotation odds are unchanged.
+
 Release `0.69.104`: 360 Investigation takes one of eight Field Research slots. Circle the moving subject before time expires; contact with any Pokémon breaks the active line and costs one heart. Lifting clears only the active line. Standard difficulty uses seven loops, three hearts, and twenty seconds. The activity uses the habitat's normal reward bubbles and completion rules, including Research Request progress and the existing shiny follow-up. Normal Observation is 4/8 with audio on or 5/8 with it off.
 
 Release `0.69.103`: Pokémon Compare uses the shared Explore corner ribbon, a centred question divider and pixel sprites without visible names. Field Research Compare offers up to six distinct choices from its eligible pool when a single correct answer can be guaranteed. Standalone round sizes and Field Research rewards are unchanged.

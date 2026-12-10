@@ -167,7 +167,6 @@ export function FieldInvestigationGame({
   const drawPath = view.path.map(({ x, y }) => `${x},${y}`).join(' ')
   const brokenPath = view.time - view.hitAt < 240
     ? view.brokenPath.map(({ x, y }) => `${x},${y}`).join(' ') : ''
-  const first = view.path[0]
   const last = view.path.at(-1)
   const result = completion && {
     success: completion.success && completion.activitySuccess === true,
@@ -198,7 +197,6 @@ export function FieldInvestigationGame({
           {drawPath && <g strokeLinecap="round" strokeLinejoin="round">
             <polyline points={drawPath} fill="none" stroke="#234c43" strokeWidth="7" />
             <polyline points={drawPath} fill="none" stroke="#b9ffe4" strokeWidth="3.5" />
-            <circle cx={first.x} cy={first.y} r="5" fill="#234c43" stroke="#b9ffe4" strokeWidth="2" />
             {last && <circle cx={last.x} cy={last.y} r="7" fill="#f2fff8" stroke="#234c43" strokeWidth="2" />}
           </g>}
           {brokenPath && <polyline points={brokenPath} fill="none" stroke="#ffc0a2" strokeWidth="4" strokeDasharray="11 7" strokeLinecap="round" />}
@@ -246,7 +244,7 @@ export function FieldInvestigationGame({
         <p aria-live="polite" className={cn('mt-3 max-w-sm text-center text-sm text-game-muted', struck && 'text-game-danger')}>
           {saving ? 'Saving your field notes…' : struck
             ? `${name(view.hitBy)} broke the line. Completed loops still count.`
-            : 'Draw a closed loop. Lift your finger to clear the line.'}
+            : 'Cross your own line to close a loop. Lift to clear it.'}
         </p>
         <div aria-hidden="true" className="mt-3 flex w-full max-w-56 justify-center gap-1.5">
           {Array.from({ length: round.settings.loops }, (_, i) => <span key={i} className={cn('h-1.5 max-w-6 flex-1 rounded-full bg-game-border', i < view.loops && 'bg-game-moss-strong')} />)}

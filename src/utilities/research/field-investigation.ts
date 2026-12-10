@@ -5,6 +5,7 @@ export const INVESTIGATION_WIDTH = 360
 export const INVESTIGATION_HEIGHT = 460
 export const INVESTIGATION_EVENT_LIMIT = 1_900
 export const INVESTIGATION_TIMING_GRACE_MS = 1_500
+const LOOP_CONTACT_TOLERANCE = 9
 
 export type InvestigationSettings = {
   loops: number
@@ -114,13 +115,17 @@ export function createInvestigationState(round: InvestigationRound): Investigati
   return { time: 0, startedAt: 0, loops: 0, lives: round.settings.lives, path: [], brokenPath: [], hitAt: -Infinity, hitBy: -1, won: false }
 }
 
+function segmentProjection(p: Point, a: Point, dx: number, dy: number): number {
+  const lengthSquared = dx * dx + dy * dy
+  return lengthSquared
+    ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared))
+    : 0
+}
+
 function segmentDistance(p: Point, a: Point, b: Point) {
   const dx = b.x - a.x
   const dy = b.y - a.y
-  const lengthSquared = dx * dx + dy * dy
-  const u = lengthSquared
-    ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared))
-    : 0
+  const u = segmentProjection(p, a, dx, dy)
   return Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u)
 }
 
@@ -164,6 +169,45 @@ function surroundsTarget(path: Point[], target: Point) {
   return Math.abs(winding) >= Math.PI * 1.9
 }
 
+function segmentCrossing(a: Point, b: Point, c: Point, d: Point): Point | undefined {
+  const rx = b.x - a.x
+  const ry = b.y - a.y
+  const sx = d.x - c.x
+  const sy = d.y - c.y
+  const cross = rx * sy - ry * sx
+  if (!cross) return undefined
+  const dx = c.x - a.x
+  const dy = c.y - a.y
+  const t = (dx * sy - dy * sx) / cross
+  const u = (dx * ry - dy * rx) / cross
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1
+    ? { x: a.x + rx * t, y: a.y + ry * t }
+    : undefined
+}
+
+function closesAroundTarget(path: Point[], target: Point & { radius: number }) {
+  const tip = path[path.length - 1]
+  const previous = path[path.length - 2]
+  // Only trace back through the part that actually forms the loop. The lead-in
+  // can be anywhere, including outside the Pokémon's eventual outline.
+  for (let i = path.length - 4; i >= 0; i--) {
+    const a = path[i]
+    const b = path[i + 1]
+    const crossing = segmentCrossing(previous, tip, a, b)
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const u = segmentProjection(tip, a, dx, dy)
+    const contact = crossing ?? { x: a.x + dx * u, y: a.y + dy * u }
+    const end = crossing ?? tip
+    if (!crossing && Math.hypot(tip.x - contact.x, tip.y - contact.y) > LOOP_CONTACT_TOLERANCE) continue
+    // The physical stroke already passed collision checks. Also check the
+    // short closing seam when we forgive a small touch-input gap.
+    if (segmentDistance(target, end, contact) <= target.radius + 2) continue
+    if (surroundsTarget([contact, ...path.slice(i + 1, -1), end], target)) return true
+  }
+  return false
+}
+
 export function applyInvestigationEvent(
   round: InvestigationRound,
   state: InvestigationState,
@@ -197,13 +241,9 @@ export function applyInvestigationEvent(
     breakInvestigationLine(state, hit, event.t)
     return
   }
-  if (
-    state.path.length >= 9 &&
-    event.t - state.startedAt >= 300 &&
-    Math.hypot(point.x - state.path[0].x, point.y - state.path[0].y) <= 19
-  ) {
+  if (state.path.length >= 9 && event.t - state.startedAt >= 300) {
     const target = investigationBody(round, 0, event.t)
-    if (segmentDistance(target, point, state.path[0]) > target.radius + 2 && surroundsTarget(state.path, target)) {
+    if (closesAroundTarget(state.path, target)) {
       state.loops++
       state.won = state.loops >= round.settings.loops
       state.path = state.won ? [] : [point]

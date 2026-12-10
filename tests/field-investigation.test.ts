@@ -27,6 +27,20 @@ function circle(r: InvestigationRound, start: number, duration: number, radius =
   }))
 }
 
+function sideClosure(r: InvestigationRound, endY: number, offsetY = 0): InvestigationEvent[] {
+  const { x, y } = investigationBody(r, 0, 0)
+  return [
+    [105, 0], [58, 0], [46, 36], [10, 56], [-30, 48],
+    [-55, 15], [-50, -28], [-15, -55], [25, -53],
+    [58, -26], [66, endY],
+  ].map(([dx, dy], index) => ({
+    type: index === 0 ? 'down' : 'move',
+    t: index * 42,
+    x: Math.round(x + dx),
+    y: Math.round(y + dy + offsetY),
+  }))
+}
+
 describe('360 Investigation loop and session rules', () => {
   test('standard defaults and lower-difficulty override', () => {
     expect(getInvestigationSettings()).toEqual({
@@ -69,6 +83,20 @@ describe('360 Investigation loop and session rules', () => {
   test('a closed loop away from the subject does not count', () => {
     const r = round({ loops: 1 })
     expect(verifyInvestigationProof(r, circle(r, 0, 480, 28, -84), 500)?.won).toBe(false)
+  })
+
+  test('a sampled segment crossing the middle of the lead-in banks the enclosing loop', () => {
+    const r = round({ loops: 1 })
+    const trace = sideClosure(r, 12)
+    expect(verifyInvestigationProof(r, trace.slice(0, -1), 500)?.loops).toBe(0)
+    expect(verifyInvestigationProof(r, trace, 500)?.won).toBe(true)
+  })
+
+  test('near contact with an earlier segment counts only when it closes around the subject', () => {
+    const r = round({ loops: 1 })
+    expect(verifyInvestigationProof(r, sideClosure(r, -6), 500)?.won).toBe(true)
+    expect(verifyInvestigationProof(r, sideClosure(r, -12), 500)?.won).toBe(false)
+    expect(verifyInvestigationProof(r, sideClosure(r, 12, -105), 500)?.won).toBe(false)
   })
 
   test('the target can break a stroke and charges only one life before release', () => {
