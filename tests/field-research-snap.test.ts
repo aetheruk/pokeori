@@ -63,7 +63,7 @@ describe('Field Research Snap', () => {
     const diglett = { speciesId: 50, formId: '10105' }
     // Pidgey is taller than Alolan Diglett, but slower. Both directions are possible.
     const round = (stat: number, slot: number) => {
-      const rolls = [0, stat, slot]
+      const rolls = [stat, slot]
       return createFieldResearchCompareRound(pidgey, [pidgey, diglett], () => rolls.shift()!)
     }
     expect(round(0, 0.9)).toEqual({
@@ -75,7 +75,22 @@ describe('Field Research Snap', () => {
     })
     const fallback = createFieldResearchCompareRound(pidgey, [pidgey], () => 0)!
     expect(fallback.pokemon).toContain(16)
-    expect(new Set(fallback.pokemon).size).toBe(2)
+    expect(new Set(fallback.pokemon).size).toBe(fallback.pokemon.length)
+    expect(fallback.pokemon.length).toBeGreaterThan(1)
+  })
+
+  test('Compare can show six distinct Pokémon while preserving one correct answer', () => {
+    const target = { speciesId: 143, formId: '143' }
+    const pool = [10, 13, 16, 19, 25, 41, 143, 19].map((speciesId) => ({ speciesId }))
+    const round = createFieldResearchCompareRound(target, pool, () => 0)!
+    expect(round.pokemon).toHaveLength(6)
+    expect(new Set(round.pokemon).size).toBe(6)
+    expect(round.pokemon).toContain(target.speciesId)
+    expect(round.pokemon.every((id) => pool.some((entry) => entry.speciesId === id))).toBe(true)
+    expect(round).toMatchObject({ stat: 'height', isHighest: true })
+    // Two species tied on height cannot produce a height question.
+    const tied = [16, 19].map((speciesId) => ({ speciesId }))
+    expect(createFieldResearchCompareRound(tied[0], tied, () => 0)?.stat).not.toBe('height')
   })
 
   test('Cry retains shiny/form identity and lets the player distinguish one target from distinct choices', () => {

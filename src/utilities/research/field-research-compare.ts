@@ -24,6 +24,16 @@ export interface FieldResearchCompareRound {
 const stats: ResearchCompareStat[] = [
   'height', 'weight', 'hp', 'attack', 'defense', 'specialAttack', 'specialDefense', 'speed',
 ]
+const MAX_COMPARE_CHOICES = 6
+
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const shuffled = [...items]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  return shuffled
+}
 
 function getStat(form: CompareForm, stat: ResearchCompareStat) {
   return stat === 'height' || stat === 'weight' ? form[stat] : form.stats[statKeys[stat]]
@@ -41,37 +51,48 @@ export function createFieldResearchCompareRound(
   const targetForm = getForm(target)
   if (!targetForm) return undefined
 
-  const chooseOpponent = (pool: CompareSubject[]) => {
-    const options = pool.flatMap((opponent) => {
+  const chooseQuestion = (pool: CompareSubject[]) => {
+    const forms = pool.flatMap((opponent) => {
       if (opponent.speciesId === target.speciesId) return []
       const form = getForm(opponent)
-      if (!form) return []
-      const comparable = stats.filter((stat) => {
-        const a = getStat(targetForm, stat)
-        const b = getStat(form, stat)
-        return Number.isFinite(a) && Number.isFinite(b) && a !== b
-      })
-      return comparable.length ? [{ opponent, form, comparable }] : []
+      return form ? [{ speciesId: opponent.speciesId, form }] : []
     })
-    return options[Math.floor(random() * options.length)]
+    const questions = stats.flatMap((stat) => {
+      const targetValue = getStat(targetForm, stat)
+      if (!Number.isFinite(targetValue)) return []
+      return [true, false].flatMap((isHighest) => {
+        const decoys = forms.filter(({ form }) => {
+          const value = getStat(form, stat)
+          return Number.isFinite(value) && (isHighest ? value < targetValue : value > targetValue)
+        })
+        const size = Math.min(MAX_COMPARE_CHOICES - 1, new Set(decoys.map(({ speciesId }) => speciesId)).size)
+        return size ? [{ stat, isHighest, decoys, size }] : []
+      })
+    })
+    if (!questions.length) return undefined
+    const largest = Math.max(...questions.map(({ size }) => size))
+    const candidates = questions.filter(({ size }) => size === largest)
+    return candidates[Math.floor(random() * candidates.length)]
   }
   // The research target stays local. A single-species habitat can still use a
   // common comparison specimen rather than presenting two identical answers.
-  const selected = chooseOpponent(eligible) ??
-    chooseOpponent([16, 19, 41, 25].map((speciesId) => ({ speciesId })))
+  const selected = chooseQuestion(eligible) ??
+    chooseQuestion([16, 19, 41, 25].map((speciesId) => ({ speciesId })))
   if (!selected) return undefined
-  const { opponent, form, comparable } = selected
-  const stat = comparable[Math.floor(random() * comparable.length)]
-  const slots = [
-    { speciesId: target.speciesId, formId: targetForm.id },
-    { speciesId: opponent.speciesId, formId: form.id },
-  ]
-  if (random() < 0.5) slots.reverse()
+  const slots = [{ speciesId: target.speciesId, formId: targetForm.id }]
+  const seen = new Set([target.speciesId])
+  for (const { speciesId, form } of shuffle(selected.decoys, random)) {
+    if (seen.has(speciesId)) continue
+    seen.add(speciesId)
+    slots.push({ speciesId, formId: form.id })
+    if (slots.length === MAX_COMPARE_CHOICES) break
+  }
+  const choices = shuffle(slots, random)
   return {
     gameType: 'field-research-compare',
-    pokemon: slots.map(({ speciesId }) => speciesId),
-    formIds: slots.map(({ formId }) => formId),
-    stat,
-    isHighest: getStat(targetForm, stat) > getStat(form, stat),
+    pokemon: choices.map(({ speciesId }) => speciesId),
+    formIds: choices.map(({ formId }) => formId),
+    stat: selected.stat,
+    isHighest: selected.isHighest,
   }
 }
