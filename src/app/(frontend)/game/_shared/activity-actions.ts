@@ -83,6 +83,7 @@ import {
   type FieldObservationRewardSubject,
 } from '@/utilities/research/field-observation'
 import {
+  allowsFieldResearchBubbleClaims,
   createFieldResearchSnapRound,
   createFieldResearchCryRound,
   getFieldResearchVariant,
@@ -1244,6 +1245,7 @@ function getFieldObservationCollectibleRequirements(settings: FieldObservationSe
 
 async function buildFieldObservationSession({
   encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
+  includeCollectibles = true,
 }: {
   encounter: (typeof allGames)[number]
   eligibleSettings: FieldObservationSettings
@@ -1252,6 +1254,7 @@ async function buildFieldObservationSession({
   payload: Awaited<ReturnType<typeof getPayload>>
   weatherSnapshot?: WeatherSnapshot
   activeAbility?: AbilityConfig
+  includeCollectibles?: boolean
 }) {
   const abilityContext = getResearchAbilityContext(encounter, { weather: weatherSnapshot })
   const durationDelta = getFieldObservationDurationDelta({
@@ -1288,7 +1291,7 @@ async function buildFieldObservationSession({
     encounter.subCategory,
     weatherSnapshot,
   )
-  const globalItemEvents = rollFieldObservationGlobalItemEvents(
+  const globalItemEvents = includeCollectibles ? rollFieldObservationGlobalItemEvents(
     applyFieldObservationItemEventMultiplier(
       fieldObservationGlobalItemEvents,
       globalEventMultipliers.itemEventMultiplier,
@@ -1297,14 +1300,14 @@ async function buildFieldObservationSession({
     encounter.category,
     encounter.subCategory,
     weatherSnapshot,
-  )
-  const authoredItemDrops = rollFieldObservationItemDrops(
+  ) : []
+  const authoredItemDrops = includeCollectibles ? rollFieldObservationItemDrops(
     eligibleSettings.itemDrops || [],
     userData,
     encounter.category,
     encounter.subCategory,
     weatherSnapshot,
-  )
+  ) : []
   const generated = generateFieldObservationRound(
     eligibleSettings,
     Math.random,
@@ -1319,6 +1322,7 @@ async function buildFieldObservationSession({
         }),
     },
   )
+  if (!includeCollectibles) return generated
   const surveyFocusContext = {
     ability: activeAbility,
     ...abilityContext,
@@ -3577,6 +3581,8 @@ export async function completeGameActivity(
       }
 
       const isInvestigation = domain === 'field-research' && state.roundData?.gameType === 'field-investigation'
+      const hasCollectibleBubbles = encounter.gameType === 'field-observation' &&
+        allowsFieldResearchBubbleClaims(Boolean(state.fieldResearchVariantSubject), isInvestigation)
       let latestClaimMs = Infinity
       let investigationWon = false
       if (isInvestigation) {
@@ -3596,7 +3602,7 @@ export async function completeGameActivity(
           investigationWon ? replay.time : Infinity)
       }
 
-      if (encounter.gameType === 'field-observation' && (!state.fieldResearchVariantSubject || isInvestigation)) {
+      if (hasCollectibleBubbles) {
         const verifiedDropClaims = verifyFieldObservationDropClaims(
           state,
           submittedFieldObservationDropClaims,
@@ -3912,10 +3918,9 @@ export async function completeGameActivity(
 
       let rewardSummary = null
       let completionMessage: string | undefined
-      const collectedFieldObservationRewards =
-        encounter.gameType === 'field-observation'
-          ? getCollectedFieldObservationRewards(state)
-          : []
+      const collectedFieldObservationRewards = hasCollectibleBubbles
+        ? getCollectedFieldObservationRewards(state)
+        : []
       const collectedUndergroundMiningRewards = isUndergroundMining
         ? getUndergroundMiningRewards(
             state.undergroundMiningPrivate,
@@ -4084,13 +4089,12 @@ export async function completeGameActivity(
           const researchingLevel = getSkillLevel(user.skills, 'researching')
           const variantSubject = state.fieldResearchVariantSubject
           const settings = encounter.settings as FieldObservationSettings
-          // At a verified variant win, roll the same survey and bubble tables as an ordinary run.
-          // Using that survey's subjects keeps the Researcher skill payout on the same basis.
-          const variantSurvey = variantSubject && !isInvestigation ? await (async () => {
+          // Keep the survey basis for Researcher XP without creating uncollectible loot.
+          const variantSurvey = !hasCollectibleBubbles ? await (async () => {
             const userData = applyGridAdventureRollSnapshot(
               await getGameUserData(user, analyzeRequirements([
                 ...settings.pokemonPool.flatMap(({ requirements }) => requirements || []),
-                ...getFieldObservationCollectibleRequirements(settings),
+                ...fieldObservationGlobalPokemonEvents.flatMap(({ requirements }) => requirements || []),
               ]), { payload, req }),
               state.gridAdventureContext?.rollSnapshot,
             )
@@ -4102,21 +4106,18 @@ export async function completeGameActivity(
             )
             return buildFieldObservationSession({
               encounter, eligibleSettings, user, userData, payload,
-              weatherSnapshot: state.weather, activeAbility,
+              weatherSnapshot: state.weather, activeAbility, includeCollectibles: false,
             })
           })() : undefined
           const rewardSubjects =
             variantSurvey?.privateRoundData.rewardSubjects ??
             state.fieldObservationPrivate?.rewardSubjects ?? []
-          const collectibleRewards = variantSurvey
-            ? variantSurvey.privateRoundData.collectibleDrops.map(({ reward }) => ({ ...reward, dropChance: 100 }))
-            : collectedFieldObservationRewards
           const skillXpReward = buildGeneratedResearchSkillXpReward(
             encounter,
             getFieldObservationSkillXpLevel(rewardSubjects, settings.levelRange),
             1,
             getFieldObservationBaseExperienceXpModifier(rewardSubjects),
-            getFieldObservationCollectedItemXpModifier(collectibleRewards.length) *
+            getFieldObservationCollectedItemXpModifier(collectedFieldObservationRewards.length) *
               researchSkillXpMultiplier *
               fieldObservationResearchXpMultiplier,
           )
@@ -4144,7 +4145,7 @@ export async function completeGameActivity(
               }
             }
           }
-          rewardsToGrant.push(...collectibleRewards)
+          rewardsToGrant.push(...collectedFieldObservationRewards)
 
           const { summary } = await grantRewards(user.id, rewardsToGrant, {
             requirementContext: rewardRequirementContext,

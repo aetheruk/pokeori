@@ -7,6 +7,7 @@ import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from
 import { BASE_SHINY_CHANCE } from '@/utilities/pokemon/shiny-odds'
 import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
+  allowsFieldResearchBubbleClaims,
   createFieldResearchSnapRound,
   createFieldResearchCryRound,
   FIELD_RESEARCH_SNAP_TIME_LIMIT,
@@ -56,6 +57,15 @@ describe('Field Research Snap', () => {
       .toEqual(['snap', 'cry', 'compare', 'investigation', ...Array(4).fill('observation')])
     expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, false)))
       .toEqual(['snap', 'observation', 'compare', 'investigation', ...Array(4).fill('observation')])
+  })
+
+  test('only Observation and 360 Investigation support claiming bubbles', () => {
+    const bubbleModes = (audio: boolean) => Array.from({ length: 8 }, (_, roll) => {
+      const mode = getFieldResearchVariant(roll, audio)
+      return allowsFieldResearchBubbleClaims(mode !== 'observation', mode === 'investigation')
+    })
+    expect(bubbleModes(true)).toEqual([false, false, false, true, true, true, true, true])
+    expect(bubbleModes(false)).toEqual([false, true, false, true, true, true, true, true])
   })
 
   test('Compare asks about unequal stats, keeps real forms, and shuffles the answer slot', () => {
