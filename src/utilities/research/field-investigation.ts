@@ -39,7 +39,7 @@ export function getInvestigationSettings(
       ? Math.max(min, Math.min(max, Math.round(value)))
       : fallback
   return {
-    loops: range(overrides?.loops, difficulty <= 1 ? 4 : difficulty >= 3 ? 8 : 7, 1, 15),
+    loops: range(overrides?.loops, difficulty <= 1 ? 4 : difficulty >= 3 ? 8 : 5, 1, 15),
     timeLimit: range(overrides?.timeLimit, 20, 8, 45),
     lives: range(overrides?.lives, 3, 1, 5),
     targetSize: range(overrides?.targetSize, 94, 52, 112),

@@ -1,3 +1,5 @@
+Release `0.69.106`: Standard 360 Investigation rounds now require five loops instead of seven. The timer, hearts, movement, rewards and rotation odds are unchanged.
+
 Release `0.69.105`: In 360 Investigation, a stroke can close a loop against any earlier part of its line, not just the start. The closed part must still enclose the target Pokémon. Difficulty, timers, collisions, rewards and rotation odds are unchanged.
 
 Release `0.69.104`: 360 Investigation takes one of eight Field Research slots. Circle the moving subject before time expires; contact with any Pokémon breaks the active line and costs one heart. Lifting clears only the active line. Standard difficulty uses seven loops, three hearts, and twenty seconds. The activity uses the habitat's normal reward bubbles and completion rules, including Research Request progress and the existing shiny follow-up. Normal Observation is 4/8 with audio on or 5/8 with it off.
