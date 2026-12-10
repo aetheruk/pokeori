@@ -5,7 +5,7 @@ import type { RequirementData } from '@/utilities/requirements'
 import { cn } from '@/lib/utils'
 import { memo, useMemo, type ReactNode } from 'react'
 import {
-  getLocationCardGroupName,
+  groupExploreLocations,
   isGymChallengeExploreItem,
   isLocationCardMode,
 } from './grouping'
@@ -186,84 +186,7 @@ function ExploreGridComponent({
         return displayItems
       }
 
-      const displayItems: ExploreDisplayItem[] = []
-      const handledIds = new Set<string>()
-      const groupableItems = items.filter(isLocationCardMode)
-
-      items.forEach((item) => {
-        if (handledIds.has(item.id)) return
-
-        if (!isLocationCardMode(item)) {
-          displayItems.push({ kind: 'single', item })
-          handledIds.add(item.id)
-          return
-        }
-
-        const matchingItems = groupableItems.filter(
-          (candidate) =>
-            getLocationCardGroupName(candidate) ===
-              getLocationCardGroupName(item) &&
-            candidate.category === item.category &&
-            (candidate.subCategory || 'unassigned') ===
-              (item.subCategory || 'unassigned'),
-        )
-        const hasLocation = matchingItems.some(
-          (candidate) => candidate.type === 'location',
-        )
-        const hasWildBattle = matchingItems.some(
-          (candidate) =>
-            candidate.type === 'battle' &&
-            (candidate.originalData as any).isWildBattle,
-        )
-        const hasFishing = matchingItems.some(
-          (candidate) =>
-            candidate.type === 'game' &&
-            (candidate.originalData as any).gameType === 'fishing',
-        )
-        const hasStudy = matchingItems.some(
-          (candidate) => candidate.type === 'field-research',
-        )
-        const hasExpedition = matchingItems.some(
-          (candidate) => candidate.type === 'expedition',
-        )
-
-        if (
-          matchingItems.length > 1 &&
-          (hasLocation ||
-            hasWildBattle ||
-            hasFishing ||
-            hasStudy ||
-            hasExpedition)
-        ) {
-          matchingItems.forEach((candidate) => handledIds.add(candidate.id))
-          const sortedModes = [...matchingItems].sort((a, b) => {
-            const rank = (mode: ExploreItem) => {
-              if (mode.type === 'location') return 0
-              if (mode.type === 'battle') return 1
-              if (mode.type === 'field-research') return 2
-              if (mode.type === 'game') return 3
-              return 4
-            }
-            return rank(a) - rank(b) || a.name.localeCompare(b.name)
-          })
-          const primary = sortedModes[0]!
-          const groupName = getLocationCardGroupName(primary)
-          const group: ExploreItemGroup = {
-            id: `group:${primary.category}:${primary.subCategory || 'unassigned'}:${groupName}`,
-            name: groupName,
-            category: primary.category,
-            subCategory: primary.subCategory,
-            icon: primary.icon,
-            items: sortedModes,
-          }
-          displayItems.push({ kind: 'group', group })
-        } else {
-          displayItems.push({ kind: 'single', item })
-          handledIds.add(item.id)
-        }
-      })
-
-      return displayItems
+      return groupExploreLocations(items)
     }
 
     const getDisplayName = (entry: ExploreDisplayItem) =>
