@@ -5,6 +5,7 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 import { rollFieldObservationVariantSubject } from '@/utilities/research/field-observation'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
 import { BASE_SHINY_CHANCE } from '@/utilities/pokemon/shiny-odds'
+import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
   createFieldResearchSnapRound,
   createFieldResearchCryRound,
@@ -50,11 +51,31 @@ describe('Field Research Snap', () => {
     expect(createFieldResearchSnapRound({ speciesId: 152, formId: '152', shiny: true }, [152]).shiny).toBe(true)
   })
 
-  test('audio on enables a separate 1-in-8 Cry slot; turning audio off never changes Snap', () => {
+  test('Snap, Cry and Compare each get 1-in-8; muted Cry returns to Observation', () => {
     expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, true)))
-      .toEqual(['snap', 'cry', ...Array(6).fill('observation')])
+      .toEqual(['snap', 'cry', 'compare', ...Array(5).fill('observation')])
     expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, false)))
-      .toEqual(['snap', ...Array(7).fill('observation')])
+      .toEqual(['snap', 'observation', 'compare', ...Array(5).fill('observation')])
+  })
+
+  test('Compare asks about unequal stats, keeps real forms, and shuffles the answer slot', () => {
+    const pidgey = { speciesId: 16, formId: '16' }
+    const diglett = { speciesId: 50, formId: '10105' }
+    // Pidgey is taller than Alolan Diglett, but slower. Both directions are possible.
+    const round = (stat: number, slot: number) => {
+      const rolls = [0, stat, slot]
+      return createFieldResearchCompareRound(pidgey, [pidgey, diglett], () => rolls.shift()!)
+    }
+    expect(round(0, 0.9)).toEqual({
+      gameType: 'field-research-compare', pokemon: [16, 50], formIds: ['16', '10105'],
+      stat: 'height', isHighest: true,
+    })
+    expect(round(0.999, 0.1)).toMatchObject({
+      pokemon: [50, 16], formIds: ['10105', '16'], stat: 'speed', isHighest: false,
+    })
+    const fallback = createFieldResearchCompareRound(pidgey, [pidgey], () => 0)!
+    expect(fallback.pokemon).toContain(16)
+    expect(new Set(fallback.pokemon).size).toBe(2)
   })
 
   test('Cry retains shiny/form identity and lets the player distinguish one target from distinct choices', () => {
