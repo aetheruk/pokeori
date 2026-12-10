@@ -36,6 +36,7 @@ import {
 } from '@/data/abilities'
 import { getResearcherHiddenAbilitiesUnlocked } from '@/utilities/skills/unlocks'
 import { resolveEvolutionTargetForm } from '@/utilities/pokemon/evolution-targets'
+import { isPokemonNameLocked } from '@/utilities/pokemon/name-lock'
 import {
   getEvolutionTimeOfDayLabel,
   getRequiredEvolutionItem,
@@ -397,9 +398,9 @@ export async function evolvePokemon(
           data: {
             speciesId: targetEvolution.speciesId,
             formId: newFormId,
-            name:
-              targetEvolution.name.charAt(0).toUpperCase() +
-              targetEvolution.name.slice(1), // Auto-rename to species name
+            ...(!isPokemonNameLocked(pokemon) && {
+              name: targetEvolution.name.charAt(0).toUpperCase() + targetEvolution.name.slice(1),
+            }),
             ability: newAbilityId || '',
             evolved: true,
           },

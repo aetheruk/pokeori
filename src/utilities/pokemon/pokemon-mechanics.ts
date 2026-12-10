@@ -6,6 +6,7 @@ import type { Payload } from 'payload'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getTotalPokemonExperienceForLevel } from '@/utilities/pokemon/experience'
 import { addPokemonEvs, normalizePokemonEvs } from '@/utilities/pokemon/evs'
+import { isPokemonNameLocked, POKEMON_NAME_LOCKED_MESSAGE } from '@/utilities/pokemon/name-lock'
 
 export interface PokemonIVs {
   hp: number
@@ -572,6 +573,8 @@ export async function renamePokemon(
 ): Promise<Pokemon> {
   const pokemon = await payload.findByID({ collection: 'pokemon', id: pokemonId })
   if (!pokemon) throw new Error('Pokemon not found')
+
+  if (isPokemonNameLocked(pokemon)) throw new Error(POKEMON_NAME_LOCKED_MESSAGE)
 
   // Sanitize input: trim whitespace
   const sanitizedName = newName.trim()

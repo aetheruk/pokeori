@@ -125,6 +125,11 @@ mock.module('@/utilities/rewards/reward-logic', () => ({
 mock.module('@/utilities/day-care/eggs', () => ({
   getActiveEggCount: async () => 0,
 }))
+mock.module('@/utilities/pokemon/catch-streak-server', () => ({
+  registerCatchStreakEncounter: async () => 0,
+  settleCatchStreak: async () => undefined,
+  interruptCatchStreak: async () => {},
+}))
 const actualAbilityDex = await import('@/utilities/pokemon/abilitydex')
 mock.module('@/utilities/pokemon/abilitydex', () => ({
   ...actualAbilityDex,
@@ -214,6 +219,7 @@ function assertFishingExplorerXpBonus(level: number, pokemonCount: number) {
   assert.equal(bonus?.quantity, Math.floor(level + 1.1 * pokemonCount))
 }
 assertExplorerXp(alpha.level, 5)
+assert.equal(ownedPokemon.nameLocked, false)
 for (const field of [
   'level',
   'gender',
@@ -916,6 +922,7 @@ const emperor = battles.find((battle) => battle.id === 'new-bark-the-emperor')!
 const emperorPokemon = {
   ...alpha, speciesId: 164, formId: '164', name: 'The Emperor', level: 60,
   gender: 'female', rarity: 'shiny', isAlpha: true,
+  nameLocked: emperor.enemyTeam[0].nameLocked,
 } as const
 const emperorBattle = (id: string) => makePveBattleState({
   battleId: emperor.id,
@@ -941,7 +948,10 @@ assert.equal(grantedRewards.length, initialGrants + 1)
 assert.equal(dailyBattleProgress, initialDaily + 1)
 assert.equal(repeatWin.rewards, undefined)
 const { buildBattleCaptureEncounter } = await import('@/app/(frontend)/game/battles/helpers/alpha-capture')
-assert.deepEqual(
-  buildBattleCaptureEncounter(repeatWin, emperor, user.id, 1000)?.locationSnapshot?.rewards,
-  emperor.captureRewards,
-)
+const emperorEncounter = buildBattleCaptureEncounter(repeatWin, emperor, user.id, Date.now())!
+assert.deepEqual(emperorEncounter.locationSnapshot?.rewards, emperor.captureRewards)
+inventory['master-ball'] = 1
+store.set('encounter:owner', emperorEncounter)
+assert.equal((await attemptCapture('master-ball', undefined, 'emperor-name-lock')).caught, true)
+assert.equal(ownedPokemon.name, 'The Emperor')
+assert.equal(ownedPokemon.nameLocked, true)

@@ -9,6 +9,7 @@ export const lyraChallengeTaskId = 'new-bark-lyras-late-appearance'
 export const noctowlPosterTaskId = 'cherrygrove-emperor-of-dark-nights'
 export const noctowlSightingTaskId = 'route-29-the-emperor'
 export const noctowlEmperorBattleId = 'new-bark-the-emperor'
+export const noctowlEmperorBackground = '/backgrounds/moon-forest.avif'
 export const noctowlCapturedTaskId = 'new-bark-emperor-captured'
 export const chikoritaDiscoveryTaskId = 'route-29-out-of-the-hedgerow'
 export const chikoritaDiscoveryRequirements: TaskCondition[] = [

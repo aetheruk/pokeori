@@ -155,6 +155,7 @@ const enemy = z
     formId: id.optional(),
     level: z.union([level, range]),
     name: text.optional(),
+    nameLocked: z.boolean().optional(),
     requirements: conditions.optional(),
     rarity: rarity.optional(),
     rarityChances: rarityChancesSchema.optional(),

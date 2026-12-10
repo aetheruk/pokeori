@@ -345,6 +345,8 @@ describe('Alpha Pokémon', () => {
       .sort()
     expect(enabled).toEqual(
       [
+        'dark-cave-east-battle',
+        'dark-cave-west-battle',
         'digletts-cave-battle',
         'mt-moon-1f',
         'mt-moon-b1f',
