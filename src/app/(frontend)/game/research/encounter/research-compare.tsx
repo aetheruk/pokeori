@@ -29,11 +29,13 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
+import { activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { Progress } from '@/components/ui/progress'
+import { SectionDivider } from '@/components/ui/section-divider'
 import { useAudio } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
@@ -165,11 +167,14 @@ function DraggablePokemonCard({
   }
 
   return (
-    <div
+    <button
+      type="button"
       ref={setNodeRef}
       style={style}
       {...listeners}
       {...attributes}
+      disabled={disabled}
+      aria-label={pokemon.name}
       className={cn(
         'group relative flex cursor-grab touch-none flex-col items-center gap-1 active:cursor-grabbing',
         isDragging && 'opacity-50 z-50',
@@ -178,10 +183,7 @@ function DraggablePokemonCard({
       )}
     >
       <PokemonAnswerTile pokemon={pokemon} />
-      <span className="max-w-[7rem] truncate text-center text-[10px] font-medium leading-tight text-game-muted sm:text-xs">
-        {pokemon.name}
-      </span>
-    </div>
+    </button>
   )
 }
 
@@ -192,9 +194,6 @@ function PokemonCardOverlay({ pokemon }: { pokemon: any }) {
         pokemon={pokemon}
         className="cursor-grabbing border-game-charcoal shadow-md"
       />
-      <span className="max-w-[7rem] truncate text-center text-[10px] font-medium leading-tight text-game-muted sm:text-xs">
-        {pokemon.name}
-      </span>
     </div>
   )
 }
@@ -209,15 +208,15 @@ function PokemonAnswerTile({
   return (
     <div
       className={cn(
-        'relative h-24 w-24 shrink-0 sm:h-32 sm:w-32',
+        'relative h-[min(20dvh,20vw,5.5rem)] w-[min(20dvh,20vw,5.5rem)] shrink-0 sm:h-24 sm:w-24',
         className,
       )}
     >
       <Image
-        src={getPokemonImageUrl(pokemon.formId ?? pokemon.id, 'home', pokemon.shiny)}
+        src={getPokemonImageUrl(pokemon.formId ?? pokemon.id, 'sprite', pokemon.shiny)}
         alt={pokemon.name}
         fill
-        className="object-contain"
+        className="object-contain [image-rendering:pixelated]"
       />
     </div>
   )
@@ -703,37 +702,27 @@ export function ResearchCompareGame({
         </div>
 
         {/* Question & Cards Area (Bottom) */}
-        <div className="game-paper-background flex h-[60%] flex-col items-center border-t border-game-border bg-game-surface p-6 text-game-ink">
+        <div className="game-paper-background relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto border-t border-game-border bg-game-surface px-4 pb-6 pt-[clamp(2.25rem,6dvh,3.5rem)] text-game-ink sm:px-6">
           {currentStat ? (
-            <motion.div
-              key={currentStat + isHighest.toString()}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, type: 'spring' }}
-              className="mb-6 w-full max-w-md"
-            >
-              <div className="rounded-xl border border-game-border bg-game-surface-raised px-4 py-3 text-center shadow-sm">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-game-moss-strong">
-                  Compare {STATS[currentStat].label}
-                </p>
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.3, duration: 0.5 }}
-                  className="block font-display text-xl font-bold leading-tight text-game-ink sm:text-2xl"
-                >
-                  {isHighest
-                    ? STATS[currentStat].questions.highest
-                    : STATS[currentStat].questions.lowest}
-                </motion.span>
-              </div>
-            </motion.div>
+            <>
+              <span className={cn(activityCardRibbon, 'absolute right-0 top-0')}>
+                Compare {STATS[currentStat].label}
+              </span>
+              <SectionDivider className="mb-6 w-full max-w-xl flex-none sm:mb-8" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
+                <h1>{isHighest
+                  ? STATS[currentStat].questions.highest
+                  : STATS[currentStat].questions.lowest}</h1>
+              </SectionDivider>
+            </>
           ) : (
             <div className="h-20" /> // Spacer
           )}
 
           <motion.div
-            className="grid grid-cols-2 gap-4 place-items-center"
+            className={cn(
+              'grid shrink-0 place-items-center gap-x-6 gap-y-5 sm:gap-x-10 sm:gap-y-6',
+              currentPokemon.length > 4 ? 'grid-cols-3' : 'grid-cols-2',
+            )}
             initial="hidden"
             animate="visible"
             key={currentPokemon.map((p) => p.id).join('-')} // Re-run animation when cards change
