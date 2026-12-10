@@ -406,7 +406,7 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
     id: 'craft-great-ball',
     name: 'Great Ball',
     description: 'Assemble sturdy Great Balls from basic parts.',
-    artisanLevel: 25,
+    artisanLevel: 35,
     costs: [
       { id: 'broken-ball-t1', amount: 3 },
       { id: 'paint-blue', amount: 1 },
@@ -500,7 +500,7 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
     id: 'craft-ultra-ball',
     name: 'Ultra Ball',
     description: 'Assemble Ultra Balls from sturdy basic parts.',
-    artisanLevel: 50,
+    artisanLevel: 70,
     costs: [
       { id: 'broken-ball-t1', amount: 4 },
       { id: 'paint-yellow', amount: 1 },

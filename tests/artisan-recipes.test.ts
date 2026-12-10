@@ -6,6 +6,7 @@ import { items } from '@/data/items'
 import { candyItems } from '@/data/items/entries/candies'
 import { locations } from '@/data/locations'
 import { tasks } from '@/data/tasks'
+import { getSkillGuideUnlocks } from '@/data/skills/guide'
 import {
   getArtisanBalancePosition,
   getArtisanBalanceQuality,
@@ -253,13 +254,21 @@ describe('artisan recipes', () => {
     })
   })
 
-  test('great ball unlocks with blue dye at Artisan 25', () => {
-    const recipe = artisanRecipes.find(
-      (entry) => entry.id === 'craft-great-ball',
-    )
-
-    expect(recipe?.artisanLevel).toBe(25)
-    expect(recipe?.costs).toContainEqual({ id: 'paint-blue', amount: 1 })
+  test('Great and Ultra Balls share their new crafting levels with the Artisan guide', () => {
+    const guide = getSkillGuideUnlocks('artisan')
+    for (const [itemId, level, dye] of [
+      ['great-ball', 35, 'paint-blue'],
+      ['ultra-ball', 70, 'paint-yellow'],
+    ] as const) {
+      const recipe = artisanRecipes.find((entry) => entry.id === `craft-${itemId}`)!
+      expect(getArtisanCraftRequiredLevel(recipe, 1)).toBe(level)
+      expect(recipe.bulk).toBe(3)
+      expect(getArtisanCraftRequiredLevel(recipe, 3)).toBe(level + 5)
+      expect(recipe.costs).toContainEqual({ id: dye, amount: 1 })
+      expect(guide).toContainEqual(
+        expect.objectContaining({ itemId, level, source: 'authored' }),
+      )
+    }
   })
 
   test('luxury ball uses black dye', () => {
@@ -1728,8 +1737,8 @@ describe('artisan recipes', () => {
   test('unauthored specialty ball recipes are held at Artisan 100', () => {
     const levelExceptions = new Map([
       ['poke-ball', 1],
-      ['great-ball', 25],
-      ['ultra-ball', 50],
+      ['great-ball', 35],
+      ['ultra-ball', 70],
       ['net-ball', 16],
       ['moon-ball', 12],
       ['nest-ball', 29],

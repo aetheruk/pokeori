@@ -1,3 +1,5 @@
+Release `0.69.102`: Great Ball crafting now requires Artisan 35 and Ultra Ball crafting requires Artisan 70. The standard x3 bulk option unlocks five levels later, at 40 and 75 respectively. Recipe costs and outputs are unchanged.
+
 Release `0.69.101`: Rock Tunnel Field Research only rolls each numbered Onix Totem while that specific piece is unowned. Missing pieces keep their 4% drop chance. Field Research quantity bonuses skip unique items, and the shared reward grant caps new unique-item awards at one copy. Existing inventories are unchanged.
 
 Release `0.69.100`: Active Research Requests use the shared Explore long-card styling. Where to look shows up to three unlocked, currently eligible Explore habitats and their Study shortcuts. They use the standard Field Research launch and leave request progress and rewards unchanged.
