@@ -24,7 +24,7 @@ const userData = (researchingLevel: number) =>
   }) as any
 
 describe('Pouch of Apricorns', () => {
-  test('unlocks at Researching 31 with a 15% Field Observation chance', () => {
+  test('unlocks at Researching 31 with a 5% Field Observation chance', () => {
     const event = fieldObservationGlobalItemEvents.find(
       (entry) => entry.id === 'global-field-observation-nut-pouch',
     )
@@ -33,7 +33,7 @@ describe('Pouch of Apricorns', () => {
     expect(FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL).toBe(31)
     expect(event).toMatchObject({
       itemId: 'pouch-of-nuts',
-      dropChance: 15,
+      dropChance: 5,
       requirements: [
         { type: 'skill_level', targetId: 'researching', count: 31 },
       ],
@@ -51,7 +51,7 @@ describe('Pouch of Apricorns', () => {
         [event],
         userData(31),
         'Kanto',
-        () => 0.149,
+        () => 0.049,
       ),
     ).toEqual([event])
     expect(
@@ -59,7 +59,7 @@ describe('Pouch of Apricorns', () => {
         [event],
         userData(31),
         'Kanto',
-        () => 0.15,
+        () => 0.05,
       ),
     ).toEqual([])
   })

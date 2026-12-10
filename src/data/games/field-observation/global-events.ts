@@ -105,7 +105,7 @@ export const fieldObservationGlobalItemEvents: FieldObservationGlobalItemEvent[]
   {
     id: 'global-field-observation-nut-pouch',
     itemId: 'pouch-of-nuts',
-    dropChance: 15,
+    dropChance: 5,
     requirements: [
       {
         type: 'skill_level',

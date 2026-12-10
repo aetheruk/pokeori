@@ -1,3 +1,5 @@
+Release `0.69.108`: Field Research Snap, Cry, and Compare no longer automatically roll or award bubble loot (or the bubble collection XP bonus). Only Field Observation and 360 Investigation have tappable bubbles. The Pouch of Apricorns now rolls at a 5% base rate from Researcher level 31, down from 15%. Other activity rewards, quest/Research Request credit, and shiny follow-up rules are unchanged.
+
 Release `0.69.107`: Field Research info shows the location’s encounter pool using the same previews as catching and wild battles. Route 29’s Chikorita remains anonymous until Out of the Hedgerow is complete. Research Requests keep timed habitats visible with their regional hours, including daytime Ledyba on Route 30.
 
 Release `0.69.106`: Standard 360 Investigation rounds now require five loops instead of seven. The timer, hearts, movement, rewards and rotation odds are unchanged.

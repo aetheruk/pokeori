@@ -22,6 +22,11 @@ export function getFieldResearchVariant(roll: number, gameAudioEnabled: boolean)
   return 'observation'
 }
 
+/** Ordinary Observation and Investigation are the only rounds with tappable bubbles. */
+export function allowsFieldResearchBubbleClaims(hasVariantSubject: boolean, isInvestigation: boolean) {
+  return !hasVariantSubject || isInvestigation
+}
+
 export interface FieldResearchCryRound {
   gameType: 'field-research-cry'
   targetFormId: string
