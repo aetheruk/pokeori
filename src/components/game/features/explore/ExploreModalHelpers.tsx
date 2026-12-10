@@ -28,6 +28,7 @@ import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
+import type { FieldObservationSettings } from '@/data/games/field-observation/types'
 import type {
   FishingGameConfig,
   FishingItemEntry,
@@ -1924,18 +1925,20 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     )
   }
 
-  // Show potential Pokemon for locations
-  if (item.type === 'location' && item.originalData.encounters) {
-    const encounters = item.originalData.encounters
+  // Share the encounter strip and locked previews across catching, wild battles and Study.
+  const isWildBattle = item.type === 'battle' && item.originalData.isWildBattle
+  const isObservation = item.type === 'field-research' && item.originalData.gameType === 'field-observation'
+  if (item.type === 'location' || isWildBattle || isObservation) {
+    const encounters = isWildBattle ? item.originalData.enemyTeam
+      : isObservation ? (item.originalData.settings as FieldObservationSettings).pokemonPool.filter(({ weight }) => weight > 0)
+      : item.originalData.encounters
     if (!encounters || encounters.length === 0) return null
 
-    const location = item.originalData
-    const supportsEncounterItems =
-      location.encounterMode !== 'safari' &&
-      !location.specialEncounter &&
-      !location.isRandomEvent &&
-      !location.expeditionOnly &&
-      !isExpeditionActivity('location', location.id)
+    const activity = item.originalData
+    const supportsEncounterItems = !isObservation && !activity.isRandomEvent && !activity.expeditionOnly &&
+      (isWildBattle
+        ? !item.isChallenge && !isChronicleExploreItem(item) && !isExpeditionActivity('battle', activity.id)
+        : activity.encounterMode !== 'safari' && !activity.specialEncounter && !isExpeditionActivity('location', activity.id))
     const availableEncounterItems = supportsEncounterItems
       ? getAvailableEncounterItemChoices()
       : []
@@ -1957,7 +1960,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         const isSeen = !isLocked && pokedexEntry?.seen
 
         return {
-          key: `${formId}-${index}`,
+          key: `${item.id}-${index}`,
           formId,
           requirements,
           isLocked,
@@ -2016,14 +2019,16 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         )}
 
         <div className="space-y-4">
-          <SectionDivider>Inhabitants</SectionDivider>
+          <SectionDivider>{item.type === 'location' ? 'Inhabitants' : 'Encounters'}</SectionDivider>
           <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
             {encounterPreviews.map((encounter: EncounterPreview) => {
               const canShowRequirements =
                 encounter.isLocked && !encounter.isSecret
               const isExpanded = expandedLockedEncounterKey === encounter.key
 
-              const sprite = (
+              const sprite = encounter.isSecret ? (
+                <SecretPokemonIcon className="h-8 w-8" />
+              ) : (
                 <PokemonSpritePreview
                   formId={encounter.formId}
                   isCaught={encounter.isCaught}
@@ -2127,33 +2132,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     const enemyTeam = item.originalData.enemyTeam
     if (!enemyTeam || enemyTeam.length === 0) return null
 
-    const isWildBattle = item.originalData.isWildBattle
-    const battleTitle = isWildBattle ? 'Encounters' : 'Enemy Team'
-    const battle = item.originalData
-    const supportsEncounterItems =
-      isWildBattle &&
-      !battle.isRandomEvent &&
-      !battle.expeditionOnly &&
-      !item.isChallenge &&
-      !isChronicleExploreItem(item) &&
-      !isExpeditionActivity('battle', battle.id)
-    const availableEncounterItems = supportsEncounterItems
-      ? getAvailableEncounterItemChoices()
-      : []
-
     return (
       <div className="space-y-6 mt-6">
-        {availableEncounterItems.length > 0 && (
-          <div className="space-y-3">
-            <SectionDivider>Encounter Item</SectionDivider>
-            <EncounterItemRow
-              choices={availableEncounterItems}
-              selectedItemId={item.selectedEncounterItemId}
-              onSelect={item.setSelectedEncounterItemId}
-            />
-          </div>
-        )}
-        <SectionDivider>{battleTitle}</SectionDivider>
+        <SectionDivider>Enemy Team</SectionDivider>
         <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
           {enemyTeam.map((member: any, i: number) => {
             const formId = getEncounterFormId(member)
@@ -2168,29 +2149,6 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             const displayName = hasSeen
               ? member.name || pokemon?.name || 'Pokemon'
               : '???'
-
-            if (isWildBattle) {
-              return (
-                <div
-                  key={i}
-                  className="flex h-20 w-20 shrink-0 items-center justify-center"
-                  title={
-                    isCaught
-                      ? 'Caught Pokemon'
-                      : isSeen
-                        ? 'Seen Pokemon'
-                        : 'Unseen Pokemon'
-                  }
-                >
-                  <PokemonSpritePreview
-                    formId={formId}
-                    isCaught={isCaught}
-                    isSeen={isSeen}
-                    alt="Wild encounter"
-                  />
-                </div>
-              )
-            }
 
             return (
               <div

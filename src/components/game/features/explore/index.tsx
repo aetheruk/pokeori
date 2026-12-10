@@ -650,22 +650,28 @@ function ExploreListContent({
             onClaimed={() => { void refreshUser().catch(console.error) }}
             renderHabitats={(formId) => {
               const cards = getResearchRequestHabitatCards(allUnlockedItems, formId, userData)
-              return cards.length ? cards.map(({ entry, studies }) => (
-                <ExploreCard
-                  key={entry.kind === 'group' ? entry.group.id : entry.item.id}
-                  entry={entry}
-                  visibleActions={studies}
-                  actionsDisabled={!!actions.loadingId}
-                  launchActionsDirectly
-                  trainerName={trainerName}
-                  userData={userData}
-                  activeVoyages={activeVoyages}
-                  activeExpedition={activeExpedition}
-                  onAction={actions.handleAction}
-                  playSelectSfx={actions.playSelectSfx}
-                  setActiveShop={actions.setActiveShop}
-                  setSelectedItem={actions.setSelectedItem}
-                />
+              return cards.length ? cards.map(({ entry, studies, availableNow, windows }) => (
+                <div key={entry.kind === 'group' ? entry.group.id : entry.item.id}>
+                  <ExploreCard
+                    entry={entry}
+                    visibleActions={studies}
+                    actionsDisabled={!availableNow || !!actions.loadingId}
+                    launchActionsDirectly
+                    trainerName={trainerName}
+                    userData={userData}
+                    activeVoyages={activeVoyages}
+                    activeExpedition={activeExpedition}
+                    onAction={actions.handleAction}
+                    playSelectSfx={actions.playSelectSfx}
+                    setActiveShop={actions.setActiveShop}
+                    setSelectedItem={actions.setSelectedItem}
+                  />
+                  {!availableNow && (
+                    <p className="px-2 pt-1 text-xs text-game-muted">
+                      {windows.length ? `Study hours: ${windows.join(' or ')}` : 'Not available right now.'}
+                    </p>
+                  )}
+                </div>
               )) : <p className="px-2 text-sm text-game-muted">No matching Field Research is available right now.</p>
             }}
           />

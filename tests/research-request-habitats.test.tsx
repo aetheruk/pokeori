@@ -4,11 +4,14 @@ import { ExploreCard } from '@/components/game/features/explore/ExploreCard'
 import { getResearchRequestHabitatCards } from '@/components/game/features/explore/research-request-habitats'
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { pewterCityFieldObservationEntries } from '@/data/games/field-observation/entries/pewter-city'
+import { route30FieldObservationEntries } from '@/data/games/field-observation/entries/route-30'
+import { cherrygroveSalesmanTaskId } from '@/data/route-30'
 import { locations } from '@/data/locations'
 import type { RequirementData } from '@/utilities/requirements'
 
 const route = locations.find(({ id }) => id === 'route-3')!
 const routeStudy = pewterCityFieldObservationEntries.find(({ id }) => id === 'route-3-field-observation')!
+const [route30Study] = route30FieldObservationEntries
 const catchItem = { ...route, type: 'location', originalData: route } as ExploreItem
 const study = {
   ...routeStudy, type: 'field-research',
@@ -51,4 +54,20 @@ test('only offers playable matches and limits the board to three route cards', (
   }
   const cards = getResearchRequestHabitatCards([gated, event, gatedPokemon, game(4), game(5), game(6), game(7)], '39', data)
   expect(cards.map(({ studies }) => studies[0].id)).toEqual(['study-4', 'study-5', 'study-6'])
+})
+
+test('daytime Ledyba keeps its Route 30 card visible at night, using the Johto clock', () => {
+  const study = {
+    ...route30Study, type: 'field-research',
+    originalData: { ...route30Study, gameType: 'field-observation' },
+  } as ExploreItem
+  const completedTasks = [{ taskId: cherrygroveSalesmanTaskId, count: 1 }]
+  const night = { ...data, completedTasks, currentTime: '2026-12-10T09:00:00Z' } as RequirementData
+  const day = { ...night, currentTime: '2026-12-10T08:59:00Z' }
+  expect(getResearchRequestHabitatCards([study], '165', night)).toMatchObject([
+    { studies: [study], availableNow: false, windows: ['06:00–17:59 (Johto time)'] },
+  ])
+  expect(getResearchRequestHabitatCards([study], '165', day)).toMatchObject([
+    { studies: [study], availableNow: true, windows: [] },
+  ])
 })

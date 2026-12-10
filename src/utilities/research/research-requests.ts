@@ -7,6 +7,19 @@ import {
   type ResearchRequestSubject,
 } from '@/data/research-requests'
 import type { FieldObservationPokemonPoolEntry } from '@/data/games/field-observation/types'
+import type { TaskCondition } from '@/data/tasks/types'
+
+/** A recurring clock restriction is availability, not a progression gate. */
+export function meetsResearchHabitatRequirement(
+  condition: TaskCondition,
+  check: (condition: TaskCondition) => boolean,
+): boolean {
+  if (condition.type === 'time_range') return Boolean(condition.timeRange)
+  if (condition.type === 'any_of' && !condition.inverse) {
+    return (condition.conditions || []).some((entry) => meetsResearchHabitatRequirement(entry, check))
+  }
+  return check(condition)
+}
 
 export function getResearchRequestBoard(value: unknown): ResearchRequestBoard {
   if (!value || typeof value !== 'object' || !('offers' in value) || !Array.isArray(value.offers)) {

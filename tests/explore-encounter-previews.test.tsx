@@ -1,0 +1,43 @@
+import { expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ExploreModalContent } from '@/components/game/features/explore/ExploreModalHelpers'
+import { route29Battles } from '@/data/battles/entries/route-29'
+import { route29FieldObservationEntries } from '@/data/games/field-observation/entries/route-29'
+import { locations } from '@/data/locations'
+import { chikoritaDiscoveryTaskId } from '@/data/route-29'
+import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import type { RequirementData } from '@/utilities/requirements'
+
+const location = locations.find(({ id }) => id === 'route-29-catch')!
+const [battle] = route29Battles
+const [study] = route29FieldObservationEntries
+const chikoritaSprite = encodeURIComponent(getPokemonImageUrl('152', 'sprite'))
+const pidgeySprite = encodeURIComponent(getPokemonImageUrl('16', 'sprite'))
+
+test('Route 29 Catch, Battle and Study keep locked Chikorita anonymous even when already caught elsewhere', () => {
+  for (const item of [
+    { ...location, type: 'location', originalData: location },
+    { ...battle, type: 'battle', originalData: battle },
+    { ...study, type: 'field-research', originalData: { ...study, gameType: 'field-observation' } },
+  ]) {
+    const data = {
+      user: { trainerName: 'Tester' },
+      inventory: [], pokemon: [], completedTasks: [],
+      pokedex: ['16', '152'].map((formId) => ({ formId, caught: true, seen: true })),
+      currentTime: '2026-12-10T03:00:00Z',
+    } as unknown as RequirementData
+    const before = renderToStaticMarkup(<ExploreModalContent item={item} userData={data} />)
+    expect(before).toContain(item.type === 'location' ? 'Inhabitants' : 'Encounters')
+    expect(before).toContain(pidgeySprite)
+    expect(before).toContain('Show hidden requirements for inhabitant')
+    expect(before).not.toContain(chikoritaSprite)
+    expect(before).not.toContain('Chikorita')
+    expect(before).not.toContain('Out of the Hedgerow')
+
+    const after = renderToStaticMarkup(<ExploreModalContent item={item} userData={{
+      ...data, completedTasks: [{ taskId: chikoritaDiscoveryTaskId, count: 1 }],
+    } as RequirementData} />)
+    expect(after).toContain(chikoritaSprite)
+    expect(after).not.toContain('Show hidden requirements for inhabitant')
+  }
+})
