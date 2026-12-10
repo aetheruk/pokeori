@@ -31,6 +31,8 @@ export interface InvestigationRound {
   collectibleDrops: FieldObservationPublicCollectibleDrop[]
   /** Absent for rounds started before the line limit was introduced. */
   maxLineLength?: number
+  /** Older in-flight rounds keep the rules under which their strokes were drawn. */
+  penalizeNonTargetLoops?: true
 }
 
 export function getInvestigationSettings(
@@ -73,6 +75,7 @@ export function createInvestigationRound(
     specimens: [target, ...options.slice(offset).concat(options.slice(0, offset)).slice(0, settings.hazards)],
     collectibleDrops,
     maxLineLength: INVESTIGATION_MAX_LINE_LENGTH,
+    penalizeNonTargetLoops: true,
   }
 }
 
@@ -162,7 +165,7 @@ export function advanceInvestigation(round: InvestigationRound, state: Investiga
   state.time = Math.max(state.time, limit)
 }
 
-function surroundsTarget(path: Point[], target: Point) {
+function surroundsPoint(path: Point[], target: Point) {
   let winding = 0
   for (let i = 0; i < path.length; i++) {
     const a = path[i]
@@ -192,9 +195,10 @@ function segmentCrossing(a: Point, b: Point, c: Point, d: Point): Point | undefi
     : undefined
 }
 
-function closesAroundTarget(path: Point[], target: Point & { radius: number }) {
+function getEnclosedSpecimen(round: InvestigationRound, path: Point[], t: number) {
   const tip = path[path.length - 1]
   const previous = path[path.length - 2]
+  const target = investigationBody(round, 0, t)
   // Only trace back through the part that actually forms the loop. The lead-in
   // can be anywhere, including outside the Pokémon's eventual outline.
   for (let i = path.length - 4; i >= 0; i--) {
@@ -207,12 +211,18 @@ function closesAroundTarget(path: Point[], target: Point & { radius: number }) {
     const contact = crossing ?? { x: a.x + dx * u, y: a.y + dy * u }
     const end = crossing ?? tip
     if (!crossing && Math.hypot(tip.x - contact.x, tip.y - contact.y) > LOOP_CONTACT_TOLERANCE) continue
+    const loop = [contact, ...path.slice(i + 1, -1), end]
+    if (round.penalizeNonTargetLoops) {
+      for (let index = 1; index < round.specimens.length; index++) {
+        if (surroundsPoint(loop, investigationBody(round, index, t))) return index
+      }
+    }
     // The physical stroke already passed collision checks. Also check the
     // short closing seam when we forgive a small touch-input gap.
     if (segmentDistance(target, end, contact) <= target.radius + 2) continue
-    if (surroundsTarget([contact, ...path.slice(i + 1, -1), end], target)) return true
+    if (surroundsPoint(loop, target)) return 0
   }
-  return false
+  return -1
 }
 
 export function applyInvestigationEvent(
@@ -256,8 +266,10 @@ export function applyInvestigationEvent(
     return
   }
   if (state.path.length >= 9 && event.t - state.startedAt >= 300) {
-    const target = investigationBody(round, 0, event.t)
-    if (closesAroundTarget(state.path, target)) {
+    const enclosed = getEnclosedSpecimen(round, state.path, event.t)
+    if (enclosed > 0) {
+      breakInvestigationLine(state, enclosed, event.t)
+    } else if (enclosed === 0) {
       state.loops++
       state.won = state.loops >= round.settings.loops
       state.path = state.won ? [] : [point]

@@ -253,7 +253,7 @@ export function FieldInvestigationGame({
       <div className="game-paper-background relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto border-t border-game-border bg-game-surface px-5 pt-10 text-game-ink">
         <span className={cn(activityCardRibbon, 'absolute right-0 top-0')}>360 Investigation</span>
         <SectionDivider className="mt-3 w-full max-w-xl" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
-          <h1>Circle {subjectName}</h1>
+          <h1>{round.penalizeNonTargetLoops ? 'Circle only' : 'Circle'} {subjectName}</h1>
         </SectionDivider>
         <p aria-live="polite" className={cn('mt-3 max-w-sm text-center text-sm text-game-muted', struck && !lineTooLong && 'text-game-danger')}>
           {saving ? 'Saving your field notes…' : lineTooLong

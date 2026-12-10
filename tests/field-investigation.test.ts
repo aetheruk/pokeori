@@ -41,6 +41,20 @@ function sideClosure(r: InvestigationRound, endY: number, offsetY = 0): Investig
   }))
 }
 
+function ellipse(x: number, y: number, radiusX: number, radiusY: number): InvestigationEvent[] {
+  return Array.from({ length: 21 }, (_, index) => ({
+    type: index === 0 ? 'down' : 'move',
+    x: Math.round(x + radiusX * Math.cos(index * Math.PI / 10)),
+    y: Math.round(y + radiusY * Math.sin(index * Math.PI / 10)),
+    t: index * 24,
+  }))
+}
+
+function hazardRound(lives = 3) {
+  return createInvestigationRound(target, [{ speciesId: 41, weight: 1 }],
+    getInvestigationSettings(2, { loops: 1, lives, movementSpeed: 35 }), 0)
+}
+
 describe('360 Investigation loop and session rules', () => {
   test('standard defaults and lower-difficulty override', () => {
     expect(getInvestigationSettings()).toEqual({
@@ -84,7 +98,35 @@ describe('360 Investigation loop and session rules', () => {
 
   test('a closed loop away from the subject does not count', () => {
     const r = round({ loops: 1 })
-    expect(verifyInvestigationProof(r, circle(r, 0, 480, 28, -84), 500)?.won).toBe(false)
+    expect(verifyInvestigationProof(r, circle(r, 0, 480, 28, -84), 500))
+      .toMatchObject({ lives: 3, loops: 0, won: false })
+  })
+
+  test('enclosing only a non-target costs one heart at closure without touching the line', () => {
+    const r = hazardRound()
+    const hazard = investigationBody(r, 1, 240)
+    const trace = ellipse(hazard.x, hazard.y, 48, 42)
+    expect(verifyInvestigationProof(r, trace.slice(0, -2), 500)).toMatchObject({ lives: 3, loops: 0 })
+    expect(verifyInvestigationProof(r, trace, 500)).toMatchObject({ lives: 2, loops: 0, hitBy: 1, won: false })
+    expect(verifyInvestigationProof({ ...r, penalizeNonTargetLoops: undefined }, trace, 500))
+      .toMatchObject({ lives: 3, loops: 0, won: false })
+  })
+
+  test('including the target does not save a loop that also encloses a hazard', () => {
+    const r = hazardRound(1)
+    const trace = [
+      [282, 96], [282, 155], [282, 214], [282, 273], [282, 332],
+      [238, 332], [195, 332], [151, 332], [151, 273], [151, 214],
+      [151, 155], [151, 96], [195, 96], [238, 96], [282, 96],
+    ].map(([x, y], i): InvestigationEvent => ({
+      type: i === 0 ? 'down' : 'move', x, y, t: i * 34,
+    }))
+    expect(verifyInvestigationProof({ ...r, penalizeNonTargetLoops: undefined }, trace, 500))
+      .toMatchObject({ lives: 1, loops: 1, won: true })
+    expect(verifyInvestigationProof(r, trace, 500))
+      .toMatchObject({ lives: 0, loops: 0, hitBy: 1, won: false })
+    expect(verifyInvestigationProof(r, circle(r, 0, 480), 500))
+      .toMatchObject({ lives: 1, loops: 1, won: true })
   })
 
   test('a sampled segment crossing the middle of the lead-in banks the enclosing loop', () => {
