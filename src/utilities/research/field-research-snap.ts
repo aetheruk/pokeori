@@ -14,12 +14,13 @@ export interface FieldResearchSnapRound {
   decoyIds: number[]
 }
 
-export function getFieldResearchVariant(roll: number, gameAudioEnabled: boolean): 'snap' | 'cry' | 'compare' | 'investigation' | 'observation' {
-  if (roll === 0) return 'snap'
-  if (roll === 1 && gameAudioEnabled) return 'cry'
-  if (roll === 2) return 'compare'
-  if (roll === 3) return 'investigation'
-  return 'observation'
+const FIELD_RESEARCH_VARIANTS = [
+  'observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation',
+] as const
+const MUTED_FIELD_RESEARCH_VARIANTS = FIELD_RESEARCH_VARIANTS.filter((mode) => mode !== 'cry')
+
+export function getFieldResearchVariants(gameAudioEnabled: boolean) {
+  return gameAudioEnabled ? FIELD_RESEARCH_VARIANTS : MUTED_FIELD_RESEARCH_VARIANTS
 }
 
 /** Ordinary Observation and Investigation are the only rounds with tappable bubbles. */

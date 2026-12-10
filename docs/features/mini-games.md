@@ -49,10 +49,12 @@ session, and `game` activity-stat rows. Field Observation alone uses the
 `field-research` activity-stat rows. A player can therefore keep one active
 Mini Game and one active Field Research study at the same time.
 
-New Field Research sessions have a global 1-in-8 chance to use Snap, and
-a separate 1-in-8 chance to use Cry Recognition when game audio is on.
-Otherwise the Cry slot falls back to Observation. The server chooses the
-subject from the activity's eligible weighted pool. A photo or cry round gives
+New Field Research sessions give one equally weighted slot each to Count Survey,
+other Observation questions, Snap, Cry Recognition, Compare, and 360 Investigation.
+Cry is removed from the roll when game audio is off, leaving five equal slots.
+Count is half of base Observation; Kid Mode keeps its simpler question in both slots.
+The server chooses the subject from the activity's eligible weighted pool.
+A photo or cry round gives
 30 seconds and one answer. In Snap, Pokémon are visible for one second per
 appearance, and the target appears twice. Both modes use the original Field
 Research activity for entry rules, progress, and success reward rolls.
