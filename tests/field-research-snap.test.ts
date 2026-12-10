@@ -51,11 +51,11 @@ describe('Field Research Snap', () => {
     expect(createFieldResearchSnapRound({ speciesId: 152, formId: '152', shiny: true }, [152]).shiny).toBe(true)
   })
 
-  test('Snap, Cry and Compare each get 1-in-8; muted Cry returns to Observation', () => {
+  test('Snap, Cry, Compare and Investigation each get 1-in-8; muted Cry returns to Observation', () => {
     expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, true)))
-      .toEqual(['snap', 'cry', 'compare', ...Array(5).fill('observation')])
+      .toEqual(['snap', 'cry', 'compare', 'investigation', ...Array(4).fill('observation')])
     expect(Array.from({ length: 8 }, (_, roll) => getFieldResearchVariant(roll, false)))
-      .toEqual(['snap', 'observation', 'compare', ...Array(5).fill('observation')])
+      .toEqual(['snap', 'observation', 'compare', 'investigation', ...Array(4).fill('observation')])
   })
 
   test('Compare asks about unequal stats, keeps real forms, and shuffles the answer slot', () => {

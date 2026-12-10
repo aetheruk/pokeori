@@ -1,6 +1,7 @@
 import { BaseGameConfig } from '../shared'
 import type { TaskCondition } from '@/data/tasks/types'
 import type { Reward } from '@/data/types'
+import type { InvestigationSettings } from '@/utilities/research/field-investigation'
 
 export interface FieldObservationPokemonPoolEntry {
   speciesId: number
@@ -23,6 +24,7 @@ export interface FieldObservationSettings {
   timeLimit: number | FieldObservationTimeRange
   answerTimeLimit?: number | FieldObservationTimeRange
   difficulty?: number
+  investigation?: Partial<InvestigationSettings>
   itemDrops?: FieldObservationItemDrop[]
 }
 

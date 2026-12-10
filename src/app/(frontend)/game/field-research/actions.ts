@@ -19,6 +19,7 @@ import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { validateResearchEncounterId } from '@/utilities/research/input-validation'
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX, getFieldResearchSnapCatchStatus } from '@/utilities/research/field-research-snap'
 import { redis } from '@/utilities/redis'
+import type { InvestigationEvent } from '@/utilities/research/field-investigation'
 
 export type FieldResearchState = GameActivityState
 export type FieldResearchCompletionResult = GameActivityCompletionResult
@@ -46,6 +47,7 @@ export async function completeFieldResearch(
   fieldResearchId: string,
   success: boolean,
   collectedDropClaims: { id: string; elapsedMs: number }[] = [],
+  investigation?: { startedAt: number; events: InvestigationEvent[] },
 ) {
   return completeGameActivity(
     'field-research',
@@ -56,7 +58,7 @@ export async function completeFieldResearch(
     undefined,
     undefined,
     undefined,
-    undefined,
+    investigation,
     collectedDropClaims,
   )
 }

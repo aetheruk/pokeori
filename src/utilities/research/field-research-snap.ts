@@ -14,10 +14,11 @@ export interface FieldResearchSnapRound {
   decoyIds: number[]
 }
 
-export function getFieldResearchVariant(roll: number, gameAudioEnabled: boolean): 'snap' | 'cry' | 'compare' | 'observation' {
+export function getFieldResearchVariant(roll: number, gameAudioEnabled: boolean): 'snap' | 'cry' | 'compare' | 'investigation' | 'observation' {
   if (roll === 0) return 'snap'
   if (roll === 1 && gameAudioEnabled) return 'cry'
   if (roll === 2) return 'compare'
+  if (roll === 3) return 'investigation'
   return 'observation'
 }
 
