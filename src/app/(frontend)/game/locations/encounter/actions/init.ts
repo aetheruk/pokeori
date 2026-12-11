@@ -76,6 +76,7 @@ import {
 import { BASE_SHINY_CHANCE, getShinyChance } from '@/utilities/pokemon/shiny-odds'
 import { getCatchStreakShinySourceMultiplier, isCatchStreakLocation, rollCatchStreakAlpha } from '@/utilities/pokemon/catch-streak'
 import { interruptCatchStreak, registerCatchStreakEncounter } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX } from '@/utilities/research/field-research-snap'
 import { getEffectiveContent } from '@/utilities/events/server'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
@@ -555,6 +556,9 @@ export async function startEncounter(
 
       if (userPokemon.length !== consumedPokemonIds.length) {
         throw new Error('Invalid Pokemon selection')
+      }
+      if (userPokemon.some(isFirstPartnerPokemon)) {
+        throw new Error(FIRST_PARTNER_PROTECTED_MESSAGE)
       }
 
       for (const req of pokemonCriteria) {

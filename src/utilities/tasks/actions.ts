@@ -29,6 +29,7 @@ import {
 import { isExpeditionTaskId } from '@/utilities/expeditions/activity-catalog'
 import { redis } from '@/utilities/redis'
 import { resolveTaskPokemonOrigin } from '@/utilities/pokemon/origin'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
@@ -267,6 +268,7 @@ export async function completeTask(
     if (crit.type === 'pokemon_owned') {
       const countNeeded = crit.count || 1
       const matches = userData.pokemon.filter((p) => {
+        if (isFirstPartnerPokemon(p)) return false
         if (crit.pokemonCriteria) return isPokemonEligible(p, crit.pokemonCriteria)
         if (crit.targetId) return p.speciesId === Number(crit.targetId)
         return true

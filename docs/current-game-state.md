@@ -1,3 +1,5 @@
+Release `0.69.114`: The Pokémon originally picked as a starter cannot be released, sent on a one-way voyage, or surrendered as an activity cost, even after it leaves the active companion slot, evolves, or is renamed.
+
 Release `0.69.113`: Pokémon records can lock a nickname. The Emperor is name-locked on capture, and existing catches from the same encounter are protected without changing their current name. Locked Pokémon cannot be renamed through details or by automatic evolution naming.
 
 Release `0.69.112`: In new 360 Investigation rounds, enclosing any non-target Pokémon costs one heart and does not bank a loop, even if the target is also inside. Existing loops, rewards, and rotation odds are unchanged.

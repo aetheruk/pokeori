@@ -1,4 +1,5 @@
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { getPayload } from 'payload'
 import { randomUUID } from 'node:crypto'
 import configPromise from '@payload-config'
@@ -276,6 +277,9 @@ export async function startBattle(
 
     if (userPokemon.length !== consumedPokemonIds.length) {
       return { success: false, error: 'Invalid Pokemon selection' }
+    }
+    if (userPokemon.some(isFirstPartnerPokemon)) {
+      return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
     }
 
     for (const req of pokemonCriteria) {
