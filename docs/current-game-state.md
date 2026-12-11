@@ -1,3 +1,5 @@
+Release `0.69.113`: Pokémon records can lock a nickname. The Emperor is name-locked on capture, and existing catches from the same encounter are protected without changing their current name. Locked Pokémon cannot be renamed through details or by automatic evolution naming.
+
 Release `0.69.112`: In new 360 Investigation rounds, enclosing any non-target Pokémon costs one heart and does not bank a loop, even if the target is also inside. Existing loops, rewards, and rotation odds are unchanged.
 
 Release `0.69.111`: Field Research gives one equally weighted slot each to Count Survey, other Observation questions, Snap, Cry Recognition, Compare, and 360 Investigation. Muting game audio removes Cry and divides the roll across the remaining five. Kid Mode keeps its simplified Observation question. Bubble and XP rules per mode are unchanged, although bubble-enabled modes now make up 3 of 6 slots with audio on and 3 of 5 with audio off.

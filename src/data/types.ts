@@ -164,6 +164,7 @@ export interface BattleEnemy {
   chance?: number
   level: number | { min: number; max: number }
   name?: string // Optional override
+  nameLocked?: boolean
   requirements?: TaskCondition[]
   ivs?: {
     hp?: number

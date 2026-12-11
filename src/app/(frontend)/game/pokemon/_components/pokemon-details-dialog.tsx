@@ -155,6 +155,7 @@ import {
   toggleMarking,
 } from '../actions'
 import { RenameDialog } from './rename-dialog'
+import { isPokemonNameLocked } from '@/utilities/pokemon/name-lock'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { UseItemDialog } from './use-item-dialog'
 
@@ -1073,7 +1074,7 @@ function MountedPokemonDetailsDialog({
         }
         background={backgroundUrl}
         heroLabel="Pokémon"
-        heroAction={
+        heroAction={!isPokemonNameLocked(pokemon) && (
           <RenameDialog
             pokemonId={pokemon.id}
             currentName={pokemon.name || ''}
@@ -1081,7 +1082,7 @@ function MountedPokemonDetailsDialog({
             onRename={onRename}
             className="h-11 w-11 rounded-full border border-white/55 bg-game-night-canvas/55 text-white shadow-lg backdrop-blur-md hover:bg-game-night-canvas/75 hover:text-white"
           />
-        }
+        )}
         desktopWidth="min(42vw, 620px)"
         className="game-paper-first game-paper-background flex w-full flex-col gap-0 overflow-hidden bg-game-canvas p-0 text-game-ink"
       >

@@ -898,6 +898,7 @@ export async function attemptCapture(
         speciesId: state.pokemonId,
         formId: state.formId,
         name: captureIdentityPokemon?.name || formData?.name || 'Unknown',
+        nameLocked: captureIdentityPokemon?.nameLocked === true,
         level: level,
         experience: getTotalPokemonExperienceForLevel(
           formData?.growth_rate,

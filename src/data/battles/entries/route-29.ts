@@ -1,5 +1,6 @@
 import {
   noctowlCapturedTaskId,
+  noctowlEmperorBackground,
   noctowlEmperorBattleId,
   noctowlSightingTaskId,
   route29Activity,
@@ -32,7 +33,7 @@ export const route29Battles: BattleConfig[] = [
     name: 'The Emperor',
     description: 'The enormous Noctowl has come down to roost near New Bark Town.',
     icon: { type: 'pokemon', id: '164' },
-    background: '/backgrounds/moon-forest.avif',
+    background: noctowlEmperorBackground,
     isWildBattle: true,
     allowAlpha: false,
     firstWinRewardsOnly: true,
@@ -47,6 +48,7 @@ export const route29Battles: BattleConfig[] = [
       speciesId: 164,
       formId: '164',
       name: 'The Emperor',
+      nameLocked: true,
       level: 60,
       isAlpha: true,
       alphaLevelBonus: 0,
