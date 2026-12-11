@@ -30,11 +30,9 @@ const fishingEntry = (
 
 const fishingRod = (
   entries: FishingPokemonEntry[],
-  catchRateModifier: number,
   items?: FishingItemEntry[],
 ): FishingRodConfig => ({
   levelRange: { min: 25, max: 35 },
-  catchRateModifier,
   timer: 25,
   encounters: { entries },
   ...(items ? { items: { entries: items } } : {}),
@@ -84,7 +82,6 @@ const safariFishingItems = (): FishingItemEntry[] => [
 
 const safariFishingRod = (): FishingRodConfig => ({
   levelRange: { min: 25, max: 35 },
-  catchRateModifier: 0,
   timer: 30,
   encounters: { entries: safariFishingPool },
   items: { entries: safariFishingItems() },
@@ -130,13 +127,12 @@ const standardSafariFishing = ({
     waterAnimationSpeed: 1.15,
     safariCapture: { balls: 5 },
     rods: {
-        old: fishingRod([fishingEntry(129, 100)], 5, safariFishingItems()),
+        old: fishingRod([fishingEntry(129, 100)], safariFishingItems()),
         good: fishingRod(
           [fishingEntry(60, 50), fishingEntry(118, 50)],
-          0,
           safariFishingItems(),
         ),
-        super: fishingRod(superEntries, 0, safariFishingItems()),
+        super: fishingRod(superEntries, safariFishingItems()),
     },
   },
 })

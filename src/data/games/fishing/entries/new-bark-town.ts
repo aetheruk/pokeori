@@ -34,7 +34,6 @@ export const newBarkTownFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 10, max: 10 },
-          catchRateModifier: 0,
           timer: 25,
           encounters: {
             entries: [
@@ -59,7 +58,6 @@ export const newBarkTownFishing: FishingGameConfig[] = [
         },
         good: {
           levelRange: { min: 20, max: 20 },
-          catchRateModifier: 0,
           timer: 25,
           encounters: {
             entries: [
@@ -100,7 +98,6 @@ export const newBarkTownFishing: FishingGameConfig[] = [
         },
         super: {
           levelRange: { min: 40, max: 40 },
-          catchRateModifier: 0,
           timer: 25,
           encounters: {
             entries: [

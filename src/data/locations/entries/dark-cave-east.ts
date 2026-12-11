@@ -10,6 +10,5 @@ export const darkCaveEastLocations: Location[] = [
     encounters: darkCaveEastEncounters,
     levelRange: darkCaveEastLevelRange,
     timer: 20,
-    catchRateModifier: 30,
   },
 ]

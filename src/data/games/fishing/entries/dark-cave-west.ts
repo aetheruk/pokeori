@@ -10,7 +10,6 @@ function rod(
 ): FishingRodConfig {
   return {
     levelRange: { min: level, max: level },
-    catchRateModifier: 0,
     timer: 25,
     encounters: {
       entries: catches.map(([speciesId, weight]) => ({

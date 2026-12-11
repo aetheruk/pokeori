@@ -13,6 +13,7 @@ import {
   isTypeLureItem,
 } from '@/data/items/types'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
@@ -333,7 +334,6 @@ export async function startEncounter(
     // Common properties
     const requirements = location.requirements
     let duration = location.timer || 30
-    const catchRateMod = location.catchRateModifier || 0
     const rewards = location.rewards
     const requiredItem = location.requiredItem
     const background = location.background
@@ -734,21 +734,6 @@ export async function startEncounter(
     const effectiveAbility = effectiveAbilityId
       ? ABILITIES[effectiveAbilityId]
       : undefined
-    const baseRate = speciesData?.capture_rate || 100
-
-    // Initial Catch Rate Calculation
-    // We simulate full HP, which reduces catch rate to ~33% of base.
-    // Formula: (3 * MaxHP - 2 * CurrentHP) / (3 * MaxHP) * Rate
-    // If CurrentHP == MaxHP -> (3 - 2) / 3 * Rate = 1/3 * Rate
-    const initialCatchRate = Math.floor(baseRate / 2)
-
-    // Apply location modifier (0-255)
-    // Formula: base + modifier (clamped to 255)
-    const modifiedBaseRate = Math.min(
-      255,
-      initialCatchRate + (location.catchRateModifier || 0),
-    )
-
     const startTime = Date.now()
     const trackCatchStreak = isCatchStreakLocation(
       location, !!chronicleContext || isExpeditionActivityContent || !!gridAdventureContext,
@@ -822,6 +807,31 @@ export async function startEncounter(
         : duration) *
         1000
 
+    // Roll and freeze the level now so the opening odds and the caught
+    // Pokémon use the same level, including after reconnects and retries.
+    const repelLevel = encounterItemId && isRepelItemId(encounterItemId)
+      ? getRepelMaximumLevel(location.levelRange?.max ?? 5, encounterItemId)
+      : undefined
+    const levelRange = repelLevel === undefined
+      ? location.levelRange
+      : { min: repelLevel, max: repelLevel }
+    const minLevel = levelRange?.min ?? 1
+    const maxLevel = levelRange?.max ?? 5
+    const naturalLevel = repelLevel ?? (Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel)
+    const levelDelta = getAbilityLevelDelta({
+      ability: effectiveAbility,
+      formId,
+      speciesId: pokemonId,
+      sourceFormId: activeAbilitySourceFormId,
+      locationId: location.id,
+      targetTypes: speciesData?.types,
+      isNight: isNightHour(),
+    })
+    const level = Math.max(minLevel, Math.min(maxLevel, naturalLevel + levelDelta)) + (isAlpha ? 5 : 0)
+    const baseCatchRate = isAlpha
+      ? 0
+      : getStartingCatchRate(speciesData?.capture_rate || 100, level, location.id)
+
     const state: EncounterState = {
       catchStreak,
       gridAdventureContext,
@@ -835,8 +845,8 @@ export async function startEncounter(
       gender: rollPokemonGender(pokemonId),
       startTime,
       expiry,
-      baseCatchRate: modifiedBaseRate,
-      currentCatchRate: barrierConfig ? 0 : modifiedBaseRate,
+      baseCatchRate,
+      currentCatchRate: barrierConfig ? 0 : baseCatchRate,
       questionsAnswered: [],
       itemsUsed: encounterItemId ? [encounterItemId] : [],
       totalCorrectAnswers: 0,
@@ -853,17 +863,8 @@ export async function startEncounter(
         location.encounterMode === 'safari'
           ? SAFARI_BASE_FLEE_RATE
           : location.fleeRate,
-      levelRange: (() => {
-        if (!encounterItemId || !isRepelItemId(encounterItemId)) {
-          return location.levelRange
-        }
-        const maximumLevel = getRepelMaximumLevel(
-          location.levelRange?.max ?? 5,
-          encounterItemId,
-        )
-        return { min: maximumLevel, max: maximumLevel }
-      })(),
-      catchRateModifier: location.catchRateModifier || 0,
+      levelRange,
+      level,
       captureAttempts: 0,
       secondChanceUsed: false,
       secondChanceModifier: 0,
@@ -893,15 +894,6 @@ export async function startEncounter(
         : undefined,
       copiedAbilityId:
         effectiveAbilityId !== activeAbilityId ? effectiveAbilityId : undefined,
-      levelModifier: getAbilityLevelDelta({
-        ability: effectiveAbility,
-        formId,
-        speciesId: pokemonId,
-        sourceFormId: activeAbilitySourceFormId,
-        locationId: location.id,
-        targetTypes: speciesData?.types,
-        isNight: isNightHour(),
-      }),
       rewardModifier: undefined,
       qte: undefined,
       normalQuestionsSinceLastQte: 0,
@@ -924,16 +916,6 @@ export async function startEncounter(
     }
 
     if (isAlpha) {
-      const minLevel = state.levelRange?.min ?? location.levelRange?.min ?? 1
-      const maxLevel = state.levelRange?.max ?? location.levelRange?.max ?? 5
-      const naturalLevel = isRepelItemId(encounterItemId || '')
-        ? maxLevel
-        : Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel
-      const level =
-        Math.max(
-          minLevel,
-          Math.min(maxLevel, naturalLevel + (state.levelModifier || 0)),
-        ) + 5
       state.alphaPokemon = {
         ...generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0),
         speciesId: pokemonId,
@@ -953,10 +935,6 @@ export async function startEncounter(
         ),
         background: location.background,
       }
-      state.level = level
-      state.levelModifier = 0
-      state.baseCatchRate = 0
-      state.currentCatchRate = 0
       state.background = location.background
     }
 

@@ -36,7 +36,6 @@ export const route10Fishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 10, max: 14 },
-          catchRateModifier: 5,
           timer: 25,
           encounters: {
             entries: [
@@ -53,7 +52,6 @@ export const route10Fishing: FishingGameConfig[] = [
         },
         good: {
           levelRange: { min: 14, max: 18 },
-          catchRateModifier: 0,
           timer: 25,
           encounters: {
             entries: [
@@ -78,7 +76,6 @@ export const route10Fishing: FishingGameConfig[] = [
         },
         super: {
           levelRange: { min: 18, max: 22 },
-          catchRateModifier: 0,
           timer: 25,
           encounters: {
             entries: [

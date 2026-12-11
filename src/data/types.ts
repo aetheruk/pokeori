@@ -139,7 +139,8 @@ export interface Location {
   encounters: LocationEncounter[]
   rewards: LocationReward[]
   background?: string // Background image filename (e.g. 'forest.png', 'cave.png')
-  catchRateModifier?: number // 0-255, modifies the catch rate calculation
+  /** @deprecated Legacy saved content only; no longer affects starting catch odds. */
+  catchRateModifier?: number
   barrier?: LocationEncounterBarrier
   fleeRate?: number // Optional 0-100 chance for the Pokemon to flee after an incorrect answer
   timer?: number // Encounter duration in seconds (default 30)

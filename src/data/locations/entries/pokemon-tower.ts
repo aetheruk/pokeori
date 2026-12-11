@@ -13,7 +13,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 45,
-    catchRateModifier: 2,
     keyEncounter: true,
     gridAdventureOnly: true,
     levelRange: {
@@ -48,7 +47,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 20,
-    catchRateModifier: 1,
     keyEncounter: true,
     specialEncounter: {
       type: 'silph-scope-ghost',
@@ -98,7 +96,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 45,
-    catchRateModifier: 2,
     keyEncounter: true,
     levelRange: {
       min: 20,
@@ -132,7 +129,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 45,
-    catchRateModifier: 3,
     keyEncounter: true,
     levelRange: {
       min: 20,
@@ -165,7 +161,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 20,
-    catchRateModifier: 1,
     keyEncounter: false,
     levelRange: {
       min: 20,
@@ -217,7 +212,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 20,
-    catchRateModifier: 1,
     keyEncounter: false,
     levelRange: {
       min: 21,
@@ -268,7 +262,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 20,
-    catchRateModifier: 1,
     keyEncounter: false,
     levelRange: {
       min: 22,
@@ -338,7 +331,6 @@ export const pokemonTowerLocations: Location[] = [
     },
     background: '/backgrounds/pkmn-tower.avif',
     timer: 20,
-    catchRateModifier: 1,
     keyEncounter: false,
     levelRange: {
       min: 23,

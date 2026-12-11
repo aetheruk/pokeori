@@ -8,7 +8,6 @@ export const route29Locations: Location[] = [
     encounters: route29Encounters,
     levelRange: route29LevelRange,
     timer: 20,
-    catchRateModifier: 30,
     rewards: [route29MarillReward(15)],
   },
 ]

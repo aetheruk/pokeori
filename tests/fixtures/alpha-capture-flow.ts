@@ -364,10 +364,13 @@ try {
 
   // Event encounters remain normal even when the random roll would be Alpha.
   location.isRandomEvent = true
+  location.levelRange = { min: 60, max: 60 }
   const eventStarted = await startEncounter(location.id)
   assert.equal(eventStarted.isAlpha, false)
   assert.equal(eventStarted.duration, 60)
-  assert.equal(store.get('encounter:owner').baseCatchRate, 255)
+  const ordinaryRouteCatch = store.get('encounter:owner')
+  assert.equal(ordinaryRouteCatch.level, 60)
+  assert.equal(ordinaryRouteCatch.baseCatchRate, Math.floor(getPokemonForm('19')!.capture_rate / 2) / 2)
   assert.equal(abilityRolls, 2)
   inventory = { 'master-ball': 1 }
   assert.equal(
@@ -377,7 +380,8 @@ try {
   assert.equal(creates, 4)
   assert.equal(ownedPokemon.isAlpha, false)
   assert.equal(abilityRolls, 3)
-  assertExplorerXp(4, 1)
+  assert.equal(ownedPokemon.level, 60)
+  assertExplorerXp(60, 1)
 } finally {
   Math.random = originalRandom
 }
@@ -841,7 +845,7 @@ try {
   assert.equal(ordinaryFish.isAlpha, false)
   assert.equal(ordinaryFish.duration, 60)
   assert.equal(ordinaryFish.level, 4)
-  assert.equal(store.get('encounter:owner').baseCatchRate, 255)
+  assert.equal(store.get('encounter:owner').baseCatchRate, Math.floor(getPokemonForm('19')!.capture_rate / 2))
 
   const fishingKeepNet = [
     {

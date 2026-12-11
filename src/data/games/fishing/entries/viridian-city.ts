@@ -34,7 +34,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 5, max: 5 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [
@@ -50,7 +49,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
         },
         good: {
           levelRange: { min: 10, max: 10 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [
@@ -73,7 +71,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
         },
         super: {
           levelRange: { min: 5, max: 20 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [
@@ -130,7 +127,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 5, max: 5 },
-          catchRateModifier: 0,
           timer: 20,
           encounters: {
             entries: [
@@ -146,7 +142,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
         },
         good: {
           levelRange: { min: 10, max: 10 },
-          catchRateModifier: 0,
           timer: 20,
           encounters: {
             entries: [
@@ -169,7 +164,6 @@ export const viridianCityFishing: FishingGameConfig[] = [
         },
         super: {
           levelRange: { min: 15, max: 15 },
-          catchRateModifier: 0,
           timer: 20,
           encounters: {
             entries: [

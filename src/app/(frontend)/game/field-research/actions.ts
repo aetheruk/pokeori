@@ -16,6 +16,7 @@ import type { EncounterState } from '@/app/(frontend)/game/locations/encounter/a
 import { acquireActionLock, checkActionRateLimit, releaseActionLock } from '@/utilities/game-integrity'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { validateResearchEncounterId } from '@/utilities/research/input-validation'
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX, getFieldResearchSnapCatchStatus } from '@/utilities/research/field-research-snap'
 import { redis } from '@/utilities/redis'
@@ -95,7 +96,7 @@ export async function openFieldResearchSnapCatch(fieldResearchId: string, photoS
     if (status === 'busy') return { success: false, error: 'Finish your active Pokémon encounter first.' }
 
     const duration = 30
-    const rate = Math.floor((getPokemonForm(offer.formId)?.capture_rate ?? 100) / 2)
+    const rate = getStartingCatchRate(getPokemonForm(offer.formId)?.capture_rate ?? 100, offer.level)
     const target = { speciesId: offer.speciesId, formId: offer.formId, chance: 100 }
     const encounter: EncounterState = {
       userId: user.id, locationId,
