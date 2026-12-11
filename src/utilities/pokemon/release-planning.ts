@@ -8,6 +8,7 @@ import {
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { getPokemonResearchLevel } from '@/utilities/research/research-levels'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from './first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from './release-lock'
 
 type ReleasePokemon = Pick<
   Pokemon,
@@ -33,9 +34,11 @@ export function getPokemonReleaseBlockMessage(
     | 'isCompanion'
     | 'fusedWithPokemonId'
     | 'fusedIntoPokemonId'
-  > & Parameters<typeof isFirstPartnerPokemon>[0],
+  > & Parameters<typeof isFirstPartnerPokemon>[0] &
+    Parameters<typeof isPokemonReleaseLocked>[0],
 ): string | null {
   if (isFirstPartnerPokemon(pokemon)) return FIRST_PARTNER_PROTECTED_MESSAGE
+  if (isPokemonReleaseLocked(pokemon)) return POKEMON_RELEASE_LOCKED_MESSAGE
   if (pokemon.locked) return 'Cannot release a locked Pokemon!'
   if (pokemon.onBattleTeam)
     return 'Cannot release a Pokemon in your battle team!'

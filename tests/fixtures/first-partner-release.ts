@@ -1,6 +1,7 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import { FIRST_PARTNER_PROTECTED_MESSAGE } from '@/utilities/pokemon/first-partner'
+import { POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 
 const owner = { id: 'owner', skills: {} }
 const firstPartner = {
@@ -11,14 +12,20 @@ const firstPartner = {
 const ordinary = {
   ...firstPartner, id: 'ordinary', obtainedMethod: 'caught', obtainedSourceId: 'route-1-catch',
 }
+const shadowMagikarp = {
+  ...ordinary, id: 'shadow-magikarp', name: 'Magikarp', speciesId: 129, formId: '129',
+  rarity: 'shadow', obtainedMethod: 'purchased', obtainedSourceId: 'magikarp-secret-deal',
+}
+const releaseLocked = { ...ordinary, id: 'release-locked', releaseLocked: true }
+const roster = [firstPartner, ordinary, shadowMagikarp, releaseLocked]
 const deleted: string[] = []
 let grants = 0
 const payload = {
   auth: async () => ({ user: owner }),
-  findByID: async ({ collection }: { collection: string }) =>
-    collection === 'users' ? owner : firstPartner,
+  findByID: async ({ collection, id }: { collection: string; id: string }) =>
+    collection === 'users' ? owner : roster.find((pokemon) => pokemon.id === id),
   find: async ({ where }: any) => ({
-    docs: [firstPartner, ordinary].filter((p) => where.and[0].id.in.includes(p.id)),
+    docs: roster.filter((p) => where.and[0].id.in.includes(p.id)),
   }),
   count: async () => ({ totalDocs: 3 }),
   delete: async ({ id }: { id: string }) => { deleted.push(id) },
@@ -49,6 +56,14 @@ const { releasePokemon, releasePokemonBulk } = await import('@/app/(frontend)/ga
 const blocked = { success: false, message: FIRST_PARTNER_PROTECTED_MESSAGE }
 assert.deepEqual(await releasePokemon(firstPartner.id, 'single'), blocked)
 assert.deepEqual(await releasePokemonBulk([ordinary.id, firstPartner.id], 'bulk'), blocked)
+const releaseLockBlocked = { success: false, message: POKEMON_RELEASE_LOCKED_MESSAGE }
+for (const pokemon of [shadowMagikarp, releaseLocked]) {
+  assert.deepEqual(await releasePokemon(pokemon.id, `single-${pokemon.id}`), releaseLockBlocked)
+  assert.deepEqual(
+    await releasePokemonBulk([ordinary.id, pokemon.id], `bulk-${pokemon.id}`),
+    releaseLockBlocked,
+  )
+}
 assert.equal(grants, 0)
 assert.deepEqual(deleted, [])
 assert.equal((await releasePokemonBulk([ordinary.id], 'ordinary')).success, true)

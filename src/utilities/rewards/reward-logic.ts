@@ -659,6 +659,7 @@ export async function grantRewards(
             evs,
             nature,
             background: reward.pokemonData?.background,
+            releaseLocked: reward.pokemonData?.releaseLocked,
             ...rarityLegacyFields,
             obtainedMethod:
               reward.pokemonData?.obtainedMethod ||

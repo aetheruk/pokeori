@@ -77,6 +77,7 @@ import { BASE_SHINY_CHANCE, getShinyChance } from '@/utilities/pokemon/shiny-odd
 import { getCatchStreakShinySourceMultiplier, isCatchStreakLocation, rollCatchStreakAlpha } from '@/utilities/pokemon/catch-streak'
 import { interruptCatchStreak, registerCatchStreakEncounter } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX } from '@/utilities/research/field-research-snap'
 import { getEffectiveContent } from '@/utilities/events/server'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
@@ -559,6 +560,9 @@ export async function startEncounter(
       }
       if (userPokemon.some(isFirstPartnerPokemon)) {
         throw new Error(FIRST_PARTNER_PROTECTED_MESSAGE)
+      }
+      if (userPokemon.some(isPokemonReleaseLocked)) {
+        throw new Error(POKEMON_RELEASE_LOCKED_MESSAGE)
       }
 
       for (const req of pokemonCriteria) {

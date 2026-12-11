@@ -32,6 +32,8 @@ import type { RequirementData } from '@/utilities/requirements'
 import { completeVoyage, startVoyage } from '@/utilities/voyages/actions'
 import { isVoyagePokemonEligible } from '@/utilities/voyages/eligibility'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 
 interface VoyageSelectionModalProps {
   voyage: VoyageConfig | null
@@ -55,6 +57,7 @@ export function VoyageSelectionModal({
 }: VoyageSelectionModalProps) {
   const [draftPokemonIds, setDraftPokemonIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
   const userPokemon = userData.pokemon || []
 
   const { formatted: timeLeft, isFinished } = useCountdown(
@@ -65,7 +68,7 @@ export function VoyageSelectionModal({
   const eligiblePokemon = useMemo(() => {
     if (!voyage || activeVoyageData) return []
     return userPokemon.filter((p) => {
-      if (p.locked || isFirstPartnerPokemon(p)) return false
+      if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
       const criteria = voyage.pokemonCriteria
       if (!criteria) return true
       return isVoyagePokemonEligible(p, criteria)
@@ -191,7 +194,7 @@ export function VoyageSelectionModal({
     originalData: voyage,
   }
 
-  return (
+  const voyageModal = (
     <GameInfoModal
       open={open}
       onOpenChange={onOpenChange}
@@ -215,7 +218,15 @@ export function VoyageSelectionModal({
       )}
       actionButton={
         <Button
-          onClick={handleAction}
+          onClick={() => {
+            if (activeVoyageData) {
+              void handleAction()
+            } else {
+              confirmPermanentLoss(selectedPokemonIds, eligiblePokemon, () => {
+                void handleAction()
+              })
+            }
+          }}
           disabled={
             isSubmitting ||
             (!activeVoyageData &&
@@ -479,5 +490,12 @@ export function VoyageSelectionModal({
         )}
       </div>
     </GameInfoModal>
+  )
+
+  return (
+    <>
+      {voyageModal}
+      {open && rarePokemonLossWarning}
+    </>
   )
 }

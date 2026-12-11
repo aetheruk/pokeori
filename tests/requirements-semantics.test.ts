@@ -37,6 +37,20 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('requirements and criteria semantics', () => {
+  test('release-locked Pokémon count for ownership but cannot be handed over', () => {
+    const gift = {
+      speciesId: 129, formId: '129', obtainedSourceId: 'magikarp-secret-deal',
+    } as RequirementData['pokemon'][number]
+    const owns: TaskCondition = { type: 'pokemon_owned', targetId: '129' }
+    const data = { ...baseRequirementData, pokemon: [gift] }
+    expect(checkRequirement(data, owns)).toBe(true)
+    expect(checkRequirement(data, { ...owns, consume: true })).toBe(false)
+    expect(checkRequirement({
+      ...data,
+      pokemon: [{ ...gift, obtainedSourceId: 'route-catch', releaseLocked: false }],
+    }, { ...owns, consume: true })).toBe(true)
+  })
+
   test('a first partner counts for owning a Pokemon but not for handing it over', () => {
     const starter = { speciesId: 3, formId: '3', obtainedMethod: 'starter' } as RequirementData['pokemon'][number]
     const owns: TaskCondition = { type: 'pokemon_owned', targetId: '3' }

@@ -26,7 +26,7 @@ describe('pokemon release planning', () => {
     expect(isFirstPartnerPokemon({ ...legacy, obtainedSourceId: 'other-gift' })).toBe(false)
   })
 
-  test('single release and mixed bulk release reject the first partner before granting or deleting', () => {
+  test('single and mixed bulk release reject first partners and release-locked Pokémon before granting or deleting', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'tests/fixtures/first-partner-release.ts'],
       cwd: process.cwd(), stdout: 'pipe', stderr: 'pipe',

@@ -11,6 +11,7 @@ import {
   isPokemonNameLocked,
   POKEMON_NAME_LOCKED_MESSAGE,
 } from '@/utilities/pokemon/name-lock'
+import { isShadowMagikarpGift } from '@/utilities/pokemon/release-lock'
 
 function hasOwnField(value: Record<string, unknown>, key: string) {
   return Object.hasOwn(value, key)
@@ -58,6 +59,9 @@ export const Pokemon: CollectionConfig = {
           ...(isLegacyEmperor(existing) || isLegacyEmperor({ ...existing, ...incoming })
             ? { nameLocked: true }
             : {}),
+          ...(isShadowMagikarpGift(existing) || isShadowMagikarpGift({ ...existing, ...incoming })
+            ? { releaseLocked: true }
+            : {}),
         }
       },
     ],
@@ -94,6 +98,12 @@ export const Pokemon: CollectionConfig = {
       name: 'nameLocked',
       type: 'checkbox',
       label: 'Name Locked',
+      defaultValue: false,
+    },
+    {
+      name: 'releaseLocked',
+      type: 'checkbox',
+      label: 'Release Locked',
       defaultValue: false,
     },
     {

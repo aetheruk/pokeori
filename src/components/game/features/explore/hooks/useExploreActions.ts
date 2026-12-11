@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAudio } from '@/context/AudioContext'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 import { checkRequirement } from '@/utilities/requirements'
 import {
   completeTask,
@@ -47,6 +48,7 @@ export function useExploreActions(
 ) {
   const router = useRouter()
   const { playSfx, resumeMusic } = useAudio()
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const [loadingId, setLoadingId] = useState<string | null>(null)
 
@@ -933,9 +935,16 @@ export function useExploreActions(
   const handleConfirmTaskWithSelection = async (
     task: any,
     totalRequired: number,
+    confirmed = false,
   ) => {
     if (selectedPokemonIds.length !== totalRequired) {
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
+      return
+    }
+    if (!confirmed) {
+      confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
+        void handleConfirmTaskWithSelection(task, totalRequired, true)
+      })
       return
     }
 
@@ -979,9 +988,16 @@ export function useExploreActions(
     encounter: any,
     totalRequired: number,
     type?: string,
+    confirmed = false,
   ) => {
     if (selectedPokemonIds.length !== totalRequired) {
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
+      return
+    }
+    if (!confirmed) {
+      confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
+        void handleConfirmEncounterWithSelection(encounter, totalRequired, type, true)
+      })
       return
     }
 
@@ -1009,7 +1025,7 @@ export function useExploreActions(
         )
         redirectPath = '/game/battles/encounter'
       } else if (type === 'field-research') {
-        result = await startFieldResearch(encounter.id, false)
+        result = await startFieldResearch(encounter.id, false, undefined, selectedPokemonIds)
         redirectPath = '/game/field-research'
       } else {
         result = await startGame(encounter.id, false, selectedPokemonIds)
@@ -1048,6 +1064,7 @@ export function useExploreActions(
   }
 
   return {
+    rarePokemonLossWarning,
     loadingId,
     setLoadingId,
     selectedItem,

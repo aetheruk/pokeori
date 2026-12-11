@@ -132,6 +132,7 @@ export const mtMoonTasks: Task[] = [
           ballType: 'rocket-ball',
           background: '/backgrounds/pokemon-center.avif',
           isShadow: true,
+          releaseLocked: true,
           ivs: {
             hp: 0,
             attack: 0,
