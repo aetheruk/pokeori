@@ -83,6 +83,7 @@ export interface PokemonCriteria {
   isRadiant?: boolean
   identified?: boolean
   partner?: boolean
+  firstPartner?: boolean
   form?: string
   formId?: string
   stats?: StatRequirements

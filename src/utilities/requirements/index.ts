@@ -282,6 +282,8 @@ export function isPokemonEligible(
   pokemon: Pokemon,
   criteria: PokemonCriteria,
 ): boolean {
+  if (criteria.firstPartner !== undefined && isFirstPartnerPokemon(pokemon) !== criteria.firstPartner)
+    return false
   if (criteria.speciesId && pokemon.speciesId !== criteria.speciesId)
     return false
   if (!matchesPokemonOriginValue(pokemon.obtainedRegion, criteria.region))

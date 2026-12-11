@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { tasks } from '@/data/tasks'
+import { CARELESS_TRAINER_TASK_ID, getFirstPartnerReplacement } from '@/data/first-partner-recovery'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { resolveEventTaskClaim } from '@/utilities/events/participation'
 import type { TaskExitModal } from '@/data/tasks'
@@ -30,6 +31,7 @@ import { isExpeditionTaskId } from '@/utilities/expeditions/activity-catalog'
 import { redis } from '@/utilities/redis'
 import { resolveTaskPokemonOrigin } from '@/utilities/pokemon/origin'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { getActiveEggCount } from '@/utilities/day-care/eggs'
 import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
@@ -222,6 +224,30 @@ export async function completeTask(
     return { success: false, message: 'Task already completed' }
   }
 
+  let firstPartnerReplacement: Reward | undefined
+  if (taskId === CARELESS_TRAINER_TASK_ID) {
+    firstPartnerReplacement = getFirstPartnerReplacement(tasks, userData.completedTasks)
+    if (!firstPartnerReplacement) {
+      return { success: false, message: 'No original starter choice was found.' }
+    }
+    // Include hidden/fused records too; never replace a partner still owned.
+    const roster = await payload.find({
+      collection: 'pokemon',
+      where: { user: { equals: user.id } },
+      depth: 0,
+      pagination: false,
+      select: { obtainedMethod: true, obtainedSourceId: true, ballType: true, background: true },
+      req,
+    })
+    if (roster.docs.some(isFirstPartnerPokemon)) {
+      return { success: false, message: 'You still have your first partner Pokémon.' }
+    }
+    const eggs = await getActiveEggCount(payload, user.id)
+    if (roster.docs.length + eggs >= (user.maxPokemon || 50)) {
+      return { success: false, message: 'Make room in your Pokémon Box before accepting the replacement.' }
+    }
+  }
+
   const companionServiceRewards = (task.rewards || []).filter(
     (reward) =>
       reward.type === 'active_companion_friendship' ||
@@ -364,7 +390,7 @@ export async function completeTask(
     (reward) => reward.type === 'expedition_lives',
   )
   const rewardsToGrant: Reward[] = filterEligibleRewards(
-    task.rewards as Reward[],
+    firstPartnerReplacement ? [firstPartnerReplacement] : task.rewards as Reward[],
     userData as any,
     { category: task.category, subCategory: task.subCategory },
   ).flatMap((r) => {
@@ -398,6 +424,9 @@ export async function completeTask(
   })
 
   const { summary } = await grantRewards(user.id, rewardsToGrant, { payload, req })
+  if (firstPartnerReplacement && !summary.pokemon.some((pokemon) => pokemon.speciesId === Number(firstPartnerReplacement?.targetId))) {
+    throw new Error('Could not grant the first partner replacement')
+  }
   if (eventClaim) await payload.update({ collection: 'event-participation', id: eventClaim.record.id, data: { claimedAt: new Date().toISOString() }, req })
 
   if (activeCompanion && friendshipGain > 0) {
