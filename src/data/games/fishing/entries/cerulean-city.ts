@@ -39,7 +39,6 @@ export const ceruleanCityFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 5, max: 10 },
-          catchRateModifier: 15,
           timer: 25,
           encounters: {
             entries: [
@@ -103,7 +102,6 @@ export const ceruleanCityFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 8, max: 14 },
-          catchRateModifier: 10,
           timer: 25,
           encounters: {
             entries: [

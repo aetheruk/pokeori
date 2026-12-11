@@ -63,9 +63,24 @@ const SECOND_CHANCE_RATE_UNLOCKS = [
   { level: 72, rate: 20 },
 ] as const
 const ONE_IN_ONE_THOUSAND_CATCH_RATE = 255 / 1000
+export const TUTORIAL_CATCH_LOCATION_ID = 'pallet-orientation-route-1'
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+export function getStartingCatchRate(
+  speciesCaptureRate: number,
+  level: number,
+  locationId?: string,
+): number {
+  if (locationId === TUTORIAL_CATCH_LOCATION_ID) return 255
+
+  // Smoothstep joins the unchanged low-level odds and the capped penalty
+  // without a jump in difficulty at either end.
+  const progress = clamp((level - 15) / (60 - 15), 0, 1)
+  const penalty = 0.5 * progress * progress * (3 - 2 * progress)
+  return clamp(Math.floor(speciesCaptureRate / 2) * (1 - penalty), 0, 255)
 }
 
 export function getCatchStageValue(baseCaptureRate: number): number {

@@ -11,6 +11,7 @@ import { createEconomyRequestId, getEconomyActionResult, runEconomyAction } from
 import { acquireActionLock, checkActionRateLimit, releaseActionLock } from '@/utilities/game-integrity'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { getShinyChance } from '@/utilities/pokemon/shiny-odds'
 import { redis } from '@/utilities/redis'
 import { isRockSmashTapTarget, isValidRockSmashTranscript, rockSmashPokemonPool, rollRockSmashPokemon, rollRockSmashTapTarget } from '@/utilities/research/rock-smash'
@@ -141,7 +142,7 @@ export async function enterRockSmashCatch(input: { startTime: number }) {
     }
     const target = round.cleared
     const species = getPokemonForm(target.formId)
-    const baseCatchRate = Math.min(255, Math.floor((species?.capture_rate || 100) / 2) + 30)
+    const baseCatchRate = getStartingCatchRate(species?.capture_rate || 100, target.level)
     const startTime = round.catchStartTime ?? Date.now()
     const duration = 20
     if (Date.now() >= startTime + duration * 1000) return { success: false as const, error: 'That Pokémon has escaped.' }
@@ -153,7 +154,7 @@ export async function enterRockSmashCatch(input: { startTime: number }) {
       isShiny: target.shiny, rarity: target.shiny ? 'shiny' : 'normal',
       gender: rollPokemonGender(target.speciesId), startTime, expiry: startTime + duration * 1000,
       baseCatchRate, currentCatchRate: baseCatchRate, questionsAnswered: [], itemsUsed: [],
-      levelRange: darkCaveWestLevelRange, catchRateModifier: 30, encounterMode: 'standard',
+      levelRange: darkCaveWestLevelRange, encounterMode: 'standard',
       encounterPool: [...rockSmashPokemonPool], weather: game.weather,
     }
     await interruptCatchStreak(await getPayload({ config: configPromise }), user.id)

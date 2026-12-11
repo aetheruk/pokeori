@@ -19,6 +19,7 @@ import {
   resolveStartAbilityId,
 } from '@/utilities/pokemon/encounter-ability-runtime'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import {
   getPokemonRarityLegacyFields,
@@ -1299,11 +1300,6 @@ export async function startFishingCatch(options?: {
       const speciesId = pokemonEntry.speciesId
       const formId = pokemonEntry.formId || speciesId.toString()
       const speciesData = getPokemonForm(formId) || getPokemonSpecies(speciesId)
-      const baseRate = speciesData?.capture_rate || 100
-      const catchRateMod = rodConfig?.catchRateModifier || 0
-      const initialCatchRate = Math.floor(baseRate / 2)
-      const modifiedBaseRate = Math.min(255, initialCatchRate + catchRateMod)
-
       const isAlpha =
         result.isAlpha ?? rollFishingEncounterAlpha(encounter, result)
       const duration = isAlpha ? ALPHA_CAPTURE_SECONDS : rodConfig?.timer || 30
@@ -1316,6 +1312,7 @@ export async function startFishingCatch(options?: {
         Math.random() * (levelRange.max - levelRange.min + 1) + levelRange.min,
       )
       const level = naturalLevel + (isAlpha ? 5 : 0)
+      const baseCatchRate = isAlpha ? 0 : getStartingCatchRate(speciesData?.capture_rate || 100, level)
 
       const encounterState: EncounterState = {
         userId: user.id,
@@ -1328,13 +1325,12 @@ export async function startFishingCatch(options?: {
         gender: rollPokemonGender(speciesId),
         startTime,
         expiry,
-        baseCatchRate: isAlpha ? 0 : modifiedBaseRate,
-        currentCatchRate: isAlpha ? 0 : modifiedBaseRate,
+        baseCatchRate,
+        currentCatchRate: baseCatchRate,
         questionsAnswered: [],
         itemsUsed: [],
         level,
         levelRange,
-        catchRateModifier: catchRateMod,
         encounterPool: (rodConfig?.encounters.entries || []).map((entry) => ({
           speciesId: entry.speciesId,
           formId: entry.formId,

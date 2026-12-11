@@ -95,7 +95,6 @@ export const vermilionCityLocations: Location[] = [
     encounters: [{ speciesId: 7, formId: '7', chance: 100 }],
     rewards: [],
     timer: 45,
-    catchRateModifier: 2,
     keyEncounter: true,
   },
   {
@@ -133,7 +132,6 @@ export const vermilionCityLocations: Location[] = [
     encounters: [{ speciesId: 7, formId: '7', chance: 100 }],
     rewards: [],
     timer: 45,
-    catchRateModifier: 1,
   },
   {
     id: 'vermilion-squirtle-cove-open',
@@ -168,6 +166,5 @@ export const vermilionCityLocations: Location[] = [
       },
     ],
     timer: 45,
-    catchRateModifier: 1,
   },
 ]

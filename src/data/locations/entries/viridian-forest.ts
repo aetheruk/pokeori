@@ -12,7 +12,6 @@ export const viridianForestLocations: Location[] = [
     },
     background: '/backgrounds/forest.avif',
     timer: 20,
-    catchRateModifier: 1,
     levelRange: {
       min: 3,
       max: 6,
@@ -162,7 +161,6 @@ export const viridianForestLocations: Location[] = [
     },
     background: '/backgrounds/forest.avif',
     timer: 20,
-    catchRateModifier: 1,
     levelRange: {
       min: 5,
       max: 8,
@@ -205,7 +203,6 @@ export const viridianForestLocations: Location[] = [
     },
     background: '/backgrounds/forest.avif',
     timer: 20,
-    catchRateModifier: 1,
     levelRange: {
       min: 5,
       max: 8,

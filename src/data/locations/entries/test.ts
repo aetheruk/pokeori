@@ -14,7 +14,6 @@ export const testLocations: Location[] = [
     },
     background: '/backgrounds/cave.avif',
     timer: 55,
-    catchRateModifier: 25,
     keyEncounter: true,
     barrier: {
       strength: 5,

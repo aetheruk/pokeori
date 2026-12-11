@@ -5,6 +5,7 @@ import {
   type AlphaCapturePokemon,
 } from '@/utilities/pokemon/alpha'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import type { EncounterState } from '../../locations/encounter/actions/types'
 
@@ -46,7 +47,7 @@ export function buildBattleCaptureEncounter(
   const duration = isAlpha ? ALPHA_CAPTURE_SECONDS : STANDARD_CAPTURE_SECONDS
   const captureRate = isAlpha
     ? 0
-    : Math.floor((getPokemonForm(pokemon.formId)?.capture_rate || 100) / 2)
+    : getStartingCatchRate(getPokemonForm(pokemon.formId)?.capture_rate || 100, pokemon.level)
   return {
     userId,
     locationId,

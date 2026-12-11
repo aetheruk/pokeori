@@ -24,6 +24,7 @@ Pokedex progress is stored as normalized `user-pokedex-entries` rows. Each row i
 Release `0.1.1` includes a one-time rarity backfill in the performance-index migration so existing owned Pokemon do not require a full collection scan during normal game syncs.
 
 ## Features
+- Standard capture encounters start at half the species catch rate (rounded down before the level modifier). Starting odds stay the same through level 15, fall smoothly to 50% of that value at level 60, and stay there above 60. Only the first Pallet orientation catch keeps a location boost. Alpha, barrier, and special ball rules still apply; the level penalty does not change per-answer gains.
 - Filter by region, discovery state, and observed type, with an explicit result count and clear action.
 - Search by visible name/form or National number. Undiscovered names, forms, types, traits, and ability data never participate in filtering or accessible labels.
 - Records reveal progressively: undiscovered entries show only their number and silhouette; seen entries reveal identity, type, habitat, and appearance; caught entries reveal measurements, stats, forms, moves, and research.
