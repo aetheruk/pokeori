@@ -45,6 +45,8 @@ export interface EncounterState {
   currentCatchRate: number
   questionsAnswered: string[]
   itemsUsed: string[]
+  /** Chosen before entering the encounter, unlike items used during it. */
+  encounterItemId?: string
   totalCorrectAnswers?: number
   consecutiveCorrectAnswers?: number
   barrier?: EncounterBarrierState

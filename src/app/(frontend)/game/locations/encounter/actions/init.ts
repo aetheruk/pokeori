@@ -119,6 +119,8 @@ import {
 
 type StartEncounterOptions = {
   encounterItemId?: string
+  /** Repeat the previous encounter's start item if stock allows. */
+  replayEncounterItemId?: string
   gridAdventureObjectKey?: string
   /** Backward-compatible alias for older Explore clients. */
   repelItemId?: string
@@ -179,8 +181,10 @@ export async function startEncounter(
       consumedPokemonIds && consumedPokemonIds.length > 0
         ? [...consumedPokemonIds].sort().join(',')
         : 'none'
-    const encounterItemId = options.encounterItemId || options.repelItemId
-    const encounterItemKey = encounterItemId || 'none'
+    const requestedItemId = options.encounterItemId || options.repelItemId
+    const replayItemId = requestedItemId ? undefined : options.replayEncounterItemId
+    let encounterItemId = requestedItemId || replayItemId
+    const encounterItemKey = replayItemId ? `replay:${replayItemId}` : encounterItemId || 'none'
     const gridAdventureObjectKey = options.gridAdventureObjectKey || 'none'
     const startResultKey = `encounter:start:result:${user.id}:${locationId}:${consumedKey}:${encounterItemKey}:${gridAdventureObjectKey}`
 
@@ -593,7 +597,6 @@ export async function startEncounter(
 
     // Handle Item Consumption
     const itemsToConsume: Record<string, number> = {}
-    let hasConsumption = false
 
     for (const req of allReqsAndCriteria) {
       if (
@@ -603,20 +606,22 @@ export async function startEncounter(
       ) {
         itemsToConsume[req.targetId] =
           (itemsToConsume[req.targetId] || 0) + (req.count || 1)
-        hasConsumption = true
       }
     }
 
-    if (encounterItemId) {
-      itemsToConsume[encounterItemId] = (itemsToConsume[encounterItemId] || 0) + 1
-      hasConsumption = true
-    }
-
-    if (hasConsumption) {
+    if (encounterItemId || Object.keys(itemsToConsume).length > 0) {
       const currentInventory = await getUserInventoryMap(
         payload as any,
         user.id,
       )
+      // Check inside the usual start lock, against the same inventory used
+      // to settle costs. A replay must not borrow from mandatory entry items.
+      if (replayItemId && (currentInventory[replayItemId] || 0) <= (itemsToConsume[replayItemId] || 0)) {
+        encounterItemId = undefined
+      }
+      if (encounterItemId) {
+        itemsToConsume[encounterItemId] = (itemsToConsume[encounterItemId] || 0) + 1
+      }
       const newInventory = { ...currentInventory }
 
       for (const [itemId, count] of Object.entries(itemsToConsume)) {
@@ -629,7 +634,9 @@ export async function startEncounter(
       Object.keys(inventoryMap).forEach((itemId) => delete inventoryMap[itemId])
       Object.assign(inventoryMap, newInventory)
 
-      await setUserInventoryMap(payload as any, user.id, newInventory)
+      if (Object.keys(itemsToConsume).length > 0) {
+        await setUserInventoryMap(payload as any, user.id, newInventory)
+      }
     }
 
     const currenciesToConsume: Record<string, number> = {}
@@ -849,6 +856,7 @@ export async function startEncounter(
       currentCatchRate: barrierConfig ? 0 : baseCatchRate,
       questionsAnswered: [],
       itemsUsed: encounterItemId ? [encounterItemId] : [],
+      encounterItemId,
       totalCorrectAnswers: 0,
       consecutiveCorrectAnswers: 0,
       barrier: barrierConfig
@@ -1168,6 +1176,7 @@ export const getEncounter = cache(async () => {
     encounterLevel: state.level,
     kidMode: user.kidMode || false,
     itemsUsed: state.itemsUsed || [],
+    encounterItemId: state.encounterItemId,
     hasCaughtEncounterSpecies,
     activeAbility,
     companionFormId: activePoke.docs[0]

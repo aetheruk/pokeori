@@ -1,3 +1,5 @@
+Release `0.69.117`: Play Again after a wild catch reuses the same pre-encounter item if another is in the bag after entry costs. It opens a normal encounter if the item is out of stock, and never repeats items used mid-encounter.
+
 Release `0.69.116`: Starting catch odds use half the species rate with no level penalty through level 15, a smooth reduction to half those odds at level 60, and no further penalty above 60. Only the Pallet orientation catch retains a location boost. New encounters freeze the Pokémon level at entry; answer gains, throw rules, and zero-start Alpha captures are unchanged.
 
 Release `0.69.115`: Pokémon can have a separate release lock, which protects Mt. Moon’s story Shadow Magikarp (including existing copies) from release and other permanent handovers. Releasing or handing over a Legendary, Mythical or non-Normal/non-Shadow Pokémon now asks for a second confirmation.
