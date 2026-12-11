@@ -19,6 +19,7 @@ const payload: any = {
   update: async ({ data }: any) => Object.assign(user, structuredClone(data)),
 }
 mock.module('server-only', () => ({}))
+mock.module('@/utilities/day-care/eggs', () => ({ getActiveEggCount: async () => 0 }))
 mock.module('payload', () => ({ getPayload: async () => payload }))
 mock.module('@/payload.config', () => ({ default: {} }))
 mock.module('next/cache', () => ({ revalidatePath() {} }))

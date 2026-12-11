@@ -37,6 +37,17 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('requirements and criteria semantics', () => {
+  test('a first partner counts for owning a Pokemon but not for handing it over', () => {
+    const starter = { speciesId: 3, formId: '3', obtainedMethod: 'starter' } as RequirementData['pokemon'][number]
+    const owns: TaskCondition = { type: 'pokemon_owned', targetId: '3' }
+    const data = { ...baseRequirementData, pokemon: [starter] }
+    expect(checkRequirement(data, owns)).toBe(true)
+    expect(checkRequirement(data, { ...owns, consume: true })).toBe(false)
+    expect(checkRequirement({
+      ...data, pokemon: [starter, { ...starter, obtainedMethod: 'caught' }],
+    }, { ...owns, consume: true })).toBe(true)
+  })
+
   test('catch streak criteria use only the named location’s historical personal best', () => {
     const condition: TaskCondition = {
       type: 'location_catch_streak',

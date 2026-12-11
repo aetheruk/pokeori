@@ -7,6 +7,7 @@ import {
 } from '@/utilities/artisan/material-drops'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { getPokemonResearchLevel } from '@/utilities/research/research-levels'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from './first-partner'
 
 type ReleasePokemon = Pick<
   Pokemon,
@@ -32,8 +33,9 @@ export function getPokemonReleaseBlockMessage(
     | 'isCompanion'
     | 'fusedWithPokemonId'
     | 'fusedIntoPokemonId'
-  >,
+  > & Parameters<typeof isFirstPartnerPokemon>[0],
 ): string | null {
+  if (isFirstPartnerPokemon(pokemon)) return FIRST_PARTNER_PROTECTED_MESSAGE
   if (pokemon.locked) return 'Cannot release a locked Pokemon!'
   if (pokemon.onBattleTeam)
     return 'Cannot release a Pokemon in your battle team!'

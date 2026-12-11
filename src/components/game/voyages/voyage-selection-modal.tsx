@@ -31,6 +31,7 @@ import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
 import type { RequirementData } from '@/utilities/requirements'
 import { completeVoyage, startVoyage } from '@/utilities/voyages/actions'
 import { isVoyagePokemonEligible } from '@/utilities/voyages/eligibility'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 
 interface VoyageSelectionModalProps {
   voyage: VoyageConfig | null
@@ -64,7 +65,7 @@ export function VoyageSelectionModal({
   const eligiblePokemon = useMemo(() => {
     if (!voyage || activeVoyageData) return []
     return userPokemon.filter((p) => {
-      if (p.locked) return false
+      if (p.locked || isFirstPartnerPokemon(p)) return false
       const criteria = voyage.pokemonCriteria
       if (!criteria) return true
       return isVoyagePokemonEligible(p, criteria)

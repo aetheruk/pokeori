@@ -79,6 +79,7 @@ export const EXPLORE_POKEMON_SELECT = {
   level: true,
   nature: true,
   ballType: true,
+  background: true,
   size: true,
   isAlpha: true,
   shiny: true,

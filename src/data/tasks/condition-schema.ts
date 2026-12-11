@@ -29,6 +29,7 @@ const pokemonCriteriaSchema = z
     isRadiant: z.boolean().optional(),
     identified: z.boolean().optional(),
     partner: z.boolean().optional(),
+    firstPartner: z.boolean().optional(),
     form: z.string().optional(),
     formId: z.string().optional(),
     stats: statRequirementsSchema.optional(),

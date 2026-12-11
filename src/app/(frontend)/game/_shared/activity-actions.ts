@@ -1,4 +1,5 @@
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import 'server-only'
 
 // Shared server runtime for Mini Games and Field Research.
@@ -625,7 +626,7 @@ async function getGridAdventureObjectEligibility(
     )
     const eligiblePokemon = consumedPokemonCriteria.length
       ? userData.pokemon.filter((pokemon) =>
-          !(pokemon as any).locked &&
+          !pokemon.locked && !isFirstPartnerPokemon(pokemon) &&
           consumedPokemonCriteria.some((condition) => {
             if (condition.pokemonCriteria) {
               return isPokemonEligible(pokemon, condition.pokemonCriteria)
@@ -1966,6 +1967,9 @@ export async function startGameActivity(
 
           if (userPokemon.length !== validatedConsumedPokemonIds.length) {
             return { success: false, error: 'Invalid Pokemon selection' }
+          }
+          if (userPokemon.some(isFirstPartnerPokemon)) {
+            return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
           }
 
           // Verify each criteria is met by the selection

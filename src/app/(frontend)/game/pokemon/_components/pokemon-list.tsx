@@ -78,6 +78,7 @@ import { cn } from '@/lib/utils'
 import type { Pokemon } from '@/payload-types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import {
   isValidBattleTeamPosition,
@@ -268,6 +269,7 @@ export function PokemonList({
   const canBulkReleasePokemon = useCallback(
     (pokemon: Pokemon) =>
       !isSelectingPokemonForItem &&
+      !isFirstPartnerPokemon(pokemon) &&
       !pokemon.locked &&
       !pokemon.onBattleTeam &&
       !pokemon.partner &&

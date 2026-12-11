@@ -1,6 +1,7 @@
 import type { User, Pokemon } from '@/payload-types'
 import type { StoryState } from '@/utilities/story-state'
 import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { regionCategories } from '@/data/region-map'
 import type {
   TaskCondition,
@@ -281,6 +282,8 @@ export function isPokemonEligible(
   pokemon: Pokemon,
   criteria: PokemonCriteria,
 ): boolean {
+  if (criteria.firstPartner !== undefined && isFirstPartnerPokemon(pokemon) !== criteria.firstPartner)
+    return false
   if (criteria.speciesId && pokemon.speciesId !== criteria.speciesId)
     return false
   if (!matchesPokemonOriginValue(pokemon.obtainedRegion, criteria.region))
@@ -406,6 +409,7 @@ export function getRequirementProgress(
 
     case 'pokemon_owned': {
       current = pokemon.filter((p) => {
+        if (condition.consume && isFirstPartnerPokemon(p)) return false
         if (condition.pokemonCriteria) {
           return isPokemonEligible(p, condition.pokemonCriteria)
         }

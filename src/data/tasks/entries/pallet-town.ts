@@ -1,4 +1,5 @@
 import { Task } from '../../types'
+import { buildCarelessTrainerTask } from '../../first-partner-recovery'
 
 const palletOrientationRequirements: Task['requirements'] = [
   {
@@ -19,7 +20,7 @@ const palletOrientationRequirements: Task['requirements'] = [
   },
 ]
 
-export const palletTownTasks: Task[] = [
+const authoredPalletTownTasks: Task[] = [
   // Debug task for Enter Modal feature
   // {
   //   id: 'debug-enter-modal',
@@ -3622,4 +3623,9 @@ export const palletTownTasks: Task[] = [
       closeButtonText: 'Head for New Bark Town',
     },
   },
+]
+
+export const palletTownTasks: Task[] = [
+  ...authoredPalletTownTasks,
+  buildCarelessTrainerTask(authoredPalletTownTasks),
 ]
