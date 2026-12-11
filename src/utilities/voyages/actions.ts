@@ -15,6 +15,7 @@ import { recordDailyActivityProgress } from '@/utilities/tasks/daily-progress'
 import { getEconomyActionErrorMessage, runEconomyAction } from '@/utilities/economy/transactions'
 import { isVoyagePokemonEligible } from './eligibility'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 
 export type VoyageResult = {
   success: boolean
@@ -114,6 +115,9 @@ export async function startVoyage(
   // Locked Pokémon are excluded by the selector and may not be consumed.
   if (userPokemon.some(isFirstPartnerPokemon)) {
     return { success: false, message: FIRST_PARTNER_PROTECTED_MESSAGE }
+  }
+  if (userPokemon.some(isPokemonReleaseLocked)) {
+    return { success: false, message: POKEMON_RELEASE_LOCKED_MESSAGE }
   }
   if (userPokemon.some((p) => p.locked)) {
     return { success: false, message: 'Locked Pokémon cannot be sent on a voyage' }

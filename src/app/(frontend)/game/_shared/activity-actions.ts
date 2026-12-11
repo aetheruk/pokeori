@@ -1,5 +1,6 @@
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import 'server-only'
 
 // Shared server runtime for Mini Games and Field Research.
@@ -626,7 +627,7 @@ async function getGridAdventureObjectEligibility(
     )
     const eligiblePokemon = consumedPokemonCriteria.length
       ? userData.pokemon.filter((pokemon) =>
-          !pokemon.locked && !isFirstPartnerPokemon(pokemon) &&
+          !pokemon.locked && !isFirstPartnerPokemon(pokemon) && !isPokemonReleaseLocked(pokemon) &&
           consumedPokemonCriteria.some((condition) => {
             if (condition.pokemonCriteria) {
               return isPokemonEligible(pokemon, condition.pokemonCriteria)
@@ -1970,6 +1971,9 @@ export async function startGameActivity(
           }
           if (userPokemon.some(isFirstPartnerPokemon)) {
             return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
+          }
+          if (userPokemon.some(isPokemonReleaseLocked)) {
+            return { success: false, error: POKEMON_RELEASE_LOCKED_MESSAGE }
           }
 
           // Verify each criteria is met by the selection

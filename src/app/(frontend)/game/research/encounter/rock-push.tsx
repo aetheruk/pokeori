@@ -51,6 +51,7 @@ import {
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import type { TaskCondition } from '@/data/tasks/types'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 import { GridAdventurePartyManager } from './grid-adventure-party-manager'
 import type { Pokemon } from '@/payload-types'
 import type {
@@ -307,6 +308,7 @@ const buildScreenRuntimeState = (
 
 export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
   useGameMusic(encounter)
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
   const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<import('@/utilities/requirements/analysis').GameDataKeys[] | undefined>(undefined)
   const { playSfx } = useAudio()
@@ -1000,8 +1002,10 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
       return
     }
     const { interaction, selectedPokemonIds } = pendingPokemonSelection
-    setPendingPokemonSelection(null)
-    void launchGridObjectInteraction(interaction, {}, selectedPokemonIds)
+    confirmPermanentLoss(selectedPokemonIds, interaction.eligiblePokemon, () => {
+      setPendingPokemonSelection(null)
+      void launchGridObjectInteraction(interaction, {}, selectedPokemonIds)
+    })
   }
 
   useEffect(() => {
@@ -2338,6 +2342,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
         </div>
       )}
 
+      {rarePokemonLossWarning}
       {result && (
         <RewardResultOverlay
           result={result}

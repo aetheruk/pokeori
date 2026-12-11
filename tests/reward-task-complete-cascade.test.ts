@@ -338,6 +338,27 @@ describe('task_complete reward cascading', () => {
     })
   })
 
+  test('the Mt. Moon Pokémon reward stores its independent release lock', async () => {
+    const { mtMoonTasks } = await import('@/data/tasks/entries/mt-moon')
+    const { resolveTaskPokemonOrigin } = await import('@/utilities/pokemon/origin')
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const task = mtMoonTasks.find((entry) => entry.id === 'magikarp-secret-deal')!
+    const gift = task.rewards.find((entry) => entry.type === 'pokemon')!
+    await grantRewards('user-1', [{
+      ...gift,
+      pokemonData: { ...gift.pokemonData, ...resolveTaskPokemonOrigin(task, gift) },
+    }], { ...transactionOptions, skipDropChance: true })
+
+    const [created] = payloadMock.create.mock.calls.filter(([args]) => args.collection === 'pokemon')
+    expect(created?.[0].data).toMatchObject({
+      speciesId: 129,
+      obtainedSourceId: 'magikarp-secret-deal',
+      rarity: 'shadow',
+      releaseLocked: true,
+    })
+    expect(created?.[0].data).not.toHaveProperty('nameLocked')
+  })
+
   test('egg rewards create the requested variant egg', async () => {
     const { grantRewards } = await import('@/utilities/rewards/reward-logic')
 

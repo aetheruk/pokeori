@@ -79,6 +79,8 @@ import type { Pokemon } from '@/payload-types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import {
   isValidBattleTeamPosition,
@@ -270,12 +272,16 @@ export function PokemonList({
     (pokemon: Pokemon) =>
       !isSelectingPokemonForItem &&
       !isFirstPartnerPokemon(pokemon) &&
+      !isPokemonReleaseLocked(pokemon) &&
       !pokemon.locked &&
       !pokemon.onBattleTeam &&
       !pokemon.partner &&
-      !pokemon.isCompanion,
+      !pokemon.isCompanion &&
+      !pokemon.fusedWithPokemonId &&
+      !pokemon.fusedIntoPokemonId,
     [isSelectingPokemonForItem],
   )
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const exitBulkReleaseMode = useCallback(() => {
     setIsBulkReleaseMode(false)
@@ -1847,7 +1853,9 @@ export function PokemonList({
               Cancel
             </Button>
             <Button
-              onClick={handleConfirmBulkRelease}
+              onClick={() => confirmPermanentLoss(bulkReleaseIds, pokemonList, () => {
+                void handleConfirmBulkRelease()
+              })}
               disabled={isBulkReleasingPokemon || bulkReleaseIds.length === 0}
               className="min-h-11 flex-1 bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
             >
@@ -1857,6 +1865,7 @@ export function PokemonList({
         </DialogContent>
       </Dialog>
 
+      {rarePokemonLossWarning}
       <RewardResultOverlay
         result={releaseResult}
         onClose={() => {

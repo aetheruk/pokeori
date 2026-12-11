@@ -61,6 +61,7 @@ export interface Reward {
   icon?: TaskIcon
   isCompanion?: boolean
   pokemonData?: {
+    releaseLocked?: boolean
     level?: number
     formId?: string
     ability?: string

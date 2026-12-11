@@ -77,6 +77,7 @@ const eventRewardSchema = rewardSchema.extend({
     .optional(),
   pokemonData: z
     .object({
+      releaseLocked: z.boolean().optional(),
       level: level.optional(),
       formId: id.optional(),
       ability: id.optional(),

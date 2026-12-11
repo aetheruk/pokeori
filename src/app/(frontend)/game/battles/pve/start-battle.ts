@@ -1,5 +1,6 @@
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import { getPayload } from 'payload'
 import { randomUUID } from 'node:crypto'
 import configPromise from '@payload-config'
@@ -280,6 +281,9 @@ export async function startBattle(
     }
     if (userPokemon.some(isFirstPartnerPokemon)) {
       return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
+    }
+    if (userPokemon.some(isPokemonReleaseLocked)) {
+      return { success: false, error: POKEMON_RELEASE_LOCKED_MESSAGE }
     }
 
     for (const req of pokemonCriteria) {

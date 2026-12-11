@@ -25,6 +25,7 @@ import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
@@ -2204,7 +2205,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         0,
       )
       const eligiblePokemon = userData.pokemon.filter((p) => {
-        if (p.locked || isFirstPartnerPokemon(p)) return false
+        if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
         return consumePokemonCriteria.some((c: any) => {
           if (c.pokemonCriteria) return isPokemonEligible(p, c.pokemonCriteria)
           if (c.targetId) return p.speciesId === Number(c.targetId)

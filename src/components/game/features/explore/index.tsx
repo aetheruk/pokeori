@@ -783,6 +783,8 @@ function ExploreListContent({
         </Suspense>
       )}
 
+      {actions.rarePokemonLossWarning}
+
       <ShopModal
         shop={actions.activeShop}
         open={!!actions.activeShop}
