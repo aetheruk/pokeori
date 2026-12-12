@@ -60,7 +60,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Vortex } from '@/components/ui/vortex'
+import { EvolutionBackdrop } from './evolution-backdrop'
 import { useUser } from '@/context/UserContext'
 import { ABILITIES } from '@/data/abilities'
 import { getLevelEvolutionCatalystForEvolution } from '@/data/evolution-catalysts'
@@ -2499,18 +2499,7 @@ function EvolutionOverlay({
         <DialogTitle className="sr-only">
           {displayPokemonName} Evolution
         </DialogTitle>
-        {/* Background Effects */}
-        <div className="absolute inset-0 z-0">
-          <Vortex
-            backgroundColor="black"
-            rangeY={800}
-            particleCount={500}
-            baseHue={170}
-            baseSpeed={0.5}
-            rangeSpeed={2}
-            containerClassName="w-full h-full"
-          />
-        </div>
+        <EvolutionBackdrop />
 
         {/* Pokemon Container */}
         <div className="relative z-10 w-64 h-64 pointer-events-none">

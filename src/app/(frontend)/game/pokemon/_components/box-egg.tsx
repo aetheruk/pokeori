@@ -8,6 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import { BoxTileBackground } from './box-tile-background'
+import { EvolutionBackdrop } from './evolution-backdrop'
 
 export type BoxEgg = {
   id: string
@@ -112,18 +113,13 @@ export function EggCard({
   )
 }
 
-const hatchCaptions = {
-  warm: 'Something is stirring…',
-  cracking: 'It’s going to hatch!',
-  flash: 'Oh?',
-  reveal: 'A new friend is emerging…',
-}
+type HatchPhase = 'warm' | 'cracking' | 'flash' | 'reveal'
 
 export function EggHatchOverlay({ rarity, onComplete }: {
   rarity?: string | null
   onComplete: () => void
 }) {
-  const [phase, setPhase] = useState<keyof typeof hatchCaptions>('warm')
+  const [phase, setPhase] = useState<HatchPhase>('warm')
   const complete = useEffectEvent(onComplete)
   useEffect(() => {
     const cracking = setTimeout(() => setPhase('cracking'), 900)
@@ -148,7 +144,7 @@ export function EggHatchOverlay({ rarity, onComplete }: {
       >
         <DialogTitle className="sr-only">An Egg is hatching</DialogTitle>
         <DialogDescription className="sr-only">The egg is about to open.</DialogDescription>
-        <div className="absolute inset-0 bg-[#172733] bg-[radial-gradient(ellipse_at_50%_44%,#3c6366_0%,#213d49_39%,transparent_76%)]" aria-hidden="true" />
+        <EvolutionBackdrop />
         <div className="relative z-10 flex w-full flex-col items-center gap-6 px-4">
           <div className="relative grid aspect-square w-[min(68vw,38dvh,272px)] place-items-center">
             <div className="absolute inset-[8%] rounded-full border border-white/10" aria-hidden="true" />
@@ -167,7 +163,7 @@ export function EggHatchOverlay({ rarity, onComplete }: {
             </div>
           </div>
           <p className="relative z-30 rounded-full border border-white/25 bg-[#172733] px-4 py-2 text-center text-base font-bold leading-snug text-[#f9f9f9] shadow-lg sm:text-lg" role="status">
-            {hatchCaptions[phase]}
+            {phase === 'reveal' ? 'A Pokémon Hatched!' : 'Oh?'}
           </p>
         </div>
         <div
