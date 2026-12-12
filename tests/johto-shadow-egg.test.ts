@@ -48,8 +48,10 @@ describe('Returning to Elm’s Lab with the Crystal', () => {
     })
   })
 
-  test('keeps the lab chain as the latest Journey Journal checkpoints', () => {
-    expect(journalEntries.slice(-3).map(({ taskId }) => taskId))
+  test('keeps the lab chain in order before the journey to Violet City', () => {
+    const firstLabIndex = journalEntries.findIndex(({ taskId }) => taskId === chain[0][0])
+    expect(firstLabIndex).toBeGreaterThanOrEqual(0)
+    expect(journalEntries.slice(firstLabIndex, firstLabIndex + chain.length).map(({ taskId }) => taskId))
       .toEqual(chain.map(([taskId]) => taskId))
   })
 })

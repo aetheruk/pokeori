@@ -34,6 +34,7 @@ import { victoryRoadFishing } from './entries/victory-road'
 import { indigoPlateauFishing } from './entries/indigo-plateau'
 import { newBarkTownFishing } from './entries/new-bark-town'
 import { cherrygroveCityFishing } from './entries/cherrygrove-city'
+import { route31Fishing } from './entries/route-31'
 import { darkCaveWestFishing } from './entries/dark-cave-west'
 import { darkCaveEastFishing } from './entries/dark-cave-east'
 import { route29Headbutt } from './entries/route-29-headbutt'
@@ -70,6 +71,7 @@ export const fishingGames: FishingGameConfig[] = [
   ...indigoPlateauFishing,
   ...newBarkTownFishing,
   ...cherrygroveCityFishing,
+  ...route31Fishing,
   ...darkCaveWestFishing,
   ...darkCaveEastFishing,
   route29Headbutt,
