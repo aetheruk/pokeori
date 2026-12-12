@@ -1975,7 +1975,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         (preview: EncounterPreview | null): preview is EncounterPreview =>
           preview !== null,
       )
-      .sort((a, b) => Number(a.isLocked) - Number(b.isLocked))
+      .sort((a: EncounterPreview, b: EncounterPreview) => Number(a.isLocked) - Number(b.isLocked))
     const selectedLockedEncounter = encounterPreviews.find(
       (preview: EncounterPreview) =>
         preview.key === expandedLockedEncounterKey && preview.isLocked,
