@@ -467,8 +467,9 @@ mock.module('@/data/games/fishing', () => ({
 mock.module('@/app/(frontend)/game/_shared/activity-actions', () => ({
   getUser: async () => user,
 }))
+let namedRequirementsData: any = { completedTasks: [] }
 mock.module('@/utilities/game-data', () => ({
-  getGameUserData: async () => ({}),
+  getGameUserData: async () => namedRequirementsData,
 }))
 const {
   attemptHook,
@@ -1009,3 +1010,55 @@ store.set('encounter:owner', emperorEncounter)
 assert.equal((await attemptCapture('master-ball', undefined, 'emperor-name-lock')).caught, true)
 assert.equal(ownedPokemon.name, 'The Emperor')
 assert.equal(ownedPokemon.nameLocked, true)
+
+// Named encounters use the same start and capture actions as a regular wild catch.
+const { JOHTO_IT_HATCHED_TASK_ID } = await import('@/data/johto-crystal-investigation')
+Object.assign(location, {
+  id: 'route-31-catch', isRandomEvent: false, category: 'Johto', subCategory: 'Violet City',
+  timer: 20, levelRange: { min: 32, max: 32 },
+  encounters: [{ speciesId: 69, formId: '69', chance: 100, rarity: 'normal' }],
+})
+try {
+  Math.random = () => 0.01
+  store.delete('encounter:owner')
+  await startEncounter(location.id)
+  assert.equal(store.get('encounter:owner').namedPokemon, undefined)
+  store.delete('encounter:owner')
+  namedRequirementsData = {
+    completedTasks: [{ taskId: JOHTO_IT_HATCHED_TASK_ID, count: 1, completedAt: '2026-12-12T00:00:00Z' }],
+  }
+  await startEncounter(location.id)
+  const jimEncounter = store.get('encounter:owner')
+  assert.equal(jimEncounter.namedPokemon.name, 'Rapid Jim')
+  assert.equal(jimEncounter.alphaPokemon, undefined)
+  assert.equal(jimEncounter.rarity, 'normal')
+  inventory = { 'master-ball': 1 }
+  const namedCatch = await attemptCapture('master-ball', undefined, 'named-direct-catch')
+  assert.equal(namedCatch.caught, true)
+  assert.equal(namedCatch.pokemonName, 'Rapid Jim')
+  assert.equal(ownedPokemon.name, 'Rapid Jim')
+  assert.equal(ownedPokemon.ivs.speed, 31)
+  assert.equal(ownedPokemon.evs.speed, 252)
+  assert.equal(ownedPokemon.nature, 'hasty')
+  assert.equal(ownedPokemon.nameLocked, true)
+  assert.equal(ownedPokemon.releaseLocked, true)
+  assert.equal(grantedRewards.at(-1)?.find((r) => r.type === 'pokemon_research_xp' && r.targetId === '69')?.quantity, 3)
+
+  const jim = makeBattlePokemon({
+    ...ownedPokemon, ivs: { ...ownedPokemon.ivs, attack: 17 }, namedPokemonId: 'rapid-jim', currentHp: 0,
+  })
+  const routeBattle = battles.find(({ id }) => id === 'route-31-battle')!
+  const won = makePveBattleState({
+    battleId: routeBattle.id, status: 'won', isWildBattle: true,
+    battleCapturePokemon: { ...ownedPokemon, ivs: jim.ivs, namedPokemonId: jim.namedPokemonId },
+    enemyTeam: [jim],
+  })
+  const followUp = buildBattleCaptureEncounter(won, routeBattle, user.id, Date.now())!
+  store.set('encounter:owner', followUp)
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-after-battle')).caught, true)
+  assert.equal(ownedPokemon.ivs.attack, 17)
+  assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+} finally {
+  Math.random = originalRandom
+}

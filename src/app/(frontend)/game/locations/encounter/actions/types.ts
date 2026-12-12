@@ -26,6 +26,7 @@ export interface EncounterState {
   /** A battle already completed successfully before its optional catch session. */
   gridAdventureReturnOutcome?: 'won'
   battleCapturePokemon?: import('@/utilities/pokemon/alpha').BattleCapturePokemon
+  namedPokemon?: import('@/data/named-pokemon').NamedPokemonEncounter
   battleCaptureId?: string
   alphaPokemon?: import('@/utilities/pokemon/alpha').AlphaCapturePokemon
   alphaBattleId?: string

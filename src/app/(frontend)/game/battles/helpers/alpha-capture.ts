@@ -19,6 +19,7 @@ export function buildBattleCaptureEncounter(
 ): EncounterState | null {
   const pokemon = state.battleCapturePokemon || state.alphaCapturePokemon
   const isAlpha = pokemon?.isAlpha === true
+  const namedPokemonId = pokemon?.namedPokemonId
   const isVariant =
     !!pokemon && resolvePokemonRarity(pokemon) !== 'normal'
   if (
@@ -29,7 +30,7 @@ export function buildBattleCaptureEncounter(
     state.alphaCaptureStartedAt ||
     state.battleCaptureStartedAt ||
     !pokemon ||
-    (!isAlpha && (!config.allowVariantCatches || !isVariant)) ||
+    (!isAlpha && !namedPokemonId && (!config.allowVariantCatches || !isVariant)) ||
     !state.enemyTeam.some(
       (enemy) =>
         enemy.currentHp <= 0 &&
@@ -37,7 +38,9 @@ export function buildBattleCaptureEncounter(
         enemy.formId === pokemon.formId &&
         (isAlpha
           ? enemy.isAlpha
-          : resolvePokemonRarity(enemy) === resolvePokemonRarity(pokemon)),
+          : namedPokemonId
+            ? enemy.namedPokemonId === namedPokemonId
+            : resolvePokemonRarity(enemy) === resolvePokemonRarity(pokemon)),
     )
   ) {
     return null
@@ -82,7 +85,7 @@ export function buildBattleCaptureEncounter(
       name: config.subCategory || config.name,
       description: isAlpha
         ? 'Capture the defeated Alpha Pokémon.'
-        : 'Capture the defeated variant Pokémon.',
+        : namedPokemonId ? `Capture ${pokemon.name}.` : 'Capture the defeated variant Pokémon.',
       category: config.category,
       subCategory: config.subCategory,
       icon: { type: 'pokemon', id: pokemon.formId },

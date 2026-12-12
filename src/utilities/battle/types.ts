@@ -69,6 +69,8 @@ export interface BattleShoutBoost {
 }
 
 export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
+  /** Frozen only on a naturally rolled Named Pokémon opponent. */
+  namedPokemonId?: string
   stats: {
     hp: number
     attack: number
