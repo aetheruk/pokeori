@@ -19,3 +19,14 @@ export const JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID = 'dark-cave-crumbling-rock
 export const JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID = 'dark-cave-break-through'
 export const JOHTO_ROCK_SMASH_GAME_ID = 'dark-cave-west-rock-smash'
 export const JOHTO_ROCK_SMASH_BREAK_THROUGH_WINS = 10
+
+export const JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID = 'new-bark-returning-with-the-crystal'
+export const JOHTO_PROFESSORS_IMPULSE_TASK_ID = 'new-bark-the-professors-impulse'
+export const JOHTO_IT_HATCHED_TASK_ID = 'new-bark-it-hatched'
+
+export const JOHTO_SHADOW_EGG_CUTSCENE = {
+  id: 'shadow-dedenne-hatch',
+  formId: '702',
+  name: 'Dedenne',
+  rarity: 'shadow',
+} as const
