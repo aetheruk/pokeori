@@ -14,11 +14,15 @@ const [study] = route29FieldObservationEntries
 const chikoritaSprite = encodeURIComponent(getPokemonImageUrl('152', 'sprite'))
 const pidgeySprite = encodeURIComponent(getPokemonImageUrl('16', 'sprite'))
 
-test('Route 29 Catch, Battle and Study keep locked Chikorita anonymous even when already caught elsewhere', () => {
+function chikoritaFirst<T extends { speciesId?: number }>(pool: T[]) {
+  return [...pool.filter((entry) => entry.speciesId === 152), ...pool.filter((entry) => entry.speciesId !== 152)]
+}
+
+test('Catch, Battle and Study put locked encounters last and keep Chikorita anonymous', () => {
   for (const item of [
-    { ...location, type: 'location', originalData: location },
-    { ...battle, type: 'battle', originalData: battle },
-    { ...study, type: 'field-research', originalData: { ...study, gameType: 'field-observation' } },
+    { ...location, type: 'location', originalData: { ...location, encounters: chikoritaFirst(location.encounters) } },
+    { ...battle, type: 'battle', originalData: { ...battle, enemyTeam: chikoritaFirst(battle.enemyTeam) } },
+    { ...study, type: 'field-research', originalData: { ...study, gameType: 'field-observation', settings: { ...study.settings, pokemonPool: chikoritaFirst(study.settings.pokemonPool) } } },
   ]) {
     const data = {
       user: { trainerName: 'Tester' },
@@ -31,6 +35,7 @@ test('Route 29 Catch, Battle and Study keep locked Chikorita anonymous even when
     expect(before).toContain(pidgeySprite)
     expect(before).toContain('Show hidden requirements for inhabitant')
     expect(before).toMatch(/<button[^>]*data-haptic-disabled="true"[^>]*aria-label="Show hidden requirements for inhabitant"/)
+    expect(before.indexOf('title="Caught Pokemon"')).toBeLessThan(before.indexOf('Show hidden requirements for inhabitant'))
     expect(before).not.toContain(chikoritaSprite)
     expect(before).not.toContain('Chikorita')
     expect(before).not.toContain('Out of the Hedgerow')
