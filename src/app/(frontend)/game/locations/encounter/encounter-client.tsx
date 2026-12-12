@@ -163,6 +163,7 @@ interface EncounterData {
   encounterLevel?: number
   kidMode?: boolean
   itemsUsed?: string[]
+  encounterItemId?: string
   hasCaughtEncounterSpecies?: boolean
   activeAbility?: AbilityConfig
   abilityEscapeAttempted?: boolean

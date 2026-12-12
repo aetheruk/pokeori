@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAudio } from '@/context/AudioContext'
@@ -29,7 +29,9 @@ import {
   startBattle,
   startVsSeekerBattle,
 } from '@/app/(frontend)/game/battles/actions'
+import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
 import { tasks } from '@/data/tasks'
+import type { Task } from '@/data/tasks/types'
 import { acceptEventTask } from '@/utilities/events/actions'
 import { expeditions } from '@/data/expeditions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
@@ -51,6 +53,9 @@ export function useExploreActions(
   const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [taskCutscene, setTaskCutscene] = useState<Task | null>(null)
+  const cutsceneCompletion = useRef<{ taskId: string; requestId: string } | null>(null)
+  const submittingCutscene = useRef(false)
 
   // Modal States managed here to keep main component clean
   const [selectedItem, setSelectedItem] = useState<ExploreItem | null>(null)
@@ -446,6 +451,35 @@ export function useExploreActions(
     }
   }
 
+  const completeTaskCutscene = async () => {
+    if (!taskCutscene || submittingCutscene.current) return
+    const { id } = taskCutscene
+    if (cutsceneCompletion.current?.taskId !== id) {
+      cutsceneCompletion.current = { taskId: id, requestId: crypto.randomUUID() }
+    }
+
+    submittingCutscene.current = true
+    setTaskCutscene(null)
+    try {
+      const result = await completeTask(id, undefined, cutsceneCompletion.current.requestId)
+      if (result.success) {
+        await refreshUser()
+        cutsceneCompletion.current = null
+        setSelectedItem(null)
+      } else {
+        cutsceneCompletion.current = null
+        toast.error(result.message || 'Could not complete the task. Try again.')
+        await refreshUser()
+      }
+    } catch {
+      // A lost response can be retried with the same server-side idempotency key.
+      toast.error('Could not save your progress. Try again.')
+    } finally {
+      submittingCutscene.current = false
+      setCompletingTaskId(null)
+    }
+  }
+
   const handleAction = async (item: any) => {
     if (!userData?.user) return
 
@@ -590,6 +624,13 @@ export function useExploreActions(
       if (needsSelection && !isCompletedExpeditionReplay) {
         // Now handled inline in GameInfoModal via ExploreModalContent and ActionButton
         // We just keep the selectedItem open.
+        return
+      }
+
+      if (task.cutscene === JOHTO_SHADOW_EGG_CUTSCENE.id && !isExpeditionTaskFlow) {
+        if (isDone || completingTaskId || submittingCutscene.current) return
+        setCompletingTaskId(task.id)
+        setTaskCutscene(task)
         return
       }
 
@@ -1114,6 +1155,8 @@ export function useExploreActions(
     setIsChatExitBackdropOpen,
     completingTaskId,
     setCompletingTaskId,
+    taskCutscene,
+    completeTaskCutscene,
     enterModalTask,
     setEnterModalTask,
     isEnterModalOpen,

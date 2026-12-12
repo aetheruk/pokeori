@@ -7,6 +7,9 @@ import {
   JOHTO_DARK_CAVE_GOLEM_TASK_ID,
   JOHTO_DARK_CAVE_RETURN_TASK_ID,
   JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
+  JOHTO_IT_HATCHED_TASK_ID,
+  JOHTO_PROFESSORS_IMPULSE_TASK_ID,
+  JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID,
 } from '../johto-crystal-investigation'
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
@@ -343,5 +346,17 @@ export const journalEntries = [
   {
     taskId: JOHTO_HARBOUR_BAG_RETURN_TASK_ID,
     message: "The camper has their bag back. Now we can take the Crystal to Oak at Elm’s Lab.",
+  },
+  {
+    taskId: JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID,
+    message: "I brought the Crystal back to Elm’s Lab. Oak thinks it might be connected to the egg and wants to try something.",
+  },
+  {
+    taskId: JOHTO_PROFESSORS_IMPULSE_TASK_ID,
+    message: "The Crystal made the egg hatch. Oak and Elm are looking at the Dedenne that came out.",
+  },
+  {
+    taskId: JOHTO_IT_HATCHED_TASK_ID,
+    message: "The Dedenne looked like the Mankey I saw on Nugget Bridge. Oak wants me to stay in Johto for now and give him a ring when I get a Pokégear. Ray’s staying at the lab to help.",
   },
 ] as const

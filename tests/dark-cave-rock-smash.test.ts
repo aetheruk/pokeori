@@ -143,4 +143,16 @@ describe('Dark Cave rock progression', () => {
     expect(startLocation).toHaveBeenCalledWith(location.locationId)
     expect(startRockGame).toHaveBeenCalledTimes(1)
   })
+
+  test('Play Again passes only the pre-encounter item to the server', async () => {
+    const startLocation = mock(async () => ({ success: true }))
+    const startRockGame = mock(async () => ({ success: true }))
+    const location = { locationId: 'route-29-catch', itemsUsed: ['chaos-stone', 'fire-lure'] }
+    await startEncounterReplay(location, startLocation, startRockGame)
+    expect(startLocation).toHaveBeenLastCalledWith(location.locationId)
+    await startEncounterReplay({ ...location, encounterItemId: 'max-repel' }, startLocation, startRockGame)
+    expect(startLocation).toHaveBeenLastCalledWith(location.locationId, undefined, {
+      replayEncounterItemId: 'max-repel',
+    })
+  })
 })

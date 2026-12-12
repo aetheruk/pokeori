@@ -4,10 +4,12 @@ import { Timer, X } from 'lucide-react'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { type CSSProperties, useEffect, useEffectEvent, useState } from 'react'
 import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
+import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import { BoxTileBackground } from './box-tile-background'
+import { EvolutionBackdrop } from './evolution-backdrop'
 
 export type BoxEgg = {
   id: string
@@ -112,31 +114,28 @@ export function EggCard({
   )
 }
 
-const hatchCaptions = {
-  warm: 'Something is stirring…',
-  cracking: 'It’s going to hatch!',
-  flash: 'Oh?',
-  reveal: 'A new friend is emerging…',
-}
+type HatchPhase = 'warm' | 'cracking' | 'flash' | 'reveal'
 
-export function EggHatchOverlay({ rarity, onComplete }: {
+export function EggHatchOverlay({ rarity, reveal, onComplete }: {
   rarity?: string | null
+  reveal?: { formId: string; name: string; rarity: string }
   onComplete: () => void
 }) {
-  const [phase, setPhase] = useState<keyof typeof hatchCaptions>('warm')
+  const [phase, setPhase] = useState<HatchPhase>('warm')
   const complete = useEffectEvent(onComplete)
+  const finishAt = reveal ? 4250 : 3020
   useEffect(() => {
     const cracking = setTimeout(() => setPhase('cracking'), 900)
     const flash = setTimeout(() => setPhase('flash'), 2050)
     const reveal = setTimeout(() => setPhase('reveal'), 2390)
-    const done = setTimeout(() => complete(), 3020)
+    const done = setTimeout(() => complete(), finishAt)
     return () => {
       clearTimeout(cracking)
       clearTimeout(flash)
       clearTimeout(reveal)
       clearTimeout(done)
     }
-  }, [])
+  }, [finishAt])
   return (
     <Dialog open>
       <DialogContent
@@ -148,15 +147,42 @@ export function EggHatchOverlay({ rarity, onComplete }: {
       >
         <DialogTitle className="sr-only">An Egg is hatching</DialogTitle>
         <DialogDescription className="sr-only">The egg is about to open.</DialogDescription>
-        <div className="absolute inset-0 bg-[#172733] bg-[radial-gradient(ellipse_at_50%_44%,#3c6366_0%,#213d49_39%,transparent_76%)]" aria-hidden="true" />
+        <EvolutionBackdrop />
         <div className="relative z-10 flex w-full flex-col items-center gap-6 px-4">
           <div className="relative grid aspect-square w-[min(68vw,38dvh,272px)] place-items-center">
             <div className="absolute inset-[8%] rounded-full border border-white/10" aria-hidden="true" />
+            {reveal && (
+              <div
+                className={cn(
+                  'absolute inset-0 z-10 transition-[opacity,transform] duration-500 motion-reduce:transition-none',
+                  phase === 'reveal' ? 'opacity-100 motion-safe:scale-110' : 'opacity-0',
+                )}
+                aria-hidden={phase !== 'reveal'}
+              >
+                <PokemonRaritySprite
+                  formId={reveal.formId}
+                  view="home"
+                  rarity={reveal.rarity}
+                  alt={reveal.name}
+                  className="size-full"
+                  sizes="272px"
+                />
+              </div>
+            )}
+            {reveal && (phase === 'warm' || phase === 'cracking') && (
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-[18%] rounded-full bg-violet-500/25 blur-3xl motion-safe:animate-pulse',
+                  phase === 'cracking' && '[animation-duration:550ms]',
+                )}
+              />
+            )}
             <div className={cn(
               'relative z-10 size-full transition-[transform,opacity] duration-300 motion-reduce:transition-none',
               phase === 'cracking' && 'motion-safe:scale-105',
-              phase === 'flash' && 'opacity-0',
-              phase === 'reveal' && 'motion-safe:scale-110',
+              (phase === 'flash' || (reveal && phase === 'reveal')) && 'opacity-0',
+              phase === 'reveal' && !reveal && 'motion-safe:scale-110',
             )}>
               <div
                 className={cn('size-full', phase === 'warm' && 'pokeori-egg-wobble', phase === 'cracking' && 'pokeori-egg-hatch-wobble')}
@@ -167,7 +193,7 @@ export function EggHatchOverlay({ rarity, onComplete }: {
             </div>
           </div>
           <p className="relative z-30 rounded-full border border-white/25 bg-[#172733] px-4 py-2 text-center text-base font-bold leading-snug text-[#f9f9f9] shadow-lg sm:text-lg" role="status">
-            {hatchCaptions[phase]}
+            {phase === 'reveal' ? 'A Pokémon Hatched!' : 'Oh?'}
           </p>
         </div>
         <div

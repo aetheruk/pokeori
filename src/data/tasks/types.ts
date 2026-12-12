@@ -232,6 +232,7 @@ export interface Task {
   rewards: TaskReward[]
   exitModal?: TaskExitModal
   enterModal?: TaskEnterModalStep[]
+  cutscene?: 'shadow-dedenne-hatch'
   completeButtonText?: string
   chat?: boolean
   /** Keep the chat card, but show the standard results after exit dialogue. */
