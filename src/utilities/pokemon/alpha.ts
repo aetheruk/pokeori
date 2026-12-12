@@ -19,6 +19,8 @@ export type BattleCapturePokemon = Pick<
   | 'speciesId'
   | 'formId'
   | 'nameLocked'
+  | 'releaseLocked'
+  | 'namedPokemonId'
   | 'level'
   | 'gender'
   | 'rarity'

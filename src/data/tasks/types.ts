@@ -61,6 +61,7 @@ export interface StatRequirements {
 export interface PokemonCriteria {
   type?: string
   speciesId?: number
+  namedPokemonId?: string
   region?: string | string[]
   location?: string | string[]
   locationId?: string | string[]

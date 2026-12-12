@@ -1,4 +1,5 @@
 import { Task } from '../../types'
+import { OLIGARCH_RON_ID } from '../../named-pokemon'
 
 const headmasterIcon = {
   type: 'trainer',
@@ -472,6 +473,66 @@ export const pewterCityTasks: Task[] = [
       icon: { type: 'trainer', id: 'hiker' },
       message: 'The Hiker beams as he reminisces about Ol’ Ron. Your Alpha has made his day.',
       closeButtonText: 'You’re Welcome',
+    },
+  },
+  {
+    id: 'pewter-ol-ron-returns',
+    name: 'Ol’ Ron, After All',
+    description: 'I should bring Ol’ Ron to see his old friend in Pewter.',
+    category: 'Kanto',
+    subCategory: 'Pewter City',
+    icon: { type: 'trainer', id: 'hiker' },
+    background: '/backgrounds/town.avif',
+    repeatable: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Bring Out Ron',
+    chat: true,
+    requirements: [
+      { type: 'task_completed', targetId: 'explore-pewter' },
+      { type: 'pokemon_owned', pokemonCriteria: { namedPokemonId: OLIGARCH_RON_ID } },
+    ],
+    criteria: [],
+    rewards: [{ type: 'icon', targetId: 'pokemon-95' }],
+    enterModal: [
+      {
+        id: 1,
+        title: 'Hiker',
+        message: 'Ol’ Ron? Is that really you? I thought I’d never see you again. Where’d you find him?',
+        buttons: [{ text: 'Rock Tunnel.', type: 'navigate', id: 2 }],
+        background: '/backgrounds/town.avif',
+        icon: { type: 'trainer', id: 'hiker' },
+      },
+      {
+        id: 2,
+        title: 'Hiker',
+        message: 'I used to knock twice on my lunch tin when I saw him coming. He’d tap back with his tail and shake half the gravel off the ledge. The foreman thought it was a cave-in the first time. Here, let’s see if he remembers.',
+        buttons: [{ text: 'Watch Ron', type: 'navigate', id: 3 }],
+        background: '/backgrounds/town.avif',
+        icon: { type: 'trainer', id: 'hiker' },
+      },
+      {
+        id: 3,
+        title: 'Ol’ Ron, After All',
+        message: 'The hiker taps his lunch tin twice. Ron thumps his tail in reply, and the stones jump under your feet.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+        background: '/backgrounds/town.avif',
+        icon: { type: 'pokemon', id: '95' },
+      },
+      {
+        id: 4,
+        title: 'Hiker',
+        message: 'Still got it, old mate! Don’t ask me to tap three times, mind. Three meant lunch was over, and he never did agree with that. Here, take this. I’m just glad my old mate’s still about.',
+        buttons: [{ text: 'Thanks!', type: 'success' }],
+        background: '/backgrounds/town.avif',
+        icon: { type: 'trainer', id: 'hiker' },
+      },
+    ],
+    exitModal: {
+      title: 'Ol’ Ron, After All',
+      message: 'Ron settles in beside the hiker. Good thing nobody told him lunch was over.',
+      closeButtonText: 'Continue',
+      background: '/backgrounds/town.avif',
+      icon: { type: 'pokemon', id: '95' },
     },
   },
   {

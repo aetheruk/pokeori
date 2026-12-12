@@ -6,6 +6,7 @@ import { redis } from '@/utilities/redis'
 import { locations, type LocationReward } from '@/data/locations'
 import { items } from '@/data/items'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { generateNamedPokemonStats, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
 import { headers } from 'next/headers'
 import { getQuizData } from '@/data/quiz'
 import {
@@ -206,6 +207,10 @@ export async function attemptCapture(
 
     const captureIdentityPokemon =
       state.battleCapturePokemon || state.alphaPokemon
+    const namedBattlePokemon = state.battleCapturePokemon?.namedPokemonId
+      ? state.battleCapturePokemon
+      : undefined
+    const capturedName = state.namedPokemon?.name || captureIdentityPokemon?.name
     const preservedAlphaPokemon =
       state.alphaPokemon ||
       (state.battleCapturePokemon?.isAlpha
@@ -819,7 +824,11 @@ export async function attemptCapture(
           ...preservedAlphaPokemon,
           messages: ['This Pokémon is an Alpha!'],
         }
-      : generatePokemonStats(formData?.height || 0, formData?.weight || 0)
+      : namedBattlePokemon
+        ? { ...namedBattlePokemon, messages: [] }
+        : state.namedPokemon
+          ? generateNamedPokemonStats(state.namedPokemon, formData?.height || 0, formData?.weight || 0)
+          : generatePokemonStats(formData?.height || 0, formData?.weight || 0)
 
     // Research Level 4+: Improved IVs (double-roll, take best of each)
     const captureResearchLevel = getPokemonResearchLevel(
@@ -828,7 +837,7 @@ export async function attemptCapture(
       state.formId,
     )
     let ivs = baseIvs
-    if (captureResearchLevel >= 4 && !preservedAlphaPokemon) {
+    if (captureResearchLevel >= 4 && !preservedAlphaPokemon && !namedBattlePokemon) {
       const secondRoll = {
         hp: Math.floor(Math.random() * 32),
         attack: Math.floor(Math.random() * 32),
@@ -879,8 +888,9 @@ export async function attemptCapture(
       state.formId,
     )
     const researcherLevel = getSkillLevel(user.skills, 'researching')
-    const abilityId = preservedAlphaPokemon
-      ? preservedAlphaPokemon.ability || undefined
+    const preservedPokemon = preservedAlphaPokemon || namedBattlePokemon
+    const abilityId = preservedPokemon
+      ? preservedPokemon.ability || undefined
       : rollAbility(
           state.formId,
           formData?.types || [],
@@ -897,8 +907,10 @@ export async function attemptCapture(
         user: user.id,
         speciesId: state.pokemonId,
         formId: state.formId,
-        name: captureIdentityPokemon?.name || formData?.name || 'Unknown',
+        name: capturedName || formData?.name || 'Unknown',
         nameLocked: captureIdentityPokemon?.nameLocked === true,
+        ...((state.namedPokemon || namedBattlePokemon) ? NAMED_POKEMON_LOCKS : {}),
+        namedPokemonId: state.namedPokemon?.id || namedBattlePokemon?.namedPokemonId,
         level: level,
         experience: getTotalPokemonExperienceForLevel(
           formData?.growth_rate,
@@ -1141,7 +1153,7 @@ export async function attemptCapture(
     const response = {
       success: true,
       caught: true,
-      pokemonName: formData?.name,
+      pokemonName: (state.namedPokemon || namedBattlePokemon) ? capturedName : formData?.name,
       resultMessage: state.locationId.startsWith('fishing:')
         ? 'You take the items from your keep net and admire the Pokémon you caught before releasing them.'
         : undefined,

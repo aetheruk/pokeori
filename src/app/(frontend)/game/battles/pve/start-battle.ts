@@ -41,6 +41,8 @@ import {
   resolveEnemyBattleIvs,
 } from '@/utilities/battle/enemy-stat-rolls'
 import { generatePokemonStats } from '@/utilities/pokemon/pokemon-mechanics'
+import { generateNamedPokemonStats, isNaturalNamedPokemonSource, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
+import { resolveNamedPokemonEncounter } from '@/utilities/pokemon/named-pokemon-server'
 import { getObservedPreferredStance } from '@/utilities/battle/pokedex-observation'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import { getActiveChronicleContext } from '@/utilities/chronicles'
@@ -628,7 +630,7 @@ export async function startBattleFromConfig(
     : await Promise.all(
         enemyTeamConfig.map(async (enemy) => {
           const formData = getPokemonForm(enemy.formId || enemy.speciesId)
-          const name = enemy.name || formData?.name || 'Unknown'
+          const formId = enemy.formId || String(enemy.speciesId)
           const fixedWildPokemon =
             options.fixedWildPokemon?.speciesId === enemy.speciesId &&
             options.fixedWildPokemon.formId ===
@@ -653,7 +655,7 @@ export async function startBattleFromConfig(
                 return Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel
               })()
 
-          const isAlpha =
+          const naturallyAlpha =
             fixedWildPokemon
               ? fixedWildPokemon.isAlpha
               : typeof enemy.isAlpha === 'boolean'
@@ -669,14 +671,6 @@ export async function startBattleFromConfig(
                       ),
                     ),
                   )
-          const level =
-            fixedWildPokemon
-              ? fixedWildPokemon.level
-              : resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
-          const alphaStats = isAlpha
-            ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
-            : undefined
-
           const rarity =
             fixedWildPokemon
               ? fixedWildPokemon.rarity
@@ -689,22 +683,41 @@ export async function startBattleFromConfig(
                   ),
                 )
           const rarityLegacyFields = getPokemonRarityLegacyFields(rarity)
+          const named = battleConfig.isWildBattle &&
+            isNaturalNamedPokemonSource(battleConfig, !!(
+              options.dynamic || options.gridAdventureContext || options.fixedWildPokemon ||
+              chronicleContext || expeditionContext || isExpeditionActivityContent ||
+              battleConfig.pvp || battleConfig.disableRewards || battleConfig.format === 'double' ||
+              enemy.name || enemy.ivs || enemy.evs || enemy.nature
+            ))
+            ? await resolveNamedPokemonEncounter(user, {
+                locationId: battleConfig.id, speciesId: enemy.speciesId, formId, rarity, isAlpha: naturallyAlpha,
+              }, { category: battleConfig.category, subCategory: battleConfig.subCategory, weather: weatherSnapshot.weather })
+            : undefined
+          const isAlpha = named?.isAlpha === true || naturallyAlpha
+          const level = fixedWildPokemon?.level ?? resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
+          const generatedStats = named
+            ? generateNamedPokemonStats(named, formData?.height || 0, formData?.weight || 0)
+            : isAlpha
+              ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
+              : undefined
           const mockPokemon = {
             speciesId: enemy.speciesId,
-            formId: enemy.formId || enemy.speciesId.toString(),
+            formId,
             level,
-            name: name,
+            name: named?.name || enemy.name || formData?.name || 'Unknown',
             nameLocked: enemy.nameLocked,
+            ...(named ? NAMED_POKEMON_LOCKS : {}),
             gender: enemy.gender || rollPokemonGender(enemy.speciesId),
             stats: null,
             isAlpha,
-            nature: alphaStats?.nature ?? enemy.nature,
-            height: alphaStats?.height,
-            weight: alphaStats?.weight,
-            size: alphaStats?.size,
+            nature: generatedStats?.nature ?? enemy.nature,
+            height: generatedStats?.height,
+            weight: generatedStats?.weight,
+            size: generatedStats?.size,
             background: battleConfig.background,
             ivs:
-              alphaStats?.ivs ??
+              generatedStats?.ivs ??
               resolveEnemyBattleIvs({
                 enemy,
                 level,
@@ -712,7 +725,7 @@ export async function startBattleFromConfig(
                 difficulty: battleConfig.enemyDifficulty,
               }),
             evs:
-              alphaStats?.evs ??
+              generatedStats?.evs ??
               resolveEnemyBattleEvs({
                 enemy,
                 level,
@@ -733,8 +746,9 @@ export async function startBattleFromConfig(
             undefined,
             undefined,
             undefined,
-            { applyAuthoredNature: Boolean(enemy.nature && !alphaStats) },
+            { applyAuthoredNature: !!named || Boolean(enemy.nature && !isAlpha) },
           )
+          if (named) initialized.namedPokemonId = named.id
           initialized.aiMoves = enemy.aiMoves
           if (rarityLegacyFields.isShadow) {
             initialized.isShadow = true
@@ -761,11 +775,12 @@ export async function startBattleFromConfig(
   const variantPokemon = battleConfig.allowVariantCatches
     ? enemyTeam.find((pokemon) => resolvePokemonRarity(pokemon) !== 'normal')
     : undefined
-  const battleCaptureTarget = alphaPokemon || variantPokemon
+  const namedTarget = enemyTeam.find((pokemon) => pokemon.namedPokemonId)
+  const battleCaptureTarget = alphaPokemon || namedTarget || variantPokemon
   const battleCapturePokemon = battleCaptureTarget
     ? (() => {
         const form = getPokemonForm(battleCaptureTarget.formId)
-        const variantStats = battleCaptureTarget.isAlpha
+        const variantStats = battleCaptureTarget.isAlpha || battleCaptureTarget.namedPokemonId
           ? undefined
           : generatePokemonStats(form?.height || 0, form?.weight || 0)
         return {
@@ -773,6 +788,8 @@ export async function startBattleFromConfig(
           formId: battleCaptureTarget.formId,
           name: battleCaptureTarget.name,
           nameLocked: battleCaptureTarget.nameLocked,
+          releaseLocked: battleCaptureTarget.releaseLocked,
+          namedPokemonId: battleCaptureTarget.namedPokemonId,
           level: battleCaptureTarget.level,
           gender: battleCaptureTarget.gender,
           rarity: battleCaptureTarget.rarity,
@@ -783,10 +800,10 @@ export async function startBattleFromConfig(
           ability: battleCaptureTarget.ability,
           ivs: structuredClone(battleCaptureTarget.ivs) as PokemonIVs,
           evs: structuredClone(battleCaptureTarget.evs) as PokemonIVs,
-          nature: battleCaptureTarget.nature || variantStats!.nature,
-          height: battleCaptureTarget.height ?? variantStats!.height,
-          weight: battleCaptureTarget.weight ?? variantStats!.weight,
-          size: battleCaptureTarget.size || variantStats!.size,
+          nature: battleCaptureTarget.nature || variantStats?.nature || 'hardy',
+          height: battleCaptureTarget.height ?? variantStats?.height ?? 0,
+          weight: battleCaptureTarget.weight ?? variantStats?.weight ?? 0,
+          size: battleCaptureTarget.size || variantStats?.size || null,
           background: battleConfig.background,
         }
       })()

@@ -18,6 +18,7 @@ import { getPokemonBattleExperience } from '@/utilities/pokemon/experience'
 import { getPersistentPokemonId } from '@/utilities/battle/pokemon-metrics'
 import { ALPHA_RESEARCH_XP } from '@/utilities/pokemon/alpha'
 import { items } from '@/data/items'
+import { rollNamedPokemonBattleRewards } from '@/utilities/pokemon/named-pokemon'
 
 const SS_ANNE_EVENING_CRUISE_PAYOUT_MULTIPLIER = 0.2
 
@@ -250,6 +251,13 @@ export function buildBattleWinRewards(
       : 1,
   )
   rewardsToGrant.push(...candyRewards)
+
+  if (
+    battleConfig.isWildBattle === true && !isPlayerVersusPlayer && !state.chronicle &&
+    state.enemyTeam.some((enemy) => enemy.namedPokemonId && enemy.currentHp <= 0)
+  ) {
+    return rollNamedPokemonBattleRewards(rewardsToGrant)
+  }
 
   const defeatedAlpha =
     battleConfig.isWildBattle === true &&

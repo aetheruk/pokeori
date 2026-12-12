@@ -16,6 +16,7 @@ const pokemonCriteriaSchema = z
   .object({
     type: z.string().optional(),
     speciesId: z.number().int().positive().optional(),
+    namedPokemonId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),

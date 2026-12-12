@@ -838,7 +838,7 @@ export const newBarkTownTasks: Task[] = [
       title: "It Hatched!",
       background: elmLabBackground,
       icon: oakIcon,
-      message: "I wonder what Pokémon I’ll find in Johto. Maybe I’ll finally get the eight badges I need to take on the Elite Four.",
+      message: "I’m pretty sure the nearest Gym is in Violet City. I’ll head there first.",
       closeButtonText: 'Continue',
     },
   },

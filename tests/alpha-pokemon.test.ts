@@ -374,6 +374,7 @@ describe('Alpha Pokémon', () => {
         'route-29-battle',
         'route-3-battle',
         'route-30-battle',
+        'route-31-battle',
         'route-4-battle',
         'route-5-battle',
         'route-6-battle',

@@ -2,6 +2,7 @@ import type { TaskCondition, TaskIcon } from '@/data/tasks/types'
 import type { WeatherSlotMap } from '@/data/weather'
 import { JOHTO_ON_HIS_TRAIL_TASK_ID } from './johto-crystal-investigation'
 import { roadToCherrygroveTaskId } from './route-29'
+import { route31Requirements } from './route-31'
 
 export interface RegionData {
   category: string
@@ -460,6 +461,7 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'trainer', id: 'gym-johto-falkner' },
     music: '/music/johto-violet-city.m4a',
     description: 'A historic city known for Sprout Tower and its Flying-type Gym.',
+    unlockRequirements: route31Requirements,
   },
   'Sprout Tower': {
     category: 'Sprout Tower',

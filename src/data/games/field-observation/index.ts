@@ -18,6 +18,7 @@ import { fuchsiaCityFieldObservationEntries } from './entries/fuchsia-city'
 import { safariZoneFieldObservationEntries } from './entries/safari-zone'
 import { route29FieldObservationEntries } from './entries/route-29'
 import { route30FieldObservationEntries } from './entries/route-30'
+import { route31FieldObservationEntries } from './entries/route-31'
 import { darkCaveWestFieldObservationEntries } from './entries/dark-cave-west'
 import { darkCaveEastFieldObservationEntries } from './entries/dark-cave-east'
 
@@ -39,6 +40,7 @@ export const fieldObservationGames: FieldObservationConfig[] = [
   ...safariZoneFieldObservationEntries,
   ...route29FieldObservationEntries,
   ...route30FieldObservationEntries,
+  ...route31FieldObservationEntries,
   ...darkCaveWestFieldObservationEntries,
   ...darkCaveEastFieldObservationEntries,
 ]

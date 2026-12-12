@@ -287,6 +287,8 @@ export function isPokemonEligible(
     return false
   if (criteria.speciesId && pokemon.speciesId !== criteria.speciesId)
     return false
+  if (criteria.namedPokemonId && pokemon.namedPokemonId !== criteria.namedPokemonId)
+    return false
   if (!matchesPokemonOriginValue(pokemon.obtainedRegion, criteria.region))
     return false
   if (!matchesPokemonOriginValue(pokemon.obtainedLocation, criteria.location))

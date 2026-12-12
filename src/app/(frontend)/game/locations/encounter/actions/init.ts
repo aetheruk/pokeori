@@ -14,6 +14,8 @@ import {
 } from '@/data/items/types'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
+import { generateNamedPokemonStats, isNaturalNamedPokemonSource, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
+import { resolveNamedPokemonEncounter } from '@/utilities/pokemon/named-pokemon-server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
@@ -782,7 +784,7 @@ export async function startEncounter(
       }))
     const encounterRarity = resolveGeneratedPokemonRarity(selectedEncounter, rarityChances)
     const isShiny = encounterRarity === 'shiny'
-    const isAlpha = rollCatchStreakAlpha(
+    const naturallyAlpha = rollCatchStreakAlpha(
       canRollCaptureAlpha(
         location,
         pokemonId,
@@ -790,6 +792,16 @@ export async function startEncounter(
       ),
       catchStreak ?? 0,
     )
+    const namedPokemon = isNaturalNamedPokemonSource(location, !!(
+      chronicleContext || isExpeditionActivityContent || gridAdventureContext ||
+      location.keyEncounter || specialEncounterConfig || barrierConfig ||
+      location.encounterMode === 'safari'
+    ))
+      ? await resolveNamedPokemonEncounter(user as User, {
+          locationId: location.id, speciesId: pokemonId, formId, rarity: encounterRarity, isAlpha: naturallyAlpha,
+        }, { category: location.category, subCategory: location.subCategory, weather: weatherSnapshot.weather })
+      : undefined
+    const isAlpha = namedPokemon?.isAlpha === true || naturallyAlpha
 
     // Timer Modifier
     duration = Math.max(
@@ -841,6 +853,7 @@ export async function startEncounter(
 
     const state: EncounterState = {
       catchStreak,
+      namedPokemon,
       gridAdventureContext,
       userId: user.id,
       locationId: location.id,
@@ -925,10 +938,13 @@ export async function startEncounter(
 
     if (isAlpha) {
       state.alphaPokemon = {
-        ...generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0),
+        ...(namedPokemon
+          ? generateNamedPokemonStats(namedPokemon, speciesData?.height || 0, speciesData?.weight || 0)
+          : generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0)),
         speciesId: pokemonId,
         formId,
-        name: speciesData?.name || 'Unknown',
+        name: namedPokemon?.name || speciesData?.name || 'Unknown',
+        ...(namedPokemon ? { namedPokemonId: namedPokemon.id, ...NAMED_POKEMON_LOCKS } : {}),
         level,
         gender: state.gender,
         rarity: encounterRarity,
@@ -1102,7 +1118,9 @@ export const getEncounter = cache(async () => {
 
   const speciesData =
     getPokemonForm(state.formId) || getPokemonSpecies(state.pokemonId)
-  const pokemonName = speciesData?.name || 'Pokemon'
+  const pokemonName = state.namedPokemon?.name ||
+    (state.battleCapturePokemon?.namedPokemonId && state.battleCapturePokemon.name) ||
+    speciesData?.name || 'Pokemon'
 
   // Get Active Pokemon Ability
   const activePoke = state.chronicle
