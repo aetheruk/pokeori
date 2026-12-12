@@ -30,6 +30,7 @@ test('Route 29 Catch, Battle and Study keep locked Chikorita anonymous even when
     expect(before).toContain(item.type === 'location' ? 'Inhabitants' : 'Encounters')
     expect(before).toContain(pidgeySprite)
     expect(before).toContain('Show hidden requirements for inhabitant')
+    expect(before).toMatch(/<button[^>]*data-haptic-disabled="true"[^>]*aria-label="Show hidden requirements for inhabitant"/)
     expect(before).not.toContain(chikoritaSprite)
     expect(before).not.toContain('Chikorita')
     expect(before).not.toContain('Out of the Hedgerow')

@@ -2044,6 +2044,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
                   <button
                     key={encounter.key}
                     type="button"
+                    data-haptic-disabled="true"
                     aria-label={`${isExpanded ? 'Hide' : 'Show'} ${canShowRequirements ? 'requirements' : 'hidden requirements'} for inhabitant`}
                     aria-expanded={isExpanded}
                     onClick={() =>
