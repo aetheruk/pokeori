@@ -12,6 +12,7 @@ export const route31Headbutt: FishingGameConfig = {
     { type: 'task_completed', targetId: BUG_GOD_RETURN_TASK_ID },
   ],
   criteria: [{ type: 'item_owned', targetId: HEADBUTT_TM_ID }],
+  rewards: [],
   gameType: 'fishing',
   settings: {
     gatheringMode: 'headbutt',

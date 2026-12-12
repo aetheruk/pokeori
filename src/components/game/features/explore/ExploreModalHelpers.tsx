@@ -1975,6 +1975,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         (preview: EncounterPreview | null): preview is EncounterPreview =>
           preview !== null,
       )
+      .sort((a: EncounterPreview, b: EncounterPreview) => Number(a.isLocked) - Number(b.isLocked))
     const selectedLockedEncounter = encounterPreviews.find(
       (preview: EncounterPreview) =>
         preview.key === expandedLockedEncounterKey && preview.isLocked,
@@ -2044,6 +2045,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
                   <button
                     key={encounter.key}
                     type="button"
+                    data-haptic-disabled="true"
                     aria-label={`${isExpanded ? 'Hide' : 'Show'} ${canShowRequirements ? 'requirements' : 'hidden requirements'} for inhabitant`}
                     aria-expanded={isExpanded}
                     onClick={() =>
