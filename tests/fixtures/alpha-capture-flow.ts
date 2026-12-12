@@ -382,6 +382,56 @@ try {
   assert.equal(abilityRolls, 3)
   assert.equal(ownedPokemon.level, 60)
   assertExplorerXp(60, 1)
+
+  // Play Again carries only the chosen entry item and consumes at most one.
+  const { startEncounterReplay } = await import('@/utilities/games/encounter-replay')
+  const originalSkills = user.skills
+  user.skills = { catching: { level: 75, exp: 0 } }
+  location.isRandomEvent = false
+  location.allowAlpha = false
+  location.levelRange = { min: 20, max: 25 }
+  inventory = { 'max-repel': 2, 'fire-lure': 1 }
+  const noRock = async () => { throw new Error('Not a Rock Smash replay') }
+  await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' })
+  const first = store.get('encounter:owner')
+  assert.equal(first.encounterItemId, 'max-repel')
+  assert.equal(first.level, 35)
+  assert.equal(inventory['max-repel'], 1)
+  first.itemsUsed.push('fire-lure') // an item used later is not part of the replay
+  store.delete('encounter:owner')
+  assert.equal(await startEncounterReplay(first, startEncounter, noRock), 'location')
+  assert.equal(inventory['max-repel'], 0)
+  assert.equal(inventory['fire-lure'], 1)
+  const second = store.get('encounter:owner')
+  assert.equal(second.level, 35)
+  assert.deepEqual(second.itemsUsed, ['max-repel'])
+  await startEncounterReplay(first, startEncounter, noRock)
+  assert.equal(store.get('encounter:owner').startTime, second.startTime)
+  assert.equal(inventory['max-repel'], 0)
+  store.delete('encounter:owner')
+  assert.equal(await startEncounterReplay(second, startEncounter, noRock), 'location')
+  const third = store.get('encounter:owner')
+  assert.equal(third.encounterItemId, undefined)
+  assert.deepEqual(third.itemsUsed, [])
+  assert.equal(third.level, 20)
+  store.delete('encounter:owner')
+  await assert.rejects(
+    () => startEncounter(location.id, undefined, { encounterItemId: 'max-repel' }),
+    /Not enough items: max-repel/,
+  )
+  assert.equal(store.has('encounter:owner'), false)
+
+  // The last copy is reserved for the mandatory entry cost, not used twice.
+  inventory = { 'max-repel': 1 }
+  location.criteria = [{ type: 'item_owned', targetId: 'max-repel', count: 1, consume: true }]
+  assert.equal(await startEncounterReplay(second, startEncounter, noRock), 'location')
+  assert.equal(store.get('encounter:owner').encounterItemId, undefined)
+  assert.equal(inventory['max-repel'], 0)
+  store.delete('encounter:owner')
+  delete location.criteria
+
+  inventory = {}
+  user.skills = originalSkills
 } finally {
   Math.random = originalRandom
 }

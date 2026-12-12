@@ -59,6 +59,8 @@ import {
 import { ShopModal } from '@/components/game/shops/shop-modal'
 import { VoyageSelectionModal } from '@/components/game/voyages/voyage-selection-modal'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
+import { EggHatchOverlay } from '@/app/(frontend)/game/pokemon/_components/box-egg'
+import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
 import { TaskEnterDialog } from '@/components/game/task-enter-dialog'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { PvpModal } from '@/app/(frontend)/game/battles/pvp/pvp-modal'
@@ -899,6 +901,14 @@ function ExploreListContent({
           />
         )
       })()}
+
+      {actions.taskCutscene?.cutscene === JOHTO_SHADOW_EGG_CUTSCENE.id && (
+        <EggHatchOverlay
+          rarity={JOHTO_SHADOW_EGG_CUTSCENE.rarity}
+          reveal={JOHTO_SHADOW_EGG_CUTSCENE}
+          onComplete={() => void actions.completeTaskCutscene()}
+        />
+      )}
 
       <TaskExitDialog
         data={actions.exitModalData}

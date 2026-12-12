@@ -77,4 +77,10 @@ describe('Dark Cave (West)', () => {
         .toEqual(pool.map(([speciesId, weight]) => [speciesId, weight]))
     }
   })
+
+  test('uses the underground pool backdrop on both sides of Dark Cave', () => {
+    const east = fishingGames.find(({ id }) => id === 'dark-cave-east-fishing')
+    expect(fishing.settings.scene?.portraitBackground).toBe('/backgrounds/fishing-dark-cave-portrait.avif')
+    expect(east?.settings.scene).toEqual(fishing.settings.scene)
+  })
 })
