@@ -34,7 +34,7 @@ export const darkCaveWestFishing: FishingGameConfig[] = [
     settings: {
       sky: '/games/run/backgrounds/sky.avif',
       scene: {
-        portraitBackground: '/backgrounds/fishing-rocky-lake-portrait.avif',
+        portraitBackground: '/backgrounds/fishing-dark-cave-portrait.avif',
         waterStyle: 'rocky-lake',
         waterline: { portrait: 55 },
       },
