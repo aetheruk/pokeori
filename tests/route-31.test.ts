@@ -4,6 +4,7 @@ import type { ExploreItem } from '@/components/game/features/explore/types'
 import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { fishingGames } from '@/data/games/fishing'
+import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_ICON, HEADBUTT_TM_ID, ROUTE_31_HEADBUTT_ID } from '@/data/headbutt'
 import { JOHTO_IT_HATCHED_TASK_ID } from '@/data/johto-crystal-investigation'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { locations } from '@/data/locations'
@@ -18,6 +19,7 @@ const catching = locations.find(({ id }) => id === 'route-31-catch')!
 const battle = battles.find(({ id }) => id === 'route-31-battle')!
 const field = fieldObservationGames.find(({ id }) => id === 'route-31-field-observation')!
 const fishing = fishingGames.find(({ id }) => id === 'route-31-fishing')!
+const headbutt = fishingGames.find(({ id }) => id === ROUTE_31_HEADBUTT_ID)!
 const wade = battles.find(({ id }) => id === route31WadeBattleId)!
 const road = tasks.find(({ id }) => id === roadToVioletCityTaskId)!
 const stamp = (taskId: string) => ({ taskId, count: 1, completedAt: '2026-12-12T09:00:00Z' })
@@ -48,6 +50,30 @@ describe('Violet City and Route 31', () => {
       { kind: 'group', group: { ...area, name: 'Route 31', items } },
     ])
     expect(tasks.find(({ id }) => id === hatched.taskId)?.exitModal?.message).toContain('Violet City')
+  })
+
+  test('Headbutt groups with Route 31 and reuses the tutorial and TM gates', () => {
+    const ready = { completedTasks: [hatched, stamp(BUG_GOD_RETURN_TASK_ID)] }
+    expect(check(headbutt.requirements, { completedTasks: [hatched] })).toBe(false)
+    expect(check(headbutt.requirements, { completedTasks: [stamp(BUG_GOD_RETURN_TASK_ID)] })).toBe(false)
+    expect(check(headbutt.requirements, ready)).toBe(true)
+    expect(headbutt.criteria).toEqual([{ type: 'item_owned', targetId: HEADBUTT_TM_ID }])
+    expect(headbutt.icon).toEqual(HEADBUTT_ICON)
+    const items = [
+      { ...catching, type: 'location', originalData: catching },
+      { ...fishing, type: 'game', originalData: fishing },
+      { ...headbutt, type: 'game', originalData: headbutt },
+    ] as ExploreItem[]
+    expect(groupExploreLocations(items)).toMatchObject([
+      { kind: 'group', group: { ...area, name: 'Route 31', items } },
+    ])
+    expect(headbutt.settings.gatheringMode).toBe('headbutt')
+    expect(Object.keys(headbutt.settings.rods)).toEqual(['old'])
+    const tree = headbutt.settings.rods.old!
+    expect(tree.levelRange).toEqual({ min: 27, max: 34 })
+    expect(tree.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight]))
+      .toEqual([[164, 50], [204, 24], [102, 20], [165, 3], [167, 3]])
+    expect(tree.encounters.entries.every((entry) => !entry.time)).toBe(true)
   })
 
   test('wild modes share 100% day and night pools at levels 27–34', () => {
@@ -95,8 +121,8 @@ describe('Violet City and Route 31', () => {
       expect(check(drop.requirements, won)).toBe(true)
       expect(check(drop.requirements, { ...won, completedTasks: [hatched, stamp(road.id)] })).toBe(false)
     }
-    for (const activity of [wade, fishing]) {
-      expect(activity.rewards?.some(({ targetId }) => targetId === road.id)).toBe(false)
+    for (const activity of [wade, fishing, headbutt]) {
+      expect((activity.rewards ?? []).some(({ targetId }) => targetId === road.id)).toBe(false)
     }
     expect(road).toMatchObject({
       repeatable: false, secret: true, completionTrigger: 'auto',

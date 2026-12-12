@@ -38,6 +38,7 @@ import { route31Fishing } from './entries/route-31'
 import { darkCaveWestFishing } from './entries/dark-cave-west'
 import { darkCaveEastFishing } from './entries/dark-cave-east'
 import { route29Headbutt } from './entries/route-29-headbutt'
+import { route31Headbutt } from './entries/route-31-headbutt'
 
 export const fishingGames: FishingGameConfig[] = [
   ...palletTownFishing,
@@ -72,6 +73,7 @@ export const fishingGames: FishingGameConfig[] = [
   ...newBarkTownFishing,
   ...cherrygroveCityFishing,
   ...route31Fishing,
+  route31Headbutt,
   ...darkCaveWestFishing,
   ...darkCaveEastFishing,
   route29Headbutt,
