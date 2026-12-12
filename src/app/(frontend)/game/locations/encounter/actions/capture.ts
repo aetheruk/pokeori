@@ -910,6 +910,7 @@ export async function attemptCapture(
         name: capturedName || formData?.name || 'Unknown',
         nameLocked: captureIdentityPokemon?.nameLocked === true,
         ...((state.namedPokemon || namedBattlePokemon) ? NAMED_POKEMON_LOCKS : {}),
+        namedPokemonId: state.namedPokemon?.id || namedBattlePokemon?.namedPokemonId,
         level: level,
         experience: getTotalPokemonExperienceForLevel(
           formData?.growth_rate,

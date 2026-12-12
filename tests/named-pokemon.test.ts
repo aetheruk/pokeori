@@ -2,8 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { buildBattleCaptureEncounter } from '@/app/(frontend)/game/battles/helpers/alpha-capture'
 import { buildBattleWinRewards } from '@/app/(frontend)/game/battles/helpers/win-rewards'
 import { route31Battles } from '@/data/battles/entries/route-31'
-import { namedPokemon } from '@/data/named-pokemon'
+import { rockTunnelBattles } from '@/data/battles/entries/rock-tunnel'
+import { rockTunnelLocations } from '@/data/locations/entries/rock-tunnel'
+import { namedPokemon, OLIGARCH_RON_ID } from '@/data/named-pokemon'
+import { pewterCityTasks } from '@/data/tasks/entries/pewter-city'
+import { getIcon } from '@/data/user/icons'
 import type { User } from '@/payload-types'
+import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import {
   generateNamedPokemonStats,
   getNamedPokemonCandidates,
@@ -91,5 +96,43 @@ describe('Named Pokémon', () => {
     expect(buildBattleCaptureEncounter({
       ...won, enemyTeam: [{ ...named, namedPokemonId: undefined }],
     }, routeBattle, 'owner', 1000)).toBeNull()
+  })
+
+  test('Ron is a 1-in-64 full-size Alpha in all five Rock Tunnel pools in both modes', () => {
+    const onix = { speciesId: 95, formId: '95', rarity: 'normal', isAlpha: false } as const
+    const ids = [
+      ...rockTunnelLocations.filter(({ encounters }) => encounters.some(({ speciesId }) => speciesId === 95)),
+      ...rockTunnelBattles.filter(({ isWildBattle, enemyTeam }) =>
+        isWildBattle && enemyTeam.some(({ speciesId }) => speciesId === 95)),
+    ].map(({ id }) => id)
+    expect(ids).toHaveLength(10)
+    for (const locationId of ids) {
+      const candidates = getNamedPokemonCandidates({ ...onix, locationId })
+      expect(candidates.map(({ id }) => id)).toEqual([OLIGARCH_RON_ID])
+      const below = rollNamedPokemon(candidates, () => true, () => 1 / 64 - 0.000001)!
+      const stats = generateNamedPokemonStats(below, 88, 2100, () => 0.25)
+      expect(below.isAlpha).toBe(true)
+      expect(stats).toMatchObject({
+        size: 'XXXL', height: 116.2, weight: 2772, nature: 'relaxed',
+        ivs: { hp: 31, defense: 31 }, evs: { hp: 252, defense: 252 },
+      })
+      expect(rollNamedPokemon(candidates, () => true, () => 1 / 64)).toBeUndefined()
+    }
+    expect(getNamedPokemonCandidates({ ...onix, locationId: 'victory-road' })).toEqual([])
+  })
+
+  test('the hiker reunion only shows for Ron’s capture identity and grants the registered Onix icon', () => {
+    const task = pewterCityTasks.find(({ id }) => id === 'pewter-ol-ron-returns')!
+    const pokemon = makeBattlePokemon({ speciesId: 95, formId: '95', isAlpha: true, name: 'Oligarch Ron' })
+    const completedTasks = [{ taskId: 'explore-pewter', count: 1, completedAt: '2026-12-12T12:00:00Z' }]
+    const visible = (owned: RequirementData['pokemon']) => task.requirements.every((condition) =>
+      checkRequirement({ pokemon: owned, completedTasks } as RequirementData, condition),
+    )
+    expect(visible([])).toBe(false)
+    expect(visible([pokemon])).toBe(false)
+    expect(visible([{ ...pokemon, namedPokemonId: OLIGARCH_RON_ID }])).toBe(true)
+    expect(task.rewards).toEqual([{ type: 'icon', targetId: 'pokemon-95' }])
+    expect(getIcon('pokemon-95')?.icon).toEqual({ type: 'pokemon', id: '95' })
+    expect(task).toMatchObject({ subCategory: 'Pewter City', repeatable: false, icon: { type: 'trainer', id: 'hiker' } })
   })
 })

@@ -506,6 +506,7 @@ export interface Pokemon {
   name?: string | null;
   nameLocked?: boolean | null;
   releaseLocked?: boolean | null;
+  namedPokemonId?: string | null;
   speciesId: number;
   formId: string;
   ability?: string | null;
@@ -1433,6 +1434,7 @@ export interface PokemonSelect<T extends boolean = true> {
   name?: T;
   nameLocked?: T;
   releaseLocked?: T;
+  namedPokemonId?: T;
   speciesId?: T;
   formId?: T;
   ability?: T;

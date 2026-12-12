@@ -36,10 +36,10 @@ export function buildBattleCaptureEncounter(
         enemy.currentHp <= 0 &&
         enemy.speciesId === pokemon.speciesId &&
         enemy.formId === pokemon.formId &&
-        (isAlpha
-          ? enemy.isAlpha
-          : namedPokemonId
-            ? enemy.namedPokemonId === namedPokemonId
+        (namedPokemonId
+          ? enemy.namedPokemonId === namedPokemonId && (enemy.isAlpha === true) === isAlpha
+          : isAlpha
+            ? enemy.isAlpha
             : resolvePokemonRarity(enemy) === resolvePokemonRarity(pokemon)),
     )
   ) {

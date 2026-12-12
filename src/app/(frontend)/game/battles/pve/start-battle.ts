@@ -655,7 +655,7 @@ export async function startBattleFromConfig(
                 return Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel
               })()
 
-          const isAlpha =
+          const naturallyAlpha =
             fixedWildPokemon
               ? fixedWildPokemon.isAlpha
               : typeof enemy.isAlpha === 'boolean'
@@ -671,14 +671,6 @@ export async function startBattleFromConfig(
                       ),
                     ),
                   )
-          const level =
-            fixedWildPokemon
-              ? fixedWildPokemon.level
-              : resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
-          const alphaStats = isAlpha
-            ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
-            : undefined
-
           const rarity =
             fixedWildPokemon
               ? fixedWildPokemon.rarity
@@ -699,11 +691,16 @@ export async function startBattleFromConfig(
               enemy.name || enemy.ivs || enemy.evs || enemy.nature
             ))
             ? await resolveNamedPokemonEncounter(user, {
-                locationId: battleConfig.id, speciesId: enemy.speciesId, formId, rarity, isAlpha,
+                locationId: battleConfig.id, speciesId: enemy.speciesId, formId, rarity, isAlpha: naturallyAlpha,
               }, { category: battleConfig.category, subCategory: battleConfig.subCategory, weather: weatherSnapshot.weather })
             : undefined
-          const generatedStats = alphaStats ??
-            (named ? generateNamedPokemonStats(named, formData?.height || 0, formData?.weight || 0) : undefined)
+          const isAlpha = named?.isAlpha === true || naturallyAlpha
+          const level = fixedWildPokemon?.level ?? resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
+          const generatedStats = named
+            ? generateNamedPokemonStats(named, formData?.height || 0, formData?.weight || 0)
+            : isAlpha
+              ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
+              : undefined
           const mockPokemon = {
             speciesId: enemy.speciesId,
             formId,
@@ -749,7 +746,7 @@ export async function startBattleFromConfig(
             undefined,
             undefined,
             undefined,
-            { applyAuthoredNature: !!named || Boolean(enemy.nature && !alphaStats) },
+            { applyAuthoredNature: !!named || Boolean(enemy.nature && !isAlpha) },
           )
           if (named) initialized.namedPokemonId = named.id
           initialized.aiMoves = enemy.aiMoves

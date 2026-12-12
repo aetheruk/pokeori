@@ -1037,6 +1037,7 @@ try {
   assert.equal(namedCatch.caught, true)
   assert.equal(namedCatch.pokemonName, 'Rapid Jim')
   assert.equal(ownedPokemon.name, 'Rapid Jim')
+  assert.equal(ownedPokemon.namedPokemonId, 'rapid-jim')
   assert.equal(ownedPokemon.ivs.speed, 31)
   assert.equal(ownedPokemon.evs.speed, 252)
   assert.equal(ownedPokemon.nature, 'hasty')
@@ -1059,6 +1060,25 @@ try {
   assert.equal((await attemptCapture('master-ball', undefined, 'named-after-battle')).caught, true)
   assert.equal(ownedPokemon.ivs.attack, 17)
   assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+
+  Object.assign(location, {
+    id: 'exp-rock-tunnel-1f-ne', category: 'Kanto', subCategory: 'Rock Tunnel',
+    levelRange: { min: 17, max: 17 },
+    encounters: [{ speciesId: 95, formId: '95', chance: 100, rarity: 'normal' }],
+  })
+  await startEncounter(location.id)
+  const ron = store.get('encounter:owner').alphaPokemon
+  assert.equal(ron.name, 'Oligarch Ron')
+  assert.equal(ron.size, 'XXXL')
+  assert.equal(ron.level, 22)
+  assert.equal(ron.isAlpha, true)
+  assert.equal(ron.nature, 'relaxed')
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-ron-catch')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'oligarch-ron')
+  assert.equal(ownedPokemon.isAlpha, true)
+  assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+  assert.equal(ownedPokemon.evs.defense, 252)
 } finally {
   Math.random = originalRandom
 }

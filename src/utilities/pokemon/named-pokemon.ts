@@ -5,6 +5,7 @@ import {
 } from '@/data/named-pokemon'
 import type { Reward } from '@/data/types'
 import { normalizePokemonEvs } from './evs'
+import { generateAlphaStats } from './alpha'
 import { generatePokemonStats } from './pokemon-mechanics'
 import type { PokemonRarityId } from './rarity-effects'
 
@@ -24,12 +25,14 @@ export function getNamedPokemonCandidates(
   target: { locationId: string; speciesId: number; formId: string; rarity: PokemonRarityId; isAlpha: boolean },
   definitions = namedPokemon,
 ) {
-  if (target.rarity !== 'normal' || target.isAlpha) return []
-  const routeId = target.locationId.replace(/-(?:catch|battle)$/, '')
+  if (target.rarity !== 'normal') return []
+  const routeId = target.locationId.replace(/^exp-/, '').replace(/-(?:catch|battle)$/, '')
   return definitions.filter((entry) =>
     entry.speciesId === target.speciesId &&
     (entry.formId === undefined || entry.formId === target.formId) &&
-    (entry.locationId === undefined || entry.locationId === target.locationId || entry.locationId === routeId),
+    (!target.isAlpha || entry.isAlpha === true) &&
+    (entry.locationId === undefined ||
+      [entry.locationId].flat().some((id) => id === target.locationId || id === routeId)),
   )
 }
 
@@ -41,8 +44,8 @@ export function rollNamedPokemon(
   for (const candidate of candidates) {
     if (!Number.isSafeInteger(candidate.chance) || candidate.chance < 1 || !eligible(candidate)) continue
     if (random() >= 1 / candidate.chance) continue
-    const { id, name, nature, ivs, evs } = candidate
-    return { id, name, nature, ivs, evs }
+    const { id, name, nature, ivs, evs, isAlpha, maximumAlphaSize } = candidate
+    return { id, name, nature, ivs, evs, isAlpha, maximumAlphaSize }
   }
 }
 
@@ -52,12 +55,21 @@ export function generateNamedPokemonStats(
   baseWeight: number,
   random = Math.random,
 ) {
-  const stats = generatePokemonStats(baseHeight, baseWeight, random)
+  const stats = encounter.isAlpha
+    ? generateAlphaStats(baseHeight, baseWeight, random)
+    : generatePokemonStats(baseHeight, baseWeight, random)
   return {
     ...stats,
     nature: encounter.nature ?? stats.nature,
     ivs: { ...stats.ivs, ...encounter.ivs },
     evs: normalizePokemonEvs({ ...stats.evs, ...encounter.evs }),
+    ...(encounter.isAlpha && encounter.maximumAlphaSize
+      ? {
+          height: Math.round(baseHeight * 1.2 * 1.1 * 10) / 10,
+          weight: Math.round(baseWeight * 1.2 * 1.1 * 10) / 10,
+          size: 'XXXL' as const,
+        }
+      : {}),
   }
 }
 

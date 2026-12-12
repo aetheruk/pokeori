@@ -20,6 +20,7 @@ export type BattleCapturePokemon = Pick<
   | 'formId'
   | 'nameLocked'
   | 'releaseLocked'
+  | 'namedPokemonId'
   | 'level'
   | 'gender'
   | 'rarity'
@@ -29,7 +30,7 @@ export type BattleCapturePokemon = Pick<
   | 'ability'
   | 'background'
 > &
-  Omit<GeneratedPokemonStats, 'messages'> & { isAlpha?: boolean; name: string; namedPokemonId?: string }
+  Omit<GeneratedPokemonStats, 'messages'> & { isAlpha?: boolean; name: string }
 
 export type AlphaCapturePokemon = BattleCapturePokemon & { isAlpha: true }
 

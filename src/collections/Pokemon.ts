@@ -107,6 +107,12 @@ export const Pokemon: CollectionConfig = {
       defaultValue: false,
     },
     {
+      name: 'namedPokemonId',
+      type: 'text',
+      label: 'Named Pokémon Origin',
+      admin: { readOnly: true },
+    },
+    {
       name: 'speciesId',
       type: 'number',
       required: true,

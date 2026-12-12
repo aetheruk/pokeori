@@ -8,18 +8,22 @@ export interface NamedPokemonEncounter {
   nature?: string
   ivs?: Partial<PokemonEvBlock>
   evs?: Partial<PokemonEvBlock>
+  isAlpha?: true
+  /** For a Named Alpha described as exceptionally large, pin both dimensions to the Alpha maximum. */
+  maximumAlphaSize?: boolean
 }
 
 export interface NamedPokemonDefinition extends NamedPokemonEncounter {
   speciesId: number
   formId?: string
   /** Match an Explore route key, or an exact catch/battle ID. Omit for any route. */
-  locationId?: string
+  locationId?: string | readonly string[]
   /** Denominator of the 1-in-N roll, after a matching Normal encounter spawns. */
   chance: number
   requirements: TaskCondition[]
 }
 
+export const OLIGARCH_RON_ID = 'oligarch-ron'
 export const namedPokemon: readonly NamedPokemonDefinition[] = [
   {
     id: 'rapid-jim',
@@ -33,5 +37,25 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     ivs: { speed: 31 },
     // 252 is the training cap; 255 would yield the same stat (EVs / 4, rounded down).
     evs: { speed: POKEMON_EV_CAPS.perStat },
+  },
+  {
+    id: OLIGARCH_RON_ID,
+    name: 'Oligarch Ron',
+    speciesId: 95,
+    formId: '95',
+    locationId: [
+      'rock-tunnel-1f-ne',
+      'rock-tunnel-1f-west',
+      'rock-tunnel-1f-south',
+      'rock-tunnel-b1f-nw',
+      'rock-tunnel-b1f-se',
+    ],
+    chance: 64,
+    requirements: [],
+    nature: 'relaxed',
+    isAlpha: true,
+    maximumAlphaSize: true,
+    ivs: { hp: 31, defense: 31 },
+    evs: { hp: POKEMON_EV_CAPS.perStat, defense: POKEMON_EV_CAPS.perStat },
   },
 ]
