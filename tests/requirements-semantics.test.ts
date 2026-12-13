@@ -37,6 +37,21 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('requirements and criteria semantics', () => {
+  test('Bank of M.O.M. criteria check saved funds, not available wallet cash', () => {
+    const condition: TaskCondition = { type: 'mom_bank_balance', count: 250 }
+    const user = { ...baseRequirementData.user, currency: { pokedollars: 9000 } }
+    expect(checkRequirement({ ...baseRequirementData, user }, condition)).toBe(false)
+    const data = { ...baseRequirementData, user: { ...user, momBank: { balance: 250 } } }
+    expect(getRequirementProgress(data, condition)).toEqual({ current: 250, target: 250, completed: true })
+    expect(checkRequirement(data, { ...condition, count: 251 })).toBe(false)
+    expect(checkRequirement(data, { ...condition, consume: true })).toBe(false)
+    for (const schema of [taskConditionSchema, gameTaskConditionSchema]) {
+      expect(schema.safeParse(condition).success).toBe(true)
+      expect(schema.safeParse({ ...condition, count: 0 }).success).toBe(false)
+      expect(schema.safeParse({ ...condition, consume: true }).success).toBe(false)
+    }
+  })
+
   test('release-locked Pokémon count for ownership but cannot be handed over', () => {
     const gift = {
       speciesId: 129, formId: '129', obtainedSourceId: 'magikarp-secret-deal',

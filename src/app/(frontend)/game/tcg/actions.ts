@@ -18,11 +18,14 @@ import { getAllTcgSets, getTcgCardSeriesById } from '@/utilities/tcg/tcg'
 import { getTcgSeriesInReleaseOrder } from '@/utilities/tcg/set-order'
 import {
   getUserInventoryMap,
+  getUserCompletedTasksMap,
   getUserTcgMap,
   setUserTcgMap,
 } from '@/utilities/user-state'
 import { getEconomyActionErrorMessage, runEconomyAction } from '@/utilities/economy/transactions'
 import { UNDERGROUND_SOCIETY_GUILD_ID } from '@/data/guilds/underground-society'
+import { MOM_BANK_TASK_ID } from '@/data/mom-bank'
+import { momBankDepositNotice, splitMomBankPayout } from '@/utilities/economy/mom-bank'
 
 export interface DrawActionState {
   ok: boolean
@@ -455,11 +458,13 @@ export async function redistributeDuplicateCards(
     // Update TCG entry locally
     cardsMap[cardId] = 1 // Keep 1 copy
 
+    const tasks = await getUserCompletedTasksMap(payload, user.id, { req })
+    const payout = splitMomBankPayout(freshUser, (tasks[MOM_BANK_TASK_ID]?.count ?? 0) > 0, totalPokedollars)
     // Add currency locally
     const currentCurrency = freshUser.currency || {}
     const updatedCurrency = {
       ...currentCurrency,
-      pokedollars: (currentCurrency.pokedollars || 0) + totalPokedollars,
+      pokedollars: (currentCurrency.pokedollars || 0) + payout.walletPayout,
     }
 
     const { incrementDailyTaskProgress } = await import('@/utilities/tasks/daily-progress')
@@ -470,6 +475,7 @@ export async function redistributeDuplicateCards(
       id: user.id,
       data: {
         currency: updatedCurrency,
+        ...(payout.saved > 0 ? { momBank: payout.bank } : {}),
       },
       req,
     })
@@ -488,14 +494,15 @@ export async function redistributeDuplicateCards(
       xp: 0,
       items: [],
       pokemon: [],
-      currency: [{ type: 'pokedollars', quantity: totalPokedollars }],
+      currency: [{ type: 'pokedollars', quantity: payout.walletPayout }],
+      ...(payout.saved > 0 ? { notices: [momBankDepositNotice(payout.saved)] } : {}),
       cards: [],
       tasksCompleted: [],
     }
 
     return {
       ok: true,
-      pokedollarsAdded: totalPokedollars,
+      pokedollarsAdded: payout.walletPayout,
       cardsRemoved: removeQty,
       summary,
     }
@@ -551,6 +558,8 @@ export async function redistributeAllDuplicateCards(
         }
         if (cardsRemoved === 0) return { ok: false, error: 'No duplicate copies to send to HQ.' }
 
+        const tasks = await getUserCompletedTasksMap(payload, user.id, { req })
+        const payout = splitMomBankPayout(freshUser, (tasks[MOM_BANK_TASK_ID]?.count ?? 0) > 0, totalPokedollars)
         await setUserTcgMap(payload as any, user.id, cardsMap, { req })
         await payload.update({
           collection: 'users',
@@ -558,8 +567,9 @@ export async function redistributeAllDuplicateCards(
           data: {
             currency: {
               ...(freshUser.currency || {}),
-              pokedollars: (freshUser.currency?.pokedollars || 0) + totalPokedollars,
+              pokedollars: (freshUser.currency?.pokedollars || 0) + payout.walletPayout,
             },
+            ...(payout.saved > 0 ? { momBank: payout.bank } : {}),
           },
           req,
         })
@@ -567,13 +577,14 @@ export async function redistributeAllDuplicateCards(
         await incrementDailyTaskProgress(user.id, 'daily_crystalize', cardsRemoved, undefined, { payload, req })
         return {
           ok: true,
-          pokedollarsAdded: totalPokedollars,
+          pokedollarsAdded: payout.walletPayout,
           cardsRemoved,
           summary: {
             xp: 0,
             items: [],
             pokemon: [],
-            currency: [{ type: 'pokedollars', quantity: totalPokedollars }],
+            currency: [{ type: 'pokedollars', quantity: payout.walletPayout }],
+            ...(payout.saved > 0 ? { notices: [momBankDepositNotice(payout.saved)] } : {}),
             cards: [],
             tasksCompleted: [],
           },

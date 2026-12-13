@@ -78,6 +78,7 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
         'user_level',
         'item_owned',
         'currency_owned',
+        'mom_bank_balance',
         'pokemon_owned',
         'card_collected_total',
         'card_collected_set',
@@ -166,7 +167,12 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       condition.targetId.trim().length > 0 &&
       Number.isSafeInteger(condition.count) &&
       (condition.count ?? 0) > 0
-    ), 'A catch streak requires one catch location ID and a positive integer count'),
+    ), 'A catch streak requires one catch location ID and a positive integer count')
+    .refine((condition) => condition.type !== 'mom_bank_balance' || (
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0 &&
+      !condition.consume
+    ), 'A savings requirement needs a positive whole-number minimum and does not deduct funds'),
 )
 
 export const rewardSchema = z

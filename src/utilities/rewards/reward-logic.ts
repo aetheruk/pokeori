@@ -1,4 +1,6 @@
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
+import { MOM_BANK_TASK_ID } from '@/data/mom-bank'
+import { momBankDepositNotice, splitMomBankPayout } from '@/utilities/economy/mom-bank'
 import {
   createEconomyActionId,
   createEconomyRequestId,
@@ -356,6 +358,7 @@ export async function grantRewards(
     userId,
     requestOptions,
   )
+  const momBankUnlocked = (completedTasks[MOM_BANK_TASK_ID]?.count ?? 0) > 0
   const tcg = await getUserTcgMap(payload as any, userId, requestOptions)
   const stats = await getUserActivityStatsMap(
     payload as any,
@@ -1227,6 +1230,16 @@ export async function grantRewards(
     summary.notices?.push(RANDOM_EVENT_NOTICE)
   }
 
+  // Put aside a quarter of each settlement’s earned Pokédollars, not any
+  // existing wallet balance. Save both balances in the same transaction.
+  const bankPayout = splitMomBankPayout(user, momBankUnlocked, currencyUpdates.pokedollars || 0)
+  if (bankPayout.saved > 0) {
+    currencyUpdates.pokedollars = bankPayout.walletPayout
+    const walletReward = summary.currency.find((entry) => entry.type === 'pokedollars')
+    if (walletReward) walletReward.quantity = bankPayout.walletPayout
+    summary.notices?.push(momBankDepositNotice(bankPayout.saved))
+  }
+
   // Update Currency
   Object.entries(currencyUpdates).forEach(([key, value]) => {
     const currencyDict = currency
@@ -1239,6 +1252,7 @@ export async function grantRewards(
     skills: userSkills,
     guilds: userGuilds,
     currency: currency,
+    ...(bankPayout.saved > 0 ? { momBank: bankPayout.bank } : {}),
     lastRoll: newRoll,
   }
 

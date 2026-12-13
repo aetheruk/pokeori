@@ -264,10 +264,22 @@ export interface User {
     'safari-notes'?: number | null;
     'poke-miles'?: number | null;
   };
+  momBank?: {
+    balance?: number | null;
+    autoDeposit?: boolean | null;
+  };
+  researchRequests?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Active Johto Stamp Card and the last UTC claim day.
    */
-  researchRequests?: string | number | boolean | unknown[] | { [k: string]: unknown } | null;
   stampRally?:
     | {
         [k: string]: unknown;
@@ -1273,6 +1285,12 @@ export interface UsersSelect<T extends boolean = true> {
         'league-ticket'?: T;
         'safari-notes'?: T;
         'poke-miles'?: T;
+      };
+  momBank?:
+    | T
+    | {
+        balance?: T;
+        autoDeposit?: T;
       };
   researchRequests?: T;
   stampRally?: T;
