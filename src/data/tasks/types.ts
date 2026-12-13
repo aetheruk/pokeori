@@ -4,6 +4,7 @@ import type { PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 export type TaskRequirementType =
   | 'user_level'
   | 'item_owned'
+  | 'egg_owned'
   | 'currency_owned'
   | 'mom_bank_balance'
   | 'pokemon_owned'

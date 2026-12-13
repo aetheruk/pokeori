@@ -1,3 +1,5 @@
+import { PRIMO_TV_BACKGROUND, PRIMO_TV_BANNER_ID, PRIMO_TV_NAME } from '../primo-tv'
+
 export interface BannerConfig {
   id: string
   name: string
@@ -5,6 +7,7 @@ export interface BannerConfig {
 }
 
 export const banners: BannerConfig[] = [
+  { id: PRIMO_TV_BANNER_ID, name: PRIMO_TV_NAME, imagePath: PRIMO_TV_BACKGROUND },
   { id: 'lab', name: "Professor's Lab", imagePath: '/backgrounds/lab.avif' },
   { id: 'grassy-route', name: 'Grassy Route', imagePath: '/backgrounds/grassy-route.avif' },
   { id: 'ss-anne', name: 'S.S. Anne', imagePath: '/backgrounds/ss-anne.avif' },

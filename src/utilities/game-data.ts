@@ -16,6 +16,7 @@ import { ensureUserWeatherSlot, ensureUserWeatherSlotForRead } from '@/utilities
 import { normalizeKidModeExpeditionSteps } from '@/utilities/expeditions/path-builder'
 import { loadExplorePokemonReadModel } from '@/utilities/pokemon/explore-read-model'
 import { getStoryTaskRowsForUser } from '@/utilities/game-request-context'
+import { ordinaryPrimoEggWhere } from '@/utilities/day-care/primo-eggs'
 
 interface ActiveExpeditionData {
   id: string
@@ -277,6 +278,13 @@ export async function getGameUserData(
     lastRoll: (user as any).lastRoll,
   }
   if (shouldFetch('pokemon')) result.pokemon = pokemonData
+  if (keys.has('ordinaryEggCount')) {
+    result.ordinaryEggCount = (await payload.count({
+      collection: 'user-eggs',
+      where: ordinaryPrimoEggWhere(user.id),
+      ...requestOptions,
+    })).totalDocs
+  }
   if (storyState) result.storyState = storyState
   for (const [key, value] of Object.entries(userState)) {
     result[key] = value

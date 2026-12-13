@@ -77,6 +77,7 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       type: z.enum([
         'user_level',
         'item_owned',
+        'egg_owned',
         'currency_owned',
         'mom_bank_balance',
         'pokemon_owned',

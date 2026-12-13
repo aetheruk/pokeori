@@ -78,6 +78,7 @@ export interface ExpeditionResult {
 }
 
 export interface RequirementData {
+  ordinaryEggCount?: number
   snapshotAt?: string
   user: User
   storyState?: StoryState
@@ -401,6 +402,10 @@ export function getRequirementProgress(
       }
       break
     }
+
+    case 'egg_owned':
+      current = data.ordinaryEggCount ?? 0
+      break
 
     case 'currency_owned': {
       const currencyId = (condition.targetId as string) || 'crystals'

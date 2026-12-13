@@ -803,7 +803,7 @@ export async function grantRewards(
       })
     } else if (reward.type === 'egg') {
       if (activeEggCount === null) {
-        activeEggCount = await getActiveEggCount(payload as any, userId)
+        activeEggCount = await getActiveEggCount(payload, userId, options.req)
       }
 
       const maxPokemon = user.maxPokemon || 50
@@ -818,7 +818,7 @@ export async function grantRewards(
           break
         }
 
-        const egg = await createUserEgg(payload as any, userId, eggData)
+        const egg = await createUserEgg(payload, userId, eggData, options.req)
         summary.eggs?.push({
           id: egg.id,
           hatchAt: egg.hatchAt,

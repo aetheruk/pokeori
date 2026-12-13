@@ -308,6 +308,12 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Item Required',
       }
     }
+    case 'egg_owned':
+      return {
+        icon: <TaskIconDisplay icon={{ type: 'local', id: '/sprites/items/egg.avif' }} className="size-6" />,
+        label: `${condition.consume ? 'Hand Over' : 'Own'} ${countLabel(count)}Ordinary ${count === 1 ? 'Egg' : 'Eggs'}`,
+        subLabel: 'Egg Required',
+      }
     case 'currency_owned': {
       const currencyId = condition.targetId?.toString() || ''
       const currency = getCurrency(currencyId)
