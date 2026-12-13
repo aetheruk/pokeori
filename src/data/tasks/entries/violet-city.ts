@@ -1,4 +1,10 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
+import {
+  EXPLORE_VIOLET_CITY_TASK_ID,
+  VIOLET_BARE_SHELVES_TASK_ID,
+  VIOLET_MART_BACKGROUND,
+  VIOLET_MART_CLERK_ICON,
+} from '../../violet-mart'
 import type { Task } from '../types'
 
 export const violetCityTasks: Task[] = [
@@ -23,7 +29,7 @@ export const violetCityTasks: Task[] = [
     },
   },
   {
-    id: 'explore-violet-city',
+    id: EXPLORE_VIOLET_CITY_TASK_ID,
     name: 'Explore Violet City',
     description: 'I’ve made it!',
     category: 'Johto',
@@ -43,6 +49,38 @@ export const violetCityTasks: Task[] = [
       message: 'Wow, Violet City has a completely different feel to anywhere in Kanto. There’s a huge tower here… but it doesn’t look particularly stable.',
       background: '/backgrounds/johto-violet-city.avif',
       icon: { type: 'local', id: '/sprites/sign.avif' },
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    id: VIOLET_BARE_SHELVES_TASK_ID,
+    name: 'Bare Shelves',
+    description: 'Wow, there’s really not a lot on sale here.',
+    category: 'Johto',
+    subCategory: 'Violet City',
+    background: VIOLET_MART_BACKGROUND,
+    icon: VIOLET_MART_CLERK_ICON,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Talk',
+    requirements: [{ type: 'task_completed', targetId: EXPLORE_VIOLET_CITY_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [{
+      id: 1,
+      title: 'Poké Mart Clerk',
+      icon: VIOLET_MART_CLERK_ICON,
+      background: VIOLET_MART_BACKGROUND,
+      message: 'Hey, {Trainer}! Sorry there’s not much choice. We’ve been having trouble with deliveries lately, so we’re down to our last few Poké Balls. We do have some delicious berries, though!',
+      buttons: [{ text: 'Thanks!', type: 'success' }],
+    }],
+    exitModal: {
+      title: 'Bare Shelves',
+      message: 'I wonder if this has anything to do with what’s happening at Silph Co…',
+      background: VIOLET_MART_BACKGROUND,
+      icon: VIOLET_MART_CLERK_ICON,
       closeButtonText: 'Continue',
     },
   },
