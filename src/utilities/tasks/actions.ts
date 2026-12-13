@@ -33,6 +33,8 @@ import { resolveTaskPokemonOrigin } from '@/utilities/pokemon/origin'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { getActiveEggCount } from '@/utilities/day-care/eggs'
+import { PRIMO_TV_FINALE_ID, PRIMO_TV_HANDOVER_IDS } from '@/data/primo-tv'
+import { primoStudioEggReward, settlePrimoEggHandover } from '@/utilities/day-care/primo-eggs'
 import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
@@ -317,6 +319,8 @@ export async function completeTask(
       } else {
         return { success: false, message: 'Please select Pokemon to hand over.' }
       }
+    } else if (crit.type === 'egg_owned' && !PRIMO_TV_HANDOVER_IDS.some((id) => id === taskId)) {
+      return { success: false, message: 'This task does not accept egg handovers.' }
     } else if (crit.type === 'item_owned') {
       const item = userData.inventory.find((i) => i.itemId === crit.targetId)
       if (!item || item.quantity < (crit.count || 1)) {
@@ -336,6 +340,11 @@ export async function completeTask(
   }
 
   const uniquePokemonToConsume = [...new Set(pokemonToConsume)]
+  const primoHandover = PRIMO_TV_HANDOVER_IDS.find((id) => id === taskId)
+  const primoResult = primoHandover
+    ? await settlePrimoEggHandover(payload, req, user, primoHandover)
+    : undefined
+  if (primoResult?.ok === false) return { success: false, message: primoResult.message }
 
   // Execute Consumption
   // Delete Pokemon sequentially because Mongo sessions cannot run concurrent operations.
@@ -424,7 +433,14 @@ export async function completeTask(
     return [reward]
   })
 
+  if (taskId === PRIMO_TV_FINALE_ID) rewardsToGrant.push(primoStudioEggReward)
   const { summary } = await grantRewards(user.id, rewardsToGrant, { payload, req })
+  if (taskId === PRIMO_TV_FINALE_ID) {
+    if (summary.eggs?.length !== 1 || primoResult?.returned.length !== 5) {
+      throw new Error('Could not settle the complete studio egg handback')
+    }
+    summary.eggs = [...primoResult.returned, ...summary.eggs]
+  }
   if (firstPartnerReplacement && !summary.pokemon.some((pokemon) => pokemon.speciesId === Number(firstPartnerReplacement?.targetId))) {
     throw new Error('Could not grant the first partner replacement')
   }
@@ -588,6 +604,10 @@ export async function completeTask(
     )
 
     revalidatePath('/game/tasks')
+    if (result.success && PRIMO_TV_HANDOVER_IDS.some((id) => id === taskId)) {
+      revalidatePath('/game/pokemon')
+      revalidatePath('/game/explore')
+    }
     return result
   } catch (error) {
     console.error('Failed to complete task transaction', error)

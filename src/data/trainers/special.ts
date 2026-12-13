@@ -1,6 +1,7 @@
 import type { TrainerClass } from './types'
 
 export const specialTrainerClasses = [
+  { id: 'primo', name: 'Primo', spriteId: '/sprites/trainers/special/primo.avif', payoutModifier: 25, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-flint', name: 'Flint', spriteId: '/sprites/trainers/chronicles/flint.avif', payoutModifier: 35, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-forrest', name: 'Forrest', spriteId: '/sprites/trainers/chronicles/forrest.avif', payoutModifier: 15, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-mara', name: 'Mara', spriteId: '/sprites/trainers/chronicles/mara.avif', payoutModifier: 45, gender: 'f', kind: 'special', special: true },
