@@ -24,9 +24,10 @@ export interface NamedPokemonDefinition extends NamedPokemonEncounter {
 }
 
 export const OLIGARCH_RON_ID = 'oligarch-ron'
+export const RAPID_JIM_ID = 'rapid-jim'
 export const namedPokemon: readonly NamedPokemonDefinition[] = [
   {
-    id: 'rapid-jim',
+    id: RAPID_JIM_ID,
     name: 'Rapid Jim',
     speciesId: 69,
     formId: '69',
