@@ -7,6 +7,7 @@ import {
   VIOLET_MART_CLERK_ICON,
 } from '../../violet-mart'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
+import { primoTvTasks } from './primo-tv'
 import { route31RogerTasks } from './ruinous-roger'
 
 const VIOLET_TRAINER_ACADEMY = 'violet-trainer-academy'
@@ -31,6 +32,7 @@ function earlStep(
 }
 
 export const violetCityTasks: Task[] = [
+  ...primoTvTasks,
   ...route31RogerTasks,
   {
     ...route31Activity,

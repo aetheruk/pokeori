@@ -11,6 +11,10 @@ import {
 import { getResearcherShinyModifier, getSkillLevel } from '@/utilities/skills/unlocks'
 import { getUserCompletedTasksMap, getUserPokedexMap, type PokedexMap } from '@/utilities/user-state'
 import { getShinyChance, rollShiny } from '@/utilities/pokemon/shiny-odds'
+import { PRIMO_TV_HELD_STATUS } from '@/data/primo-tv'
+import { DAY_CARE_EGG_MAX_OWNED } from '@/data/egg-storage'
+
+export { DAY_CARE_EGG_MAX_OWNED } from '@/data/egg-storage'
 
 export const DAY_CARE_EGG_UNLOCK_TASK_ID = 'day-care-egg-program'
 export const DAY_CARE_EGG_HATCH_DELAY_MS = 12 * 60 * 60 * 1000
@@ -19,7 +23,6 @@ export const DAY_CARE_EGG_HATCH_LEVEL = 5
 export const DAY_CARE_EGG_RESEARCH_XP = 15
 export const FIELD_OBSERVATION_EGG_DENOMINATOR = 16
 export const FIELD_OBSERVATION_EGG_SHINY_DENOMINATOR = 256
-export const DAY_CARE_EGG_MAX_OWNED = 10
 export const DAY_CARE_EGG_SHINY_MULTIPLIER = 2
 /** Derived from the central rarity registry so new rarities gain an egg variant automatically. */
 export const DAY_CARE_EGG_RARITIES = POKEMON_RARITY_IDS
@@ -132,18 +135,24 @@ export async function canUseDayCareEggs(payload: Payload, user: any): Promise<bo
   return Boolean(completed[DAY_CARE_EGG_UNLOCK_TASK_ID])
 }
 
-export async function getActiveEggCount(payload: Payload, userId: string): Promise<number> {
-  return (await payload.count({ collection: 'user-eggs' as any, where: { and: [{ user: { equals: userId } }, { status: { equals: 'incubating' } }] } })).totalDocs
+export async function getActiveEggCount(payload: Payload, userId: string, req?: PayloadRequest): Promise<number> {
+  return (await payload.count({
+    collection: 'user-eggs',
+    where: { and: [{ user: { equals: userId } }, { status: { in: ['incubating', PRIMO_TV_HELD_STATUS] } }] },
+    ...(req ? { req } : {}),
+  })).totalDocs
 }
 
 export async function createUserEgg(
   payload: Payload,
   userId: string,
   data: EggGrantData = {},
+  req?: PayloadRequest,
 ) {
   const foundAt = new Date()
   return payload.create({
-    collection: 'user-eggs' as any,
+    collection: 'user-eggs',
+    ...(req ? { req } : {}),
     data: {
       user: userId,
       foundAt: foundAt.toISOString(),

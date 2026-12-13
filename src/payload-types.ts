@@ -1045,7 +1045,7 @@ export interface UserEgg {
     | 'ancient'
     | 'toxic'
     | 'pixelated';
-  status: 'incubating' | 'hatched';
+  status: 'incubating' | 'primo-held' | 'hatched';
   hatchedPokemonId?: string | null;
   hatchPoolId?: string | null;
   updatedAt: string;
