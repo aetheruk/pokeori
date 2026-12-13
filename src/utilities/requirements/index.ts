@@ -410,6 +410,14 @@ export function getRequirementProgress(
       break
     }
 
+    case 'mom_bank_balance': {
+      if (!Number.isSafeInteger(condition.count) || (condition.count ?? 0) <= 0 || condition.consume) {
+        return { current: 0, target, completed: false }
+      }
+      current = user.momBank?.balance ?? 0
+      break
+    }
+
     case 'pokemon_owned': {
       current = pokemon.filter((p) => {
         if (condition.consume && (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p))) return false

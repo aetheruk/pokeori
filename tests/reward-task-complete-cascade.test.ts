@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { MOM_BANK_TASK_ID } from '@/data/mom-bank'
 
 const transactionOptions = { req: {} as any }
 
@@ -8,6 +9,7 @@ let completedTasksState: Record<string, any>
 let activityStatsState: Record<string, any>
 let gameActivityStatsState: Record<string, any>
 let tcgState: Record<string, number>
+let bank: { balance: number; autoDeposit: boolean } | undefined
 
 const payloadMock = {
   find: mock(async () => ({ docs: [] })),
@@ -15,7 +17,8 @@ const payloadMock = {
   findByID: mock(async () => ({
     id: 'user-1',
     skills: {},
-    currency: {},
+    currency: { pokedollars: 1000 },
+    momBank: bank,
     unlockedBanners: ['lab'],
     unlockedIcons: ['trainer-red'],
     unlockedTitles: ['new-beginnings'],
@@ -100,6 +103,7 @@ describe('task_complete reward cascading', () => {
     activityStatsState = {}
     gameActivityStatsState = {}
     tcgState = {}
+    bank = undefined
     payloadMock.find.mockClear()
     payloadMock.count.mockClear()
     payloadMock.findByID.mockClear()
@@ -109,6 +113,29 @@ describe('task_complete reward cascading', () => {
     setPokedexMapMock.mockClear()
     setCompletedTasksMapMock.mockClear()
     setTcgMapMock.mockClear()
+  })
+
+  test('uses the reward settlement to split earned Pokédollars without touching other currencies', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    completedTasksState[MOM_BANK_TASK_ID] = { count: 1 }
+    bank = { balance: 400, autoDeposit: true }
+    const { summary } = await grantRewards('user-1', [
+      { type: 'currency', targetId: 'pokedollars', quantity: 50 },
+      { type: 'currency', targetId: 'pokedollars', quantity: 53 },
+      { type: 'currency', targetId: 'poke-miles', quantity: 50 },
+    ], transactionOptions)
+    expect(summary.currency).toEqual([
+      { type: 'pokedollars', quantity: 78 },
+      { type: 'poke-miles', quantity: 50 },
+    ])
+    expect(summary.notices?.map(({ id }) => id)).toContain('mom-bank-deposit')
+    expect(payloadMock.update).toHaveBeenCalledWith(expect.objectContaining({
+      ...transactionOptions,
+      data: expect.objectContaining({
+        currency: { pokedollars: 1078, 'poke-miles': 50 },
+        momBank: { balance: 425, autoDeposit: true },
+      }),
+    }))
   })
 
   test('the secret Route 29 reward persists Marill and plays its scene only once', async () => {

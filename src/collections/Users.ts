@@ -238,6 +238,14 @@ export const Users: CollectionConfig = {
       ],
     },
     {
+      name: 'momBank',
+      type: 'group',
+      fields: [
+        { name: 'balance', type: 'number', defaultValue: 0, min: 0 },
+        { name: 'autoDeposit', type: 'checkbox', defaultValue: true },
+      ],
+    },
+    {
       name: 'researchRequests',
       type: 'json',
       admin: { hidden: true },

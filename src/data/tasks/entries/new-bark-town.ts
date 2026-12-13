@@ -1,4 +1,5 @@
 import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_ICON } from '../../research-requests'
+import { MOM_BANK_BACKGROUND, MOM_BANK_ICON, MOM_BANK_NAME, MOM_BANK_TASK_ID } from '../../mom-bank'
 import type { Task } from '../../types'
 import {
   JOHTO_BOY_AT_HARBOUR_TASK_ID,
@@ -814,7 +815,7 @@ export const newBarkTownTasks: Task[] = [
         background: elmLabBackground,
         title: "Professor Oak",
         icon: oakIcon,
-        message: "I’d stay in Johto for now. Take on a Gym or two. I can’t stop you going back to Kanto, but I’d rather find out what Rocket’s doing before you walk into it. Elm and I can look after Dedenne here. Ray, could you give us a hand?",
+        message: "I’d stay in Johto for now. Take on a Gym or two. I can’t stop you going back to Kanto, but I’d rather find out what Rocket’s doing before you walk into it. Elm and I will study Dedenne. If we can work out what the crystal changed, it might tell us what Rocket’s been doing to these Pokémon. Ray, could you give us a hand?",
         buttons: [{ text: "Continue", type: 'navigate', id: 9 }],
       },
       {
@@ -841,6 +842,50 @@ export const newBarkTownTasks: Task[] = [
       message: "I’m pretty sure the nearest Gym is in Violet City. I’ll head there first.",
       closeButtonText: 'Continue',
     },
+  },
+  {
+    id: MOM_BANK_TASK_ID,
+    name: MOM_BANK_NAME,
+    description: 'There’s a crudely drawn sign here that says “Bank of M.O.M.” It looks like a normal house, but I just can’t help myself when it comes to amateur graphic design.',
+    category: 'Johto',
+    subCategory: 'New Bark Town',
+    background: MOM_BANK_BACKGROUND,
+    icon: MOM_BANK_ICON,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Walk In',
+    requirements: [{ type: 'task_completed', targetId: JOHTO_IT_HATCHED_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        message: 'Oh, hello! You must be a new trainer. I’m sure your friends have told you all about this, but let me run through it.',
+        buttons: [{ text: 'I just saw the sign.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        message: 'Excellent! From the beginning, then. Trainers head off to explore the world so young, and nobody teaches them what to do with their money. I thought I could help!',
+        buttons: [{ text: 'Go on.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        message: 'You’ll earn Pokédollars on your adventure, but carrying all that cash is reckless, and you’re too young for a real bank account. I’ll put 25% of the Pokédollars you earn aside for you. You can turn that off whenever you like, and your savings are always here if you need them.',
+        buttons: [{ text: 'What about the interest?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        message: 'How did you learn a word like that? You kids are so funny! No interest, but there are bonuses for saving. Once you’ve got a Pokégear, I’ll let you know when I’ve got a little present for you.',
+        buttons: [{ text: 'Hmm, I do like presents.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        message: 'That settles it. Welcome to the Bank of M.O.M.!',
+        buttons: [{ text: 'Thanks!', type: 'success' }],
+      },
+    ],
   },
   {
     id: roadToCherrygroveTaskId,

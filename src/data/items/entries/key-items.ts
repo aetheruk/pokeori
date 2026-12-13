@@ -551,7 +551,7 @@ export const keyItems: Item[] = [
   },
   {
     id: 'ev-scanner',
-    name: 'EV Module',
+    name: 'EV Scanner',
     description: 'A Pokedex Upgrade that displays the Effort Values (EVs) of your Pokémon.',
     category: 'key',
     spriteId: 'key/scanner',

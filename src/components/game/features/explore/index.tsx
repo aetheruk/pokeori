@@ -1,6 +1,7 @@
 'use client'
 
 import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUESTS_ID } from '@/data/research-requests'
+import { MOM_BANK_ACTIVITY_ID, MOM_BANK_BACKGROUND, MOM_BANK_ICON, MOM_BANK_NAME, MOM_BANK_TASK_ID } from '@/data/mom-bank'
 
 import React, {
   useState,
@@ -113,6 +114,11 @@ const ResearchRequestModal = lazy(() =>
     default: module.ResearchRequestModal,
   })),
 )
+const MomBankModal = lazy(() =>
+  import('@/components/game/mom-bank/mom-bank-modal').then((module) => ({
+    default: module.MomBankModal,
+  })),
+)
 const StampRallyModal = lazy(() =>
   import('@/components/game/stamp-rally/stamp-rally-modal').then((module) => ({
     default: module.StampRallyModal,
@@ -186,6 +192,7 @@ function ExploreListContent({
   const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
   const [showResearchRequests, setShowResearchRequests] = useState(false)
+  const [showMomBank, setShowMomBank] = useState(false)
   const [showStampRally, setShowStampRally] = useState(false)
   const [blackoutShaking, setBlackoutShaking] = useState(false)
   const [goldenTapCount, setGoldenTapCount] = useState(0)
@@ -273,14 +280,25 @@ function ExploreListContent({
         }
       : null,
   [userData.completedTasks])
+  const momBankActivity = useMemo<ExploreItem | null>(() =>
+    userData.completedTasks.some((task) => task.taskId === MOM_BANK_TASK_ID && task.count > 0)
+      ? {
+          id: MOM_BANK_ACTIVITY_ID, type: 'task', name: MOM_BANK_NAME, category: 'Johto',
+          subCategory: 'New Bark Town', description: 'Check your savings and withdraw Pokédollars.',
+          icon: MOM_BANK_ICON,
+          originalData: { background: MOM_BANK_BACKGROUND, repeatable: true },
+        }
+      : null,
+  [userData.completedTasks])
   const displayedItems = useMemo<ExploreItem[]>(() => {
     if (!isNewBark) return filteredItems
     return [
       ...(researchRequestsActivity ? [researchRequestsActivity] : []),
+      ...(momBankActivity ? [momBankActivity] : []),
       ...(stampActivity ? [stampActivity] : []),
       ...filteredItems,
     ]
-  }, [filteredItems, isNewBark, stampActivity, researchRequestsActivity])
+  }, [filteredItems, isNewBark, stampActivity, researchRequestsActivity, momBankActivity])
 
   // 4. Actions & Modals State
   const actions = useExploreActions(userData, refreshUser)
@@ -640,6 +658,7 @@ function ExploreListContent({
           setSelectedItem={(item) => {
             if (item.id === STAMP_RALLY_ACTIVITY_ID) setShowStampRally(true)
             else if (item.id === RESEARCH_REQUESTS_ID) setShowResearchRequests(true)
+            else if (item.id === MOM_BANK_ACTIVITY_ID) setShowMomBank(true)
             else actions.setSelectedItem(item)
           }}
         />
@@ -676,6 +695,15 @@ function ExploreListContent({
                 </div>
               )) : <p className="px-2 text-sm text-game-muted">No matching Field Research is available right now.</p>
             }}
+          />
+        </Suspense>
+      )}
+
+      {momBankActivity && isNewBark && showMomBank && (
+        <Suspense fallback={null}>
+          <MomBankModal
+            onClose={() => setShowMomBank(false)}
+            onChanged={() => { void refreshUser().catch(console.error) }}
           />
         </Suspense>
       )}

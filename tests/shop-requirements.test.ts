@@ -5,6 +5,8 @@ import { tasks } from '@/data/tasks'
 import { shops } from '@/data/shops'
 import { POKE_MILES_ID, STAMP_RALLY_INTRO_ID } from '@/data/stamp-rally'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '@/data/rocket-ball-embargo'
+import { EXPLORE_VIOLET_CITY_TASK_ID, VIOLET_BARE_SHELVES_TASK_ID, VIOLET_LIMITED_POKE_BALL_ID, VIOLET_MART_ID } from '@/data/violet-mart'
+import { checkTaskRequirements } from '@/utilities/tasks/task-logic'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import {
   checkShopItemRequirements,
@@ -90,7 +92,42 @@ describe('shop requirements', () => {
       stderr: 'pipe',
     })
     expect(result.stdout.toString() + result.stderr.toString()).toContain('Rocket embargo passed')
+    expect(result.stdout.toString() + result.stderr.toString()).toContain('Violet stock passed')
     expect(result.exitCode).toBe(0)
+  })
+
+  test('Bare Shelves unlocks the Violet Mart with one limited single-ball offer and unlimited berries', () => {
+    const task = tasks.find(({ id }) => id === VIOLET_BARE_SHELVES_TASK_ID)!
+    const shop = shops.find(({ id }) => id === VIOLET_MART_ID)!
+    const after = (...ids: string[]) => ({
+      ...baseRequirementData,
+      completedTasks: ids.map((taskId) => ({ taskId, count: 1, completedAt: '2026-12-13T00:00:00Z' })),
+    })
+    expect(checkTaskRequirements(baseRequirementData, task)).toBe(false)
+    expect(checkTaskRequirements(after(EXPLORE_VIOLET_CITY_TASK_ID), task)).toBe(true)
+    expect(checkShopRequirements(after(EXPLORE_VIOLET_CITY_TASK_ID), shop)).toBe(false)
+    const unlocked = after(ROCKET_BALL_EMBARGO_TASK_ID, EXPLORE_VIOLET_CITY_TASK_ID, VIOLET_BARE_SHELVES_TASK_ID)
+    expect(checkShopRequirements(unlocked, shop)).toBe(true)
+    const ball = shop.items.find(({ id }) => id === VIOLET_LIMITED_POKE_BALL_ID)!
+    expect(ball).toMatchObject({
+      cost: [{ type: 'currency', id: 'pokedollars', amount: 2000 }],
+      rewards: [{ type: 'item', targetId: 'poke-ball', quantity: 1 }],
+      stock: 3,
+      daily: true,
+    })
+    expect(checkShopItemRequirements(unlocked, shop, ball)).toBe(true)
+    expect(checkShopItemRequirements(unlocked, shop, { ...ball, stock: undefined })).toBe(false)
+    expect(checkShopItemRequirements(unlocked, shop, {
+      ...ball, rewards: [{ type: 'item', targetId: 'poke-ball', quantity: 5 }],
+    })).toBe(false)
+    const berries = shop.items.filter((item) => item !== ball)
+    expect(berries.map((offer) => offer.rewards[0].targetId)).toEqual([
+      'oran-berry', 'cheri-berry', 'chesto-berry', 'pecha-berry', 'rawst-berry', 'aspear-berry', 'persim-berry',
+    ])
+    for (const berry of berries) {
+      expect(berry.stock).toBeUndefined()
+      expect(berry.cost).toEqual([{ type: 'currency', id: 'pokedollars', amount: 750 }])
+    }
   })
 
   test('the New Bark PokéMiles shop unlocks after the rally intro and lists offers cheapest first', () => {

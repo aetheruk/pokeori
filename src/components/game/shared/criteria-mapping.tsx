@@ -326,6 +326,12 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Funds Required',
       }
     }
+    case 'mom_bank_balance':
+      return {
+        icon: <CurrencySprite currencyId="pokedollars" className="size-6 object-contain" />,
+        label: `Save at least ₽${count.toLocaleString()} at the Bank of M.O.M.`,
+        subLabel: 'Savings Required',
+      }
     case 'pokemon_owned': {
       const traitLabel = getPokemonTraitLabel(condition.pokemonCriteria)
       const originLabel = getPokemonOriginLabel(condition.pokemonCriteria)

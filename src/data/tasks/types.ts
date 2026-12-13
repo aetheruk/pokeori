@@ -5,6 +5,7 @@ export type TaskRequirementType =
   | 'user_level'
   | 'item_owned'
   | 'currency_owned'
+  | 'mom_bank_balance'
   | 'pokemon_owned'
   | 'card_collected_total'
   | 'card_collected_set'
