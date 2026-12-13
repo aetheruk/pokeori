@@ -861,27 +861,27 @@ export const newBarkTownTasks: Task[] = [
     rewards: [],
     enterModal: [
       {
-        id: 1, title: 'Poké Fan', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        id: 1, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
         message: 'Oh, hello! You must be a new trainer. I’m sure your friends have told you all about this, but let me run through it.',
         buttons: [{ text: 'I just saw the sign.', type: 'navigate', id: 2 }],
       },
       {
-        id: 2, title: 'Poké Fan', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        id: 2, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
         message: 'Excellent! From the beginning, then. Trainers head off to explore the world so young, and nobody teaches them what to do with their money. I thought I could help!',
         buttons: [{ text: 'Go on.', type: 'navigate', id: 3 }],
       },
       {
-        id: 3, title: 'Poké Fan', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        id: 3, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
         message: 'You’ll earn Pokédollars on your adventure, but carrying all that cash is reckless, and you’re too young for a real bank account. I’ll put 25% of the Pokédollars you earn aside for you. You can turn that off whenever you like, and your savings are always here if you need them.',
         buttons: [{ text: 'What about the interest?', type: 'navigate', id: 4 }],
       },
       {
-        id: 4, title: 'Poké Fan', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        id: 4, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
         message: 'How did you learn a word like that? You kids are so funny! No interest, but there are bonuses for saving. Once you’ve got a Pokégear, I’ll let you know when I’ve got a little present for you.',
         buttons: [{ text: 'Hmm, I do like presents.', type: 'navigate', id: 5 }],
       },
       {
-        id: 5, title: 'Poké Fan', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
+        id: 5, title: 'M.O.M.', background: MOM_BANK_BACKGROUND, icon: MOM_BANK_ICON,
         message: 'That settles it. Welcome to the Bank of M.O.M.!',
         buttons: [{ text: 'Thanks!', type: 'success' }],
       },
