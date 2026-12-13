@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { items } from '@/data/items'
 import { scratchCards } from '@/data/scratchcards'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
+import { rollRandomPoolItemRewards } from '@/utilities/rewards/random-item-pool'
 import type { Reward } from '@/data/types'
 import type { User } from '@/payload-types'
 import { startBattle } from '@/app/(frontend)/game/battles/actions'
@@ -372,11 +373,13 @@ export async function useConsumable(
     itemDef.effects?.grantRandomPokemonMaterials ||
     itemDef.effects?.grantRandomGems ||
     itemDef.effects?.grantRandomDyeNuts ||
+    itemDef.effects?.grantRandomPoolItems ||
     itemDef.effects?.openRewards
   ) {
     const materialRange = itemDef.effects.grantRandomPokemonMaterials
     const gemRange = itemDef.effects.grantRandomGems
     const nutRange = itemDef.effects.grantRandomDyeNuts
+    const itemPool = itemDef.effects.grantRandomPoolItems
 
     try {
       const response = await runEconomyAction(
@@ -409,6 +412,7 @@ export async function useConsumable(
             : 0
           const rewards = [
             ...(itemDef.effects?.openRewards || []),
+            ...(itemPool ? rollRandomPoolItemRewards(itemPool) : []),
             ...(materialRange
               ? buildRandomPokemonMaterialRewards(materialCount)
               : []),
@@ -434,7 +438,7 @@ export async function useConsumable(
           ].filter(Boolean)
           return {
             success: true,
-            message: itemDef.effects?.openRewards
+            message: itemDef.effects?.openRewards || itemPool
               ? `Opened ${itemDef.name}!`
               : `Found ${rewardDetails.join(' and ')}!`,
             summary: result.summary,

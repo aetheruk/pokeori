@@ -4,6 +4,8 @@ import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types
 
 export const route31WadeBattleId = 'route-31-bug-catcher-wade'
 export const roadToVioletCityTaskId = 'route-31-road-to-violet-city'
+export const oddlyDressedManTaskId = 'route-31-oddly-dressed-man'
+export const rogerOfTheRuinsTaskId = 'route-31-roger-of-the-ruins'
 export const route31Requirements: TaskCondition[] = [
   { type: 'task_completed', targetId: JOHTO_IT_HATCHED_TASK_ID },
 ]
@@ -38,6 +40,14 @@ export const roadToVioletCityDrop: Reward = {
     route31WadeWin,
     { type: 'task_completed', targetId: roadToVioletCityTaskId, inverse: true },
   ],
+}
+
+export const oddlyDressedManDrop: Reward = {
+  type: 'task_complete',
+  targetId: oddlyDressedManTaskId,
+  dropChance: 5,
+  secret: true,
+  requirements: [{ type: 'task_completed', targetId: oddlyDressedManTaskId, inverse: true }],
 }
 
 const day: TaskCondition = { type: 'time_range', timeRange: { start: '06:00', end: '17:59' } }

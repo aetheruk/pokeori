@@ -1,11 +1,11 @@
-import { roadToVioletCityDrop, route31Activity, route31Encounters, route31LevelRange } from '../../../route-31'
+import { oddlyDressedManDrop, roadToVioletCityDrop, route31Activity, route31Encounters, route31LevelRange } from '../../../route-31'
 import type { FieldObservationConfig } from '../types'
 
 export const route31FieldObservationEntries: FieldObservationConfig[] = [
   {
     ...route31Activity,
     id: 'route-31-field-observation',
-    rewards: [roadToVioletCityDrop],
+    rewards: [roadToVioletCityDrop, oddlyDressedManDrop],
     settings: {
       pokemonPool: route31Encounters.map(({ speciesId, formId, chance, requirements }) => ({
         speciesId,

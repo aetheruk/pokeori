@@ -8,6 +8,7 @@ import {
 } from '../../violet-mart'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 import { primoTvTasks } from './primo-tv'
+import { route31RogerTasks } from './ruinous-roger'
 
 const VIOLET_TRAINER_ACADEMY = 'violet-trainer-academy'
 const academyBackground = '/backgrounds/pewter-school.avif'
@@ -32,6 +33,7 @@ function earlStep(
 
 export const violetCityTasks: Task[] = [
   ...primoTvTasks,
+  ...route31RogerTasks,
   {
     ...route31Activity,
     id: roadToVioletCityTaskId,

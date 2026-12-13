@@ -1,4 +1,4 @@
-import { roadToVioletCityDrop, route31Activity, route31Encounters, route31LevelRange } from '../../route-31'
+import { oddlyDressedManDrop, roadToVioletCityDrop, route31Activity, route31Encounters, route31LevelRange } from '../../route-31'
 import type { Location } from '../../types'
 
 export const route31Locations: Location[] = [
@@ -8,6 +8,6 @@ export const route31Locations: Location[] = [
     encounters: route31Encounters,
     levelRange: route31LevelRange,
     timer: 20,
-    rewards: [roadToVioletCityDrop],
+    rewards: [roadToVioletCityDrop, oddlyDressedManDrop],
   },
 ]
