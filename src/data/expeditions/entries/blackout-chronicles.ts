@@ -1,3 +1,4 @@
+import { getTrainerSpriteUrl } from '@/data/trainers/classes'
 import type { ExpeditionConfig } from '../types'
 
 export const blackoutChronicleExpeditions: ExpeditionConfig[] = [
@@ -134,7 +135,7 @@ export const blackoutChronicleExpeditions: ExpeditionConfig[] = [
     maxLosses: 3,
     chronicle: {
       playerName: 'Detective Ray Choo',
-      playerIcon: '/sprites/trainers/special/detective.avif',
+      playerIcon: getTrainerSpriteUrl('detective'),
       playerTitle: 'Private Investigator',
       battleTeam: [
         {
