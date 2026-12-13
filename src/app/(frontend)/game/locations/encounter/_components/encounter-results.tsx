@@ -342,6 +342,8 @@ export function EncounterResults({
                   const target = await startEncounterReplay(encounter, startEncounter, startGame)
                   if (target === 'rock-smash') {
                     router.push(getGameActivityRoute('rock-smash'))
+                  } else if (target === 'roaming-snap') {
+                    router.push(getGameActivityRoute('snap'))
                   } else if (target === 'location') {
                     onReplay()
                   } else {

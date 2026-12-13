@@ -1,5 +1,8 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
+import { getRoamingRegion, ROAMING_ROLL_MAX } from '@/data/roaming-legendaries'
+import { chooseRoamingLegendary, getRoamingCandidates } from '@/utilities/pokemon/roaming-legendaries'
 import { redis } from '@/utilities/redis'
 import {
   locations,
@@ -196,6 +199,14 @@ export async function startEncounter(
     )) as EncounterState | null
 
     const cachedStartResult = await getIdempotentResult<any>(startResultKey)
+    if (cachedStartResult?.roamingSnap && (!activeEncounterState || activeEncounterState.expiry <= Date.now())) {
+      const { getGameActivityStateForUser } = await import('@/app/(frontend)/game/_shared/activity-actions')
+      const activeSnap = await getGameActivityStateForUser(user.id, 'game')
+      if (activeSnap && activeSnap.encounterId === cachedStartResult.roamingSnap &&
+          activeSnap.startTime === cachedStartResult.startTime && activeSnap.expiry > Date.now()) {
+        return cachedStartResult
+      }
+    }
     if (
       cachedStartResult &&
       activeEncounterState &&
@@ -541,6 +552,35 @@ export async function startEncounter(
       ...(gridAdventurePlacement?.requirements || []),
       ...(gridAdventurePlacement?.criteria || []),
     ]
+
+    const roamingRegion = getRoamingRegion(location.category)
+    if (
+      roamingRegion && location.id !== 'tutorial-1' && location.encounterMode !== 'safari' &&
+      !location.keyEncounter && !location.specialEncounter && !location.isRandomEvent &&
+      !location.requiredItem && !chronicleContext && !gridAdventureContext && !isExpeditionActivityContent &&
+      !allReqsAndCriteria.some(({ consume }) => consume) &&
+      (!requestedItemId || (inventoryMap[requestedItemId] || 0) > 0)
+    ) {
+      const candidates = getRoamingCandidates('snap', roamingRegion, randomInt(1, ROAMING_ROLL_MAX + 1))
+      if (candidates.length) {
+        const activeRun = await getActiveExpeditionForUser(user.id)
+        const step = activeRun?.status === 'active' ? activeRun.steps[activeRun.currentStepIndex] : undefined
+        const scriptedStep = step?.activityType === 'location' && step.activityId === location.id
+        const snap = !scriptedStep && chooseRoamingLegendary(candidates, userData, (length) => randomInt(length))
+        if (snap && getEligibleEncounters(location.encounters, userData, location.category, location.subCategory).length) {
+          const { startGameActivity } = await import('@/app/(frontend)/game/_shared/activity-actions')
+          const started = await startGameActivity('game', snap.id, false, undefined, undefined, {
+            userId: user.id,
+            category: roamingRegion,
+          })
+          if (started.success) {
+            const response = { success: true as const, roamingSnap: snap.id, startTime: started.startTime }
+            await setIdempotentResult(startResultKey, response, 180)
+            return response
+          }
+        }
+      }
+    }
 
     // Handle Pokemon Consumption
     const pokemonCriteria = allReqsAndCriteria.filter(
