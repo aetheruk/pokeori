@@ -220,6 +220,7 @@ function getItemActionLabel(
   if (
     item.effects?.grantRandomPokemonMaterials ||
     item.effects?.grantRandomDyeNuts ||
+    item.effects?.grantRandomPoolItems ||
     item.effects?.openRewards
   ) return 'Open'
   if (isArtisanIngredientItem(item)) return 'Craft'
@@ -787,6 +788,7 @@ export function InventoryList() {
           item.effects?.openRewards ||
           item.effects?.grantRandomPokemonMaterials ||
           item.effects?.grantRandomDyeNuts ||
+          item.effects?.grantRandomPoolItems ||
           item.effects?.grantPokemonResearchXp?.formId ||
           item.effects?.startBattle ||
           item.effects?.startEncounter ||
@@ -1150,6 +1152,7 @@ export function InventoryList() {
             selectedItem?.effects?.openRewards ||
             selectedItem?.effects?.grantRandomPokemonMaterials ||
             selectedItem?.effects?.grantRandomDyeNuts ||
+            selectedItem?.effects?.grantRandomPoolItems ||
             selectedItem?.effects?.grantPokemonResearchXp?.formId ||
             selectedItem?.effects?.startBattle ||
             selectedItem?.effects?.startEncounter ||
@@ -1166,6 +1169,7 @@ export function InventoryList() {
                   ? 'Open Bag'
                   : selectedItem.effects?.grantRandomPokemonMaterials
                     || selectedItem.effects?.grantRandomDyeNuts
+                    || selectedItem.effects?.grantRandomPoolItems
                     ? 'Open Pouch'
                     : 'Use Item'}
             </Button>

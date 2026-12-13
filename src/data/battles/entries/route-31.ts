@@ -1,4 +1,5 @@
 import {
+  oddlyDressedManDrop,
   roadToVioletCityDrop,
   route31Activity,
   route31Encounters,
@@ -27,7 +28,7 @@ export const route31Battles: BattleConfig[] = [
       level: route31LevelRange,
     })),
     enemyAttackTelegraphChance: 2,
-    rewards: [roadToVioletCityDrop],
+    rewards: [roadToVioletCityDrop, oddlyDressedManDrop],
   },
   {
     ...route31Activity,

@@ -17,6 +17,7 @@ import {
   JOHTO_ROCK_SMASH_GAME_ID,
 } from '../../johto-crystal-investigation'
 import type { Task } from '../types'
+import { darkCaveRogerTasks } from './ruinous-roger'
 
 const icon = { type: 'local', id: '/games/rockpush/boulder.avif' } as const
 const background = darkCaveWestActivity.background
@@ -40,6 +41,7 @@ const flashWin = (targetId: string) => ({ type: 'game_result' as const, targetId
 const melodyIcon = { type: 'item', id: 'clear-bell' } as const
 
 export const darkCaveTasks: Task[] = [
+  ...darkCaveRogerTasks,
   {
     id: JOHTO_AQUATIC_MELODY_TASK_ID,
     name: 'Aquatic Melody',

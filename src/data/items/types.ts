@@ -228,6 +228,11 @@ export interface Item {
       min: number
       max: number
     }
+    grantRandomPoolItems?: {
+      min: number
+      max: number
+      itemIds: readonly string[]
+    }
   }
   battleEffect?: BattleEffect // New: for battle-usable items
   enemyBattleUse?: BattleAiUseConfig
@@ -517,6 +522,7 @@ export function getInventoryDisplayPlacement(item: Item): {
     item.effects?.unlockResearchTmsThroughLevel ||
     item.effects?.grantRandomPokemonMaterials ||
     item.effects?.grantRandomDyeNuts ||
+    item.effects?.grantRandomPoolItems ||
     item.effects?.openRewards
   ) {
     return { group: 'training', subCategory: 'trainer' }

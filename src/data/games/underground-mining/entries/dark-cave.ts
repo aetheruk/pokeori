@@ -37,6 +37,6 @@ export const darkCaveUndergroundMiningEntries: UndergroundMiningConfig[] = [
       toolStress: { pickaxe: 1, hammer: 2 },
       bedrockChance: 4,
     },
-    rewards: [],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 50, dropChance: 100 }],
   },
 ]
