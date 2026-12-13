@@ -2,7 +2,9 @@ import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import { getPayload } from 'payload'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
+import { getRoamingRegion, isRoamingLegendaryActivity, ROAMING_ROLL_MAX } from '@/data/roaming-legendaries'
+import { chooseRoamingLegendary, getRoamingCandidates, getRoamingGateConditions } from '@/utilities/pokemon/roaming-legendaries'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
 import { revalidatePath } from 'next/cache'
@@ -131,6 +133,9 @@ export async function startBattle(
 
   const battleConfig = await getEffectiveContent('battle', battleId, user)
   if (!battleConfig) return { success: false, error: 'Battle not found' }
+  if (isRoamingLegendaryActivity(battleId)) {
+    return { success: false, error: 'This Pokémon can only be found while exploring.' }
+  }
 
   let gridAdventurePlacement: import('@/data/games/grid-tiles/types').GridObjectPlacement | undefined
   let gridAdventureContext: BattleState['gridAdventureContext']
@@ -258,6 +263,33 @@ export async function startBattle(
     ...battleRequirements,
     ...battleCriteria,
   ]
+
+  if (
+    battleConfig.isWildBattle && getRoamingRegion(battleConfig.category) &&
+    !battleConfig.isRandomEvent && battleConfig.allowAlpha !== false && !battleConfig.firstWinRewardsOnly &&
+    !isRivalBattleConfig(battleConfig) &&
+    !gridAdventureContext && !isExpeditionActivityContent &&
+    !allReqsAndCriteria.some(({ consume }) => consume)
+  ) {
+    const candidates = getRoamingCandidates('battle', battleConfig.category, randomInt(1, ROAMING_ROLL_MAX + 1))
+    if (candidates.length) {
+      const key = analyzeRequirements(candidates.flatMap(getRoamingGateConditions))
+      const roaming = chooseRoamingLegendary(
+        candidates, await getGameUserData(user as User, key), (length) => randomInt(length),
+      )
+      if (roaming) {
+        const activeRun = await getActiveExpeditionForUser(user.id)
+        const step = activeRun?.status === 'active' ? activeRun.steps[activeRun.currentStepIndex] : undefined
+        const scriptedStep = step?.activityType === 'battle' && step.activityId === battleConfig.id
+        const inventory = encounterItemId ? await getUserInventoryMap(payload, user.id) : undefined
+        if (!scriptedStep && (!encounterItemId || (inventory?.[encounterItemId] || 0) > 0) &&
+            (await getEligibleBattleEnemies(user as User, battleConfig)).length) {
+          // Keep the original legendary battle ID, settings and rewards. No lure/repel is spent.
+          return startBattleFromConfig(user as User, roaming)
+        }
+      }
+    }
+  }
 
   // Handle Pokemon Consumption
   const pokemonCriteria = allReqsAndCriteria.filter(

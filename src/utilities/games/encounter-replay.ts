@@ -1,4 +1,4 @@
-type StartReplay = (id: string) => Promise<{ success?: boolean } | null | undefined>
+type StartReplay = (id: string) => Promise<{ success?: boolean; roamingSnap?: string } | null | undefined>
 type StartLocationReplay = (
   id: string,
   consumedPokemonIds?: string[],
@@ -9,7 +9,7 @@ export async function startEncounterReplay(
   encounter: { locationId: string; rockSmashGameId?: string; encounterItemId?: string },
   startLocation: StartLocationReplay,
   startRockGame: StartReplay,
-): Promise<'rock-smash' | 'location' | 'unavailable'> {
+): Promise<'rock-smash' | 'location' | 'roaming-snap' | 'unavailable'> {
   if (encounter.rockSmashGameId) {
     const result = await startRockGame(encounter.rockSmashGameId)
     return result?.success ? 'rock-smash' : 'unavailable'
@@ -19,5 +19,5 @@ export async function startEncounterReplay(
         replayEncounterItemId: encounter.encounterItemId,
       })
     : await startLocation(encounter.locationId)
-  return result?.success ? 'location' : 'unavailable'
+  return result?.success ? (result.roamingSnap ? 'roaming-snap' : 'location') : 'unavailable'
 }

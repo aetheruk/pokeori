@@ -1,3 +1,4 @@
+import { isRoamingLegendaryActivity } from '@/data/roaming-legendaries'
 import { useMemo } from 'react'
 import { getDailyTaskTitle } from '@/utilities/tasks/daily-task-title'
 // Data Imports
@@ -180,7 +181,7 @@ export function useExploreData(
       visited.add(item.id)
 
       // Filter out Secret category items (never show on explore list)
-      if (item.category === 'Secret') return false
+      if (item.category === 'Secret' || isRoamingLegendaryActivity(item.id)) return false
 
       const originalData = item.originalData as {
         expeditionOnly?: boolean

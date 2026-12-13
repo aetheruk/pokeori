@@ -8,6 +8,7 @@ import 'server-only'
 import { allGames, GameType } from '@/data/games'
 import { battles } from '@/data/battles'
 import { locations } from '@/data/locations'
+import { getRoamingIds, isRoamingLegendaryActivity, type RoamingRegion } from '@/data/roaming-legendaries'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { ABILITIES, type AbilityConfig } from '@/data/abilities'
 import {
@@ -1518,6 +1519,8 @@ export async function startGameActivity(
   forceReset = false,
   consumedPokemonIds?: string[],
   gridAdventureObjectKey?: string,
+  // Internal only. Public game actions never forward this authorization.
+  roamingCatch?: { userId: string; category: RoamingRegion },
 ) {
   try {
     const startInput = validateResearchStartInput(
@@ -1573,6 +1576,11 @@ export async function startGameActivity(
         : allGames.find((e) => e.id === validatedEncounterId)
       if (!encounter) {
         return { success: false, error: 'Game encounter not found' }
+      }
+      const fromRoamingCatch = domain === 'game' && roamingCatch?.userId === user.id &&
+        getRoamingIds('snap', roamingCatch.category).includes(encounter.id)
+      if (isRoamingLegendaryActivity(encounter.id) && !fromRoamingCatch) {
+        return { success: false, error: 'This Pokémon can only be found while exploring.' }
       }
       if (!isGameActivityDomainAllowed(encounter.gameType, domain)) {
         return {
@@ -1722,6 +1730,10 @@ export async function startGameActivity(
 
       // Check for existing session first
       const existingState = await getGameActivityStateForUser(user.id, domain)
+      if (fromRoamingCatch && existingState && existingState.expiry > Date.now()) {
+        // A surprise catch redirect should never replace a different ongoing minigame.
+        return { success: false, error: 'Finish the active game first.' }
+      }
       // Rebuild an active wall after a ruleset change without charging its entry twice.
       const isMigratingUndergroundMiningSession =
         encounter.gameType === 'underground-mining' &&
@@ -1848,7 +1860,7 @@ export async function startGameActivity(
         ? (encounter.settings.lootPool || []).flatMap((entry) => entry.requirements || [])
         : []
       const activityRequirements = [
-        ...(encounter.requirements || []),
+        ...(encounter.requirements || []).filter(({ type }) => !fromRoamingCatch || type !== 'roll'),
         ...(gridAdventurePlacement?.requirements || []),
       ]
       const activityCriteria = [

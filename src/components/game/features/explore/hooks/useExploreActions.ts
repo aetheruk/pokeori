@@ -788,7 +788,7 @@ export function useExploreActions(
               : undefined,
           )
           if (result.success) {
-            router.push(`/game/locations/encounter`)
+            router.push(result.roamingSnap ? getGameActivityRouteForId(result.roamingSnap) || '/game/explore' : '/game/locations/encounter')
           } else {
             toast.error('Failed to start encounter')
             setLoadingId(null)
@@ -1055,7 +1055,9 @@ export function useExploreActions(
             ? { encounterItemId: encounter.selectedEncounterItemId }
             : undefined,
         )
-        redirectPath = `/game/locations/encounter`
+        redirectPath = result.roamingSnap
+          ? getGameActivityRouteForId(result.roamingSnap) || '/game/explore'
+          : '/game/locations/encounter'
       } else if (type === 'battle') {
         result = await startBattle(
           encounter.id,

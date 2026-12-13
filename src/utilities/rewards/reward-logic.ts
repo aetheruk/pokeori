@@ -1,3 +1,4 @@
+import { isRoamingLegendaryActivity } from '@/data/roaming-legendaries'
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { MOM_BANK_TASK_ID } from '@/data/mom-bank'
 import { momBankDepositNotice, splitMomBankPayout } from '@/utilities/economy/mom-bank'
@@ -241,7 +242,7 @@ const randomEventEntries: RandomEventEntry[] = [
   ...locations.map((entry) => ({ ...entry, type: 'location' as const })),
   ...voyages.map((entry) => ({ ...entry, type: 'voyage' as const })),
   ...expeditions.map((entry) => ({ ...entry, type: 'expedition' as const })),
-].filter((entry) => entry.isRandomEvent === true)
+].filter((entry) => entry.isRandomEvent === true && !isRoamingLegendaryActivity(entry.id))
 
 function isTaskCompletedForRandomEvent(
   data: UserTaskData,

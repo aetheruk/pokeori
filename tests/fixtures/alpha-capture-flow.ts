@@ -1,7 +1,19 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
+import * as crypto from 'node:crypto'
+
+let forceRoamingRoll = false
+const realRandomInt = crypto.randomInt
+mock.module('node:crypto', () => ({
+  ...crypto,
+  randomInt: (min: number, max?: number) =>
+    min === 1 && max === 1_000_001
+      ? (forceRoamingRoll ? 1 : 1_000_000)
+      : max === undefined ? realRandomInt(min) : realRandomInt(min, max),
+}))
 
 mock.module('server-only', () => ({}))
+mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@payload-config', () => ({ default: {} }))
 const user = { id: 'owner', skills: {}, maxPokemon: 50 }
 const store = new Map<string, any>()
@@ -16,7 +28,7 @@ let dailyBattleProgress = 0
 let inventory: Record<string, number> = { 'master-ball': 2 }
 const payload = {
   auth: async () => ({ user }),
-  find: async () => ({ docs: [], totalDocs: 0 }),
+  find: async () => ({ docs: [] as any[], totalDocs: 0 }),
   findByID: async () => user,
   create: async ({ collection, data }: any) => {
     assert.equal(collection, 'pokemon')
@@ -96,6 +108,7 @@ mock.module('@/utilities/user-state', () => ({
   },
   // Research level 4 would normally reroll IVs. It must not change an Alpha.
   getUserPokedexMap: async () => ({ '19': { '19': { researchLevel: 4 } } }),
+  getUserSketchedMoveIds: async () => [],
   setUserPokedexMap: async () => {},
   incrementUserActivityResult: async (_payload: any, _id: string, domain: string, activityId: string, result: any, options: any) => {
     if (domain !== 'battleResults' || activityId !== 'new-bark-the-emperor') return
@@ -464,8 +477,21 @@ mock.module('@/data/games/fishing', () => ({
   ...actualFishingData,
   fishingGames: [fishingConfig],
 }))
+let roamingGameStarts = 0
 mock.module('@/app/(frontend)/game/_shared/activity-actions', () => ({
   getUser: async () => user,
+  getGameActivityStateForUser: async () => store.get('game:owner'),
+  applyGridAdventureRollSnapshot: (data: unknown) => data,
+  getGridAdventureActivityTargetForUser: async () => undefined,
+  startGameActivity: async (domain: string, id: string, _reset: boolean, _items: unknown, _grid: unknown, context: unknown) => {
+    assert.equal(domain, 'game')
+    assert.deepEqual(context, { userId: 'owner', category: 'Johto' })
+    assert.match(id, /^(entei|raikou|suicune)-shadow-snap$/)
+    roamingGameStarts++
+    const startTime = Date.now()
+    store.set('game:owner', { encounterId: id, startTime, expiry: startTime + 180_000 })
+    return { success: true, startTime }
+  },
 }))
 let namedRequirementsData: any = { completedTasks: [] }
 mock.module('@/utilities/game-data', () => ({
@@ -1082,3 +1108,52 @@ try {
 } finally {
   Math.random = originalRandom
 }
+
+/* Force the fresh rarity roll through the normal Catch action, never a direct Snap start. */
+forceRoamingRoll = true
+Object.assign(location, {
+  id: 'route-31-catch', category: 'Johto', subCategory: 'Violet City',
+  encounters: [{ speciesId: 69, formId: '69', chance: 100 }],
+})
+store.delete('encounter:owner')
+inventory = {}
+assert.equal((await startEncounter(location.id)).roamingSnap, undefined, 'Clear Bell still gates the replacement')
+store.delete('encounter:owner')
+idempotentResults.clear()
+inventory = { 'clear-bell': 1, 'max-repel': 1 }
+user.skills = { catching: { level: 75, exp: 0 } }
+const roamStart = await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' })
+assert.match(roamStart.roamingSnap, /^(entei|raikou|suicune)-shadow-snap$/)
+assert.equal(inventory['max-repel'], 1, 'a Snap never spends a catch item')
+assert.equal(store.has('encounter:owner'), false)
+assert.deepEqual(await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' }), roamStart)
+assert.equal(roamingGameStarts, 1, 'a duplicate launch resumes the same Snap')
+
+const ordinaryBattle = {
+  ...battles.find(({ id }) => id === 'route-31-battle')!,
+  requirements: [],
+  enemyTeam: [{ speciesId: 69, level: 30 }],
+}
+const partyPokemon = { ...ownedPokemon, id: 'party-1', battleTeamPosition: 1 }
+payload.find = async () => ({ docs: [partyPokemon], totalDocs: 1 })
+mock.module('@/utilities/events/server', () => ({
+  getEffectiveContent: async (domain: string, id: string) =>
+    domain === 'battle' ? (id === ordinaryBattle.id ? ordinaryBattle : battles.find(x => x.id === id)) : location,
+}))
+const { startBattle } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+assert.equal((await startBattle('legendary-beast-entei')).success, false, 'direct roaming battle starts are blocked')
+store.delete('battle:owner')
+inventory = { 'clear-bell': 1 }
+namedRequirementsData = {
+  user,
+  inventory: [{ itemId: 'clear-bell', quantity: 1 }],
+  battleResults: [
+    { battleId: 'legendary-beast-raikou', wins: 1, losses: 0 },
+    { battleId: 'legendary-beast-suicune', wins: 1, losses: 0 },
+  ],
+}
+const roamingBattle = await startBattle(ordinaryBattle.id)
+assert.equal(roamingBattle.success, true, roamingBattle.error || 'Roaming battle did not start')
+assert.equal(roamingBattle.state?.battleId, 'legendary-beast-entei')
+assert.equal(roamingBattle.state?.enemyTeam[0].speciesId, 244)
+assert.equal(store.get('battle:owner')?.battleId, 'legendary-beast-entei')

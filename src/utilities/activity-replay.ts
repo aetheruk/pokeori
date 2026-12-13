@@ -1,4 +1,5 @@
 import type { User } from '@/payload-types'
+import { isRoamingLegendaryActivity } from '@/data/roaming-legendaries'
 import type { TaskCondition } from '@/data/tasks/types'
 import type { ExpeditionActivityType } from '@/data/expeditions/types'
 import { getGameUserData } from '@/utilities/game-data'
@@ -25,7 +26,7 @@ export async function isActivityEligibleForReplay(
 ) {
   const conditions = [...(activity.requirements || []), ...(activity.criteria || [])]
 
-  if ((activity.category || '').toLowerCase() === 'secret') {
+  if ((activity.category || '').toLowerCase() === 'secret' || isRoamingLegendaryActivity(activity.id)) {
     return false
   }
 
