@@ -67,10 +67,10 @@ test('meeting Roger and unlocking mining are both needed before the cave convers
   expect(shop.items.map(({ cost, rewards, stock }) => [
     cost, rewards.map(({ targetId, quantity }) => [targetId, quantity]), stock,
   ])).toEqual([
-    [[{ type: 'item', id: 'red-shard', amount: 2 }], [['pouch-of-berries', 1]], undefined],
-    [[{ type: 'item', id: 'blue-shard', amount: 2 }], [['pouch-of-materials', 1]], undefined],
-    [[{ type: 'item', id: 'red-shard', amount: 2 }], [['pouch-of-nuts', 1]], undefined],
-    [[{ type: 'item', id: 'yellow-shard', amount: 10 }], [['innate-memory', 1]], undefined],
+    [[{ type: 'item', id: 'red-shard', amount: 1 }], [['pouch-of-berries', 1]], undefined],
+    [[{ type: 'item', id: 'blue-shard', amount: 1 }], [['pouch-of-materials', 1]], undefined],
+    [[{ type: 'item', id: 'red-shard', amount: 1 }], [['pouch-of-nuts', 1]], undefined],
+    [[{ type: 'item', id: 'yellow-shard', amount: 4 }], [['innate-memory', 1]], undefined],
   ])
 })
 

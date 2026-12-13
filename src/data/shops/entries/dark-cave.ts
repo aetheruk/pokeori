@@ -22,10 +22,10 @@ export const darkCaveShops: ShopConfig[] = [
     icon: { type: 'trainer', id: 'ruin-maniac' },
     requirements: [{ type: 'task_completed', targetId: JOHTO_DARK_CAVE_RUINOUS_ROGER_TASK_ID }],
     items: [
-      trade('pouch-of-berries', 'Pouch of Berries', 'red-shard', 2),
-      trade('pouch-of-materials', 'Pouch of Materials', 'blue-shard', 2),
-      trade('pouch-of-nuts', 'Pouch of Apricorns', 'red-shard', 2),
-      trade('innate-memory', 'Innate Memory', 'yellow-shard', 10),
+      trade('pouch-of-berries', 'Pouch of Berries', 'red-shard', 1),
+      trade('pouch-of-materials', 'Pouch of Materials', 'blue-shard', 1),
+      trade('pouch-of-nuts', 'Pouch of Apricorns', 'red-shard', 1),
+      trade('innate-memory', 'Innate Memory', 'yellow-shard', 4),
     ],
   },
 ]
