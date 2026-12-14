@@ -41,6 +41,21 @@ const routeOneSettings: FieldObservationSettings = {
   difficulty: 1,
 }
 
+test('dense bubble rounds spread drops across both time and position', () => {
+  const drops = buildFieldObservationCollectibleDrops({
+    rewardSubjects: [],
+    researchingLevel: 42,
+    surveyFocus: 'standard',
+    observationDurationMs: 12_000,
+    globalItemEvents: Array.from({ length: 12 }, (_, index) => ({ id: String(index), itemId: 'escape-rope', dropChance: 100 })),
+    random: () => 0.5,
+  })
+  expect(drops).toHaveLength(12)
+  expect(new Set(drops.map(({ x, y }) => `${x},${y}`)).size).toBe(12)
+  expect(drops.slice(1).every((drop, i) => drop.startMs - drops[i].startMs >= 650)).toBe(true)
+  expect(drops.at(-1)!.startMs + drops.at(-1)!.durationMs).toBeLessThan(12_000)
+})
+
 function seededRandom(seed: number) {
   let value = seed >>> 0
   return () => {
@@ -335,7 +350,6 @@ describe('field observation research mode', () => {
 
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -379,7 +393,6 @@ describe('field observation research mode', () => {
   test('collectible quantity bonuses do not multiply a unique Onix Totem', () => {
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'berry-survey',
       observationDurationMs: 12_000,
@@ -419,7 +432,6 @@ describe('field observation research mode', () => {
 
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -454,7 +466,6 @@ describe('field observation research mode', () => {
     }
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 32,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -624,7 +635,6 @@ describe('field observation research mode', () => {
     }))
     const collectibles = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 32,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -1003,7 +1013,6 @@ describe('field observation research mode', () => {
     )
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: round.privateRoundData.rewardSubjects,
-      spawns: round.publicRoundData.spawns,
       researchingLevel: 20,
       surveyFocus: 'material-survey',
       observationDurationMs: round.publicRoundData.observationDurationMs,
@@ -1030,46 +1039,6 @@ describe('field observation research mode', () => {
       rewardSubjects: [
         { speciesId: 244, formId: '244', level: 30, pokemonResearchXp: 1 },
         { speciesId: 146, formId: '146', level: 30, pokemonResearchXp: 1 },
-      ],
-      spawns: [
-        {
-          id: 'global-field-observation-entei',
-          speciesId: 244,
-          formId: '244',
-          name: 'Entei',
-          level: 30,
-          startMs: 1000,
-          durationMs: 3000,
-          x: 50,
-          y: 50,
-          scale: 1.15,
-          movement: 'still',
-          sizeVariant: 'large',
-          shiny: false,
-          gender: 'genderless',
-          hidden: false,
-          wave: 0,
-          event: 'flash',
-        },
-        {
-          id: 'global-field-observation-moltres',
-          speciesId: 146,
-          formId: '146',
-          name: 'Moltres',
-          level: 30,
-          startMs: 2000,
-          durationMs: 3000,
-          x: 60,
-          y: 40,
-          scale: 1.15,
-          movement: 'still',
-          sizeVariant: 'large',
-          shiny: false,
-          gender: 'genderless',
-          hidden: false,
-          wave: 0,
-          event: 'flash',
-        },
       ],
       researchingLevel: 1,
       surveyFocus: 'standard',
@@ -1114,7 +1083,6 @@ describe('field observation research mode', () => {
         rewardSubjects: [
           { speciesId: 25, formId: '25-special', level: 20, pokemonResearchXp: 1 },
         ],
-        spawns: [],
         researchingLevel: 1,
         surveyFocus: 'standard',
         observationDurationMs: 20_000,
@@ -1134,7 +1102,6 @@ describe('field observation research mode', () => {
       rewardSubjects: [
         { speciesId: 74, formId: '74', level: 10, pokemonResearchXp: 1 },
       ],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -1160,7 +1127,6 @@ describe('field observation research mode', () => {
       rewardSubjects: [
         { speciesId: 74, formId: '74', level: 10, pokemonResearchXp: 1 },
       ],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
@@ -1203,7 +1169,6 @@ describe('field observation research mode', () => {
     expect(won).toHaveLength(1)
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 35,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,

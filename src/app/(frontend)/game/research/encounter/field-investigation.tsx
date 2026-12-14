@@ -22,6 +22,7 @@ import {
   advanceInvestigation,
   applyInvestigationEvent,
   createInvestigationState,
+  getInvestigationDropStart,
   investigationBody,
   INVESTIGATION_EVENT_LIMIT,
   INVESTIGATION_HEIGHT,
@@ -61,7 +62,7 @@ export function FieldInvestigationGame({
   const subjectName = name(0)
 
   const publish = useCallback(() => {
-    setView({ ...live.current, path: [...live.current.path] })
+    setView({ ...live.current, path: [...live.current.path], loopTimes: [...live.current.loopTimes] })
   }, [])
 
   const finish = useCallback(async (won: boolean, message: string) => {
@@ -174,7 +175,11 @@ export function FieldInvestigationGame({
   }
 
   const activeDrops = !request.current && view.time < limit
-    ? round.collectibleDrops.filter((drop) => !claims.current.has(drop.id) && view.time >= drop.startMs && view.time <= drop.startMs + drop.durationMs)
+    ? round.collectibleDrops.filter((drop, index) => {
+        const startsAt = getInvestigationDropStart(round, index, view.loopTimes)
+        return !claims.current.has(drop.id) && startsAt !== undefined && view.time >= startsAt &&
+          (round.dropsOnLoops || view.time <= startsAt + drop.durationMs)
+      })
     : []
   const struck = view.time - view.hitAt < 850
   const lineTooLong = view.time - view.lineTooLongAt < 1_300
@@ -225,7 +230,11 @@ export function FieldInvestigationGame({
               <FieldDropButton drop={drop} collecting={false} collectOnRelease onCollect={() => {
                 if (pointer.current !== null || request.current || claims.current.has(drop.id)) return
                 const elapsed = Date.now() - startTime
-                if (elapsed < drop.startMs || elapsed > Math.min(limit, drop.startMs + drop.durationMs)) return
+                const startsAt = getInvestigationDropStart(
+                  round, round.collectibleDrops.indexOf(drop), live.current.loopTimes,
+                )
+                if (startsAt === undefined || elapsed < startsAt || elapsed >= limit ||
+                    (!round.dropsOnLoops && elapsed > startsAt + drop.durationMs)) return
                 claims.current.set(drop.id, elapsed)
                 playSfx('good')
                 publish()

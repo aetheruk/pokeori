@@ -861,7 +861,7 @@ export function FieldDropButton({
       className={cn(
         'game-focus-ring absolute z-[220] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 select-none items-center justify-center rounded-full border border-transparent bg-transparent transition-transform active:scale-90',
         collectOnRelease ? 'touch-none' : 'touch-manipulation',
-        collecting && 'field-observation-drop-collect pointer-events-none',
+        collecting ? 'field-observation-drop-collect pointer-events-none' : 'field-observation-drop-enter',
       )}
       aria-busy={collecting}
       style={{

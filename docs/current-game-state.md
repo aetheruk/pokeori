@@ -1,3 +1,5 @@
+Unreleased (`0.69.133`): Field Observation rewards appear across spaced timing slots and distinct board positions. In 360 Investigation, banked non-final loops reveal the same rolled rewards in small batches; revealed bubbles stay available between strokes until the round ends. No reward tables or XP rules changed.
+
 Release `0.69.132`: Bubble-based Field Research now gives 2/3/4 typed material finds at Researcher 1/22/39 and one Apricorn (two at 36). Berry quantities and weights, the 5% per-material gem upgrade rate, and global drop draws and weights are unchanged.
 
 Release `0.69.131`: Bubble-based Field Research guarantees 3/4/5 typed material slots at Researcher 1/22/39, each with a 5% chance to become a matching base gem. Those levels also allow 0–1/0–2/0–3 draws from a single weighted global pool, including Broken Poké Balls and Razz Berries. Two Apricorns become three at 36; one berry at 16 becomes two at 42, when EV-reducing berries join. Separate egg, route-specific and species drop paths still apply.

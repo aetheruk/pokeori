@@ -17,7 +17,6 @@ import type {
   FieldObservationPrivateCollectibleDrop,
   FieldObservationPublicCollectibleDrop,
   FieldObservationRewardSubject,
-  FieldObservationSpawn,
   FieldObservationSurveyFocus,
 } from '@/utilities/research/field-observation'
 
@@ -39,7 +38,6 @@ export interface FieldObservationCollectibleModifier {
 
 export function buildFieldObservationCollectibleDrops({
   rewardSubjects,
-  spawns,
   researchingLevel,
   surveyFocus,
   observationDurationMs,
@@ -50,7 +48,6 @@ export function buildFieldObservationCollectibleDrops({
   random = Math.random,
 }: {
   rewardSubjects: FieldObservationRewardSubject[]
-  spawns: FieldObservationSpawn[]
   researchingLevel: number
   surveyFocus: FieldObservationSurveyFocus
   observationDurationMs: number
@@ -137,22 +134,33 @@ export function buildFieldObservationCollectibleDrops({
 
   // Each authored pool already applies its own level, unlock, and chance
   // rules. Do not apply a second global cap after combining those pools.
-  const selectedRewards = rewardsWithKinds
+  const selectedRewards = shuffle(rewardsWithKinds, random)
   const durationMultiplier = getDurationMultiplier(collectibleModifiers)
+  const positions = shuffle(
+    [20, 38, 56, 74].flatMap((y) => [14, 38, 62, 86].map((x) => ({ x, y }))),
+    random,
+  )
+  const maxDurationMs = Math.round(Math.min(2600 * durationMultiplier, observationDurationMs * 0.45))
+  const latestStart = Math.max(0, observationDurationMs - maxDurationMs - 550)
+  const earliestStart = Math.min(650, latestStart)
+  const slotMs = (latestStart - earliestStart) / Math.max(1, selectedRewards.length)
 
   return selectedRewards.map(
-    ({ reward, kind, displayItemId, displayLabel, displayRarity }) =>
-    scheduleCollectibleDrop({
-      reward: { ...applyQuantityBonus(reward, collectibleModifiers), dropChance: 100 },
-      kind,
-      displayItemId,
-      displayLabel,
-      displayRarity,
-      spawns,
-      observationDurationMs,
-      durationMultiplier,
-      random,
-    }),
+    ({ reward, kind, displayItemId, displayLabel, displayRarity }, index) => {
+      const itemId = displayItemId || String(reward.targetId)
+      return {
+        id: randomUUID(),
+        itemId,
+        label: displayLabel || getItemName(itemId),
+        kind,
+        rarity: displayRarity,
+        // A little jitter within each slot, without letting several drops pile up at one time.
+        startMs: Math.round(earliestStart + (index + 0.3 + random() * 0.4) * slotMs),
+        durationMs: Math.min(maxDurationMs, Math.round((1700 + random() * 900) * durationMultiplier)),
+        ...positions[index % positions.length],
+        reward: { ...applyQuantityBonus(reward, collectibleModifiers), dropChance: 100 },
+      }
+    },
   )
 }
 
@@ -229,95 +237,17 @@ function isGuaranteedReward(reward: Reward) {
   return (reward as Reward & { guaranteed?: boolean }).guaranteed === true
 }
 
-function scheduleCollectibleDrop({
-  reward,
-  kind,
-  displayItemId,
-  displayLabel,
-  displayRarity,
-  spawns,
-  observationDurationMs,
-  durationMultiplier,
-  random,
-}: {
-  reward: Reward
-  kind: FieldObservationCollectibleKind
-  displayItemId?: string
-  displayLabel?: string
-  displayRarity?: string | null
-  spawns: FieldObservationSpawn[]
-  observationDurationMs: number
-  durationMultiplier: number
-  random: RandomFn
-}): FieldObservationPrivateCollectibleDrop {
-  const itemId = displayItemId || String(reward.targetId)
-  const sourceSpawn = pickSourceSpawn(itemId, spawns, random)
-  const durationMs = Math.round(randomRange(1700, 2600, random) * durationMultiplier)
-  const latestStart = Math.max(0, observationDurationMs - durationMs - 800)
-  const startMs = sourceSpawn
-    ? clampInteger(
-        Math.round(
-          sourceSpawn.startMs +
-            sourceSpawn.durationMs * randomRange(0.2, 0.75, random),
-        ),
-        300,
-        latestStart,
-      )
-    : Math.round(randomRange(500, latestStart, random))
-
-  return {
-    id: randomUUID(),
-    itemId,
-    label: displayLabel || getItemName(itemId),
-    kind,
-    rarity: displayRarity,
-    startMs,
-    durationMs,
-    x: sourceSpawn
-      ? clampInteger(
-          Math.round(sourceSpawn.x + randomRange(-9, 9, random)),
-          8,
-          92,
-        )
-      : Math.round(randomRange(10, 90, random)),
-    y: sourceSpawn
-      ? clampInteger(
-          Math.round(sourceSpawn.y + randomRange(8, 18, random)),
-          12,
-          82,
-        )
-      : Math.round(randomRange(16, 78, random)),
-    reward,
+function shuffle<T>(values: T[], random: RandomFn): T[] {
+  const result = [...values]
+  for (let index = result.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1))
+    const value = result[index]
+    result[index] = result[other]
+    result[other] = value
   }
-}
-
-function pickSourceSpawn(
-  itemId: string,
-  spawns: FieldObservationSpawn[],
-  random: RandomFn,
-) {
-  if (spawns.length === 0) return null
-  const matching = spawns.filter((spawn) =>
-    itemId.includes(getPrimaryType(spawn.speciesId)),
-  )
-  const pool = matching.length > 0 ? matching : spawns
-  return pool[Math.floor(random() * pool.length)] || null
-}
-
-function getPrimaryType(speciesId: number) {
-  const species = (pokemonData as any[]).find((entry) => entry.id === speciesId)
-  return String(species?.types?.[0] || '').toLowerCase()
+  return result
 }
 
 function getItemName(itemId: string) {
   return items.find((item) => item.id === itemId)?.name || itemId
-}
-
-function randomRange(min: number, max: number, random: RandomFn) {
-  return min + (max - min) * random()
-}
-
-function clampInteger(value: number, min: number, max: number) {
-  if (max < min) return min
-  return Math.max(min, Math.min(max, value))
 }

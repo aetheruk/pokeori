@@ -33,6 +33,8 @@ export interface InvestigationRound {
   maxLineLength?: number
   /** Older in-flight rounds keep the rules under which their strokes were drawn. */
   penalizeNonTargetLoops?: true
+  /** Older in-flight rounds still reveal bubbles by elapsed time. */
+  dropsOnLoops?: true
 }
 
 export function getInvestigationSettings(
@@ -73,10 +75,24 @@ export function createInvestigationRound(
     seed,
     settings,
     specimens: [target, ...options.slice(offset).concat(options.slice(0, offset)).slice(0, settings.hazards)],
-    collectibleDrops,
+    collectibleDrops: settings.loops > 1 ? collectibleDrops : [],
     maxLineLength: INVESTIGATION_MAX_LINE_LENGTH,
     penalizeNonTargetLoops: true,
+    dropsOnLoops: true,
   }
+}
+
+export function getInvestigationDropStart(
+  round: InvestigationRound,
+  index: number,
+  loopTimes: readonly number[],
+): number | undefined {
+  if (index < 0 || index >= round.collectibleDrops.length) return undefined
+  if (!round.dropsOnLoops) return round.collectibleDrops[index].startMs
+  const waves = Math.min(round.settings.loops - 1, round.collectibleDrops.length)
+  if (waves <= 0) return undefined
+  // Spread every rolled drop across non-final loops. Small hauls start on loop one.
+  return loopTimes[Math.floor(index * waves / round.collectibleDrops.length)]
 }
 
 export function investigationBody(round: InvestigationRound, index: number, t: number) {
@@ -110,6 +126,7 @@ type InvestigationState = {
   time: number
   startedAt: number
   loops: number
+  loopTimes: number[]
   lives: number
   path: Point[]
   lineLength: number
@@ -121,7 +138,7 @@ type InvestigationState = {
 }
 
 export function createInvestigationState(round: InvestigationRound): InvestigationState {
-  return { time: 0, startedAt: 0, loops: 0, lives: round.settings.lives, path: [], lineLength: 0, lineTooLongAt: -Infinity, brokenPath: [], hitAt: -Infinity, hitBy: -1, won: false }
+  return { time: 0, startedAt: 0, loops: 0, loopTimes: [], lives: round.settings.lives, path: [], lineLength: 0, lineTooLongAt: -Infinity, brokenPath: [], hitAt: -Infinity, hitBy: -1, won: false }
 }
 
 function segmentProjection(p: Point, a: Point, dx: number, dy: number): number {
@@ -271,6 +288,7 @@ export function applyInvestigationEvent(
       breakInvestigationLine(state, enclosed, event.t)
     } else if (enclosed === 0) {
       state.loops++
+      state.loopTimes.push(event.t)
       state.won = state.loops >= round.settings.loops
       state.path = state.won ? [] : [point]
       state.lineLength = 0

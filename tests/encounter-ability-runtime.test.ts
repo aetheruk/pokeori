@@ -205,7 +205,6 @@ describe('encounter ability runtime', () => {
     })
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
-      spawns: [],
       researchingLevel: 1,
       surveyFocus: 'berry-survey',
       observationDurationMs: 10000,
