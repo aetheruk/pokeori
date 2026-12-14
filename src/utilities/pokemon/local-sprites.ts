@@ -143,6 +143,9 @@ export function getFieldObservationPokemonSpriteSources(
       shiny: true,
       female,
     }),
+    // Observation can cue a shiny independently; preserve its species if no local shiny art exists.
+    getExactBundledPokemonSpriteUrl({ formId, family: 'home', female }),
+    getExactBundledPokemonSpriteUrl({ formId, family: 'gen-v', direction: 'front', female }),
     getBundledUnownFallbackUrl('home', 'front', true),
   ]
     .filter((source): source is string => Boolean(source))
