@@ -78,9 +78,9 @@ assert.equal(currencyWrites, 0)
 user.currency = { pokedollars: 499 }
 assert.equal((await attempt(tower)).success, false)
 assert.equal(user.currency.pokedollars, 499)
-user.currency.pokedollars = 502
+user.currency.pokedollars = 500
 assert.equal((await attempt(tower)).success, true)
-assert.equal(user.currency.pokedollars, 2)
+assert.equal(user.currency.pokedollars, 0)
 assert.equal(completed[tower]?.count, 1)
 user.currency.pokedollars = 600
 assert.equal((await attempt(tower)).success, false)

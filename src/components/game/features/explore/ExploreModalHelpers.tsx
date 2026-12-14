@@ -1187,13 +1187,16 @@ export function ActionButton({
     )
     const isDone = !!existingCompletion
 
+    const canReadBeforeMeetingCriteria =
+      !!task.enterModalUnmetCriteriaText && !!task.enterModal?.length
+    const canStart = requirementsMet && (criteriaMet || canReadBeforeMeetingCriteria)
     let canComplete = false
     if (task.category === 'Daily') {
-      canComplete = requirementsMet && criteriaMet && !isCompleted
+      canComplete = canStart && !isCompleted
     } else if (task.repeatable) {
-      canComplete = requirementsMet && criteriaMet
+      canComplete = canStart
     } else {
-      canComplete = requirementsMet && criteriaMet && !isDone
+      canComplete = canStart && !isDone
     }
 
     if (task.completionTrigger === 'auto') canComplete = false

@@ -27,3 +27,9 @@ test('server task completion unlocks the map in order and deducts 500 only once'
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
 })
+
+test('the Read action opens the sign at 499 and 500; only Pay submits at 500', () => {
+  const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-sign-ui.tsx'], stdout: 'pipe', stderr: 'pipe' })
+  expect(result.stderr.toString()).toBe('')
+  expect(result.exitCode).toBe(0)
+})

@@ -115,6 +115,7 @@ export const sproutTowerStoryTasks: Task[] = [
     completeButtonText: 'Read',
     requirements: SPROUT_TOWER_UNLOCK_REQUIREMENTS,
     criteria: [{ type: 'currency_owned', targetId: 'pokedollars', count: 500, consume: true }],
+    enterModalUnmetCriteriaText: 'You need 500 Pokédollars to enter.',
     enterModal: dialogue('Sprout Tower', signIcon, [
       ['Welcome to Sprout Tower, the famous swaying tower of Johto. Legend has it that this tower was once a 100-foot Bellsprout that turned into the building you see before you.\n\nSprout Tower is home to sages who have honed their craft over generations. Young Trainers can experience the natural wonders of Johto, take on challenges from our esteemed sages and grow like the mighty Bellsprout.\n\n500 Pokédollar entry fee. No concessions!', 'Pay 500 Pokédollars'],
     ], SPROUT_TOWER_BACKGROUND),
