@@ -1,7 +1,9 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import {
+  EXPLORE_SPROUT_TOWER_TASK_ID as explore,
   SPROUT_TOWER_ENTRY_TASK_ID as tower,
+  TRAINING_WITH_SIX_SAGES_TASK_ID as training,
   VIOLET_CITY_GYM_TASK_ID as gym,
   VIOLET_MYSTERIOUS_GIRL_TASK_ID as girl,
   VIOLET_SWAYING_SAGE_TASK_ID as sage,
@@ -86,3 +88,19 @@ user.currency.pokedollars = 600
 assert.equal((await attempt(tower)).success, false)
 assert.equal(currencyWrites, 1)
 assert.equal(user.currency.pokedollars, 600)
+user.currency.pokedollars = 5_000
+assert.equal((await attempt(training)).success, false)
+assert.equal((await attempt(explore)).success, true)
+assert.equal(currencyWrites, 1)
+assert.equal(user.currency.pokedollars, 5_000)
+user.currency.pokedollars = 4_999
+assert.equal((await attempt(training)).success, false)
+assert.equal(user.currency.pokedollars, 4_999)
+user.currency.pokedollars = 5_000
+assert.equal((await attempt(training)).success, true)
+assert.equal(user.currency.pokedollars, 0)
+assert.equal(completed[training]?.count, 1)
+user.currency.pokedollars = 9_999
+assert.equal((await attempt(training)).success, false)
+assert.equal(currencyWrites, 2)
+assert.equal(user.currency.pokedollars, 9_999)

@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test'
 import { journalEntries } from '@/data/journal/journey-journal'
 import {
+  EXPLORE_SPROUT_TOWER_TASK_ID,
   SPROUT_TOWER_ENTRY_TASK_ID,
+  TRAINING_WITH_SIX_SAGES_TASK_ID,
   VIOLET_CITY_GYM_TASK_ID,
   VIOLET_MYSTERIOUS_GIRL_TASK_ID,
   VIOLET_SWAYING_SAGE_TASK_ID,
@@ -19,16 +21,26 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-2).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID])
+  expect(journalEntries.slice(-3).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID])
 })
 
-test('server task completion unlocks the map in order and deducts 500 only once', () => {
+test('Sage Troy’s pitch is free and the authored jokes precede payment', () => {
+  const exploration = tasks.find(({ id }) => id === EXPLORE_SPROUT_TOWER_TASK_ID)!
+  const training = tasks.find(({ id }) => id === TRAINING_WITH_SIX_SAGES_TASK_ID)!
+  expect(exploration.criteria).toEqual([])
+  expect(exploration.exitModal?.message).toContain('a link to the past')
+  expect(training.enterModal?.[0].message).toContain('If it does, try force.')
+  expect(training.enterModal?.[1].buttons[0]).toMatchObject({ text: 'That’s some High Rules', type: 'navigate' })
+  expect(training.enterModal?.at(-1)?.buttons[0]).toEqual({ text: 'Pay 5,000 Pokédollars', type: 'success' })
+})
+
+test('server task completion unlocks the map in order and deducts each fee only once', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-mainline.ts'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
 })
 
-test('the Read action opens the sign at 499 and 500; only Pay submits at 500', () => {
+test('both Tower fees allow dialogue before payment, and only affordable confirmation submits', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-sign-ui.tsx'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
