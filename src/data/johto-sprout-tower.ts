@@ -1,0 +1,11 @@
+import type { TaskCondition } from './tasks/types'
+
+export const VIOLET_CITY_GYM_TASK_ID = 'violet-city-gym'
+export const VIOLET_MYSTERIOUS_GIRL_TASK_ID = 'violet-city-mysterious-girl'
+export const VIOLET_SWAYING_SAGE_TASK_ID = 'violet-city-swaying-sage'
+export const SPROUT_TOWER_ENTRY_TASK_ID = 'sprout-tower'
+export const SPROUT_TOWER_BACKGROUND = '/backgrounds/johto-sprout-tower.avif'
+
+export const SPROUT_TOWER_UNLOCK_REQUIREMENTS: TaskCondition[] = [
+  { type: 'task_completed', targetId: VIOLET_SWAYING_SAGE_TASK_ID },
+]

@@ -38,6 +38,7 @@ import { fortuneExchangeTasks } from './entries/fortune-exchange'
 import { newBarkTownTasks } from './entries/new-bark-town'
 import { cherrygroveCityTasks } from './entries/cherrygrove-city'
 import { violetCityTasks } from './entries/violet-city'
+import { sproutTowerStoryTasks } from './entries/sprout-tower'
 import { darkCaveTasks } from './entries/dark-cave'
 
 export * from '../types'
@@ -82,5 +83,6 @@ export const tasks: Task[] = [
   ...newBarkTownTasks,
   ...cherrygroveCityTasks,
   ...violetCityTasks,
+  ...sproutTowerStoryTasks,
   ...darkCaveTasks,
 ]

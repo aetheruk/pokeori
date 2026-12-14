@@ -1,6 +1,7 @@
 import type { TaskCondition, TaskIcon } from '@/data/tasks/types'
 import type { WeatherSlotMap } from '@/data/weather'
 import { JOHTO_ON_HIS_TRAIL_TASK_ID } from './johto-crystal-investigation'
+import { SPROUT_TOWER_BACKGROUND, SPROUT_TOWER_UNLOCK_REQUIREMENTS } from './johto-sprout-tower'
 import { roadToCherrygroveTaskId } from './route-29'
 import { route31Requirements } from './route-31'
 
@@ -467,10 +468,11 @@ export const subCategories: Record<string, RegionData> = {
     category: 'Sprout Tower',
     region: 'Johto',
     order: 50,
-    image: '/backgrounds/johto-sprout-tower.avif',
+    image: SPROUT_TOWER_BACKGROUND,
     icon: { type: 'pokemon', id: '69' },
     music: '/music/johto-sprout-tower.m4a',
     description: 'A wooden tower where monks train alongside Bellsprout.',
+    unlockRequirements: SPROUT_TOWER_UNLOCK_REQUIREMENTS,
   },
   'Union Cave': {
     category: 'Union Cave',
