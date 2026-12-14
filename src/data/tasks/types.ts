@@ -235,6 +235,8 @@ export interface Task {
   rewards: TaskReward[]
   exitModal?: TaskExitModal
   enterModal?: TaskEnterModalStep[]
+  /** Allow reading the dialogue before criteria are met; show this message at its blocked confirmation. */
+  enterModalUnmetCriteriaText?: string
   cutscene?: 'shadow-dedenne-hatch'
   completeButtonText?: string
   chat?: boolean

@@ -50,6 +50,7 @@ import { BlackoutBackdrop } from './BlackoutBackdrop'
 import { BlackoutUnowns } from './BlackoutUnowns'
 import { BlackoutGoldenGlow } from './BlackoutGoldenGlow'
 import type { RequirementData } from '@/utilities/requirements'
+import { getTaskEnterBlockedMessage } from '@/utilities/tasks/task-logic'
 import type { ExtendedUser } from '@/types/user-data'
 import {
   isSaffronTakeoverActive,
@@ -995,6 +996,7 @@ function ExploreListContent({
         <TaskEnterDialog
           taskId={actions.enterModalTask.id}
           steps={actions.enterModalTask.enterModal}
+          blockedSuccessMessage={getTaskEnterBlockedMessage(userData, actions.enterModalTask)}
           open={actions.isEnterModalOpen}
           onOpenChange={(open) => {
             actions.setIsEnterModalOpen(open)

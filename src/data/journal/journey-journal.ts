@@ -14,6 +14,7 @@ import {
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
+import { VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
@@ -363,5 +364,13 @@ export const journalEntries = [
   {
     taskId: roadToVioletCityTaskId,
     message: "I took on Bug Catcher Wade on Route 31 and made it to Violet City. I wonder what the Gym here is like.",
+  },
+  {
+    taskId: VIOLET_CITY_GYM_TASK_ID,
+    message: "Falkner’s gone fishing. I’ll have a look around Violet City while I wait for him to come back.",
+  },
+  {
+    taskId: VIOLET_SWAYING_SAGE_TASK_ID,
+    message: "A Kimono Girl said the spirit of the forest was still with me. Before I could make much of that, a very wobbly Sage led me to Sprout Tower.",
   },
 ] as const

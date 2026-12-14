@@ -22,21 +22,3 @@ export function getFieldObservationSpawnTypes(spawn: FieldObservationSpawn): rea
 export function isFieldObservationPositionQuestion(type: string) {
   return type === 'left-side' || type === 'top-side' || type === 'species-region'
 }
-
-export function getFieldObservationSpawnClue(spawn: FieldObservationSpawn, questionType: string): string | undefined {
-  switch (questionType) {
-    case 'shiny-species':
-    case 'shiny-count': return spawn.shiny ? '✦ Shiny' : undefined
-    case 'female-species':
-    case 'male-species':
-    case 'female-count-species':
-    case 'male-count-species':
-    case 'gender-majority-species': return spawn.gender === 'genderless' ? undefined : spawn.gender === 'female' ? '♀ Female' : '♂ Male'
-    case 'large-species':
-    case 'small-species': return spawn.sizeVariant === 'normal' ? undefined : spawn.sizeVariant === 'large' ? 'Large' : 'Small'
-    case 'alternate-form': return spawn.formId !== String(spawn.speciesId) ? 'Alternate form' : undefined
-    case 'hidden-species': return spawn.hidden ? 'Obscured' : undefined
-    case 'after-event': return spawn.event === 'flash' ? 'Flash' : spawn.event === 'rustle' ? 'Rustle' : undefined
-    default: return undefined
-  }
-}

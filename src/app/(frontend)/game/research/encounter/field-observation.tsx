@@ -37,7 +37,6 @@ import { cn } from '@/lib/utils'
 import { getFieldObservationPokemonSpriteSources } from '@/utilities/pokemon/local-sprites'
 import {
   isFieldObservationPositionQuestion,
-  getFieldObservationSpawnClue,
   getFieldObservationSpawnPosition,
 } from '@/utilities/research/field-observation-visuals'
 import type {
@@ -932,7 +931,6 @@ function ObservedPokemon({
     Math.min(1, (elapsedMs - spawn.startMs) / spawn.durationMs),
   )
   const position = getFieldObservationSpawnPosition(spawn, progress)
-  const clue = questionType && getFieldObservationSpawnClue(spawn, questionType)
   const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
   const size = Math.round(82 * spawn.scale)
   const spriteSources = useMemo(
@@ -980,11 +978,6 @@ function ObservedPokemon({
         onError={handleSpriteError}
         priority
       />
-      {clue && (
-        <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-game-charcoal/95 px-1 py-0.5 text-[10px] font-bold leading-none text-game-cream shadow">
-          {clue}
-        </span>
-      )}
     </div>
   )
 }
