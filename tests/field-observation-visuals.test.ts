@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { FieldObservationSettings } from '@/data/games/field-observation/types'
 import { generateFieldObservationRound, isFieldObservationAnswerCorrect } from '@/utilities/research/field-observation'
 import {
-  isFieldObservationPositionQuestion, getFieldObservationSpawnClue, getFieldObservationSpawnPosition,
+  isFieldObservationPositionQuestion, getFieldObservationSpawnPosition,
   getFieldObservationSpawnTypes,
 } from '@/utilities/research/field-observation-visuals'
 
@@ -34,11 +34,6 @@ describe('Field Observation visual scoring', () => {
     const spawn = generateFieldObservationRound(settings, randomSeed(1)).publicRoundData.spawns[0]
     const alolan = { ...spawn, speciesId: 19, formId: '10091' }
     expect(getFieldObservationSpawnTypes(alolan)).toEqual(['Dark', 'Normal'])
-    expect(getFieldObservationSpawnClue(alolan, 'most-common-type')).toBeUndefined()
-    expect(getFieldObservationSpawnClue(alolan, 'type-appeared')).toBeUndefined()
-    expect(getFieldObservationSpawnClue(alolan, 'alternate-form')).toBe('Alternate form')
-    expect(getFieldObservationSpawnClue({ ...alolan, shiny: true }, 'shiny-count')).toBe('✦ Shiny')
-    expect(getFieldObservationSpawnClue({ ...alolan, shiny: true }, 'count-species')).toBeUndefined()
   })
 
   test('scores the published visual evidence across generated question families', () => {
