@@ -35,6 +35,11 @@ import type { GameItem } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { getFieldObservationPokemonSpriteSources } from '@/utilities/pokemon/local-sprites'
+import {
+  isFieldObservationPositionQuestion,
+  getFieldObservationSpawnClue,
+  getFieldObservationSpawnPosition,
+} from '@/utilities/research/field-observation-visuals'
 import type {
   FieldObservationAvailablePokemon,
   FieldObservationPublicCollectibleDrop,
@@ -260,6 +265,9 @@ export function FieldObservationGame({
     )
   }
 
+  const questionType = roundData.question.visualClues ? roundData.question.type : undefined
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
+
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden game-night bg-game-night-canvas text-game-night-ink">
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 flex items-center justify-between gap-3">
@@ -309,6 +317,7 @@ export function FieldObservationGame({
                       key={spawn.id}
                       spawn={spawn}
                       elapsedMs={now - startTime}
+                      questionType={questionType}
                     />
                   ))}
                 </div>
@@ -322,7 +331,7 @@ export function FieldObservationGame({
                     />
                   ))}
                 </div>
-                {activeSpawns.some((spawn) => spawn.event) && (
+                {!positionQuestion && activeSpawns.some((spawn) => spawn.event) && (
                   <div className="pointer-events-none absolute inset-0 animate-pulse bg-game-ochre/10" />
                 )}
               </>
@@ -408,6 +417,15 @@ export function FieldObservationGame({
                               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-game-moss font-mono text-xs font-bold text-game-cream">
                                 {String.fromCharCode(65 + optionIndex)}
                               </span>
+                              {(option.pairSpeciesIds ?? (option.speciesId ? [option.speciesId] : [])).map((speciesId) => (
+                                <Image key={speciesId}
+                                  src={getFieldObservationPokemonSpriteSources(option.formId ?? speciesId)[0]}
+                                  alt=""
+                                  width={32}
+                                  height={32}
+                                  className="size-8 shrink-0 object-contain"
+                                />
+                              ))}
                               <span className="min-w-0 flex-1 leading-snug">
                                 {option.label}
                               </span>
@@ -571,7 +589,7 @@ function FieldCountPanel({
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 p-2">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="text-xs font-bold uppercase tracking-wide text-game-muted">
-            Count report
+            Tap each Pokémon as it appears
           </div>
           <Button
             type="button"
@@ -903,15 +921,19 @@ type NoteStroke = {
 function ObservedPokemon({
   spawn,
   elapsedMs,
+  questionType,
 }: {
   spawn: FieldObservationSpawn
   elapsedMs: number
+  questionType?: string
 }) {
   const progress = Math.max(
     0,
     Math.min(1, (elapsedMs - spawn.startMs) / spawn.durationMs),
   )
-  const position = getSpawnPosition(spawn, progress)
+  const position = getFieldObservationSpawnPosition(spawn, progress)
+  const clue = questionType && getFieldObservationSpawnClue(spawn, questionType)
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
   const size = Math.round(82 * spawn.scale)
   const spriteSources = useMemo(
     () =>
@@ -943,12 +965,10 @@ function ObservedPokemon({
         left: `${position.x}%`,
         top: `${position.y}%`,
         transform: 'translate(-50%, -50%)',
-        opacity: spawn.hidden ? 0.55 : 1,
-        filter: spawn.hidden ? 'brightness(0.75) blur(0.5px)' : undefined,
         zIndex: Math.round(spawn.scale * 100),
       }}
     >
-      {spawn.event && (
+      {!positionQuestion && spawn.event && (
         <div className="absolute -inset-2 animate-ping rounded-full border border-game-ochre/35" />
       )}
       <Image
@@ -956,27 +976,15 @@ function ObservedPokemon({
         alt={spawn.name}
         width={size}
         height={size}
-        className="object-contain"
+        className={cn('object-contain', spawn.hidden && 'opacity-55 brightness-75 blur-[0.5px]')}
         onError={handleSpriteError}
         priority
       />
+      {clue && (
+        <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-game-charcoal/95 px-1 py-0.5 text-[10px] font-bold leading-none text-game-cream shadow">
+          {clue}
+        </span>
+      )}
     </div>
   )
-}
-
-function getSpawnPosition(spawn: FieldObservationSpawn, progress: number) {
-  const travel = 16
-  if (spawn.movement === 'left-to-right') {
-    return { x: spawn.x - travel / 2 + travel * progress, y: spawn.y }
-  }
-  if (spawn.movement === 'right-to-left') {
-    return { x: spawn.x + travel / 2 - travel * progress, y: spawn.y }
-  }
-  if (spawn.movement === 'up') {
-    return { x: spawn.x, y: spawn.y + travel / 2 - travel * progress }
-  }
-  if (spawn.movement === 'down') {
-    return { x: spawn.x, y: spawn.y - travel / 2 + travel * progress }
-  }
-  return { x: spawn.x, y: spawn.y }
 }

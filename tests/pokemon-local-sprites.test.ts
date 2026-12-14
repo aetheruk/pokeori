@@ -58,15 +58,19 @@ describe('bundled pokemon sprites', () => {
     )
   })
 
-  test('field observation shiny sources prefer exact shiny sprites before Unown fallback', () => {
+  test('field observation prefers shiny art then same-form normal art before Unown', () => {
     expect(getFieldObservationPokemonSpriteSources('13', true)).toEqual([
       '/sprites/pokemon/home/shiny/13.avif',
       '/sprites/pokemon/gen-v/front/shiny/13.avif',
+      '/sprites/pokemon/home/normal/13.avif',
+      '/sprites/pokemon/gen-v/front/normal/13.avif',
       '/sprites/pokemon/home/shiny/201.avif',
     ])
     expect(getFieldObservationPokemonSpriteSources('25', true, true)).toEqual([
       '/sprites/pokemon/home/shiny-female/25.avif',
       '/sprites/pokemon/gen-v/front/shiny-female/25.avif',
+      '/sprites/pokemon/home/female/25.avif',
+      '/sprites/pokemon/gen-v/front/female/25.avif',
       '/sprites/pokemon/home/shiny/201.avif',
     ])
     expect(getFieldObservationPokemonSpriteSources('172-spiky-eared', true)).toEqual([
