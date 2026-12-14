@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { existsSync } from 'node:fs'
 import { battles } from '@/data/battles'
 import {
   JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID,
@@ -11,6 +12,7 @@ import { fishingGames } from '@/data/games/fishing'
 import { undergroundMiningGames } from '@/data/games/underground-mining'
 import { items } from '@/data/items'
 import { getInventoryDisplayPlacement } from '@/data/items/types'
+import { getItemSpriteUrl } from '@/data/items/utils'
 import { locations } from '@/data/locations'
 import { oddlyDressedManTaskId, rogerOfTheRuinsTaskId, route31WadeBattleId } from '@/data/route-31'
 import { shops } from '@/data/shops'
@@ -69,9 +71,18 @@ test('meeting Roger and unlocking mining are both needed before the cave convers
   ])).toEqual([
     [[{ type: 'item', id: 'red-shard', amount: 1 }], [['pouch-of-berries', 1]], undefined],
     [[{ type: 'item', id: 'blue-shard', amount: 1 }], [['pouch-of-materials', 1]], undefined],
-    [[{ type: 'item', id: 'red-shard', amount: 1 }], [['pouch-of-nuts', 1]], undefined],
+    [[{ type: 'item', id: 'green-shard', amount: 1 }], [['pouch-of-nuts', 1]], undefined],
     [[{ type: 'item', id: 'yellow-shard', amount: 4 }], [['innate-memory', 1]], undefined],
   ])
+})
+
+test('Roger’s Berry Pouch uses the shipped pouch sprite in shops and inventory', () => {
+  const shop = shops.find(({ id }) => id === 'dark-cave-ruinous-roger-shop')!
+  const offer = shop.items.find(({ id }) => id === 'ruinous-roger-pouch-of-berries')!
+  expect(offer.icon).toEqual({ type: 'item', id: 'pouch-of-berries' })
+  const sprite = getItemSpriteUrl('pouch-of-berries')
+  expect(sprite).toBe('/sprites/items/pouch-of-materials.avif')
+  expect(existsSync(`public${sprite}`)).toBe(true)
 })
 
 test('berry pouch yields 3–5 basic berries and Dark Cave mining matches Rock Tunnel XP per find', () => {

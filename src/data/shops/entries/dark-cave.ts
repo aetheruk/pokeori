@@ -24,7 +24,7 @@ export const darkCaveShops: ShopConfig[] = [
     items: [
       trade('pouch-of-berries', 'Pouch of Berries', 'red-shard', 1),
       trade('pouch-of-materials', 'Pouch of Materials', 'blue-shard', 1),
-      trade('pouch-of-nuts', 'Pouch of Apricorns', 'red-shard', 1),
+      trade('pouch-of-nuts', 'Pouch of Apricorns', 'green-shard', 1),
       trade('innate-memory', 'Innate Memory', 'yellow-shard', 4),
     ],
   },
