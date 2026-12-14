@@ -18,8 +18,7 @@ import {
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
@@ -37,7 +36,7 @@ import type {
 } from '@/data/games/fishing/types'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
 import { items } from '@/data/items'
-import { isCatchEncounterSpawnItem, isEncounterSpawnItem } from '@/data/items/types'
+import { isCatchEncounterSpawnItem, isEncounterSpawnItem, isRepelItemId } from '@/data/items/types'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
@@ -65,6 +64,7 @@ import {
 import { getVsSeekerDifficultySettings } from '@/utilities/vs-seeker-difficulty'
 import { isExpeditionActivity } from '@/utilities/expeditions/activity-catalog'
 import { getEligibleUndergroundMiningSettings } from '@/utilities/research/underground-mining'
+import { EncounterItemPicker, type EncounterItemChoice } from './EncounterItemPicker'
 
 // Types for props
 interface ModalHelperProps {
@@ -90,120 +90,6 @@ function prizeRewardKey(reward: any) {
     quantity: reward.quantity,
     label: reward.label,
   })
-}
-
-interface EncounterItemChoice {
-  id: string
-  name: string
-  description: string
-  quantity: number
-}
-
-function EncounterItemIcon({
-  item,
-  selected,
-  onSelect,
-}: {
-  item: EncounterItemChoice
-  selected: boolean
-  onSelect: () => void
-}) {
-  const suppressClick = useRef(false)
-  const pointerStart = useRef<{ x: number; y: number } | null>(null)
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    suppressClick.current = false
-    pointerStart.current = { x: event.clientX, y: event.clientY }
-  }
-  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!pointerStart.current) return
-    const deltaX = event.clientX - pointerStart.current.x
-    const deltaY = event.clientY - pointerStart.current.y
-    if (Math.hypot(deltaX, deltaY) > 8) {
-      suppressClick.current = true
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      aria-label={`${item.name}, ${item.quantity} available${selected ? ', selected' : ''}`}
-      aria-pressed={selected}
-      data-haptic-disabled="true"
-      className={cn(
-        'relative flex h-11 w-11 shrink-0 touch-pan-x items-center justify-center rounded-md border bg-game-surface-raised p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-charcoal',
-        selected
-          ? 'border-game-charcoal bg-game-canvas ring-2 ring-game-charcoal/30'
-          : 'border-game-border hover:border-game-charcoal/60',
-      )}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={() => {
-        pointerStart.current = null
-      }}
-      onPointerLeave={() => {
-        pointerStart.current = null
-      }}
-      onPointerCancel={() => {
-        suppressClick.current = true
-        pointerStart.current = null
-      }}
-      onClick={(event) => {
-        if (suppressClick.current) {
-          event.preventDefault()
-          suppressClick.current = false
-          return
-        }
-        onSelect()
-      }}
-    >
-      <ItemSprite
-        itemId={item.id}
-        alt=""
-        width={32}
-        height={32}
-        className="h-8 w-8 object-contain"
-      />
-    </button>
-  )
-}
-
-function EncounterItemRow({
-  choices,
-  selectedItemId,
-  onSelect,
-}: {
-  choices: EncounterItemChoice[]
-  selectedItemId: string | null
-  onSelect: (itemId: string | null) => void
-}) {
-  const describedItem = choices.find((choice) => choice.id === selectedItemId)
-
-  return (
-    <div className="space-y-2">
-      <div className="flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain py-1 px-0.5 custom-scrollbar">
-        {choices.map((choice) => (
-          <EncounterItemIcon
-            key={choice.id}
-            item={choice}
-            selected={selectedItemId === choice.id}
-            onSelect={() =>
-              onSelect(selectedItemId === choice.id ? null : choice.id)
-            }
-          />
-        ))}
-      </div>
-      {describedItem && (
-        <div
-          role="status"
-          className="rounded-md border border-game-border bg-game-surface-raised px-3 py-2 text-sm text-game-ink"
-        >
-          <span className="font-bold">{describedItem.name}:</span>{' '}
-          {describedItem.description}
-        </div>
-      )}
-    </div>
-  )
 }
 
 const pokemonMaterialFamilies = Array.from(
@@ -1641,7 +1527,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     string | null
   >(null)
 
-  const getAvailableEncounterItemChoices = (forCatch: boolean) =>
+  const getAvailableEncounterItemChoices = (forCatch: boolean): EncounterItemChoice[] =>
     items
       .filter(forCatch ? isCatchEncounterSpawnItem : isEncounterSpawnItem)
       .map((entry) => ({
@@ -1659,7 +1545,10 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             (userData.user as any).skills,
           ),
       )
-      .map(({ item: _item, ...choice }) => choice)
+      .map(({ item, ...choice }) => ({
+        ...choice,
+        category: item.effects?.encounterNature ? 'Herbs' : isRepelItemId(item.id) ? 'Repels' : 'Lures',
+      }))
 
   if (!item) return null
 
@@ -2013,7 +1902,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         {availableEncounterItems.length > 0 && (
           <div className="space-y-3">
             <SectionDivider>Encounter Item</SectionDivider>
-            <EncounterItemRow
+            <EncounterItemPicker
               choices={availableEncounterItems}
               selectedItemId={item.selectedEncounterItemId}
               onSelect={item.setSelectedEncounterItemId}
