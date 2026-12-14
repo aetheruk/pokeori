@@ -6,4 +6,6 @@ Completing **The Swaying Sage** unlocks the existing **Sprout Tower** Johto map 
 
 After paying admission, **Explore Sprout Tower** lets the player look around and hear Sage Troy’s invitation without paying again. Completing it unlocks **Training with Six Sages**. Players can read the briefing before they can afford it; only the explicit final confirmation charges 5,000 Pokédollars. This charge is separate from admission and happens at most once.
 
-The mainline journal records the Gym closure, the Sage’s handoff and the training agreement. The six trials and the Master’s test are introduced in dialogue; their activities and the Gym battle are not yet authored.
+After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an Onix** consumes one eligible Onix that the player selects and confirms. It uses the shared rare-Pokémon warning and cannot take release-locked Pokémon such as Ol’ Ron. Troy’s response and the player’s exit line appear after the handover succeeds.
+
+The mainline journal records the Gym closure, the Sage’s handoff, the training agreement and Troy’s trial. Trials two through six, the Master’s test, and the Gym battle are not yet authored.

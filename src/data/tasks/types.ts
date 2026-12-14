@@ -199,6 +199,8 @@ export interface TaskExitModal {
   message: string
   closeButtonText: string
   background?: string
+  /** Lines shown after completion, before the final exit text. */
+  prelude?: Array<{ title: string; message: string; buttonText: string }>
 }
 
 // Enter Modal Types (multi-step dialog before task completion)

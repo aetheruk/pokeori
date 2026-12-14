@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test'
 import { journalEntries } from '@/data/journal/journey-journal'
 import {
   EXPLORE_SPROUT_TOWER_TASK_ID,
+  LOSS_OF_AN_ONIX_TASK_ID,
+  SAGE_TROYS_TRIAL_TASK_ID,
   SPROUT_TOWER_ENTRY_TASK_ID,
   TRAINING_WITH_SIX_SAGES_TASK_ID,
   VIOLET_CITY_GYM_TASK_ID,
@@ -21,7 +23,7 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-3).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID])
+  expect(journalEntries.slice(-5).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID])
 })
 
 test('Sage Troy’s pitch is free and the authored jokes precede payment', () => {
@@ -34,13 +36,13 @@ test('Sage Troy’s pitch is free and the authored jokes precede payment', () =>
   expect(training.enterModal?.at(-1)?.buttons[0]).toEqual({ text: 'Pay 5,000 Pokédollars', type: 'success' })
 })
 
-test('server task completion unlocks the map in order and deducts each fee only once', () => {
+test('server enforces ordered progression, fees and a single eligible Onix handover', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-mainline.ts'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
 })
 
-test('both Tower fees allow dialogue before payment, and only affordable confirmation submits', () => {
+test('Tower payment controls and Troy’s post-handover dialogue work in order', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-sign-ui.tsx'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)

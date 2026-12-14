@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { Window } from 'happy-dom'
 import { act, useState, type ReactNode } from 'react'
 import { sproutTowerStoryTasks } from '@/data/tasks/entries/sprout-tower'
-import { EXPLORE_SPROUT_TOWER_TASK_ID, SPROUT_TOWER_ENTRY_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '@/data/johto-sprout-tower'
+import { EXPLORE_SPROUT_TOWER_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SPROUT_TOWER_ENTRY_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '@/data/johto-sprout-tower'
 import type { RequirementData } from '@/utilities/requirements'
 import { getTaskEnterBlockedMessage } from '@/utilities/tasks/task-logic'
 
@@ -26,6 +26,7 @@ mock.module('@/components/game/shared/GameInfoModal', () => ({ GameInfoModal: St
 const { createRoot } = await import('react-dom/client')
 const { ActionButton } = await import('@/components/game/features/explore/ExploreModalHelpers')
 const { TaskEnterDialog } = await import('@/components/game/task-enter-dialog')
+const { TaskExitDialog } = await import('@/components/game/task-exit-dialog')
 let paymentClicks = 0
 function Harness({ balance, training = false }: { balance: number; training?: boolean }) {
   const [open, setOpen] = useState(false)
@@ -98,4 +99,19 @@ for (const balance of [4_999, 5_000]) {
   else await act(async () => pay.click())
 }
 assert.equal(paymentClicks, 2)
+const handover = sproutTowerStoryTasks.find(({ id }) => id === LOSS_OF_AN_ONIX_TASK_ID)!
+let exitCloses = 0
+const renderExit = (open: boolean) => root.render(
+  <TaskExitDialog data={handover.exitModal!} open={open} onOpenChange={() => { exitCloses++ }} />,
+)
+await act(async () => renderExit(false))
+assert.ok(!container.textContent?.includes('I knew this would work!'))
+await act(async () => renderExit(true))
+assert.ok(container.textContent?.includes('I knew this would work!'))
+await act(async () => button('Huh?').click())
+assert.ok(container.textContent?.includes('prepare for the second trial'))
+await act(async () => button('Continue').click())
+assert.ok(container.textContent?.includes('5,500 Pokédollars and an Onix down'))
+await act(async () => button('Continue').click())
+assert.equal(exitCloses, 1)
 await act(async () => root.unmount())
