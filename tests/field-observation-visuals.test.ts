@@ -34,7 +34,8 @@ describe('Field Observation visual scoring', () => {
     const spawn = generateFieldObservationRound(settings, randomSeed(1)).publicRoundData.spawns[0]
     const alolan = { ...spawn, speciesId: 19, formId: '10091' }
     expect(getFieldObservationSpawnTypes(alolan)).toEqual(['Dark', 'Normal'])
-    expect(getFieldObservationSpawnClue(alolan, 'most-common-type')).toBe('Dark · Normal')
+    expect(getFieldObservationSpawnClue(alolan, 'most-common-type')).toBeUndefined()
+    expect(getFieldObservationSpawnClue(alolan, 'type-appeared')).toBeUndefined()
     expect(getFieldObservationSpawnClue(alolan, 'alternate-form')).toBe('Alternate form')
     expect(getFieldObservationSpawnClue({ ...alolan, shiny: true }, 'shiny-count')).toBe('✦ Shiny')
     expect(getFieldObservationSpawnClue({ ...alolan, shiny: true }, 'count-species')).toBeUndefined()
@@ -78,8 +79,8 @@ describe('Field Observation visual scoring', () => {
       } else if (type === 'most-common-type') {
         const counts = new Map<string, number>()
         for (const spawn of spawns) {
-          for (const clue of (getFieldObservationSpawnClue(spawn, type) ?? '').split(' · ')) {
-            if (clue) counts.set(clue, (counts.get(clue) ?? 0) + 1)
+          for (const pokemonType of getFieldObservationSpawnTypes(spawn)) {
+            counts.set(pokemonType, (counts.get(pokemonType) ?? 0) + 1)
           }
         }
         expect(counts.get(accepted[0].label)).toBe(Math.max(...counts.values()))

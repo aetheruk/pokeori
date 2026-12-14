@@ -39,8 +39,6 @@ export function getFieldObservationSpawnClue(spawn: FieldObservationSpawn, quest
     case 'alternate-form': return spawn.formId !== String(spawn.speciesId) ? 'Alternate form' : undefined
     case 'hidden-species': return spawn.hidden ? 'Obscured' : undefined
     case 'after-event': return spawn.event === 'flash' ? 'Flash' : spawn.event === 'rustle' ? 'Rustle' : undefined
-    case 'most-common-type':
-    case 'type-appeared': return getFieldObservationSpawnTypes(spawn).join(' · ') || undefined
     default: return undefined
   }
 }

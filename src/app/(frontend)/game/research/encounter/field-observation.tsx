@@ -317,9 +317,13 @@ export function FieldObservationGame({
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0">
                     {[FIELD_OBSERVATION_ZONE_START, FIELD_OBSERVATION_ZONE_END].map((boundary) => (
                       <span key={boundary}
-                        className={cn('absolute border-dashed border-white/65',
-                          guide === 'horizontal' ? 'inset-y-0 border-l' : 'inset-x-0 border-t')}
-                        style={guide === 'horizontal' ? { left: `${boundary}%` } : { top: `${boundary}%` }}
+                        className={cn('absolute border-dashed',
+                          guide === 'horizontal' ? 'inset-y-0 border-l-2' : 'inset-x-0 border-t-2')}
+                        style={{
+                          ...(guide === 'horizontal' ? { left: `${boundary}%` } : { top: `${boundary}%` }),
+                          borderColor: '#f9f8ef',
+                          filter: 'drop-shadow(0 0 1px #152923) drop-shadow(0 1px 1px #152923)',
+                        }}
                       />
                     ))}
                   </div>
@@ -976,8 +980,8 @@ function ObservedPokemon({
   return (
     <>
     {markEntry && (
-      <span aria-hidden="true" className="absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80 bg-black/30"
-        style={{ left: `${entry.x}%`, top: `${entry.y}%` }} />
+      <span aria-hidden="true" className="absolute z-[180] size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-black/10 shadow-[0_0_0_1px_rgba(0,0,0,0.75)]"
+        style={{ left: `${entry.x}%`, top: `${entry.y}%`, borderColor: '#f9f8ef' }} />
     )}
     <div
       className="absolute transition-opacity duration-100"

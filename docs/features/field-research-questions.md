@@ -1,6 +1,6 @@
 # Field Research question audit
 
-Ordinary Observation asks about the scene the player just watched, not hidden encounter metadata. The server constructs the question and keeps its accepted answer ID or count report private. Button position remains random. These rules apply to new rounds; rounds already underway keep their saved question and correct answer.
+Ordinary Observation asks about the scene the player just watched. Type questions also use Pokémon knowledge, not hidden encounter metadata. The server constructs the question and keeps its accepted answer ID or count report private. Button position remains random. These rules apply to new rounds; rounds already underway keep their saved question and correct answer.
 
 | Family | Player sees | Server scores |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Ordinary Observation asks about the scene the player just watched, not hidden en
 | Longest and shortest appearance | How long a sprite stays on screen | A different species must finish at least 500 ms away from the winning duration; visually tiny differences do not decide these questions. |
 | Left, top, and which lane | Dashed thirds and a brief marker at each entry point | Uses the same entry coordinates as playback, not the centre of the sprite's journey. Near-boundary positions do not decide the answer. |
 | Movement | The sprite's actual travel direction | Direction, not speed or full-board crossing. |
-| Type | Type labels on the actual observed forms | On-screen form types, counting both types on a dual-type appearance. |
+| Type | Recognisable Pokémon forms without type labels. | Observed form types, counting both types on a dual-type appearance. |
 | Together | Two species visibly overlap in time | The correct pair needs at least 400 ms of shared screen time. Distractors never overlap; tiny overlaps are neither used as the answer nor treated as a distractor. |
 | Rustle or flash | Local marker on the Pokémon when it appears | The event attached to that Pokémon, not an unmarked previous event. |
 | Kid Mode | Tappable Pokémon sprite tiles | Same appearance counts as standard Observation, with a single most-seen species. |
