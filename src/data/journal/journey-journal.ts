@@ -14,7 +14,7 @@ import {
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
-import { LOSS_OF_AN_ONIX_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
+import { DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
@@ -384,5 +384,13 @@ export const journalEntries = [
   {
     taskId: LOSS_OF_AN_ONIX_TASK_ID,
     message: "I’m down 5,500 Pokédollars and an Onix. One trial down, five to go.",
+  },
+  {
+    taskId: SAGE_NEALS_TRIAL_TASK_ID,
+    message: "Sage Neal wants me to win 25 battles on the second floor. He calls it determination training. I call it pest control.",
+  },
+  {
+    taskId: DETERMINATION_TASK_ID,
+    message: "I cleared out the second floor for Sage Neal. I’m not sure I feel any more determined, but that’s two trials down.",
   },
 ] as const

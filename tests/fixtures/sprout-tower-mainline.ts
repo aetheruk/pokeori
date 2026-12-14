@@ -1,9 +1,12 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import {
+  DETERMINATION_TASK_ID as determination,
   EXPLORE_SPROUT_TOWER_TASK_ID as explore,
   LOSS_OF_AN_ONIX_TASK_ID as loss,
+  SAGE_NEALS_TRIAL_TASK_ID as neal,
   SAGE_TROYS_TRIAL_TASK_ID as trial,
+  SPROUT_TOWER_2F_BATTLE_ID as floorBattle,
   SPROUT_TOWER_ENTRY_TASK_ID as tower,
   TRAINING_WITH_SIX_SAGES_TASK_ID as training,
   VIOLET_CITY_GYM_TASK_ID as gym,
@@ -22,9 +25,10 @@ let completed: Record<string, { count: number; completedAt: string }> = {}
 let currencyWrites = 0
 let pokemon: Array<Partial<Pokemon>> = []
 const deleted: string[] = []
+let battleResults: Array<{ battleId: string; wins: number; losses: number }> = []
 const stamp = (id: string) => { completed[id] = { completedAt: new Date().toISOString(), count: 1 } }
 const getData = () => ({
-  user, pokemon, inventory: [], battleResults: [],
+  user, pokemon, inventory: [], battleResults,
   completedTasks: Object.entries(completed).map(([taskId, data]) => ({ taskId, ...data })),
 } as unknown as RequirementData)
 const payload = {
@@ -114,7 +118,8 @@ assert.equal(completed[training]?.count, 1)
 user.currency.pokedollars = 9_999
 assert.equal((await attempt(training)).success, false)
 assert.equal(currencyWrites, 2)
-assert.equal(user.currency.pokedollars, 9_999)
+
+assert.equal((await attempt(neal)).success, false)
 
 pokemon = [
   { id: 'ron', speciesId: 95, formId: '95', namedPokemonId: OLIGARCH_RON_ID, releaseLocked: true },
@@ -134,3 +139,15 @@ assert.equal((await attempt(loss, ['second-onix'])).success, false)
 assert.deepEqual(deleted, ['wild-onix'])
 assert.deepEqual(pokemon.map(({ id }) => id), ['ron', 'starter', 'rattata', 'second-onix'])
 assert.equal(currencyWrites, 2)
+
+const hasSecondFloor = () => checkRequirement(getData(), { type: 'task_completed', targetId: neal })
+assert.equal(hasSecondFloor(), false)
+assert.equal((await attempt(determination)).success, false)
+assert.equal((await attempt(neal)).success, true)
+assert.equal(hasSecondFloor(), true)
+battleResults = [{ battleId: floorBattle, wins: 24, losses: 100 }, { battleId: 'route-31-battle', wins: 100, losses: 0 }]
+assert.equal((await attempt(determination)).success, false)
+battleResults[0].wins++
+assert.equal((await attempt(determination)).success, true)
+assert.equal((await attempt(determination)).success, false)
+assert.equal(user.currency.pokedollars, 9_999)

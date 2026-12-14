@@ -128,6 +128,6 @@ describe('Violet City and Route 31', () => {
       repeatable: false, secret: true, completionTrigger: 'auto',
       exitModal: { message: 'Oh, that wasn’t too far away at all!' },
     })
-    expect(journalEntries.at(-1)?.taskId).toBe(roadToVioletCityTaskId)
+    expect(journalEntries.some(({ taskId }) => taskId === roadToVioletCityTaskId)).toBe(true)
   })
 })
