@@ -4,4 +4,10 @@ After **Explore Violet City**, **Violet City Gym** is the next main-story task. 
 
 Completing **The Swaying Sage** unlocks the existing **Sprout Tower** Johto map area. Its first task, **Sprout Tower**, displays the entry notice and charges 500 Pokédollars only when the player confirms payment. The sign is readable even without 500 Pokédollars, and closing it never charges the player. The payment button is disabled if the player cannot afford the fee. The admission task cannot be completed or charged twice.
 
-The mainline journal records the Gym closure and the Sage’s handoff. No Gym battle or additional tower floors are included in this step.
+After paying admission, **Explore Sprout Tower** lets the player look around and hear Sage Troy’s invitation without paying again. Completing it unlocks **Training with Six Sages**. Players can read the briefing before they can afford it; only the explicit final confirmation charges 5,000 Pokédollars. This charge is separate from admission and happens at most once.
+
+After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an Onix** consumes one eligible Onix that the player selects and confirms. It uses the shared rare-Pokémon warning and cannot take release-locked Pokémon such as Ol’ Ron. Troy’s response and the player’s exit line appear after the handover succeeds.
+
+**Sage Neal’s Trial** follows the Onix handover. Finishing the briefing opens **Sprout Tower 2F** catching, wild battles, and Field Research under the existing Sprout Tower area. All share the Route 31 level range (27–34) and the usual Johto day/night schedule. Day: Rattata 65%, Raticate 35%. Night (18:00–05:59): Rattata 34%, Raticate 25%, Gastly 25%, Haunter 15%, Misdreavus 1%. The weights are for the standard encounter pool before any modifiers. **Determination!** is visible after the briefing and requires 25 wins specifically in the second-floor wild battle; catches, Field Research, and other battle results do not count.
+
+The mainline journal records the Gym closure, the Sage’s handoff, the training agreement, and the first two trials. Trials three through six, the Master’s test, and the Gym battle are not yet authored.

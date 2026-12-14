@@ -1,13 +1,28 @@
 import { expect, test } from 'bun:test'
+import { groupExploreLocations } from '@/components/game/features/explore/grouping'
+import type { ExploreItem } from '@/components/game/features/explore/types'
+import { battles } from '@/data/battles'
+import { fieldObservationGames } from '@/data/games/field-observation'
 import { journalEntries } from '@/data/journal/journey-journal'
+import { locations } from '@/data/locations'
+import { route31LevelRange } from '@/data/route-31'
 import {
+  DETERMINATION_TASK_ID,
+  EXPLORE_SPROUT_TOWER_TASK_ID,
+  LOSS_OF_AN_ONIX_TASK_ID,
+  SAGE_NEALS_TRIAL_TASK_ID,
+  SAGE_TROYS_TRIAL_TASK_ID,
+  SPROUT_TOWER_2F_BATTLE_ID,
   SPROUT_TOWER_ENTRY_TASK_ID,
+  TRAINING_WITH_SIX_SAGES_TASK_ID,
   VIOLET_CITY_GYM_TASK_ID,
   VIOLET_MYSTERIOUS_GIRL_TASK_ID,
   VIOLET_SWAYING_SAGE_TASK_ID,
 } from '@/data/johto-sprout-tower'
 import { tasks } from '@/data/tasks'
 import { getTrainerSpriteUrl } from '@/data/trainers'
+import type { TaskCondition } from '@/data/types'
+import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 test('Violet mainline opens the Gym, then the tower through the two story conversations', () => {
   const [gym, girl, sage, tower] = [
@@ -19,16 +34,56 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-2).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID])
+  expect(journalEntries.slice(-7).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID])
 })
 
-test('server task completion unlocks the map in order and deducts 500 only once', () => {
+test('Sage Troy’s pitch is free and the authored jokes precede payment', () => {
+  const exploration = tasks.find(({ id }) => id === EXPLORE_SPROUT_TOWER_TASK_ID)!
+  const training = tasks.find(({ id }) => id === TRAINING_WITH_SIX_SAGES_TASK_ID)!
+  expect(exploration.criteria).toEqual([])
+  expect(exploration.exitModal?.message).toContain('a link to the past')
+  expect(training.enterModal?.[0].message).toContain('If it does, try force.')
+  expect(training.enterModal?.[1].buttons[0]).toMatchObject({ text: 'That’s some High Rules', type: 'navigate' })
+  expect(training.enterModal?.at(-1)?.buttons[0]).toEqual({ text: 'Pay 5,000 Pokédollars', type: 'success' })
+})
+
+test('server enforces ordered progression, fees, one eligible Onix handover and 25 local wins', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-mainline.ts'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
 })
 
-test('the Read action opens the sign at 499 and 500; only Pay submits at 500', () => {
+test('Neal unlocks all three Sprout Tower 2F activities at Route 31 levels', () => {
+  const catching = locations.find(({ id }) => id === 'sprout-tower-2f-catch')!
+  const battle = battles.find(({ id }) => id === SPROUT_TOWER_2F_BATTLE_ID)!
+  const research = fieldObservationGames.find(({ id }) => id === 'sprout-tower-2f-field-observation')!
+  for (const activity of [catching, battle, research]) {
+    expect(activity.subCategory).toBe('Sprout Tower')
+    expect(activity.name).toBe('Sprout Tower 2F')
+    expect(activity.requirements).toEqual([{ type: 'task_completed', targetId: SAGE_NEALS_TRIAL_TASK_ID }])
+  }
+  expect(catching.levelRange).toEqual(route31LevelRange)
+  expect(research.settings.levelRange).toEqual(route31LevelRange)
+  expect(battle.isWildBattle).toBe(true)
+  for (const { level } of battle.enemyTeam) expect(level).toEqual(route31LevelRange)
+  const items = ([['location', catching], ['battle', battle], ['field-research', research]] as const)
+    .map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
+  expect(groupExploreLocations(items)).toMatchObject([
+    { kind: 'group', group: { category: 'Johto', subCategory: 'Sprout Tower', name: 'Sprout Tower 2F', items } },
+  ])
+
+  for (const [clock, isNight] of [['05:59', true], ['06:00', false], ['17:59', false], ['18:00', true]] as const) {
+    const data = { currentTime: `2026-12-14T${clock}:00Z` } as RequirementData
+    const active = ({ requirements = [] }: { requirements?: TaskCondition[] }) =>
+      requirements.every((requirement) => checkRequirement(data, requirement, { timeZone: 'UTC' }))
+    const expected = isNight ? [[19, 34], [20, 25], [92, 25], [93, 15], [200, 1]] : [[19, 65], [20, 35]]
+    expect(catching.encounters.filter(active).map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expected)
+    expect(battle.enemyTeam.filter(active).map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expected)
+    expect(research.settings.pokemonPool.filter(active).map(({ speciesId, weight }) => [speciesId, weight])).toEqual(expected)
+  }
+})
+
+test('Tower payment controls and Troy’s post-handover dialogue work in order', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-sign-ui.tsx'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)

@@ -1,0 +1,22 @@
+import { sproutTower2FActivity, sproutTower2FEncounters, sproutTower2FLevelRange } from '../../../johto-sprout-tower'
+import type { FieldObservationConfig } from '../types'
+
+export const sproutTowerFieldObservationEntries: FieldObservationConfig[] = [
+  {
+    ...sproutTower2FActivity,
+    id: 'sprout-tower-2f-field-observation',
+    rewards: [],
+    settings: {
+      pokemonPool: sproutTower2FEncounters.map(({ speciesId, formId, chance, requirements }) => ({
+        speciesId,
+        formId,
+        weight: chance,
+        requirements,
+      })),
+      levelRange: sproutTower2FLevelRange,
+      timeLimit: 12,
+      answerTimeLimit: 12,
+      difficulty: 2,
+    },
+  },
+]
