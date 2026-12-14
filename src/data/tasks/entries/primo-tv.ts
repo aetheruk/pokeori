@@ -24,37 +24,41 @@ const takes: { name: string; description: string; lines: [string, string][] }[] 
     name: 'A Little Too Little',
     description: 'I’ve got an egg for Primo.',
     lines: [
-      ['“Lovely. Let’s see how it looks.” A crew member sets the egg on the cushion. It sinks out of sight. “I can see the cushion beautifully.”', 'A bigger one?'],
-      ['Just a little bigger. Don’t go mad.', 'I’ll look.'],
+      ['Oh, you found one! Pop it on the cushion, would you?\n\nThe egg sinks into the cushion. You can just about see the top.', 'Can you see it?'],
+      ['Not from where I’m standing. Have you got a slightly bigger one? I’ll keep this one safe.', 'I’ll look.'],
     ],
   },
   {
     name: 'The Close-Up',
-    description: 'This one won’t disappear into the cushion.',
+    description: 'This one should sit a bit higher on the cushion.',
     lines: [
-      ['“That’ll do. How are we looking?” You glance at the monitor. There’s an egg and the top of Primo’s hair. “Can we pull back? …No, now you can see the laundry.”', 'Back in a bit.'],
+      ['There we go. How does it look on the monitor?\n\nYou can see the egg and the very top of Primo’s head.', 'I can see your hair.'],
+      ['Right. Could we try one somewhere between those two?', 'Okay.'],
     ],
   },
   {
     name: 'Roll Camera',
-    description: 'This one’s somewhere between the first two.',
+    description: 'This egg’s about the right size. Probably.',
     lines: [
-      ['“Good size. A little round, maybe, but we can work with that. Roll camera.” The egg rolls. A crew member catches it without looking up. “I meant the camera.”', 'Of course.'],
+      ['That’s more like it. Right, roll camera.\n\nThe egg rolls off the cushion. Someone catches it just before it hits the floor.', 'Is it okay?'],
+      ['The egg’s fine. I think we’d better use one that can sit still, though.', 'Back in a bit.'],
     ],
   },
   {
     name: 'The Good Side',
-    description: 'I picked one that sits still.',
+    description: 'I put this one down before I left. It didn’t move.',
     lines: [
-      ['“Nearly. See that little mark? Can you turn it to face the other way?” The crew turns the egg. The mark is on the monitor in exactly the same spot. “…Someone clean the lens. And if you’ve got one more egg in you, Trainer, I’d be very grateful.”', 'One more.'],
+      ['Good size, sits still… What’s that mark on it? Could you turn it round?\n\nYou turn the egg. The mark doesn’t move.', 'It’s on the lens.'],
+      ['Oh. So it is. I don’t suppose you brought a spare? I can’t remember which of these I’ve already said no to.', 'One more.'],
     ],
   },
   {
     name: 'That’s a Wrap!',
-    description: 'I’ll hand him this one as long as nobody says “roll”.',
+    description: 'If this one doesn’t do it, I’m suggesting a segment on cushions.',
     lines: [
-      ['“Leave it right there. We’re live. Hello, trainers! The first thing you need when raising a Pokémon Egg is patience.” Behind the camera, a crew member sits down on the floor.', 'Cut!'],
-      ['You saved my segment. Do me one last favour? Take the eggs with you. All six, including the funny-looking one we started with. I’ve got to film a piece on fishing tomorrow and I barely have time to feed myself.', 'I’ll take them.'],
+      ['That’ll do. Nobody touch anything. Ready?', 'Continue'],
+      ['Hello, trainers! Now, the first thing you need when you’re looking after a Pokémon Egg is a little patience.\n\nBehind the camera, one of the crew quietly sits down.', 'Continue'],
+      ['And that’s us done. Thanks, {Trainer}. Could you take the eggs with you? All six, even the funny-looking one the crew found. I’m filming a fishing segment tomorrow. I haven’t got time to raise one egg, never mind six.', 'I’ll take them.'],
     ],
   },
 ]
@@ -64,16 +68,17 @@ export const primoTvTasks: Task[] = [
     ...base,
     id: PRIMO_TV_INTRO_ID,
     name: 'Quiet on Set',
-    description: 'There’s a camera pointed at an egg. Nobody looks happy about it.',
+    description: 'There’s a TV crew in here. They all seem to be staring at an egg.',
     completeButtonText: 'Go Inside',
     requirements: [{ type: 'task_completed', targetId: EXPLORE_VIOLET_CITY_TASK_ID }],
     criteria: [],
     rewards: [],
     enterModal: dialogue('Primo', [
-      ['Oh, good. A trainer. We’re filming a piece about how to look after Pokémon Eggs. The crew got me this one, but it looks all wrong on the monitor. Would you mind bringing me another? Just a nice, ordinary egg.', 'I’ll look.'],
+      ['Oh, hello! I’m Primo. We’re filming a segment on how to look after Pokémon Eggs. I asked the crew to find me one, but look at it on that screen. You can barely tell what it is.', 'Looks like an egg.'],
+      ['It does from here, doesn’t it? Anyway, if you’ve got an egg to spare, could you bring it by? We only need to borrow it.', 'Sure.'],
     ]),
     exitModal: {
-      title: 'Quiet on Set', message: 'It looked like an egg to me. I suppose I’m not the one making television.',
+      title: 'Quiet on Set', message: 'I wasn’t expecting to lend anyone an egg today.',
       icon, background: PRIMO_TV_BACKGROUND, closeButtonText: 'Continue',
     },
   },

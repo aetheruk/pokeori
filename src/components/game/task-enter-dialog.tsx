@@ -128,7 +128,13 @@ export function TaskEnterDialog({
         onOpenChange(isOpen)
       }}
       title={parseText(currentStep.title, trainerName)}
-      description={parseText(currentStep.message, trainerName)}
+      description={
+        currentStep.message?.includes('\n') ? (
+          <div className="whitespace-pre-line">{parseText(currentStep.message, trainerName)}</div>
+        ) : (
+          parseText(currentStep.message, trainerName)
+        )
+      }
       icon={iconElement}
       background={currentStep.background}
       resultLayout
