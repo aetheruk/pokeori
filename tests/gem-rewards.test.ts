@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
   calculateGemRewards,
-  FIELD_OBSERVATION_GEM_DROP_CHANCE,
 } from '@/utilities/rewards/gem-logic'
 
 describe('gem rewards', () => {
@@ -23,7 +22,4 @@ describe('gem rewards', () => {
     expect(calculateGemRewards(['???'])).toEqual([])
   })
 
-  test('field observation gem drops use the authored 35 percent chance', () => {
-    expect(FIELD_OBSERVATION_GEM_DROP_CHANCE).toBe(35)
-  })
 })

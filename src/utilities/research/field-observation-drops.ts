@@ -3,19 +3,15 @@ import { items } from '@/data/items'
 import pokemonData from '@/data/pokemon-data'
 import type { Reward } from '@/data/types'
 import {
-  buildBrokenBallRewards,
   buildFieldObservationMaterialRewards,
-  getFieldObservationPrimaryMaterialLimit,
+  buildSpecialPokemonDropRewards,
 } from '@/utilities/artisan/material-drops'
-import {
-  calculateGemRewards,
-  FIELD_OBSERVATION_GEM_DROP_CHANCE,
-} from '@/utilities/rewards/gem-logic'
+import { getFieldObservationDropTier } from '@/data/games/field-observation/rewards'
 import {
   buildFieldObservationBerryRewards,
   FIELD_OBSERVATION_NUTS,
 } from '@/utilities/research/berry-drops'
-import type { FieldObservationGlobalItemEvent } from '@/data/games/field-observation/types'
+import type { FieldObservationItemDrop } from '@/data/games/field-observation/types'
 import type {
   FieldObservationCollectibleKind,
   FieldObservationPrivateCollectibleDrop,
@@ -58,7 +54,7 @@ export function buildFieldObservationCollectibleDrops({
   researchingLevel: number
   surveyFocus: FieldObservationSurveyFocus
   observationDurationMs: number
-  globalItemEvents?: FieldObservationGlobalItemEvent[]
+  globalItemEvents?: FieldObservationItemDrop[]
   additionalRewards?: CollectibleReward[]
   collectibleModifiers?: FieldObservationCollectibleModifier[]
   rewardEligibility?: (reward: Reward) => boolean
@@ -90,73 +86,31 @@ export function buildFieldObservationCollectibleDrops({
     }
   })
 
-  const materialLimit =
-    getFieldObservationPrimaryMaterialLimit(researchingLevel)
-  const materialRewards = resolveDropChances(
-    buildFieldObservationMaterialRewards(
-      materialRewardContexts,
-      materialLimit,
-    ).filter(rewardEligibility),
+  const materialRewards = buildFieldObservationMaterialRewards(
+    materialRewardContexts,
+    getFieldObservationDropTier(researchingLevel).materialRolls,
     random,
-    (surveyFocus === 'material-survey'
-      ? 1.25
-      : surveyFocus === 'swarm-survey'
-        ? 1.1
-        : 1) * getDropChanceMultiplier(collectibleModifiers),
   )
-  const gemRewards = resolveDropChances(
-    calculateGemRewards(
-      materialRewardContexts.flatMap((context) => context.types),
-      random,
-    ).map((reward) => ({
-      ...reward,
-      dropChance: FIELD_OBSERVATION_GEM_DROP_CHANCE,
-    })),
+  const specialMaterialRewards = resolveDropChances(
+    materialRewardContexts.flatMap(buildSpecialPokemonDropRewards).filter(rewardEligibility),
     random,
-    getDropChanceMultiplier(collectibleModifiers),
+    (surveyFocus === 'material-survey' ? 1.25 : surveyFocus === 'swarm-survey' ? 1.1 : 1) *
+      getDropChanceMultiplier(collectibleModifiers),
   )
-  const berryRewards = buildFieldObservationBerryRewards(
-    rewardSubjects,
-    pokemonData as any[],
-    researchingLevel,
-  )
-  const focusedBerryRewards =
-    surveyFocus === 'berry-survey' && berryRewards.length > 0
-      ? [
-          ...berryRewards,
-          berryRewards[Math.floor(random() * berryRewards.length)],
-        ]
-      : berryRewards
-  const highestSubjectLevel = Math.max(
-    1,
-    ...rewardSubjects.map((subject) => subject.level || 1),
-  )
-  const brokenBallRewards = resolveDropChances(
-    buildBrokenBallRewards(
-      { level: highestSubjectLevel, researchingLevel },
-      'field-observation',
-    ),
-    random,
-    (surveyFocus === 'salvage-survey'
-      ? 1.75
-      : surveyFocus === 'swarm-survey'
-        ? 1.2
-        : 1) * getDropChanceMultiplier(collectibleModifiers),
-  )
+  const berryRewards = buildFieldObservationBerryRewards(rewardSubjects, researchingLevel, random)
 
   const nutPool = new Set<string>(FIELD_OBSERVATION_NUTS)
   const rewardsWithKinds: CollectibleReward[] = [
-    ...materialRewards.map((reward) => ({ reward, kind: 'material' as const })),
-    ...gemRewards.map((reward) => ({ reward, kind: 'item' as const })),
-    ...focusedBerryRewards.map((reward) => ({
+    ...materialRewards.map((reward) => ({
+      reward,
+      kind: String(reward.targetId).endsWith('-gem') ? 'item' as const : 'material' as const,
+    })),
+    ...specialMaterialRewards.map((reward) => ({ reward, kind: 'material' as const })),
+    ...berryRewards.map((reward) => ({
       reward,
       kind: nutPool.has(String(reward.targetId))
         ? ('nut' as const)
         : ('berry' as const),
-    })),
-    ...brokenBallRewards.map((reward) => ({
-      reward,
-      kind: 'broken-ball' as const,
     })),
     ...globalItemEvents.map((event) => ({
       reward: event.reward || {
@@ -167,7 +121,7 @@ export function buildFieldObservationCollectibleDrops({
         guaranteed: event.guaranteed,
         secret: event.secret,
       },
-      kind: 'item' as const,
+      kind: event.itemId === 'broken-ball-t1' ? 'broken-ball' as const : 'item' as const,
       displayItemId: event.itemId,
       displayLabel: event.label,
     })),

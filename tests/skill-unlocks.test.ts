@@ -692,7 +692,7 @@ describe('skill unlock helpers', () => {
       expect.objectContaining({
         label: 'Additional Apricorn Drops',
         itemId: 'nut-red',
-        level: 37,
+        level: 36,
         source: 'authored',
       }),
     )
@@ -782,14 +782,14 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Cap 4',
+        label: 'Study Material Rolls: 4',
         level: 22,
         source: 'authored',
       }),
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Cap 5',
+        label: 'Study Material Rolls: 5',
         level: 39,
         source: 'authored',
       }),

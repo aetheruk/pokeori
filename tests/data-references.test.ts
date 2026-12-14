@@ -4672,7 +4672,7 @@ describe('static data references', () => {
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-neutral-stone',
       itemId: 'neutral-stone',
-      dropChance: 100 / 16,
+      weight: 4,
       guaranteed: true,
       requirements: [
         { type: 'skill_level', targetId: 'researching', count: 25 },
@@ -4683,13 +4683,13 @@ describe('static data references', () => {
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-escape-rope',
       itemId: 'escape-rope',
-      dropChance: 5,
+      weight: 5,
     })
     expect(ids.item.has('escape-rope')).toBe(true)
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-repel',
       itemId: 'repel',
-      dropChance: 5,
+      weight: 5,
       requirements: [{ type: 'skill_level', targetId: 'catching', count: 20 }],
     })
     expect(ids.item.has('repel')).toBe(true)
@@ -4697,25 +4697,25 @@ describe('static data references', () => {
       {
         id: 'global-field-observation-researchers-journal-page',
         itemId: 'researchers-journal-page',
-        dropChance: 33,
+        weight: 28,
         xp: 75,
       },
       {
         id: 'global-field-observation-researchers-journal-volume',
         itemId: 'researchers-journal-volume',
-        dropChance: 10,
+        weight: 10,
         xp: 400,
       },
       {
         id: 'global-field-observation-researchers-journal-archive',
         itemId: 'researchers-journal-archive',
-        dropChance: 1.3,
+        weight: 0.9,
         xp: 1000,
       },
       {
         id: 'global-field-observation-researchers-journal-compendium',
         itemId: 'researchers-journal-compendium',
-        dropChance: 0.4,
+        weight: 0.35,
         xp: 2500,
       },
     ]
@@ -4723,7 +4723,7 @@ describe('static data references', () => {
       expect(fieldObservationGlobalItemEvents).toContainEqual({
         id: journal.id,
         itemId: journal.itemId,
-        dropChance: journal.dropChance,
+        weight: journal.weight,
       })
       const item = items.find((entry) => entry.id === journal.itemId)
       expect(item?.effects?.grantSkillXp).toEqual({
