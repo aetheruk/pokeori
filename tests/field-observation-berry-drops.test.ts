@@ -13,10 +13,10 @@ const ids = (level: number, rng = () => 0.99) =>
   buildFieldObservationBerryRewards(subjects, level, rng).map(({ targetId }) => String(targetId))
 
 describe('field observation forage', () => {
-  test('guarantees two Apricorns, then three from level 36, including at level 1', () => {
-    expect(ids(1)).toEqual(['nut-red', 'nut-red'])
-    expect(ids(35).filter((id) => id?.startsWith('nut-'))).toHaveLength(2)
-    expect(ids(36).filter((id) => id?.startsWith('nut-'))).toHaveLength(3)
+  test('guarantees one Apricorn, then two from level 36', () => {
+    expect(ids(1)).toEqual(['nut-red'])
+    expect(ids(35).filter((id) => id?.startsWith('nut-'))).toHaveLength(1)
+    expect(ids(36).filter((id) => id?.startsWith('nut-'))).toHaveLength(2)
     expect(buildFieldObservationBerryRewards([], 42, () => 0)).toEqual([])
   })
 
@@ -51,7 +51,7 @@ describe('field observation forage', () => {
     for (const level of [42, 70]) {
       const pool = [...getFieldObservationHealingBerries(level), ...getFieldObservationEvBerries(level)]
       for (const [index, itemId] of pool.entries()) {
-        const draws = ids(level, () => (index + 0.5) / pool.length).slice(3)
+        const draws = ids(level, () => (index + 0.5) / pool.length).slice(2)
         expect(draws[0]).toBe(itemId)
         expect(draws[1]).not.toBe(itemId)
       }

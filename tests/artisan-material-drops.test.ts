@@ -256,23 +256,22 @@ describe('artisan material drops', () => {
     })
   })
 
-  test('field observation draws three primary material slots at level one', () => {
+  test('field observation draws two primary material slots at level one', () => {
     const rewards = buildFieldObservationMaterialRewards([
       { speciesId: 1, level: 5, types: ['Grass', 'Poison'], researchingLevel: 1 },
       { speciesId: 4, level: 5, types: ['Fire'], researchingLevel: 1 },
       { speciesId: 7, level: 5, types: ['Water'], researchingLevel: 1 },
       { speciesId: 25, level: 5, types: ['Electric'], researchingLevel: 1 },
-    ], 3, rngSequence(0, 0.5, 0, 0.5, 0, 0.5))
-    expect(rewards).toHaveLength(3)
+    ], undefined, rngSequence(0, 0.5, 0, 0.5))
+    expect(rewards).toHaveLength(2)
     expect(rewards.map((reward) => reward.targetId)).toEqual([
       'wood-scraps-t1',
       'toxic-resin-t1',
-      'cinder-shard-t1',
     ])
   })
 
   test('fills every material slot from a single subject and upgrades rather than adds a gem', () => {
-    for (const [researchingLevel, count] of [[1, 3], [21, 3], [22, 4], [38, 4], [39, 5]]) {
+    for (const [researchingLevel, count] of [[1, 2], [21, 2], [22, 3], [38, 3], [39, 4]]) {
       const subject = { speciesId: 25, level: 5, types: ['Electric'], researchingLevel }
       const gems = buildFieldObservationMaterialRewards([subject], undefined, () => 0.0499)
       const materials = buildFieldObservationMaterialRewards([subject], undefined, () => 0.05)

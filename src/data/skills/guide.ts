@@ -152,7 +152,7 @@ const nutUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_NUT_UNLOCKS.map((unlock
         : nut?.name || unlock.itemId,
     description:
       unlock.itemId === 'nut-red'
-        ? 'Find two Apricorns in bubble-based Field Research.'
+        ? 'Find one Apricorn in bubble-based Field Research.'
         : unlock.itemId === 'razz-berry'
           ? 'Adds Razz Berries to the shared global drop table in Field Research.'
         : `Adds ${nut?.name || 'this Apricorn'} to Apricorn drops.`,
@@ -187,7 +187,7 @@ const additionalNutDropUnlock: SkillGuideUnlock = {
   level: FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL,
   category: 'items',
   label: 'Additional Apricorn Drops',
-  description: 'Bubble-based Field Research spawns three Apricorns instead of two.',
+  description: 'Bubble-based Field Research spawns two Apricorns instead of one.',
   source: 'authored',
   itemId: 'nut-red',
   icon: itemIcon('nut-red'),

@@ -119,7 +119,7 @@ export function buildFieldObservationBerryRewards(
 ): Reward[] {
   if (rewardSubjects.length === 0) return []
   const nuts = getFieldObservationDyeNuts(researchingLevel)
-  const nutCount = researchingLevel >= FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL ? 3 : 2
+  const nutCount = researchingLevel >= FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL ? 2 : 1
   const berryCount = researchingLevel >= FIELD_OBSERVATION_ADDITIONAL_BERRY_DROP_LEVEL ? 2 : 1
   const berries = [
     ...getFieldObservationHealingBerries(researchingLevel),
