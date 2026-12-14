@@ -46,4 +46,15 @@ describe('field observation forage', () => {
     expect(getFieldObservationHealingBerries(69)).not.toContain('wiki-berry')
     expect(getFieldObservationHealingBerries(70)).toContain('wiki-berry')
   })
+
+  test('every eligible healing and EV berry has the same first-draw chance', () => {
+    for (const level of [42, 70]) {
+      const pool = [...getFieldObservationHealingBerries(level), ...getFieldObservationEvBerries(level)]
+      for (const [index, itemId] of pool.entries()) {
+        const draws = ids(level, () => (index + 0.5) / pool.length).slice(3)
+        expect(draws[0]).toBe(itemId)
+        expect(draws[1]).not.toBe(itemId)
+      }
+    }
+  })
 })

@@ -122,20 +122,16 @@ export function buildFieldObservationBerryRewards(
   const nutCount = researchingLevel >= FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL ? 3 : 2
   const berryCount = researchingLevel >= FIELD_OBSERVATION_ADDITIONAL_BERRY_DROP_LEVEL ? 2 : 1
   const berries = [
-    ...getFieldObservationHealingBerries(researchingLevel).map((itemId) => ({ itemId, weight: 2 })),
-    ...getFieldObservationEvBerries(researchingLevel).map((itemId) => ({ itemId, weight: 1 })),
+    ...getFieldObservationHealingBerries(researchingLevel),
+    ...getFieldObservationEvBerries(researchingLevel),
   ]
 
   const picks = Array.from({ length: nutCount }, () => nuts[Math.floor(random() * nuts.length)])
   // Both berry rolls use the same table. Prefer a different berry for the second pick.
   for (let i = 0; i < berryCount && berries.length > 0; i++) {
-    let roll = random() * berries.reduce((total, entry) => total + entry.weight, 0)
-    const index = berries.findIndex(({ weight }) => {
-      roll -= weight
-      return roll < 0
-    })
+    const index = Math.floor(random() * berries.length)
     const [picked] = berries.splice(index, 1)
-    picks.push(picked.itemId)
+    picks.push(picked)
   }
   return picks.map((targetId) => ({ type: 'item', targetId, quantity: 1, dropChance: 100 }))
 }
