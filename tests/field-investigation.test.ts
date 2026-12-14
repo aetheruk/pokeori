@@ -4,6 +4,7 @@ import {
   applyInvestigationEvent,
   createInvestigationRound,
   createInvestigationState,
+  getInvestigationDropStart,
   getInvestigationSettings,
   investigationBody,
   INVESTIGATION_EVENT_LIMIT,
@@ -56,6 +57,25 @@ function hazardRound(lives = 3) {
 }
 
 describe('360 Investigation loop and session rules', () => {
+  test('bubbles unlock off replayed banked loops, not the clock or the final loop', () => {
+    const drops = Array.from({ length: 6 }, (_, index) => ({
+      id: String(index), kind: 'item' as const, itemId: 'escape-rope', label: 'Escape Rope',
+      x: 14, y: 20, startMs: 5_000, durationMs: 2_000,
+    }))
+    const r = createInvestigationRound(target, [], getInvestigationSettings(2, { hazards: 0 }), 0, drops)
+    expect(getInvestigationDropStart(r, 0, [])).toBeUndefined()
+    expect(getInvestigationDropStart(r, 0, verifyInvestigationProof(r, [], 9_000)!.loopTimes)).toBeUndefined()
+
+    const replay = verifyInvestigationProof(r, circle(r, 0, 480), 480)!
+    expect(replay.loops).toBe(1)
+    expect(getInvestigationDropStart(r, 0, replay.loopTimes)).toBe(replay.loopTimes[0])
+    expect(getInvestigationDropStart(r, 2, replay.loopTimes)).toBeUndefined()
+    expect(drops.map((_, i) => getInvestigationDropStart(r, i, [480, 990, 1_700, 2_200, 2_800])))
+      .toEqual([480, 480, 990, 1_700, 1_700, 2_200])
+    expect(getInvestigationDropStart({ ...r, dropsOnLoops: undefined }, 0, [])).toBe(5_000)
+    expect(createInvestigationRound(target, [], { ...r.settings, loops: 1 }, 0, drops).collectibleDrops).toEqual([])
+  })
+
   test('standard defaults and lower-difficulty override', () => {
     expect(getInvestigationSettings()).toEqual({
       loops: 5, lives: 3, timeLimit: 20, targetSize: 94, movementSpeed: 100, hazards: 2,

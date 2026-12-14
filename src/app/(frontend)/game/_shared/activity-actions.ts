@@ -100,6 +100,7 @@ import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from
 import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
   createInvestigationRound,
+  getInvestigationDropStart,
   getInvestigationSettings,
   INVESTIGATION_TIMING_GRACE_MS,
   type InvestigationRound,
@@ -1346,7 +1347,6 @@ async function buildFieldObservationSession({
     )
   const collectibleDrops = buildFieldObservationCollectibleDrops({
     rewardSubjects: generated.privateRoundData.rewardSubjects,
-    spawns: generated.publicRoundData.spawns,
     researchingLevel,
     surveyFocus: generated.privateRoundData.surveyFocus,
     observationDurationMs:
@@ -2411,10 +2411,9 @@ export async function startGameActivity(
               eligibleSettings.pokemonPool,
               investigation,
               randomInt(1, 2 ** 31),
-              generated.publicRoundData.collectibleDrops.filter((drop) => drop.startMs < investigation.timeLimit * 1000),
+              generated.publicRoundData.collectibleDrops,
             )
-            fieldObservationPrivate.collectibleDrops = fieldObservationPrivate.collectibleDrops
-              .filter((drop) => drop.startMs < investigation.timeLimit * 1000)
+            if (investigation.loops <= 1) fieldObservationPrivate.collectibleDrops = []
             startTime = Date.now()
             expiry = startTime + investigation.timeLimit * 1000
           } else {
@@ -3308,6 +3307,7 @@ function verifyFieldObservationDropClaims(
   state: GameActivityState,
   submittedDropClaims: unknown,
   latestClaimMs = Infinity,
+  loopDropStarts?: ReadonlyMap<string, number>,
 ): { success: true; dropIds: string[] } | { success: false } {
   const privateRound = state.fieldObservationPrivate
   if (!privateRound) return { success: false }
@@ -3341,6 +3341,10 @@ function verifyFieldObservationDropClaims(
       const drop = dropsById.get(entry.id)
       if (!drop) return true
 
+      if (loopDropStarts) {
+        const startsAt = loopDropStarts.get(entry.id)
+        return startsAt === undefined || entry.elapsedMs < startsAt || entry.elapsedMs > latestClaimMs
+      }
       return (
         entry.elapsedMs < Math.max(0, drop.startMs - 300) ||
         entry.elapsedMs > Math.min(latestClaimMs, drop.startMs + drop.durationMs + 750)
@@ -3601,6 +3605,7 @@ export async function completeGameActivity(
       const hasCollectibleBubbles = encounter.gameType === 'field-observation' &&
         allowsFieldResearchBubbleClaims(Boolean(state.fieldResearchVariantSubject), isInvestigation)
       let latestClaimMs = Infinity
+      let loopDropStarts: Map<string, number> | undefined
       let investigationWon = false
       if (isInvestigation) {
         const elapsedMs = Date.now() - state.startTime
@@ -3617,6 +3622,15 @@ export async function completeGameActivity(
         }
         latestClaimMs = Math.min(elapsedMs + 250, round.settings.timeLimit * 1000,
           investigationWon ? replay.time : Infinity)
+        if (round.dropsOnLoops) {
+          latestClaimMs = Math.min(latestClaimMs, round.settings.timeLimit * 1000 - 1,
+            replay.won ? replay.time - 1 : Infinity)
+          loopDropStarts = new Map()
+          round.collectibleDrops.forEach((drop, index) => {
+            const startsAt = getInvestigationDropStart(round, index, replay.loopTimes)
+            if (startsAt !== undefined) loopDropStarts!.set(drop.id, startsAt)
+          })
+        }
       }
 
       if (hasCollectibleBubbles) {
@@ -3624,6 +3638,7 @@ export async function completeGameActivity(
           state,
           submittedFieldObservationDropClaims,
           latestClaimMs,
+          loopDropStarts,
         )
         if (!verifiedDropClaims.success) {
           return { success: false, error: 'Invalid collected field items' }
