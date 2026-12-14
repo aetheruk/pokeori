@@ -814,7 +814,7 @@ export async function attemptCapture(
     const {
       ivs: baseIvs,
       evs,
-      nature,
+      nature: rolledNature,
       height,
       weight,
       size,
@@ -829,6 +829,9 @@ export async function attemptCapture(
         : state.namedPokemon
           ? generateNamedPokemonStats(state.namedPokemon, formData?.height || 0, formData?.weight || 0)
           : generatePokemonStats(formData?.height || 0, formData?.weight || 0)
+    const nature = preservedAlphaPokemon || namedBattlePokemon || state.namedPokemon
+      ? rolledNature
+      : state.herbNature ?? rolledNature
 
     // Research Level 4+: Improved IVs (double-roll, take best of each)
     const captureResearchLevel = getPokemonResearchLevel(

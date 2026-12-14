@@ -37,7 +37,7 @@ import type {
 } from '@/data/games/fishing/types'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
 import { items } from '@/data/items'
-import { isEncounterSpawnItem } from '@/data/items/types'
+import { isCatchEncounterSpawnItem, isEncounterSpawnItem } from '@/data/items/types'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
@@ -1641,9 +1641,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     string | null
   >(null)
 
-  const getAvailableEncounterItemChoices = () =>
+  const getAvailableEncounterItemChoices = (forCatch: boolean) =>
     items
-      .filter((entry) => isEncounterSpawnItem(entry))
+      .filter(forCatch ? isCatchEncounterSpawnItem : isEncounterSpawnItem)
       .map((entry) => ({
         id: entry.id,
         name: entry.name,
@@ -1942,7 +1942,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         ? !item.isChallenge && !isChronicleExploreItem(item) && !isExpeditionActivity('battle', activity.id)
         : activity.encounterMode !== 'safari' && !activity.specialEncounter && !isExpeditionActivity('location', activity.id))
     const availableEncounterItems = supportsEncounterItems
-      ? getAvailableEncounterItemChoices()
+      ? getAvailableEncounterItemChoices(item.type === 'location')
       : []
     const encounterPreviews: EncounterPreview[] = encounters
       .map((enc: any, index: number) => {

@@ -11,7 +11,7 @@ import {
 } from '@/data/locations'
 import { items } from '@/data/items'
 import {
-  isEncounterSpawnItem,
+  isCatchEncounterSpawnItem,
   isRepelItemId,
   isTypeLureItem,
 } from '@/data/items/types'
@@ -26,6 +26,7 @@ import { getQuizData } from '@/data/quiz'
 import {
   generatePokemonStats,
   computeStats,
+  rollHerbNature,
 } from '@/utilities/pokemon/pokemon-mechanics'
 import { incrementDailyTaskProgress } from '@/utilities/tasks/daily-progress'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -245,7 +246,7 @@ export async function startEncounter(
       gridAdventurePlacement = authoredTarget.placement
       gridAdventureContext = authoredTarget.context
     }
-    if (encounterItemId && !items.some((item) => item.id === encounterItemId && isEncounterSpawnItem(item))) {
+    if (encounterItemId && !items.some((item) => item.id === encounterItemId && isCatchEncounterSpawnItem(item))) {
       throw new Error('Invalid encounter item')
     }
     if (encounterItemId) {
@@ -890,6 +891,8 @@ export async function startEncounter(
     const baseCatchRate = isAlpha
       ? 0
       : getStartingCatchRate(speciesData?.capture_rate || 100, level, location.id)
+    const herbTarget = selectedEncounterItem?.effects?.encounterNature
+    const herbNature = herbTarget && !namedPokemon ? rollHerbNature(herbTarget) : undefined
 
     const state: EncounterState = {
       catchStreak,
@@ -910,6 +913,7 @@ export async function startEncounter(
       questionsAnswered: [],
       itemsUsed: encounterItemId ? [encounterItemId] : [],
       encounterItemId,
+      ...(herbNature ? { herbNature } : {}),
       totalCorrectAnswers: 0,
       consecutiveCorrectAnswers: 0,
       barrier: barrierConfig
@@ -981,6 +985,7 @@ export async function startEncounter(
         ...(namedPokemon
           ? generateNamedPokemonStats(namedPokemon, speciesData?.height || 0, speciesData?.weight || 0)
           : generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0)),
+        ...(herbNature ? { nature: herbNature } : {}),
         speciesId: pokemonId,
         formId,
         name: namedPokemon?.name || speciesData?.name || 'Unknown',
