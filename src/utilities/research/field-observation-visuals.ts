@@ -19,10 +19,8 @@ export function getFieldObservationSpawnTypes(spawn: FieldObservationSpawn): rea
   return (getPokemonForm(spawn.formId) ?? getPokemonSpecies(spawn.speciesId))?.types ?? []
 }
 
-export function getFieldObservationQuestionGuide(type: string) {
-  if (type === 'left-side' || type === 'species-region') return 'horizontal'
-  if (type === 'top-side') return 'vertical'
-  return undefined
+export function isFieldObservationPositionQuestion(type: string) {
+  return type === 'left-side' || type === 'top-side' || type === 'species-region'
 }
 
 export function getFieldObservationSpawnClue(spawn: FieldObservationSpawn, questionType: string): string | undefined {

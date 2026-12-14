@@ -36,9 +36,7 @@ import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { getFieldObservationPokemonSpriteSources } from '@/utilities/pokemon/local-sprites'
 import {
-  FIELD_OBSERVATION_ZONE_END,
-  FIELD_OBSERVATION_ZONE_START,
-  getFieldObservationQuestionGuide,
+  isFieldObservationPositionQuestion,
   getFieldObservationSpawnClue,
   getFieldObservationSpawnPosition,
 } from '@/utilities/research/field-observation-visuals'
@@ -268,7 +266,7 @@ export function FieldObservationGame({
   }
 
   const questionType = roundData.question.visualClues ? roundData.question.type : undefined
-  const guide = questionType && getFieldObservationQuestionGuide(questionType)
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden game-night bg-game-night-canvas text-game-night-ink">
@@ -313,21 +311,6 @@ export function FieldObservationGame({
           >
             {phase === 'observing' ? (
               <>
-                {guide && (
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                    {[FIELD_OBSERVATION_ZONE_START, FIELD_OBSERVATION_ZONE_END].map((boundary) => (
-                      <span key={boundary}
-                        className={cn('absolute border-dashed',
-                          guide === 'horizontal' ? 'inset-y-0 border-l-2' : 'inset-x-0 border-t-2')}
-                        style={{
-                          ...(guide === 'horizontal' ? { left: `${boundary}%` } : { top: `${boundary}%` }),
-                          borderColor: '#f9f8ef',
-                          filter: 'drop-shadow(0 0 1px #152923) drop-shadow(0 1px 1px #152923)',
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
                 <div className="absolute inset-0 pointer-events-none">
                   {activeSpawns.map((spawn) => (
                     <ObservedPokemon
@@ -348,7 +331,7 @@ export function FieldObservationGame({
                     />
                   ))}
                 </div>
-                {activeSpawns.some((spawn) => spawn.event) && (
+                {!positionQuestion && activeSpawns.some((spawn) => spawn.event) && (
                   <div className="pointer-events-none absolute inset-0 animate-pulse bg-game-ochre/10" />
                 )}
               </>
@@ -949,10 +932,8 @@ function ObservedPokemon({
     Math.min(1, (elapsedMs - spawn.startMs) / spawn.durationMs),
   )
   const position = getFieldObservationSpawnPosition(spawn, progress)
-  const entry = getFieldObservationSpawnPosition(spawn, 0)
   const clue = questionType && getFieldObservationSpawnClue(spawn, questionType)
-  const markEntry = questionType && getFieldObservationQuestionGuide(questionType) &&
-    elapsedMs - spawn.startMs < 420
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
   const size = Math.round(82 * spawn.scale)
   const spriteSources = useMemo(
     () =>
@@ -978,11 +959,6 @@ function ObservedPokemon({
   }
 
   return (
-    <>
-    {markEntry && (
-      <span aria-hidden="true" className="absolute z-[180] size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-black/10 shadow-[0_0_0_1px_rgba(0,0,0,0.75)]"
-        style={{ left: `${entry.x}%`, top: `${entry.y}%`, borderColor: '#f9f8ef' }} />
-    )}
     <div
       className="absolute transition-opacity duration-100"
       style={{
@@ -992,7 +968,7 @@ function ObservedPokemon({
         zIndex: Math.round(spawn.scale * 100),
       }}
     >
-      {spawn.event && (
+      {!positionQuestion && spawn.event && (
         <div className="absolute -inset-2 animate-ping rounded-full border border-game-ochre/35" />
       )}
       <Image
@@ -1010,6 +986,5 @@ function ObservedPokemon({
         </span>
       )}
     </div>
-    </>
   )
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { FieldObservationSettings } from '@/data/games/field-observation/types'
 import { generateFieldObservationRound, isFieldObservationAnswerCorrect } from '@/utilities/research/field-observation'
 import {
-  getFieldObservationQuestionGuide, getFieldObservationSpawnClue, getFieldObservationSpawnPosition,
+  isFieldObservationPositionQuestion, getFieldObservationSpawnClue, getFieldObservationSpawnPosition,
   getFieldObservationSpawnTypes,
 } from '@/utilities/research/field-observation-visuals'
 
@@ -60,7 +60,7 @@ describe('Field Observation visual scoring', () => {
 
       if (type === 'left-side' || type === 'top-side') {
         const axis = type === 'left-side' ? 'x' : 'y'
-        expect(getFieldObservationQuestionGuide(type)).toBe(axis === 'x' ? 'horizontal' : 'vertical')
+        expect(isFieldObservationPositionQuestion(type)).toBe(true)
         const displayed = spawns.filter((spawn) => getFieldObservationSpawnPosition(spawn, 0)[axis] < 100 / 3)
         expect([...new Set(displayed.map(({ speciesId }) => speciesId).filter((id) => options.some((o) => o.speciesId === id)))]).toEqual([accepted[0].speciesId!])
       } else if (type === 'appeared-together') {

@@ -10,7 +10,7 @@ Ordinary Observation asks about the scene the player just watched. Type question
 | Shiny, gender, unusual size, alternate form, and obscured | Sprite art plus a small relevant marker where the question needs one | The same spawn attributes that supply the markers. Shiny art prefers the correct form over a placeholder where assets permit. |
 | First, last, immediately after, and twice in a row | The order sprites enter | Uses appearance timestamps. Near-simultaneous arrivals do not decide the answer. |
 | Longest and shortest appearance | How long a sprite stays on screen | A different species must finish at least 500 ms away from the winning duration; visually tiny differences do not decide these questions. |
-| Left, top, and which lane | Dashed thirds and a brief marker at each entry point | Uses the same entry coordinates as playback, not the centre of the sprite's journey. Near-boundary positions do not decide the answer. |
+| Left, top, and which lane | The sprite entering the left, centre, right or top third; no guides or markers | Uses the same entry coordinates as playback, not the centre of the sprite's journey. Near-boundary positions do not decide the answer. |
 | Movement | The sprite's actual travel direction | Direction, not speed or full-board crossing. |
 | Type | Recognisable Pokémon forms without type labels. | Observed form types, counting both types on a dual-type appearance. |
 | Together | Two species visibly overlap in time | The correct pair needs at least 400 ms of shared screen time. Distractors never overlap; tiny overlaps are neither used as the answer nor treated as a distractor. |
