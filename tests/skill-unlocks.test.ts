@@ -382,12 +382,12 @@ describe('skill unlock helpers', () => {
     expect(getRecoverableResearchTmRewards(pokedex, {}, rewards)).toEqual([])
   })
 
-  test('field observation primary material caps scale with Researcher level', () => {
-    expect(getFieldObservationPrimaryMaterialLimit(1)).toBe(3)
-    expect(getFieldObservationPrimaryMaterialLimit(21)).toBe(3)
-    expect(getFieldObservationPrimaryMaterialLimit(22)).toBe(4)
-    expect(getFieldObservationPrimaryMaterialLimit(38)).toBe(4)
-    expect(getFieldObservationPrimaryMaterialLimit(39)).toBe(5)
+  test('field observation material slots scale with Researcher level', () => {
+    expect(getFieldObservationPrimaryMaterialLimit(1)).toBe(2)
+    expect(getFieldObservationPrimaryMaterialLimit(21)).toBe(2)
+    expect(getFieldObservationPrimaryMaterialLimit(22)).toBe(3)
+    expect(getFieldObservationPrimaryMaterialLimit(38)).toBe(3)
+    expect(getFieldObservationPrimaryMaterialLimit(39)).toBe(4)
   })
 
   test('battle powers have trainer level gates', () => {
@@ -782,14 +782,14 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Rolls: 4',
+        label: 'Study Material Rolls: 3',
         level: 22,
         source: 'authored',
       }),
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Rolls: 5',
+        label: 'Study Material Rolls: 4',
         level: 39,
         source: 'authored',
       }),

@@ -1141,7 +1141,7 @@ describe('field observation research mode', () => {
       random: () => 0,
     })
 
-    expect(drops.filter((drop) => drop.itemId.endsWith('-gem'))).toHaveLength(3)
+    expect(drops.filter((drop) => drop.itemId.endsWith('-gem'))).toHaveLength(2)
     expect(drops.some((drop) => drop.kind === 'material' || drop.kind === 'broken-ball')).toBe(false)
     expect(drops).toContainEqual(
       expect.objectContaining({
