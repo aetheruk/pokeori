@@ -168,6 +168,8 @@ export interface Item {
     maxLevel?: number // Item can only be used if pokemon level is less than or equal to this (actually, usually it's "less than", but let's define it as "up to this level")
     minLevel?: number
     changeNature?: NatureName
+    /** Bonus nature roll when starting a standard catch encounter. */
+    encounterNature?: NatureName
     changeForm?: {
       transitions: {
         fromFormId: string
@@ -480,6 +482,12 @@ export function isEncounterSpawnItem(
   return isRepelItemId(item.id) || isTypeLureItem(item)
 }
 
+export function isCatchEncounterSpawnItem(
+  item: Pick<Item, 'id' | 'category' | 'effects'>,
+): boolean {
+  return isEncounterSpawnItem(item) || Boolean(item.effects?.encounterNature)
+}
+
 export function isMidEncounterUsableItem(
   item: Pick<Item, 'id' | 'category' | 'effects'>,
 ): boolean {
@@ -492,6 +500,7 @@ export function isEncounterUtilityItem(
   item: Pick<Item, 'id' | 'category' | 'effects'>,
 ): boolean {
   if (isSecondChanceEncounterItem(item)) return true
+  if (item.effects?.encounterNature) return true
   if (ENCOUNTER_UTILITY_ITEMS.has(item.id)) return true
   return item.category === 'misc' && isTypeLureItem(item)
 }

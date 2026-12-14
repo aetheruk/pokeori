@@ -48,6 +48,8 @@ export interface EncounterState {
   itemsUsed: string[]
   /** Chosen before entering the encounter, unlike items used during it. */
   encounterItemId?: string
+  /** Frozen at encounter start if the player spent a Nature Herb. */
+  herbNature?: import('@/data/natures').NatureName
   totalCorrectAnswers?: number
   consecutiveCorrectAnswers?: number
   barrier?: EncounterBarrierState

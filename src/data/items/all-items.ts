@@ -19,6 +19,7 @@ import { abilityPatchItems } from './entries/ability-patches'
 import { researchItems } from './entries/research'
 import { boosterPackItems } from './entries/booster-packs'
 import { artisanItems } from './entries/artisan'
+import { natureHerbItems } from './entries/nature-herbs'
 
 export const items: Item[] = [
   ...keyItems,
@@ -31,6 +32,7 @@ export const items: Item[] = [
   ...badgeItems,
   ...binderItems,
   ...encounterItems,
+  ...natureHerbItems,
   ...megaStones,
   ...valuableItems,
   ...evolutionItems,

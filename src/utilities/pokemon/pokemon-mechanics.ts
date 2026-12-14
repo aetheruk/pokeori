@@ -60,6 +60,16 @@ function getPokemonGrowthRate(speciesId: number, formId: string) {
 
 // --- Core Logic Functions (operate on the object) ---
 
+const natureKeys = Object.keys(NATURES) as NatureName[]
+
+export function rollPokemonNature(random = Math.random): NatureName {
+  return natureKeys[Math.floor(random() * natureKeys.length)]
+}
+
+export function rollHerbNature(nature: NatureName, random = Math.random): NatureName {
+  return random() < 1 / 3 ? nature : rollPokemonNature(random)
+}
+
 export function generatePokemonAttributes(baseHeight: number, baseWeight: number, random = Math.random) {
   // Generate IVs
   const ivs = {
@@ -72,8 +82,7 @@ export function generatePokemonAttributes(baseHeight: number, baseWeight: number
   }
 
   // Generate Nature
-  const natureKeys = Object.keys(NATURES) as NatureName[]
-  const nature = natureKeys[Math.floor(random() * natureKeys.length)]
+  const nature = rollPokemonNature(random)
 
   // Generate Size
   // Variance between -0.20 and +0.20

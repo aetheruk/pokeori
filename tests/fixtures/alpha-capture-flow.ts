@@ -1157,3 +1157,37 @@ assert.equal(roamingBattle.success, true, roamingBattle.error || 'Roaming battle
 assert.equal(roamingBattle.state?.battleId, 'legendary-beast-entei')
 assert.equal(roamingBattle.state?.enemyTeam[0].speciesId, 244)
 assert.equal(store.get('battle:owner')?.battleId, 'legendary-beast-entei')
+
+// Catch Herbs use the real entry-item inventory path and freeze the nature.
+payload.find = async () => ({ docs: [], totalDocs: 0 })
+forceRoamingRoll = false
+Object.assign(location, {
+  id: 'nature-herb-test-route', allowAlpha: false,
+  encounters: [{ speciesId: 19, formId: '19', chance: 100 }],
+})
+store.delete('encounter:owner')
+inventory = { 'adamant-herb': 2, 'master-ball': 1 }
+try {
+  Math.random = () => 0.1
+  await startEncounter(location.id, undefined, { encounterItemId: 'adamant-herb' })
+  const herbEncounter = store.get('encounter:owner')
+  assert.equal(herbEncounter.herbNature, 'adamant')
+  assert.equal(herbEncounter.encounterItemId, 'adamant-herb')
+  assert.equal(inventory['adamant-herb'], 1)
+  Math.random = () => 0.99
+  await startEncounter(location.id, undefined, { encounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, 'adamant')
+  assert.equal(inventory['adamant-herb'], 1)
+  assert.equal((await attemptCapture('master-ball', undefined, 'herb-catch')).caught, true)
+  assert.equal(ownedPokemon.nature, 'adamant')
+
+  await startEncounter(location.id, undefined, { replayEncounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, 'serious')
+  assert.equal(inventory['adamant-herb'], 0)
+  store.delete('encounter:owner')
+  await startEncounter(location.id, undefined, { replayEncounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, undefined)
+  assert.equal(store.get('encounter:owner').encounterItemId, undefined)
+} finally {
+  Math.random = originalRandom
+}
