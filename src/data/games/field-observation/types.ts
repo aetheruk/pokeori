@@ -55,4 +55,9 @@ export interface FieldObservationItemDrop {
   requirements?: TaskCondition[]
 }
 
-export interface FieldObservationGlobalItemEvent extends FieldObservationItemDrop {}
+export interface FieldObservationGlobalItemEvent extends Omit<FieldObservationItemDrop, 'dropChance'> {
+  /** Relative chance within the eligible global drop table. */
+  weight: number
+  /** A low-value fallback whose weight is not boosted by companion abilities. */
+  filler?: boolean
+}

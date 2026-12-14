@@ -1058,17 +1058,6 @@ function applyFieldObservationPokemonEventMultiplier(
   }))
 }
 
-function applyFieldObservationItemEventMultiplier(
-  events: typeof fieldObservationGlobalItemEvents,
-  multiplier: number,
-) {
-  if (multiplier === 1) return events
-  return events.map((event) => ({
-    ...event,
-    dropChance: Math.min(100, event.dropChance * multiplier),
-  }))
-}
-
 function getSnapTargetId(
   encounter: (typeof allGames)[number],
 ): number | undefined {
@@ -1296,16 +1285,16 @@ async function buildFieldObservationSession({
     encounter.subCategory,
     weatherSnapshot,
   )
-  const globalItemEvents = includeCollectibles ? rollFieldObservationGlobalItemEvents(
-    applyFieldObservationItemEventMultiplier(
-      fieldObservationGlobalItemEvents,
-      globalEventMultipliers.itemEventMultiplier,
-    ),
+  const researchingLevel = getSkillLevel(user.skills, 'researching')
+  const globalItemEvents = includeCollectibles ? rollFieldObservationGlobalItemEvents({
+    events: fieldObservationGlobalItemEvents,
     userData,
-    encounter.category,
-    encounter.subCategory,
-    weatherSnapshot,
-  ) : []
+    category: encounter.category,
+    subCategory: encounter.subCategory,
+    weather: weatherSnapshot,
+    researchingLevel,
+    itemEventMultiplier: globalEventMultipliers.itemEventMultiplier,
+  }) : []
   const authoredItemDrops = includeCollectibles ? rollFieldObservationItemDrops(
     eligibleSettings.itemDrops || [],
     userData,
@@ -1349,7 +1338,6 @@ async function buildFieldObservationSession({
       dropChance: reward.dropChance ?? 100,
       quantity: reward.quantity,
     }))
-  const researchingLevel = getSkillLevel(user.skills, 'researching')
   const fieldObservationEggReward =
     await maybeBuildFieldObservationEggReward(
       payload as any,

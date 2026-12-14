@@ -9,7 +9,6 @@ import {
   TIER_ONE_POKEMON_MATERIAL_IDS,
   buildBrokenBallRewards,
   CAPTURE_PRIMARY_MATERIAL_QUANTITY_ODDS,
-  FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE,
   buildFieldObservationMaterialRewards,
   buildReleaseBrokenBallReward,
   buildReleaseMaterialRewards,
@@ -213,8 +212,8 @@ describe('artisan material drops', () => {
       { type: 'item', targetId: 'wing-feather-t1', quantity: 1, dropChance: 100 },
     ])
     expect(fieldRewards).toEqual([
-      { type: 'item', targetId: 'drake-scale-t1', quantity: 1, dropChance: FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE },
-      { type: 'item', targetId: 'wing-feather-t1', quantity: 1, dropChance: FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE },
+      { type: 'item', targetId: 'drake-scale-t1', quantity: 1, dropChance: 100 },
+      { type: 'item', targetId: 'wing-feather-t1', quantity: 1, dropChance: 100 },
     ])
   })
 
@@ -240,7 +239,7 @@ describe('artisan material drops', () => {
     ])
   })
 
-  test('field observation primary material drops are chance based', () => {
+  test('field observation primary material candidates are guaranteed', () => {
     const rewards = buildArtisanMaterialRewards(
       {
         speciesId: 25,
@@ -253,28 +252,33 @@ describe('artisan material drops', () => {
 
     expect(rewards[0]).toMatchObject({
       targetId: 'electric-component-t1',
-      dropChance: FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE,
+      dropChance: 100,
     })
   })
 
-  test('field observation caps primary material reward rolls at three subjects', () => {
+  test('field observation draws three primary material slots at level one', () => {
     const rewards = buildFieldObservationMaterialRewards([
       { speciesId: 1, level: 5, types: ['Grass', 'Poison'], researchingLevel: 1 },
       { speciesId: 4, level: 5, types: ['Fire'], researchingLevel: 1 },
       { speciesId: 7, level: 5, types: ['Water'], researchingLevel: 1 },
       { speciesId: 25, level: 5, types: ['Electric'], researchingLevel: 1 },
-    ])
-
-    const primaryRewards = rewards.filter(
-      (reward) => reward.dropChance === FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE,
-    )
-
-    expect(primaryRewards).toHaveLength(3)
-    expect(primaryRewards.map((reward) => reward.targetId)).toEqual([
+    ], 3, rngSequence(0, 0.5, 0, 0.5, 0, 0.5))
+    expect(rewards).toHaveLength(3)
+    expect(rewards.map((reward) => reward.targetId)).toEqual([
       'wood-scraps-t1',
       'toxic-resin-t1',
       'cinder-shard-t1',
     ])
+  })
+
+  test('fills every material slot from a single subject and upgrades rather than adds a gem', () => {
+    for (const [researchingLevel, count] of [[1, 3], [21, 3], [22, 4], [38, 4], [39, 5]]) {
+      const subject = { speciesId: 25, level: 5, types: ['Electric'], researchingLevel }
+      const gems = buildFieldObservationMaterialRewards([subject], undefined, () => 0.0499)
+      const materials = buildFieldObservationMaterialRewards([subject], undefined, () => 0.05)
+      expect(gems.map(({ targetId }) => targetId)).toEqual(Array(count).fill('electric-gem'))
+      expect(materials.map(({ targetId }) => targetId)).toEqual(Array(count).fill('electric-component-t1'))
+    }
   })
 
   test('legendary beast special materials are guaranteed form-configured drops', () => {
@@ -437,10 +441,6 @@ describe('artisan material drops', () => {
     expect(buildBrokenBallRewards({ level: 59, researchingLevel: 100 }, 'wild-battle')[0]?.targetId).toBe('broken-ball-t1')
     expect(buildBrokenBallRewards({ level: 60, researchingLevel: 59 }, 'wild-battle')[0]?.targetId).toBe('broken-ball-t1')
     expect(buildBrokenBallRewards({ level: 60, researchingLevel: 60 }, 'wild-battle')[0]?.targetId).toBe('broken-ball-t1')
-    expect(buildBrokenBallRewards({ level: 70, researchingLevel: 70 }, 'field-observation')[0]).toMatchObject({
-      targetId: 'broken-ball-t1',
-      dropChance: 40,
-    })
     expect(buildBrokenBallRewards({ level: 70, researchingLevel: 70 }, 'wild-battle')[0]).toMatchObject({
       targetId: 'broken-ball-t1',
       dropChance: 25,

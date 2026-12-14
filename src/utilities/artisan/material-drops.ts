@@ -1,21 +1,16 @@
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
+import { FIELD_OBSERVATION_MATERIAL_GEM_CHANCE, getFieldObservationDropTier } from '@/data/games/field-observation/rewards'
 import type { LocationReward } from '@/data/types'
 
 type Tier = 1 | 2 | 3
 
 export const MATERIAL_TIER_2_LEVEL = 60
 export const MATERIAL_TIER_3_LEVEL = 70
-export const FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE = 75
 export const CAPTURE_PRIMARY_MATERIAL_QUANTITY_ODDS = {
   one: 100,
   two: 50,
   three: 20,
 } as const
-export const FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS = [
-  { level: 1, limit: 3 },
-  { level: 22, limit: 4 },
-  { level: 39, limit: 5 },
-] as const
 
 interface DropContext {
   speciesId: number
@@ -159,11 +154,7 @@ export function resolveDropMaterialTier(): Tier {
 export function getFieldObservationPrimaryMaterialLimit(
   researchingLevel: number,
 ): number {
-  let limit: number = FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS[0].limit
-  for (const unlock of FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS) {
-    if (researchingLevel >= unlock.level) limit = unlock.limit
-  }
-  return limit
+  return getFieldObservationDropTier(researchingLevel).materialRolls
 }
 
 function familyId(family: string, tier: Tier): string {
@@ -202,7 +193,7 @@ function resolveCapturePrimaryMaterialQuantity(rng: () => number): number {
   return 1
 }
 
-function buildSpecialPokemonDropRewards(
+export function buildSpecialPokemonDropRewards(
   context: Pick<DropContext, 'formId'>,
 ): LocationReward[] {
   if (!context.formId) return []
@@ -238,10 +229,7 @@ export function buildArtisanMaterialRewards(
       targetId: primaryMaterialId,
       quantity:
         source === 'capture' ? resolveCapturePrimaryMaterialQuantity(rng) : 1,
-      dropChance:
-        source === 'field-observation'
-          ? FIELD_OBSERVATION_PRIMARY_MATERIAL_DROP_CHANCE
-          : 100,
+      dropChance: 100,
     }),
   )
 
@@ -252,45 +240,33 @@ export function buildArtisanMaterialRewards(
 
 export function buildFieldObservationMaterialRewards(
   contexts: DropContext[],
-  primaryMaterialLimit: number = FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS[0]
-    .limit,
+  slots = getFieldObservationPrimaryMaterialLimit(contexts[0]?.researchingLevel ?? 1),
+  rng: () => number = Math.random,
 ): LocationReward[] {
-  const rewards: LocationReward[] = []
-  let primaryMaterialCount = 0
-
-  for (const context of contexts) {
-    const subjectRewards = buildArtisanMaterialRewards(
-      context,
-      'field-observation',
-    )
-    const primaryMaterialCountForSubject = getTypeMaterialConfigs(
-      context.types,
-    ).length
-    const primaryMaterialRewards = subjectRewards.slice(
-      0,
-      primaryMaterialCountForSubject,
-    )
-    const specialMaterialRewards = subjectRewards.slice(
-      primaryMaterialCountForSubject,
-    )
-
-    for (const primaryMaterialReward of primaryMaterialRewards) {
-      if (primaryMaterialCount >= primaryMaterialLimit) break
-      rewards.push(primaryMaterialReward)
-      primaryMaterialCount += 1
-    }
-    rewards.push(...specialMaterialRewards)
-  }
-
-  return rewards
+  if (contexts.length === 0) return []
+  const types = contexts.flatMap(({ types }) => {
+    const available = [...new Set(types.map((type) => type.toLowerCase()))]
+      .filter((type) => Object.hasOwn(TYPE_MATERIAL_CONFIG, type))
+    return available.length ? available : ['normal']
+  })
+  const remaining = [...types]
+  return Array.from({ length: slots }, () => {
+    // Fill the quota even if the round features only one or two eligible types.
+    if (remaining.length === 0) remaining.push(...types)
+    const [type] = remaining.splice(Math.floor(rng() * remaining.length), 1)
+    const targetId = rng() < FIELD_OBSERVATION_MATERIAL_GEM_CHANCE
+      ? `${type}-gem`
+      : familyId(TYPE_MATERIAL_CONFIG[type].family, 1)
+    return { type: 'item', targetId, quantity: 1, dropChance: 100 }
+  })
 }
 
 export function buildBrokenBallRewards(
   context: Pick<DropContext, 'level' | 'researchingLevel'>,
-  source: 'wild-battle' | 'field-observation',
+  _source: 'wild-battle',
 ): LocationReward[] {
   const tier = resolveDropMaterialTier()
-  const dropChance = source === 'wild-battle' ? 25 : 40
+  const dropChance = 25
 
   return [
     {

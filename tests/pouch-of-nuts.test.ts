@@ -7,7 +7,7 @@ import {
   buildFieldObservationNutPouchRewards,
   getFieldObservationDyeNuts,
 } from '@/utilities/research/berry-drops'
-import { rollFieldObservationItemDrops } from '@/utilities/research/field-observation-global-events'
+import { rollFieldObservationGlobalItemEvents } from '@/utilities/research/field-observation-global-events'
 
 const userData = (researchingLevel: number) =>
   ({
@@ -24,7 +24,7 @@ const userData = (researchingLevel: number) =>
   }) as any
 
 describe('Pouch of Apricorns', () => {
-  test('unlocks at Researching 31 with a 5% Field Observation chance', () => {
+  test('joins the shared Field Research table at Researcher 31', () => {
     const event = fieldObservationGlobalItemEvents.find(
       (entry) => entry.id === 'global-field-observation-nut-pouch',
     )
@@ -33,35 +33,20 @@ describe('Pouch of Apricorns', () => {
     expect(FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL).toBe(31)
     expect(event).toMatchObject({
       itemId: 'pouch-of-nuts',
-      dropChance: 5,
+      weight: 3,
       requirements: [
         { type: 'skill_level', targetId: 'researching', count: 31 },
       ],
     })
-    expect(
-      rollFieldObservationItemDrops(
-        [event],
-        userData(30),
-        'Kanto',
-        () => 0,
-      ),
-    ).toEqual([])
-    expect(
-      rollFieldObservationItemDrops(
-        [event],
-        userData(31),
-        'Kanto',
-        () => 0.049,
-      ),
-    ).toEqual([event])
-    expect(
-      rollFieldObservationItemDrops(
-        [event],
-        userData(31),
-        'Kanto',
-        () => 0.05,
-      ),
-    ).toEqual([])
+    const roll = (researchingLevel: number) => rollFieldObservationGlobalItemEvents({
+      events: [event],
+      userData: userData(researchingLevel),
+      category: 'Kanto',
+      researchingLevel,
+      random: () => 0.5,
+    })
+    expect(roll(30)).toEqual([])
+    expect(roll(31)).toMatchObject([{ itemId: 'pouch-of-nuts', dropChance: 100 }])
   })
 
   test('uses the materials pouch sprite and opens for 3–5 Apricorns', () => {

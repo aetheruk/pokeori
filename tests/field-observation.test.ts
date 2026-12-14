@@ -20,10 +20,10 @@ import {
 } from '@/data/games/field-observation/global-events'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { rockTunnelFieldObservationEntries } from '@/data/games/field-observation/entries/rock-tunnel'
-import { FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE } from '@/data/games/field-observation/rewards'
 import { locations } from '@/data/locations'
 import { getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import {
+  rollFieldObservationGlobalItemEvents,
   rollFieldObservationGlobalPokemonEvent,
   rollFieldObservationItemDrops,
 } from '@/utilities/research/field-observation-global-events'
@@ -606,118 +606,17 @@ describe('field observation research mode', () => {
     }
   })
 
-  test('global utility item drops roll into active field observation collectibles', () => {
-    const baseData = {
-      inventory: [],
-      pokemon: [],
-      tcg: [],
-      pokedex: [],
-      completedTasks: [],
-      battleResults: [],
-      locationEncounterResults: [],
-      gameResults: [],
-      fieldResearchResults: [],
-      user: {},
-    } as any
-    const escapeRopeDrop = fieldObservationGlobalItemEvents.find(
-      (event) => event.id === 'global-field-observation-escape-rope',
-    )
-    if (!escapeRopeDrop) throw new Error('Missing global Escape Rope drop')
-    const repelDrop = fieldObservationGlobalItemEvents.find(
-      (event) => event.id === 'global-field-observation-repel',
-    )
-    if (!repelDrop) throw new Error('Missing global Repel drop')
-
-    expect(escapeRopeDrop).toMatchObject({
-      itemId: 'escape-rope',
-      dropChance: 5,
+  test('a rolled Neutral Stone is not displaced by other drop pools', () => {
+    const won = rollFieldObservationGlobalItemEvents({
+      events: fieldObservationGlobalItemEvents.filter(({ itemId }) => itemId === 'neutral-stone'),
+      userData: {
+        user: { skills: { researching: { level: 32 } } },
+        completedTasks: [{ taskId: 'a-craftsmans-secret', count: 1 }],
+      } as any,
+      category: 'Kanto',
+      researchingLevel: 32,
+      random: () => 0.5,
     })
-    expect(repelDrop).toMatchObject({
-      itemId: 'repel',
-      dropChance: 5,
-      requirements: [{ type: 'skill_level', targetId: 'catching', count: 20 }],
-    })
-    expect(
-      rollFieldObservationItemDrops([repelDrop], baseData, 'Kanto', () => 0),
-    ).toEqual([])
-    expect(
-      rollFieldObservationItemDrops(
-        [repelDrop],
-        { ...baseData, user: { skills: { catching: { level: 20 } } } },
-        'Kanto',
-        () => 0,
-      ),
-    ).toEqual([repelDrop])
-    expect(
-      rollFieldObservationItemDrops(
-        [escapeRopeDrop],
-        baseData,
-        'Kanto',
-        () => 0,
-      ),
-    ).toEqual([escapeRopeDrop])
-    expect(
-      rollFieldObservationItemDrops(
-        [escapeRopeDrop],
-        baseData,
-        'Kanto',
-        () => 0.99,
-      ),
-    ).toEqual([])
-  })
-
-  test('Neutral Stones unlock at Researcher 25 after the Gentleman teaches stonecraft', () => {
-    const baseData = {
-      inventory: [],
-      pokemon: [],
-      tcg: [],
-      pokedex: [],
-      completedTasks: [],
-      battleResults: [],
-      locationEncounterResults: [],
-      gameResults: [],
-      fieldResearchResults: [],
-      user: { skills: { researching: { level: 25 } } },
-    } as any
-    const neutralStoneDrop = fieldObservationGlobalItemEvents.find(
-      (event) => event.id === 'global-field-observation-neutral-stone',
-    )
-    if (!neutralStoneDrop) throw new Error('Missing global Neutral Stone drop')
-
-    expect(neutralStoneDrop).toMatchObject({
-      itemId: 'neutral-stone',
-      dropChance: 100 / 16,
-      guaranteed: true,
-      requirements: [
-        { type: 'skill_level', targetId: 'researching', count: 25 },
-        { type: 'task_completed', targetId: 'a-craftsmans-secret' },
-      ],
-    })
-    expect(
-      rollFieldObservationItemDrops([neutralStoneDrop], baseData, 'Kanto', () => 0),
-    ).toEqual([])
-    const unlockedData = {
-      ...baseData,
-      completedTasks: [
-        {
-          taskId: 'a-craftsmans-secret',
-          completedAt: '2026-07-27T00:00:00.000Z',
-          count: 1,
-        },
-      ],
-    }
-    expect(
-      rollFieldObservationItemDrops([neutralStoneDrop], unlockedData, 'Kanto', () => 0),
-    ).toEqual([neutralStoneDrop])
-    expect(
-      rollFieldObservationItemDrops(
-        [neutralStoneDrop],
-        unlockedData,
-        'Kanto',
-        () => 1 / 16,
-      ),
-    ).toEqual([])
-
     const crowdedDrops = Array.from({ length: 7 }, (_, index) => ({
       id: `crowded-drop-${index}`,
       itemId: 'escape-rope',
@@ -729,7 +628,7 @@ describe('field observation research mode', () => {
       researchingLevel: 32,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
-      globalItemEvents: [...crowdedDrops, neutralStoneDrop],
+      globalItemEvents: [...crowdedDrops, ...won],
       random: () => 0.5,
     })
     expect(collectibles).toContainEqual(
@@ -1230,7 +1129,7 @@ describe('field observation research mode', () => {
     }
   })
 
-  test('field observation can reveal one gem from the observed Pokemon type pool', () => {
+  test('a matching gem replaces its material slot, with no standalone gem or broken ball roll', () => {
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [
         { speciesId: 74, formId: '74', level: 10, pokemonResearchXp: 1 },
@@ -1242,6 +1141,8 @@ describe('field observation research mode', () => {
       random: () => 0,
     })
 
+    expect(drops.filter((drop) => drop.itemId.endsWith('-gem'))).toHaveLength(3)
+    expect(drops.some((drop) => drop.kind === 'material' || drop.kind === 'broken-ball')).toBe(false)
     expect(drops).toContainEqual(
       expect.objectContaining({
         itemId: 'rock-gem',
@@ -1287,52 +1188,26 @@ describe('field observation research mode', () => {
     )
     if (!researchKitDrop) throw new Error('Missing global Research Kit drop')
 
-    expect(researchKitDrop).toMatchObject({
-      itemId: 'research-kit',
-      quantity: 1,
-      dropChance: FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE,
-      guaranteed: true,
-      requirements: [
-        { type: 'skill_level', targetId: 'researching', count: 35 },
-      ],
-    })
-    expect(
-      rollFieldObservationItemDrops(
-        [researchKitDrop],
-        baseData,
-        'Kanto',
-        () => 0,
-      ),
-    ).toEqual([])
-
-    const eligibleData = {
-      ...baseData,
-      user: { skills: { researching: { level: 35 } } },
-    }
-    expect(
-      rollFieldObservationItemDrops(
-        [researchKitDrop],
-        eligibleData,
-        'Kanto',
-        () => 0,
-      ),
-    ).toEqual([researchKitDrop])
-    expect(
-      rollFieldObservationItemDrops(
-        [researchKitDrop],
-        eligibleData,
-        'Kanto',
-        () => 0.99,
-      ),
-    ).toEqual([])
-
+    const roll = (researchingLevel: number, random: () => number) =>
+      rollFieldObservationGlobalItemEvents({
+        events: [researchKitDrop],
+        userData: { ...baseData, user: { skills: { researching: { level: researchingLevel } } } },
+        category: 'Kanto',
+        researchingLevel,
+        random,
+      })
+    expect(researchKitDrop).toMatchObject({ itemId: 'research-kit', weight: 6 })
+    expect(roll(34, () => 0.5)).toEqual([])
+    expect(roll(35, () => 0)).toEqual([])
+    const won = roll(35, () => 0.5)
+    expect(won).toHaveLength(1)
     const drops = buildFieldObservationCollectibleDrops({
       rewardSubjects: [],
       spawns: [],
       researchingLevel: 35,
       surveyFocus: 'standard',
       observationDurationMs: 20_000,
-      globalItemEvents: [researchKitDrop],
+      globalItemEvents: won,
       random: () => 0.99,
     })
     expect(drops).toContainEqual(

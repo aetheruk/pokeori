@@ -3,6 +3,7 @@ import type {
   FieldObservationGlobalPokemonEvent,
   FieldObservationItemDrop,
 } from '@/data/games/field-observation/types'
+import { getFieldObservationDropTier } from '@/data/games/field-observation/rewards'
 import type { RequirementData } from '@/utilities/requirements'
 import { checkRequirement } from '@/utilities/requirements'
 import type { WeatherSnapshot } from '@/utilities/weather'
@@ -40,31 +41,45 @@ export function rollFieldObservationGlobalPokemonEvent(
   return rolled[Math.floor(random() * rolled.length)] || null
 }
 
-export function rollFieldObservationGlobalItemEvents(
-  events: FieldObservationGlobalItemEvent[],
-  userData: RequirementData,
-  category: string,
-  subCategory?: string | RandomFn,
-  weather?: WeatherSnapshot | RandomFn,
-  random: RandomFn = Math.random,
-): FieldObservationGlobalItemEvent[] {
-  if (typeof subCategory === 'function') {
-    random = subCategory
-    subCategory = undefined
-  } else if (typeof weather === 'function') {
-    random = weather
-    weather = undefined
-  }
-  const resolvedSubCategory = typeof subCategory === 'string' ? subCategory : undefined
-  const resolvedWeather = typeof weather === 'function' ? undefined : weather
-  return rollFieldObservationItemDrops(
-    events,
-    userData,
-    category,
-    resolvedSubCategory,
-    resolvedWeather,
-    random,
-  )
+export function rollFieldObservationGlobalItemEvents({
+  events,
+  userData,
+  category,
+  subCategory,
+  weather,
+  researchingLevel,
+  itemEventMultiplier = 1,
+  random = Math.random,
+}: {
+  events: FieldObservationGlobalItemEvent[]
+  userData: RequirementData
+  category: string
+  subCategory?: string
+  weather?: WeatherSnapshot
+  researchingLevel: number
+  itemEventMultiplier?: number
+  random?: RandomFn
+}): FieldObservationItemDrop[] {
+  const eligible = events.flatMap(({ weight, filler, ...event }) => {
+    if (!(event.requirements || []).every((requirement) =>
+      checkRequirement(userData, requirement, { category, subCategory, weather: weather?.weather }),
+    )) return []
+    const effectiveWeight = weight * (filler ? 1 : itemEventMultiplier)
+    return effectiveWeight > 0 ? [{ event, effectiveWeight }] : []
+  })
+  const totalWeight = eligible.reduce((sum, entry) => sum + entry.effectiveWeight, 0)
+  if (totalWeight === 0) return []
+  const { globalRollMax } = getFieldObservationDropTier(researchingLevel)
+  const count = Math.floor(random() * (globalRollMax + 1))
+  return Array.from({ length: count }, () => {
+    let roll = random() * totalWeight
+    const picked = eligible.find(({ effectiveWeight }) => {
+      roll -= effectiveWeight
+      return roll < 0
+    }) ??
+      eligible[eligible.length - 1]
+    return { ...picked.event, dropChance: 100 }
+  })
 }
 
 export function rollFieldObservationItemDrops<T extends FieldObservationItemDrop>(
