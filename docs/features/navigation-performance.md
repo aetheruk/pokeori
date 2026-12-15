@@ -2,7 +2,7 @@
 
 ## Opening the installed app
 
-The game layout streams a lightweight Ditto splash on a cold open or update reload. Its artwork is part of the initial HTML, so it does not need the service worker, image optimizer or another download. It clears when the first game view commits on the client, without waiting for a cache, image, or account refresh. In-game tab switches and foreground syncs do not show it. Reduced motion uses a static sprite, and a slow start offers a reload after 12 seconds.
+The game layout streams a lightweight Ditto splash on a cold open or update reload. Its artwork is part of the initial HTML, so it does not need the service worker, image optimizer or another download. The game shell dismisses it on mount, independently of nested route data or account refresh. The splash does not disable the page or intercept input. CSS removes the overlay after eight seconds even if JavaScript has not loaded; a still-pending server fallback then offers a plain Reload link. In-game tab switches and foreground syncs do not show it. Reduced motion uses a static sprite.
 
 Image cache reads have a short deadline before falling back to the original network request. Fast cache hits still reuse downloaded artwork and a cold worker can look up the manifest in the background. This removes one possible source of artwork stalls, but does not establish what caused the reported real-device delay.
 
@@ -32,7 +32,7 @@ References: [Next.js navigation](https://nextjs.org/docs/app/getting-started/lin
 
 ## Verification
 
-`e2e/pwa-startup.pw.ts` checks the launch screen at phone width, with Next's JavaScript held and external artwork unavailable. It also checks that reduced motion stops the dance and that the screen clears once the game hydrates.
+`e2e/pwa-startup.pw.ts` checks the launch screen at phone width, with Next's JavaScript held and external artwork unavailable. It also checks the bottom-centred Loading chip, reduced motion, dismissal at hydration and the CSS-only escape when app scripts stay stalled.
 
 `e2e/navigation-feedback.pw.ts` checks keyboard activation, pending feedback, retained outgoing content, and desktop/mobile bounds. `e2e/scoped-sync.pw.ts` checks that a prefetched snapshot stays visible during a held refresh, then updates and survives a revisit without reverting to the older server snapshot. Run these alongside the existing PWA update tests.
 

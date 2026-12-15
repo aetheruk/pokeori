@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 110;
+  pointer-events: none;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -10,10 +11,8 @@
   color: var(--game-ink, #26332e);
   font-family: var(--font-sans, system-ui), sans-serif;
   text-align: center;
-}
-
-.content {
-  display: contents;
+  /* A slow stream or failed hydration must not trap anyone behind the splash. */
+  animation: startup-expire 0s step-end 8s forwards;
 }
 
 .stage {
@@ -22,7 +21,7 @@
   place-items: end center;
   width: 8rem;
   height: 6.75rem;
-  margin: 0 auto 1.35rem;
+  margin: 0 auto;
 }
 
 .ditto {
@@ -42,25 +41,33 @@
   opacity: 0.13;
 }
 
-.title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 650;
-}
-
-.detail {
-  margin: 0.45rem 0 0;
-  font-size: 0.875rem;
+.chip {
+  position: fixed;
+  bottom: calc(1.35rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  background: #141414;
+  color: #fff;
+  font: 600 0.75rem / 1.4 var(--font-sans, system-ui);
 }
 
 .retry {
+  z-index: 110;
+  display: grid;
+  place-items: center;
   min-height: 44px;
-  margin-top: 0.6rem;
-  padding: 0 1rem;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
+  visibility: hidden;
+  animation: startup-retry 0s step-end 8s forwards;
+}
+
+@keyframes startup-expire {
+  to { visibility: hidden; }
+}
+
+@keyframes startup-retry {
+  to { visibility: visible; }
 }
 
 @keyframes dance {

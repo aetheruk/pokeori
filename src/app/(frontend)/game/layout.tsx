@@ -1,5 +1,6 @@
+import { Suspense } from 'react'
 import { GameShell } from '@/components/game/game-shell'
-import { GameStartup } from '@/components/game/game-startup'
+import { GameStartupScreen } from '@/components/game/game-startup'
 import {
   getGameRequestContext,
   getSaffronTakeoverForUser,
@@ -7,9 +8,9 @@ import {
 
 export default function GameLayout({ children }: { children: React.ReactNode }) {
   return (
-    <GameStartup>
+    <Suspense fallback={<GameStartupScreen stalledReload />}>
       <GameContent>{children}</GameContent>
-    </GameStartup>
+    </Suspense>
   )
 }
 
