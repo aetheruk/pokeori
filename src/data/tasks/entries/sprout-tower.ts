@@ -1,4 +1,6 @@
 import {
+  SAGE_CHOWS_TRIAL_TASK_ID,
+  SAGELY_SUPPLIES_TASK_ID,
   SAGE_NICOS_TRIAL_TASK_ID,
   SUFFICIENTLY_SQUASHED_TASK_ID,
   berrySquashingWin,
@@ -28,6 +30,8 @@ const violetBackground = '/backgrounds/johto-violet-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } satisfies TaskIcon
 const kimonoGirlIcon = { type: 'trainer', id: 'kimono-girl' } satisfies TaskIcon
 const sageIcon = { type: 'trainer', id: 'sage' } satisfies TaskIcon
+const martClerkIcon = { type: 'trainer', id: 'waiter' } satisfies TaskIcon
+const martBackground = '/backgrounds/shop.avif'
 
 const storyChat = {
   category: 'Johto',
@@ -441,6 +445,51 @@ export const sproutTowerStoryTasks: Task[] = [
       message: 'One trial left! Wait a minute. Did anyone actually promise a reward at the end of this?',
       background: SPROUT_TOWER_BACKGROUND,
       icon: sageIcon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...towerChat,
+    id: SAGE_CHOWS_TRIAL_TASK_ID,
+    name: 'Sage Chow’s Trial',
+    description: 'The final trial!',
+    icon: sageIcon,
+    completeButtonText: 'Start Trial',
+    requirements: [{ type: 'task_completed', targetId: SUFFICIENTLY_SQUASHED_TASK_ID }],
+    enterModal: dialogue('Sage Chow', sageIcon, [
+      ['Yes, it’s all coming together! And obviously by that I mean you’ve learned a lot, Trainer!', 'Okay…'],
+      ['Your final trial begins now. All of the other trials have been leading towards this… I need you to head to the Poké Mart in Cherrygrove and collect a delivery.', 'That’s it?'],
+      ['This trial will test your resolve. It’s pretty cold outside, and a good ten-minute walk!', 'Right.'],
+    ], SPROUT_TOWER_BACKGROUND),
+    exitModal: {
+      title: 'Sage Chow’s Trial',
+      message: 'Guess I’m going to the shop.',
+      background: SPROUT_TOWER_BACKGROUND,
+      icon: sageIcon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...storyChat,
+    subCategory: 'Cherrygrove City',
+    id: SAGELY_SUPPLIES_TASK_ID,
+    name: 'Sagely Supplies',
+    description: 'Time to pick up the order.',
+    icon: martClerkIcon,
+    background: martBackground,
+    completeButtonText: 'Talk',
+    requirements: [{ type: 'task_completed', targetId: SAGE_CHOWS_TRIAL_TASK_ID }],
+    enterModal: dialogue('Poké Mart Clerk', martClerkIcon, [
+      ['Oh, hello there. Sorry, we’re actually quite limited on stock at the moment.', 'I’m here for a delivery.'],
+      ['Oh, a delivery for Sprout Tower? You look a bit young to be a Sage.', 'Explain you’re on the trial.'],
+      ['The trial? Haven’t heard of it myself. Must be something new they’re doing. Then again, it’s good to hear they’re being productive. Half the time they don’t even open for tourists because they’re too drunk on Cheri Wine.', 'What…'],
+      ['Oh, Cheri Wine. It’s a beverage made with fresh Cheri Berries. They brew it at Sprout Tower. It supplements their income, but most of the time they end up drinking most of it themselves.', 'Good to know…'],
+    ], martBackground),
+    exitModal: {
+      title: 'Sagely Supplies',
+      message: 'Time to get back to Sprout Tower with the delivery and ask them what’s going on…',
+      background: martBackground,
+      icon: martClerkIcon,
       closeButtonText: 'Continue',
     },
   },

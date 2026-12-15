@@ -1,3 +1,5 @@
+Unreleased (`0.69.138`): After **Sufficiently Squashed**, **Sage Chow’s Trial** sends the player to Cherrygrove Poké Mart. **Sagely Supplies** records the delivery pickup and the clerk’s Cheri Wine reveal, then points back to Sprout Tower. The return scene and Master Li’s test are not yet authored.
+
 Unreleased (`0.69.133`): Field Observation rewards appear across spaced timing slots and distinct board positions. In 360 Investigation, banked non-final loops reveal the same rolled rewards in small batches; revealed bubbles stay available between strokes until the round ends. No reward tables or XP rules changed.
 
 Release `0.69.132`: Bubble-based Field Research now gives 2/3/4 typed material finds at Researcher 1/22/39 and one Apricorn (two at 36). Berry quantities and weights, the 5% per-material gem upgrade rate, and global drop draws and weights are unchanged.

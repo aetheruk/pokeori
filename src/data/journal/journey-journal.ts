@@ -16,6 +16,8 @@ import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-
 import { roadToVioletCityTaskId } from '../route-31'
 import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
 
+import { SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID } from '../johto-sprout-tower'
+
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
 export const journalEntries = [
@@ -412,5 +414,13 @@ export const journalEntries = [
   {
     taskId: SUFFICIENTLY_SQUASHED_TASK_ID,
     message: "The berries are squashed and Sprout Tower is still standing. One trial left.",
+  },
+  {
+    taskId: SAGE_CHOWS_TRIAL_TASK_ID,
+    message: "For my final trial, Sage Chow wants me to collect a delivery from the Cherrygrove Poké Mart. Apparently it builds resolve.",
+  },
+  {
+    taskId: SAGELY_SUPPLIES_TASK_ID,
+    message: "I’ve got the delivery. The clerk says the sages brew Cheri Wine. Time to head back to Sprout Tower and ask what’s going on.",
   },
 ] as const

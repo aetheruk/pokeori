@@ -11,6 +11,8 @@ import {
   BERRY_SQUASHING_GAME_ID,
   SAGE_NICOS_TRIAL_TASK_ID,
   SUFFICIENTLY_SQUASHED_TASK_ID,
+  SAGE_CHOWS_TRIAL_TASK_ID,
+  SAGELY_SUPPLIES_TASK_ID,
   CLEANSING_THE_TOWER_TASK_ID,
   DETERMINATION_TASK_ID,
   NATURES_BLESSING_TASK_ID,
@@ -43,7 +45,19 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-12).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID])
+  expect(journalEntries.slice(-14).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID])
+})
+
+test('Chow sends the player to Cherrygrove’s Poké Mart, where the wine is revealed', () => {
+  const chow = tasks.find(({ id }) => id === SAGE_CHOWS_TRIAL_TASK_ID)!
+  const supplies = tasks.find(({ id }) => id === SAGELY_SUPPLIES_TASK_ID)!
+  expect(chow).toMatchObject({ category: 'Johto', subCategory: 'Sprout Tower', criteria: [], rewards: [] })
+  expect(chow.requirements).toEqual([{ type: 'task_completed', targetId: SUFFICIENTLY_SQUASHED_TASK_ID }])
+  expect(chow.enterModal?.some(({ message }) => message.includes('Cheri Wine'))).toBe(false)
+  expect(supplies).toMatchObject({ category: 'Johto', subCategory: 'Cherrygrove City', background: '/backgrounds/shop.avif', criteria: [], rewards: [] })
+  expect(supplies.requirements).toEqual([{ type: 'task_completed', targetId: SAGE_CHOWS_TRIAL_TASK_ID }])
+  expect(supplies.enterModal?.[2].message).toContain('Cheri Wine')
+  expect(supplies.exitModal?.message).toContain('back to Sprout Tower')
 })
 
 test('Berry Squashing is a 200-point story game that disappears only after a win', () => {

@@ -14,4 +14,6 @@ After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an O
 
 **Sage Nico’s Trial** follows **Cleansing the Tower** and opens **Berry Squashing**, a finite Onix Snake game with Cheri Berry pickups worth 10 points each. Score 200 in one run to clear it. Losses leave the game available, but the first verified win removes its Explore card and unlocks **Sufficiently Squashed**. It uses the Onix from the story, not one from the player’s party or Box, and does not take any items.
 
-The mainline journal records the first five trials. Trial six, the Master’s test, and the Gym battle are not yet authored.
+**Sage Chow’s Trial** follows **Sufficiently Squashed**. Chow sends the player to the Cherrygrove Poké Mart to collect a delivery. His briefing unlocks **Sagely Supplies** under Cherrygrove City. The clerk reveals the sages brew Cheri Wine and the exit prompts the player to return to Sprout Tower. Both conversations are one-time, with no fee or inventory requirement. The completed pickup task records the delivery and the journal points to the next destination.
+
+The Master’s test and the Gym battle are not yet authored.
