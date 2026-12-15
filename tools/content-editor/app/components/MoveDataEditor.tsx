@@ -215,6 +215,7 @@ const SECONDARY_STATUS_EFFECT_TYPES: SecondaryStatusEffectType[] = [
   'apply-status',
   'stat',
   'damage-reduction',
+  'attack-reflection',
   'damage-modifier',
   'damage-taken-modifier',
   'type-immunity-bypass',
@@ -656,6 +657,8 @@ function makeDefaultSecondaryStatusEffect(type: SecondaryStatusEffectType): Seco
       return { type, stat: 'attack', stages: -1, chance: 100 }
     case 'damage-reduction':
       return { type, percent: 50 }
+    case 'attack-reflection':
+      return { type, attackType: 'electric' }
     case 'damage-modifier':
       return { type, percent: 50 }
     case 'damage-taken-modifier':
@@ -4334,6 +4337,30 @@ export function MoveDataEditor() {
               </Select>
             </div>
           </>
+        )
+      case 'attack-reflection':
+        return (
+          <div className="space-y-1">
+            <Label>Reflected attack type</Label>
+            <Select
+              value={effect.attackType}
+              onValueChange={(value) =>
+                handleUpdateSecondaryStatusEffect(statusIndex, effectIndex, () => ({
+                  type: 'attack-reflection',
+                  attackType: value as typeof SECONDARY_STATUS_ATTACK_TYPES[number],
+                }))
+              }
+            >
+              <SelectTrigger className={FIELD_CONTROL_CLASS}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SECONDARY_STATUS_ATTACK_TYPES.map((attackType) => (
+                  <SelectItem key={attackType} value={attackType}>{attackType}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         )
       case 'damage-reduction':
       case 'damage-modifier':

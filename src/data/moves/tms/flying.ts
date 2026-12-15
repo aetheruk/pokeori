@@ -2,6 +2,37 @@ import type { MoveConfig } from '../types'
 
 export const FLYING_TM_MOVES: MoveConfig[] = [
   {
+    id: 'mirror-wing',
+    name: 'Mirror Wing',
+    description: 'Reflects damage from incoming Electric attacks back at the attacker for 3 turns.',
+    stance: 'tech',
+    target: 'self',
+    forcedType: 'flying',
+    damage: 0,
+    accuracy: 100,
+    formId: [
+      '16', '17', '18', '10073', // Pidgey → Pidgeot (including Mega Pidgeot)
+      '163', '164', // Hoothoot → Noctowl
+      '276', '277', // Taillow → Swellow
+      '396', '397', '398', // Starly → Staraptor
+      '519', '520', '521', // Pidove → Unfezant
+      '661', '662', '663', // Fletchling → Talonflame
+      '731', '732', '733', // Pikipek → Toucannon
+      '821', '822', '823', // Rookidee → Corviknight
+      '940', '941', // Wattrel → Kilowattrel
+    ],
+    secondaryStatuses: [
+      {
+        id: 'mirror-wing',
+        name: 'Mirror Wing',
+        target: 'self-pokemon',
+        turns: 3,
+        triggers: ['turn-end'],
+        effects: [{ type: 'attack-reflection', attackType: 'electric' }],
+      },
+    ],
+  },
+  {
     id: 'aerial-ace',
     name: 'Aerial Ace',
     description: 'The user confounds the target with speed, then slashes.',

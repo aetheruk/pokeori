@@ -64,6 +64,31 @@ describe('double battles',()=>{
     expect(next.turn).toBe(2)
     expect(next.presentation?.events.filter(event=>event.type==='attack'&&event.actorSide==='player')).toHaveLength(2)
   })
+  test('Mirror Wing protects its doubles user and presents reflected damage on the attacker', () => {
+    const battle = state()
+    const bird = battle.playerTeam[0]
+    bird.speciesId = 16
+    bird.formId = '16'
+    bird.types = ['normal', 'flying']
+    bird.stats.speed = 120
+    bird.battleMoveIds = ['mirror-wing']
+    battle.enemyTeam[0].types = ['electric']
+    const electric: DoublesAction = {
+      slot: 0, kind: 'basic', stance: 'power', attackType: 'electric',
+      target: { side: 'opponent', slot: 0 },
+    }
+    const next = resolveDoublesTurn(
+      battle, [{ slot: 0, kind: 'move', moveId: 'mirror-wing' }, hit(1, 1)],
+      [electric, hit(1, 1)], () => 0.1,
+    )
+    expect(bird.currentHp).toBe(999)
+    expect(bird.secondaryStatuses?.[0]).toMatchObject({ id: 'mirror-wing', remainingTurns: 2 })
+    expect(next.enemyTeam[0].currentHp).toBeLessThan(999)
+    expect(next.presentation?.events).toContainEqual(expect.objectContaining({
+      type: 'hp-change', side: 'enemy', pokemonIndex: 0, kind: 'damage',
+      hpAfter: next.enemyTeam[0].currentHp,
+    }))
+  })
   test('doubles move logs use player-facing names for stat changes',()=>{
     const battle=state()
     battle.playerTeam[0].battleMoveIds=['calm-mind']

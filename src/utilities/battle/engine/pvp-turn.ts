@@ -68,6 +68,7 @@ import {
   clearSourceLinkedTrapSecondaryStatuses,
   getSecondaryStatusStatusPreventionMessage,
   getSecondaryStatusTypeImmunityBypassAttackTypes,
+  isPreDamageDefensiveSecondaryStatus,
   processSecondaryStatusFaintEffects,
   processSecondaryStatusesForSwitch,
 } from '@/utilities/battle/secondary-statuses'
@@ -134,15 +135,6 @@ import { applyRepeatedHitDamage } from '@/utilities/battle/multi-hit'
 import { recordPokemonSuperEffectiveHit } from '@/utilities/battle/pokemon-metrics'
 
 type MoveSecondaryStatus = NonNullable<MoveConfig['secondaryStatuses']>[number]
-
-function isPreDamageDefensiveSecondaryStatus(
-  status: MoveSecondaryStatus,
-): boolean {
-  return (
-    (status.target === 'self-pokemon' || status.target === 'self-side') &&
-    status.effects.some((effect) => effect.type === 'damage-reduction')
-  )
-}
 
 function splitSecondaryStatusesForDamageTiming(move?: MoveConfig): {
   preDamage: MoveSecondaryStatus[]
@@ -278,6 +270,7 @@ export interface PvpCombatResolution {
   message: string
   usedType?: string
   preventsOpponentDamage?: boolean
+  reflectedDamage?: number
 }
 
 export interface PvpActionEligibility {
@@ -939,10 +932,13 @@ export function resolvePvpCombat(params: {
         previousHp: defender.currentHp,
         firstHitDamage: 0,
         attemptedHits: 0,
+        reflected: false,
+        reflectedDamage: undefined,
       }
     : applyRepeatedHitDamage({
         state,
         attacker,
+        attackerSide,
         defender,
         defenderSide,
         baseDamage: nextDamage.damage,
@@ -955,6 +951,7 @@ export function resolvePvpCombat(params: {
         random,
       })
   const defenderPreviousHp = repeatedHitResult.previousHp
+  const reflected = repeatedHitResult.reflected === true
   let totalDamage = repeatedHitResult.damage
   const extraHitMessages: string[] = []
   const extraHitMultiplier = getBattleAbilityExtraHitDamageMultiplier(
@@ -1100,7 +1097,9 @@ export function resolvePvpCombat(params: {
     effectMessage += ` ${defenderHpForm.messages.join(' ')}`
   }
   if (repeatedHitResult.messages.length) {
-    effectMessage += ` ${repeatedHitResult.messages.join(' ')}`
+    effectMessage += reflected
+      ? `\n${repeatedHitResult.messages.join('\n')}\n`
+      : ` ${repeatedHitResult.messages.join(' ')}`
   }
   if (extraHitMessages.length) {
     effectMessage += ` ${extraHitMessages.join(' ')}`
@@ -1149,7 +1148,7 @@ export function resolvePvpCombat(params: {
     }
   }
   const heldStatusResult =
-    defender.currentHp > 0
+    !reflected && defender.currentHp > 0
       ? attemptHeldAttackStatus(
           attacker,
           defender,
@@ -1201,6 +1200,7 @@ export function resolvePvpCombat(params: {
       }
 
       const target = (buff.target ?? 'self') === 'self' ? attacker : defender
+      if (reflected && target === defender) continue
       const targetSide =
         (buff.target ?? 'self') === 'self' ? attackerSide : defenderSide
       const opposingPokemon = target === attacker ? defender : attacker
@@ -1283,7 +1283,7 @@ export function resolvePvpCombat(params: {
   if (secondaryEffectBlockMessage)
     effectMessage += ` ${secondaryEffectBlockMessage}`
   const skipTargetAddedEffects = Boolean(
-    secondaryEffectBlockMessage || suppressesAddedEffects,
+    reflected || secondaryEffectBlockMessage || suppressesAddedEffects,
   )
 
   if (!moveFailed && specialMove?.debuffs) {
@@ -1540,7 +1540,7 @@ export function resolvePvpCombat(params: {
     }
   }
 
-  if (!moveFailed && specialMove && state) {
+  if (!moveFailed && !reflected && specialMove && state) {
     const runtimeEffects = applyMoveRuntimeEffects({
       move: specialMove,
       state,
@@ -1579,7 +1579,7 @@ export function resolvePvpCombat(params: {
     attacker.status = undefined
     effectMessage += `\n${attacker.name} resurfaced!`
   }
-  if (!moveFailed) {
+  if (!moveFailed && !reflected) {
     const rarityMessages = processBattleRarityAttackAttempt({
       attacker,
       defender,
@@ -1591,7 +1591,7 @@ export function resolvePvpCombat(params: {
   const weatherMessage = damageResult.weatherMessage
     ? ` ${damageResult.weatherMessage}`
     : ''
-  const effectivenessMessage = formatTypeEffectivenessMessage(damageResult)
+  const effectivenessMessage = reflected ? '' : formatTypeEffectivenessMessage(damageResult)
   if (isZMove && !moveFailed && !moveMissed) consumeZMoveCharge(attacker)
   const finalDamage = moveMissed ? 0 : totalDamage
   if (state && finalDamage > 0 && damageResult.isSuperEffective) {
@@ -1605,11 +1605,13 @@ export function resolvePvpCombat(params: {
     result: outcome.result,
     stanceResult: outcome.result,
     usedType: moveMissed ? undefined : damageResult.usedType,
+    ...(reflected ? { reflectedDamage: repeatedHitResult.reflectedDamage } : {}),
     message: moveMissed
       ? `${baseMessage} missed!${effectMessage}`
       : `${baseMessage} Dealt ${finalDamage}.${effectivenessMessage}${weatherMessage}${effectMessage}${endureMessage}${radiantMessage}`,
     preventsOpponentDamage:
       !moveFailed &&
+      !reflected &&
       !suppressesBattleCounterPreventionByAbility(attacker) &&
       (contest.preventCounter ||
         defenderLowHpSwitch.switched ||

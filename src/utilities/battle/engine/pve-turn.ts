@@ -779,7 +779,7 @@ export function applyPveEnemyDamage(params: {
   enemyCriticalHit?: boolean
   enemyCanMove?: boolean
   random?: () => number
-}): { enemyDamage: number; messages: string[] } {
+}): { enemyDamage: number; messages: string[]; reflected?: boolean } {
   const {
     playerMon,
     enemyDamage,
@@ -892,10 +892,10 @@ export function applyPveEnemyDamage(params: {
     damage: totalDamage,
   })
   const heldStatusResult =
-    enemyCanMove && enemyMon && playerMon.currentHp > 0
+    enemyCanMove && !enemyDamageResult.reflected && enemyMon && playerMon.currentHp > 0
       ? attemptHeldAttackStatus(enemyMon, playerMon, enemyAttackType, random)
       : { applied: false, message: '' }
-  const rarityMessages = enemyCanMove
+  const rarityMessages = enemyCanMove && !enemyDamageResult.reflected
     ? processBattleRarityAttackAttempt({
         attacker: enemyMon,
         defender: playerMon,
@@ -908,6 +908,7 @@ export function applyPveEnemyDamage(params: {
       : { applied: false, message: '' }
   return {
     enemyDamage: totalDamage,
+    reflected: enemyDamageResult.reflected,
     messages: [
       ...reduction.messages,
       boost.message,
