@@ -6,6 +6,9 @@ import {
   SUFFICIENTLY_SQUASHED_TASK_ID as sufficientlySquashed,
   SAGE_CHOWS_TRIAL_TASK_ID as chow,
   SAGELY_SUPPLIES_TASK_ID as supplies,
+  RETURNING_TO_SPROUT_TOWER_TASK_ID as returning,
+  ELDER_SAGE_LI_BATTLE_ID as li,
+  LIS_LAST_STAND_TASK_ID as lastStand,
   CLEANSING_THE_TOWER_TASK_ID as cleansing,
   DETERMINATION_TASK_ID as determination,
   NATURES_BLESSING_TASK_ID as blessing,
@@ -204,7 +207,15 @@ assert.equal((await attempt(sufficientlySquashed)).success, false)
 assert.equal((await attempt(supplies)).success, false)
 assert.equal((await attempt(chow)).success, true)
 assert.equal((await attempt(chow)).success, false)
+assert.equal((await attempt(returning)).success, false)
 assert.equal((await attempt(supplies)).success, true)
 assert.equal((await attempt(supplies)).success, false)
+assert.equal((await attempt(returning)).success, true)
+assert.equal((await attempt(returning)).success, false)
+battleResults.push({ battleId: li, wins: 0, losses: 1 })
+assert.equal((await attempt(lastStand)).success, false)
+battleResults[battleResults.length - 1].wins++
+assert.equal((await attempt(lastStand)).success, true)
+assert.equal((await attempt(lastStand)).success, false)
 assert.equal(currencyWrites, 2)
 assert.equal(inventory['cheri-berry'], 23)

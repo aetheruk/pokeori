@@ -16,4 +16,4 @@ After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an O
 
 **Sage Chow’s Trial** follows **Sufficiently Squashed**. Chow sends the player to the Cherrygrove Poké Mart to collect a delivery. His briefing unlocks **Sagely Supplies** under Cherrygrove City. The clerk reveals the sages brew Cheri Wine and the exit prompts the player to return to Sprout Tower. Both conversations are one-time, with no fee or inventory requirement. The completed pickup task records the delivery and the journal points to the next destination.
 
-The Master’s test and the Gym battle are not yet authored.
+**Returning to Sprout Tower** opens after collecting the delivery. Elder Sage Li explains that the real trial is a League battle for beginners. The fight puts three level 7 Bellsprout against up to three player Pokémon, capped at level 45. Losses leave it available for another attempt. A win removes the battle card and unlocks **Li’s Last Stand**. The exit and journal send the trainer back toward the Violet City Gym; they do not open a new Gym activity yet.

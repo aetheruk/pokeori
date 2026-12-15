@@ -1,4 +1,4 @@
-Unreleased (`0.69.138`): After **Sufficiently Squashed**, **Sage Chow’s Trial** sends the player to Cherrygrove Poké Mart. **Sagely Supplies** records the delivery pickup and the clerk’s Cheri Wine reveal, then points back to Sprout Tower. The return scene and Master Li’s test are not yet authored.
+Unreleased (`0.69.138`): Sage Nico’s Berry Squashing trial requires 200 points in Onix Snake. After **Sufficiently Squashed**, **Sage Chow’s Trial** sends the player to Cherrygrove Poké Mart, where **Sagely Supplies** reveals the Cheri Wine operation. **Returning to Sprout Tower** opens **Elder Sage Li**, a trainer battle against three level 7 Bellsprout with a player level cap of 45. A win unlocks **Li’s Last Stand**, which points the player back to Violet City Gym. No new Gym battle is included.
 
 Unreleased (`0.69.133`): Field Observation rewards appear across spaced timing slots and distinct board positions. In 360 Investigation, banked non-final loops reveal the same rolled rewards in small batches; revealed bubbles stay available between strokes until the round ends. No reward tables or XP rules changed.
 
