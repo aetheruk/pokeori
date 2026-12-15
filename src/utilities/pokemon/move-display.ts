@@ -412,6 +412,8 @@ function formatSecondaryEffects(status: MoveSecondaryStatusConfig): string {
           return `${effect.stages > 0 ? 'raises' : 'lowers'} ${STAT_LABELS[effect.stat]} by ${Math.abs(effect.stages)} stage${Math.abs(effect.stages) === 1 ? '' : 's'}`
         case 'damage-reduction':
           return `reduces matching damage by ${formatPercent(effect.percent)}`
+        case 'attack-reflection':
+          return `reflects ${words(effect.attackType)} attack damage back at the attacker`
         case 'damage-modifier':
           return `changes matching damage by ${effect.percent > 0 ? '+' : ''}${formatPercent(effect.percent)}`
         case 'damage-taken-modifier':

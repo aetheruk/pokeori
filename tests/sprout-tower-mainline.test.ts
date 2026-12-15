@@ -3,10 +3,19 @@ import { groupExploreLocations } from '@/components/game/features/explore/groupi
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
+import { snakeGames } from '@/data/games/snake'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { locations } from '@/data/locations'
 import { route31LevelRange } from '@/data/route-31'
 import {
+  BERRY_SQUASHING_GAME_ID,
+  SAGE_NICOS_TRIAL_TASK_ID,
+  SUFFICIENTLY_SQUASHED_TASK_ID,
+  SAGE_CHOWS_TRIAL_TASK_ID,
+  SAGELY_SUPPLIES_TASK_ID,
+  RETURNING_TO_SPROUT_TOWER_TASK_ID,
+  ELDER_SAGE_LI_BATTLE_ID,
+  LIS_LAST_STAND_TASK_ID,
   CLEANSING_THE_TOWER_TASK_ID,
   DETERMINATION_TASK_ID,
   NATURES_BLESSING_TASK_ID,
@@ -39,7 +48,57 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-10).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID])
+  expect(journalEntries.slice(-16).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, LIS_LAST_STAND_TASK_ID])
+})
+
+test('Li uses his special portrait, three level 7 Bellsprout, and a player level cap of 45', () => {
+  const returning = tasks.find(({ id }) => id === RETURNING_TO_SPROUT_TOWER_TASK_ID)!
+  const battle = battles.find(({ id }) => id === ELDER_SAGE_LI_BATTLE_ID)!
+  const lastStand = tasks.find(({ id }) => id === LIS_LAST_STAND_TASK_ID)!
+  for (const entry of [returning, battle, lastStand]) {
+    expect(entry.subCategory).toBe('Sprout Tower')
+    expect(getTrainerSpriteUrl(entry.icon.id)).toBe('/sprites/trainers/special/li.avif')
+  }
+  expect(battle).toMatchObject({ trainerClassId: 'li', levelCap: 45, winMessage: 'What on earth was that?!', loseMessage: 'Train more, and approach me again when you’re ready.' })
+  expect(battle.enemyTeam.map(({ speciesId, level }) => [speciesId, level])).toEqual([[69, 7], [69, 7], [69, 7]])
+  const canFight = (hasReturned: boolean, wins: number, losses: number) =>
+    battle.requirements.every((condition) => checkRequirement({
+      completedTasks: hasReturned ? [{ taskId: returning.id, count: 1 }] : [],
+      battleResults: [{ battleId: battle.id, wins, losses }],
+    } as RequirementData, condition))
+  expect(canFight(false, 0, 0)).toBe(false)
+  expect(canFight(true, 0, 0)).toBe(true)
+  expect(canFight(true, 0, 1)).toBe(true)
+  expect(canFight(true, 1, 1)).toBe(false)
+  expect(lastStand.exitModal?.message).toContain('Gym’s open')
+})
+
+test('Chow sends the player to Cherrygrove’s Poké Mart, where the wine is revealed', () => {
+  const chow = tasks.find(({ id }) => id === SAGE_CHOWS_TRIAL_TASK_ID)!
+  const supplies = tasks.find(({ id }) => id === SAGELY_SUPPLIES_TASK_ID)!
+  expect(chow).toMatchObject({ category: 'Johto', subCategory: 'Sprout Tower', criteria: [], rewards: [] })
+  expect(chow.requirements).toEqual([{ type: 'task_completed', targetId: SUFFICIENTLY_SQUASHED_TASK_ID }])
+  expect(chow.enterModal?.some(({ message }) => message.includes('Cheri Wine'))).toBe(false)
+  expect(supplies).toMatchObject({ category: 'Johto', subCategory: 'Cherrygrove City', background: '/backgrounds/shop.avif', criteria: [], rewards: [] })
+  expect(supplies.requirements).toEqual([{ type: 'task_completed', targetId: SAGE_CHOWS_TRIAL_TASK_ID }])
+  expect(supplies.enterModal?.[2].message).toContain('Cheri Wine')
+  expect(supplies.exitModal?.message).toContain('back to Sprout Tower')
+})
+
+test('Berry Squashing is a 200-point story game that disappears only after a win', () => {
+  const game = snakeGames.find(({ id }) => id === BERRY_SQUASHING_GAME_ID)!
+  expect(game.settings).toMatchObject({ winScore: 200, foodScore: 10, sprites: { food: '/sprites/items/berries/cheri.avif' } })
+  expect(game.settings.endless).toBeUndefined()
+  expect(game.isEligibleForReplay).not.toBe(true)
+  const canPlay = (briefed: boolean, wins: number, losses: number) =>
+    game.requirements?.every((condition) => checkRequirement({
+      completedTasks: briefed ? [{ taskId: SAGE_NICOS_TRIAL_TASK_ID, count: 1 }] : [],
+      gameResults: [{ gameId: BERRY_SQUASHING_GAME_ID, wins, losses }],
+    } as RequirementData, condition))
+  expect(canPlay(false, 0, 0)).toBe(false)
+  expect(canPlay(true, 0, 0)).toBe(true)
+  expect(canPlay(true, 0, 3)).toBe(true)
+  expect(canPlay(true, 1, 3)).toBe(false)
 })
 
 test('Sage Troy’s pitch is free and the authored jokes precede payment', () => {

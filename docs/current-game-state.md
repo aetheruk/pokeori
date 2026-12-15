@@ -1,3 +1,7 @@
+Unreleased (`0.69.138`): **TM: Mirror Wing** is reserved for a future Falkner reward. There is no Research unlock or current source. The nine regional bird families can equip it once owned.
+
+Unreleased (`0.69.138`): Sage Nico’s Berry Squashing trial requires 200 points in Onix Snake. After **Sufficiently Squashed**, **Sage Chow’s Trial** sends the player to Cherrygrove Poké Mart, where **Sagely Supplies** reveals the Cheri Wine operation. **Returning to Sprout Tower** opens **Elder Sage Li**, a trainer battle against three level 7 Bellsprout with a player level cap of 45. A win unlocks **Li’s Last Stand**, which points the player back to Violet City Gym. No new Gym battle is included.
+
 Unreleased (`0.69.133`): Field Observation rewards appear across spaced timing slots and distinct board positions. In 360 Investigation, banked non-final loops reveal the same rolled rewards in small batches; revealed bubbles stay available between strokes until the round ends. No reward tables or XP rules changed.
 
 Release `0.69.132`: Bubble-based Field Research now gives 2/3/4 typed material finds at Researcher 1/22/39 and one Apricorn (two at 36). Berry quantities and weights, the 5% per-material gem upgrade rate, and global drop draws and weights are unchanged.

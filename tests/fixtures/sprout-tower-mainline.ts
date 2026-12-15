@@ -1,6 +1,14 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import {
+  BERRY_SQUASHING_GAME_ID as squash,
+  SAGE_NICOS_TRIAL_TASK_ID as nico,
+  SUFFICIENTLY_SQUASHED_TASK_ID as sufficientlySquashed,
+  SAGE_CHOWS_TRIAL_TASK_ID as chow,
+  SAGELY_SUPPLIES_TASK_ID as supplies,
+  RETURNING_TO_SPROUT_TOWER_TASK_ID as returning,
+  ELDER_SAGE_LI_BATTLE_ID as li,
+  LIS_LAST_STAND_TASK_ID as lastStand,
   CLEANSING_THE_TOWER_TASK_ID as cleansing,
   DETERMINATION_TASK_ID as determination,
   NATURES_BLESSING_TASK_ID as blessing,
@@ -33,9 +41,10 @@ const deleted: string[] = []
 let inventory: Record<string, number> = {}
 let catchResults: Array<{ locationId: string; wins: number; losses: number }> = []
 let battleResults: Array<{ battleId: string; wins: number; losses: number }> = []
+let gameResults: Array<{ gameId: string; wins: number; losses: number }> = []
 const stamp = (id: string) => { completed[id] = { completedAt: new Date().toISOString(), count: 1 } }
 const getData = () => ({
-  user, pokemon, battleResults, locationEncounterResults: catchResults,
+  user, pokemon, battleResults, gameResults, locationEncounterResults: catchResults,
   inventory: Object.entries(inventory).map(([itemId, quantity]) => ({ itemId, quantity })),
   completedTasks: Object.entries(completed).map(([taskId, data]) => ({ taskId, ...data })),
 } as unknown as RequirementData)
@@ -183,5 +192,30 @@ catchResults = [{ locationId: basementCatch, wins: 9, losses: 100 }, { locationI
 battleResults.push({ battleId: 'sprout-tower-b2f-battle', wins: 100, losses: 0 })
 assert.equal((await attempt(cleansing)).success, false)
 catchResults[0].wins++
+assert.equal((await attempt(nico)).success, false)
 assert.equal((await attempt(cleansing)).success, true)
 assert.equal((await attempt(cleansing)).success, false)
+assert.equal((await attempt(sufficientlySquashed)).success, false)
+assert.equal((await attempt(nico)).success, true)
+gameResults = [{ gameId: squash, wins: 0, losses: 3 }, { gameId: 'onix-snake-test', wins: 5, losses: 0 }]
+assert.equal((await attempt(sufficientlySquashed)).success, false)
+gameResults[0].wins++
+assert.equal((await attempt(chow)).success, false)
+assert.equal((await attempt(supplies)).success, false)
+assert.equal((await attempt(sufficientlySquashed)).success, true)
+assert.equal((await attempt(sufficientlySquashed)).success, false)
+assert.equal((await attempt(supplies)).success, false)
+assert.equal((await attempt(chow)).success, true)
+assert.equal((await attempt(chow)).success, false)
+assert.equal((await attempt(returning)).success, false)
+assert.equal((await attempt(supplies)).success, true)
+assert.equal((await attempt(supplies)).success, false)
+assert.equal((await attempt(returning)).success, true)
+assert.equal((await attempt(returning)).success, false)
+battleResults.push({ battleId: li, wins: 0, losses: 1 })
+assert.equal((await attempt(lastStand)).success, false)
+battleResults[battleResults.length - 1].wins++
+assert.equal((await attempt(lastStand)).success, true)
+assert.equal((await attempt(lastStand)).success, false)
+assert.equal(currencyWrites, 2)
+assert.equal(inventory['cheri-berry'], 23)

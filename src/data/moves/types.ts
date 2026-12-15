@@ -207,6 +207,10 @@ export type SecondaryStatusEffect =
       attackType?: PokemonTypeName
     }
   | {
+      type: 'attack-reflection'
+      attackType: PokemonTypeName
+    }
+  | {
       type: 'damage-modifier'
       percent: number
       stance?: BattleStance

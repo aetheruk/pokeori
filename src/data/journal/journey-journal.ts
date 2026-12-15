@@ -14,7 +14,9 @@ import {
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
-import { SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
+import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
+
+import { LIS_LAST_STAND_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID } from '../johto-sprout-tower'
 
 // My Journal checkpoints, oldest first. Add only main-story beats worth remembering.
 // The final completed task in this order supplies the current entry.
@@ -404,5 +406,29 @@ export const journalEntries = [
   {
     taskId: CLEANSING_THE_TOWER_TASK_ID,
     message: "Four trials down. Sage Edmond says I’ve cleansed myself, but my clothes would disagree.",
+  },
+  {
+    taskId: SAGE_NICOS_TRIAL_TASK_ID,
+    message: "Sage Nico wants me to crush the Cheri Berries with the Onix I brought. I need 200 points without doing any renovations.",
+  },
+  {
+    taskId: SUFFICIENTLY_SQUASHED_TASK_ID,
+    message: "The berries are squashed and Sprout Tower is still standing. One trial left.",
+  },
+  {
+    taskId: SAGE_CHOWS_TRIAL_TASK_ID,
+    message: "For my final trial, Sage Chow wants me to collect a delivery from the Cherrygrove Poké Mart. Apparently it builds resolve.",
+  },
+  {
+    taskId: SAGELY_SUPPLIES_TASK_ID,
+    message: "I’ve got the delivery. The clerk says the sages brew Cheri Wine. Time to head back to Sprout Tower and ask what’s going on.",
+  },
+  {
+    taskId: RETURNING_TO_SPROUT_TOWER_TASK_ID,
+    message: "Li says the real trial is just a battle. I can challenge him at Sprout Tower.",
+  },
+  {
+    taskId: LIS_LAST_STAND_TASK_ID,
+    message: "I’ve finished the Sprout Tower trial. Time to see if the Violet City Gym is open.",
   },
 ] as const

@@ -38,6 +38,7 @@ import {
   getSecondaryStatusStatusPreventionMessage,
   getSecondaryStatusSwitchPreventionMessage,
 } from './secondary-statuses'
+import { isPreDamageDefensiveSecondaryStatus } from './secondary-statuses'
 import { resolveMoveContest, shouldFailMoveFromStance } from './move-contest'
 import { resolveStance } from './turn-resolution'
 import { resolveHiddenPower } from './hidden-power'
@@ -754,11 +755,7 @@ function estimateIncomingPlayerDamage(params: {
 
 function isDefensiveProtectionMove(move: MoveConfig): boolean {
   return Boolean(
-    move.secondaryStatuses?.some(
-      (status) =>
-        (status.target === 'self-pokemon' || status.target === 'self-side') &&
-        status.effects.some((effect) => effect.type === 'damage-reduction'),
-    ),
+    move.secondaryStatuses?.some(isPreDamageDefensiveSecondaryStatus),
   )
 }
 
@@ -2436,6 +2433,7 @@ export function applyEnemyAiMoveEffects(params: {
   random?: () => number
   skipPreDamageDefensiveEffects?: boolean
   skipPrimaryHealing?: boolean
+  reflected?: boolean
 }): string[] {
   const { move, self, opponent, weather } = params
   const random = params.random ?? Math.random
@@ -2455,6 +2453,7 @@ export function applyEnemyAiMoveEffects(params: {
       if (random() * 100 >= chance) continue
 
       const target = (buff.target ?? 'self') === 'self' ? self : opponent
+      if (params.reflected && target === opponent) continue
       const targetSide = (buff.target ?? 'self') === 'self' ? 'enemy' : 'player'
       const opposingPokemon = target === self ? opponent : self
       const opposingSide = target === self ? 'player' : 'enemy'
@@ -2557,7 +2556,7 @@ export function applyEnemyAiMoveEffects(params: {
     move,
   )
   const skipTargetAddedEffects = Boolean(
-    secondaryEffectBlockMessage || suppressesAddedEffects,
+    params.reflected || secondaryEffectBlockMessage || suppressesAddedEffects,
   )
   const secondaryEffectChanceMultiplier =
     getBattleAbilitySecondaryEffectChance(self, move, 100) / 100
@@ -2810,12 +2809,7 @@ export function applyEnemyAiMoveEffects(params: {
 
   const secondaryStatuses = params.skipPreDamageDefensiveEffects
     ? move.secondaryStatuses?.filter(
-        (status) =>
-          !(
-            (status.target === 'self-pokemon' ||
-              status.target === 'self-side') &&
-            status.effects.some((effect) => effect.type === 'damage-reduction')
-          ),
+        (status) => !isPreDamageDefensiveSecondaryStatus(status),
       )
     : move.secondaryStatuses
 
@@ -2833,7 +2827,7 @@ export function applyEnemyAiMoveEffects(params: {
     )
   }
 
-  if (params.state) {
+  if (params.state && !params.reflected) {
     const runtimeEffects = applyMoveRuntimeEffects({
       move,
       state: params.state,
@@ -2856,11 +2850,7 @@ export function applyEnemyAiPreDamageDefensiveEffects(params: {
   state?: BattleState
   random?: () => number
 }): string[] {
-  const defensiveStatuses = (params.move.secondaryStatuses || []).filter(
-    (status) =>
-      (status.target === 'self-pokemon' || status.target === 'self-side') &&
-      status.effects.some((effect) => effect.type === 'damage-reduction'),
-  )
+  const defensiveStatuses = (params.move.secondaryStatuses || []).filter(isPreDamageDefensiveSecondaryStatus)
 
   if (!defensiveStatuses.length) return []
 

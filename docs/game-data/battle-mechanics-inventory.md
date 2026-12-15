@@ -1,3 +1,5 @@
+**Mirror Wing** is a self-targeted Flying/Tech TM. For three turns including the turn it takes effect, incoming damaging Electric moves and stance attacks deal their would-be damage back to the attacker instead. It does not bounce status-only moves or re-reflect returned damage. Compatible families are Pidgey (including Mega Pidgeot), Hoothoot, Taillow, Starly, Pidove, Fletchling, Pikipek, Rookidee and Wattrel, including their evolutions. No species Research unlock or live acquisition source; reserved for a future Falkner reward.
+
 Innate, Powerful, and Ancestral Memories can grant an identified Pokémon form’s compatible Research TMs early, through levels 3, 4, and 5 respectively. They award the same unique reusable TM items, not XP, levels, or additional battle move slots. Slight Glimmer in Dark Cave is the only authored Memory source and awards one Innate Memory.
 
 Hyper Drill now comes from Dunsparce at species Research Level 2 (50 XP), before its move-based evolution. Both Dudunsparce forms can equip Rock Smash and grant its battle TM at species Research Level 2. Rock Smash does not gain field use.

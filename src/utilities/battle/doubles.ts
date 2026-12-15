@@ -14,7 +14,8 @@ import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy } 
 import { applyHeldItemIfTriggered } from './held-items'
 import { restoreConsumedBerryByAbility } from './held-items'
 import { processEndTurnStatusDamage, processEndTurnWeatherDamageForState } from './turn-logic'
-import { processSecondaryStatusesForTurnEnd } from './secondary-statuses'
+import { applySecondaryStatusesFromMove, processSecondaryStatusesForTurnEnd } from './secondary-statuses'
+import { tryReflectAttackDamage } from './multi-hit'
 import { clearPokemonSecondaryStatuses, clearSourceLinkedTrapSecondaryStatuses, processSecondaryStatusesForSwitch } from './secondary-statuses'
 import { processDelayedMoveDamage } from './move-effects'
 import { processTerrainTurnEffects } from './terrain-effects'
@@ -194,6 +195,15 @@ type DoublesMessageCollector = {
 
 function applySimpleMoveEffects(state: BattleState, side: DoublesSide, actor: BattlePokemon, target: BattlePokemon, move: MoveConfig, damage: number, random: () => number, messages: DoublesMessageCollector, applyRuntime:boolean) {
   const allyBenefit=move.doublesTarget==='ally'||move.doublesTarget==='both-allies'
+  const reflectionStatuses = move.secondaryStatuses?.filter((status) =>
+    status.effects.some((effect) => effect.type === 'attack-reflection'),
+  )
+  if (reflectionStatuses?.length) {
+    messages.push(...applySecondaryStatusesFromMove({
+      move: { secondaryStatuses: reflectionStatuses }, state, attacker: actor,
+      defender: target, sourceSide: side, random,
+    }))
+  }
   for (const buff of move.buffs ?? []) {
     const mon = allyBenefit ? target : buff.target === 'enemy' ? target : actor
     if (random() * 100 >= (buff.chance ?? 100)) continue
@@ -483,6 +493,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
           messages.push(combat.message)
           messages.push(...processDoublesPartnerProtection(state,t.side,t.slot,previousStatus,previousStages))
           pushEvent({type:'attack',actorSide:side,targetSide:t.side,actorIndex:index,targetIndex,damage:combat.dmg,hpAfter:target.currentHp,attackType:combat.usedType??actor.types[0],message:combat.message})
+          if (combat.reflectedDamage) {
+            pushEvent({ type: 'hp-change', side, pokemonIndex: index, amount: combat.reflectedDamage,
+              hpAfter: actor.currentHp, kind: 'damage', message: `${actor.name} took the reflected hit.` })
+          }
           if (side==='player') {
             if (phaseKey(activePhase)) phaseDamage[phaseKey(activePhase)!].damageDealt += combat.dmg
           } else {
@@ -523,8 +537,21 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         const multiplier = move ? resolveMoveDamageMultiplier(move, target.types, random, state.weather?.weather).damageMultiplier : 1
         const result = calculateDamage(actor, target, stance, stanceMultiplier * multiplier, type, undefined, undefined, move?.critChance, state.weather?.weather, undefined, { terrain: state.terrain?.terrain, moveId: move?.id, currentTurn: state.turn })
         type = result.usedType
+        const damageMultiplier = getDoublesDamageMultiplier(state,side,currentSlot,t.side,t.slot,stance,type)
+        const reflection = tryReflectAttackDamage({
+          state, attacker: actor, attackerSide: side, defender: target, defenderSide: t.side,
+          attackType: type, baseDamage: Math.floor(result.damage * damageMultiplier),
+        })
+        if (reflection) {
+          messages.push(...reflection.messages)
+          if (reflection.reflectedDamage) {
+            pushEvent({ type: 'hp-change', side, pokemonIndex: index, amount: reflection.reflectedDamage,
+              hpAfter: actor.currentHp, kind: 'damage', message: `${actor.name} took the reflected hit.` })
+          }
+          continue
+        }
         const ability = applyBattleAbilityDamageModifiers({attacker:actor, defender:target, damage:result.damage, attackStance:stance, attackType:type, typeEffectiveness:result.typeEffectiveness})
-        damage = Math.min(target.currentHp,Math.floor(ability.damage*getDoublesDamageMultiplier(state,side,currentSlot,t.side,t.slot,stance,type)))
+        damage = Math.min(target.currentHp,Math.floor(ability.damage*damageMultiplier))
         target.currentHp -= damage
         messages.push(...ability.messages)
         if (side === 'player' && t.side === 'enemy') {

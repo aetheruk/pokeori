@@ -112,7 +112,9 @@ export function stepTrajectoryState(type: 'snake' | 'brick-breaker', settings: a
       state.score += settings.foodScore
       spawnPickups(state, settings, type)
       placeFood(state, settings)
-      if (!state.food || (!settings.endless?.enabled && settings.winScore !== undefined && state.score >= settings.winScore)) state.status = 'won'
+      const finite = !settings.endless?.enabled && settings.winScore !== undefined
+      if (finite && state.score >= settings.winScore) state.status = 'won'
+      else if (!state.food) state.status = finite ? 'lost' : 'won'
     }
   } else {
     const difference = state.targetPaddleX - state.paddleX

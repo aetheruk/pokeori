@@ -16,13 +16,35 @@ export const SAGE_JINS_TRIAL_TASK_ID = 'sage-jins-trial'
 export const NATURES_BLESSING_TASK_ID = 'sprout-tower-natures-blessing'
 export const SAGE_EDMONDS_TRIAL_TASK_ID = 'sage-edmonds-trial'
 export const CLEANSING_THE_TOWER_TASK_ID = 'sprout-tower-cleansing-the-tower'
+export const SAGE_NICOS_TRIAL_TASK_ID = 'sage-nicos-trial'
+export const BERRY_SQUASHING_GAME_ID = 'sprout-tower-berry-squashing'
+export const SUFFICIENTLY_SQUASHED_TASK_ID = 'sprout-tower-sufficiently-squashed'
+export const SAGE_CHOWS_TRIAL_TASK_ID = 'sage-chows-trial'
+export const SAGELY_SUPPLIES_TASK_ID = 'sprout-tower-sagely-supplies'
+export const RETURNING_TO_SPROUT_TOWER_TASK_ID = 'returning-to-sprout-tower'
+export const ELDER_SAGE_LI_BATTLE_ID = 'elder-sage-li-battle'
+export const LIS_LAST_STAND_TASK_ID = 'lis-last-stand'
 export const SPROUT_TOWER_B2F_CATCH_ID = 'sprout-tower-b2f-catch'
 export const SPROUT_TOWER_2F_BATTLE_ID = 'sprout-tower-2f-battle'
 export const SPROUT_TOWER_BACKGROUND = '/backgrounds/johto-sprout-tower.avif'
+export const SPROUT_TOWER_LI_ICON = { type: 'trainer', id: 'li' } satisfies TaskIcon
+
+export const elderSageLiWin: TaskCondition = {
+  type: 'battle_result',
+  targetId: ELDER_SAGE_LI_BATTLE_ID,
+  battleStatus: 'win',
+  count: 1,
+}
 
 export const SPROUT_TOWER_UNLOCK_REQUIREMENTS: TaskCondition[] = [
   { type: 'task_completed', targetId: VIOLET_SWAYING_SAGE_TASK_ID },
 ]
+
+export const berrySquashingWin: TaskCondition = {
+  type: 'game_result',
+  targetId: BERRY_SQUASHING_GAME_ID,
+  battleStatus: 'win',
+}
 
 const floorIcon: TaskIcon = { type: 'pokemon', id: '19' }
 const floorRequirements: TaskCondition[] = [{ type: 'task_completed', targetId: SAGE_NEALS_TRIAL_TASK_ID }]
