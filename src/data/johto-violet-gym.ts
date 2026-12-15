@@ -20,8 +20,13 @@ export const violetGymWin: TaskCondition = {
   count: 1,
 }
 
+export const violetGymTypeExceptionAbilityId = 'levitate'
+
 export const violetGymTeam: TaskCondition = {
   type: 'battle_team',
   label: 'Bring at least three Pokémon. Every member of your Battle Team must be Flying-type.',
-  battleTeamCheck: { position: 'all', type: 'flying', qty: 3 },
+  battleTeamCheck: {
+    position: 'all', type: 'flying', qty: 3,
+    typeExceptionAbilityId: violetGymTypeExceptionAbilityId,
+  },
 }

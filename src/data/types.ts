@@ -254,6 +254,8 @@ export interface BattleConfig {
   bannedPlayerTypes?: PokemonTypeName[]
   /** Each participating player Pokemon must have at least one of these types. */
   allowedPlayerTypes?: PokemonTypeName[]
+  /** Alternative to the allowed-player-types gate; not shown in the battle rules. */
+  allowedPlayerTypeExceptionAbilityId?: string
   /** Battle-floor effect applied to every player Pokemon when the battle starts. */
   playerTeamInitialStatus?: StatusEffectId
   maxPokemon: number // Required, 1-6

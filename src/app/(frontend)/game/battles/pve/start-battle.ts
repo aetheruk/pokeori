@@ -24,7 +24,7 @@ import {
 } from '@/utilities/battle/battle-logic'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { getGameUserData } from '@/utilities/game-data'
-import { checkRequirement, isPokemonEligible } from '@/utilities/requirements'
+import { checkRequirement, isPokemonEligible, matchesPokemonTypeOrAbility } from '@/utilities/requirements'
 import type { BattleState } from '@/utilities/battle/types'
 import { processDoublesEntry } from '@/utilities/battle/doubles'
 import type { User, Pokemon } from '@/payload-types'
@@ -581,12 +581,11 @@ export async function startBattleFromConfig(
 
   if (battleConfig.allowedPlayerTypes?.length) {
     const allowedTypes = battleConfig.allowedPlayerTypes
-    const invalidPokemon = battleTeamDocs.find((pokemon) => {
-      const types = getPokemonForm(pokemon.formId)?.types || []
-      return !types.some((type) =>
-        allowedTypes.includes(type.toLowerCase() as (typeof allowedTypes)[number]),
-      )
-    })
+    const invalidPokemon = battleTeamDocs.find((pokemon) =>
+      !matchesPokemonTypeOrAbility(
+        pokemon, allowedTypes, battleConfig.allowedPlayerTypeExceptionAbilityId,
+      ),
+    )
     if (invalidPokemon) {
       const labels = allowedTypes.map((type) => `${type[0].toUpperCase()}${type.slice(1)}`)
       const name = invalidPokemon.name || getPokemonForm(invalidPokemon.formId)?.name || 'A participating Pokemon'

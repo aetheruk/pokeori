@@ -1,5 +1,7 @@
 **Kanto habitat names (0.69.144):** Both versions of Charmander’s Den now display as **(Not) Cerulean Cave**, and both versions of Squirtle Cove as **Vermilion Cove**. Unlocks, encounter pools, recipe drops and progress IDs are unchanged.
 
+**Violet Gym hidden eligibility (0.69.144):** A Pokémon with the stored Levitate ability can fill any Flying-type slot in the challenge and its three trainer battles. The full-team and three-member minimum still apply; the Explore description and displayed criterion do not reveal the exception.
+
 **Kanto starter habitats (0.69.143):** The final, cost-free Charmander’s Den, Secret Garden, and Squirtle Cove now offer Catch, wild Battle and Field Research. Each still unlocks on completion of its follow-up task (Growlithe Knows the Way, Garden Trust, or Cove Regular), available after three catches in the original encounter and unchanged prerequisite progression. The original catch areas remain starter-only. Each final pool uses a 10% starter slot and three 30% slots: the Den adds Paras, Sandshrew and Zubat; the Garden adds Pikachu, Weedle and Caterpie; the Cove adds Psyduck, Magikarp and Poliwag. The existing Catch recipe drops and level ranges are unchanged.
 
 **Kanto Plant Store Room (0.69.143):** After **Such Devastation**, the same Cerulean City card offers Catch, wild Battle and Field Research at levels 12–18. Its shared pool is Elekid 35%, Voltorb 30%, Pikachu 30% and Magnemite 5%. Route 10’s separate pools are unchanged.

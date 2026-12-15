@@ -107,6 +107,7 @@ mock.module('@/utilities/redis', () => ({
 
 mock.module('payload', () => ({
   getPayload: mock(async () => ({
+    db: { async updateOne() { return null } },
     async findByID({ collection, id }: { collection: string; id: string }) {
       if (collection === 'users' && id === 'rival-1') return rivalUser
       return null
@@ -143,6 +144,32 @@ mock.module('payload', () => ({
 }))
 
 describe('PVE battle start', () => {
+  test('Violet Gym waves accept Levitate but reject a grounded non-Flying Pokémon', async () => {
+    const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+    const { violetGymBattles } = await import('@/data/battles/entries/violet-gym')
+    const original = [...playerPokemon]
+    const bronzong = { ...makePokemon('bronzong', 'player-1', 437, 1), ability: 'levitate' }
+    try {
+      for (const config of violetGymBattles) {
+        playerPokemon.splice(0, playerPokemon.length, bronzong,
+          makePokemon('pidgeot', 'player-1', 18, 2),
+          makePokemon('fearow', 'player-1', 22, 3))
+        const started = await startBattleFromConfig(playerUser, config)
+        expect(started.success).toBe(true)
+        expect(started.state?.playerTeam[0].speciesId).toBe(437)
+        playerPokemon[0] = { ...bronzong, ability: 'heatproof' }
+        const denied = await startBattleFromConfig(playerUser, config)
+        expect(denied.success).toBe(false)
+        expect(denied.error).toContain('does not qualify')
+        expect(denied.error?.toLowerCase()).not.toContain('levitate')
+        redisStore.clear()
+      }
+    } finally {
+      playerPokemon.splice(0, playerPokemon.length, ...original)
+      redisStore.clear()
+    }
+  })
+
   test('type-only trials accept dual types and ignore unused slots, while bans still check the full team', async () => {
     const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
     const original = [...playerPokemon]
