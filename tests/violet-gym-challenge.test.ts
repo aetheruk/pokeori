@@ -64,6 +64,9 @@ test('the three battles have the correct opponents, limits, and no individual pa
     VIOLET_GYM_ABE_BATTLE_ID, VIOLET_GYM_ROD_BATTLE_ID, VIOLET_GYM_FALKNER_BATTLE_ID,
   ])
   const waves = targets.map(({ targetId }) => battles.find(({ id }) => id === targetId)!)
+  expect(waves.map(({ trainerName, title }) => [trainerName, title])).toEqual([
+    ['Abe', 'Bird Keeper'], ['Rod', 'Bird Keeper'], ['Falkner', 'Gym Leader'],
+  ])
   expect(waves.map(({ maxPokemon, enemyTeam }) =>
     [maxPokemon, enemyTeam.map(({ speciesId, level }) => [speciesId, level])],
   )).toEqual([[1, [[22, 52]]], [1, [[18, 52]]], [3, [[227, 45], [85, 46], [18, 50]]]])
