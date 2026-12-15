@@ -1,4 +1,5 @@
 import { Location } from '../../types'
+import { secretGarden } from '../../kanto-starter-habitats'
 
 export const viridianForestLocations: Location[] = [
   {
@@ -189,44 +190,5 @@ export const viridianForestLocations: Location[] = [
     ],
     rewards: [],
   },
-  {
-    id: 'viridian-secret-garden-open',
-    overrides: 'viridian-secret-garden',
-    name: 'Secret Garden',
-    description:
-      'A hidden garden deep in Viridian Forest. The Bulbasaur are comfortable enough to appear whenever the garden is quiet.',
-    category: 'Kanto',
-    subCategory: 'Viridian Forest',
-    icon: {
-      type: 'pokemon',
-      id: '1',
-    },
-    background: '/backgrounds/forest.avif',
-    timer: 20,
-    levelRange: {
-      min: 5,
-      max: 8,
-    },
-    requirements: [
-      {
-        type: 'task_completed',
-        targetId: 'secret-garden-trust',
-      },
-    ],
-    criteria: [],
-    encounters: [
-      {
-        speciesId: 1,
-        formId: '1',
-        chance: 100,
-      },
-    ],
-    rewards: [
-      {
-        type: 'task_complete',
-        targetId: 'regular-seed-recipe',
-        dropChance: 12,
-      },
-    ],
-  },
+  secretGarden,
 ]

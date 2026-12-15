@@ -1,4 +1,5 @@
 import { Location } from '../../types'
+import { charmanderDen } from '../../kanto-starter-habitats'
 
 export const ceruleanCityLocations: Location[] = [
   {
@@ -313,45 +314,7 @@ export const ceruleanCityLocations: Location[] = [
       },
     ],
   },
-  {
-    id: 'charmander-den-growlithe',
-    overrides: 'charmander-den',
-    name: "Charmander's Den",
-    description:
-      "Growlithe has made the trip enough times to know the way by heart. No sticks needed.",
-    category: 'Kanto',
-    subCategory: 'Cerulean City',
-    icon: {
-      type: 'pokemon',
-      id: '4',
-    },
-    background: '/backgrounds/cave.avif',
-    requirements: [
-      {
-        type: 'task_completed',
-        targetId: 'growlithe-knows-the-way',
-      },
-    ],
-    encounters: [
-      {
-        speciesId: 4,
-        chance: 100,
-        formId: '4',
-      },
-    ],
-    levelRange: {
-      min: 5,
-      max: 5,
-    },
-    rewards: [
-      {
-        type: 'task_complete',
-        targetId: 'dusty-charcoal-recipe',
-        dropChance: 12,
-      },
-    ],
-    criteria: [],
-  },
+  charmanderDen,
   {
     id: 'route-25',
     name: 'Route 25',

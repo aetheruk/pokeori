@@ -1,4 +1,5 @@
 import { BattleConfig } from '../../types'
+import { plantStoreRoomActivity, plantStoreRoomEncounters, plantStoreRoomId, plantStoreRoomLevelRange } from '../../route-10-plant-store-room'
 import { trainerPokeDollarReward } from '../trainer-payouts'
 
 export const route10Battles: BattleConfig[] = [
@@ -32,6 +33,18 @@ export const route10Battles: BattleConfig[] = [
     ],
     rewards: [],
     maxPokemon: 1,
+  },
+  {
+    ...plantStoreRoomActivity,
+    id: `${plantStoreRoomId}-battle`,
+    isWildBattle: true,
+    allowVariantCatches: true,
+    maxPokemon: 1,
+    enemyAttackTelegraphChance: 2,
+    enemyTeam: plantStoreRoomEncounters.map(({ speciesId, formId, chance }) => ({
+      speciesId, formId, chance, level: plantStoreRoomLevelRange,
+    })),
+    rewards: [],
   },
   {
     id: 'route-10-picknicker-heidi',

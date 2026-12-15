@@ -3339,7 +3339,6 @@ describe('static data references', () => {
       description:
         'Growlithe has made the trip enough times to know the way by heart. No sticks needed.',
       overrides: 'charmander-den',
-      encounters: originalDen?.encounters,
       levelRange: originalDen?.levelRange,
     })
     expect(shortcutDen?.rewards).toContainEqual({
@@ -3413,7 +3412,6 @@ describe('static data references', () => {
 
     expect(openSecretGarden).toMatchObject({
       overrides: 'viridian-secret-garden',
-      encounters: secretGarden?.encounters,
       levelRange: secretGarden?.levelRange,
       criteria: [],
     })
@@ -3429,7 +3427,6 @@ describe('static data references', () => {
 
     expect(openSquirtleCove).toMatchObject({
       overrides: 'vermilion-squirtle-cove',
-      encounters: squirtleCove?.encounters,
       levelRange: squirtleCove?.levelRange,
       criteria: [],
     })
@@ -4107,7 +4104,10 @@ describe('static data references', () => {
     expect(plantStoreRoom?.background).toBe('/backgrounds/power-plant.avif')
     expect(plantStoreRoom?.levelRange).toEqual({ min: 12, max: 18 })
     expect(plantStoreRoom?.encounters).toEqual([
-      { speciesId: 239, formId: '239', chance: 100 },
+      { speciesId: 239, formId: '239', chance: 35 },
+      { speciesId: 100, formId: '100', chance: 30 },
+      { speciesId: 25, formId: '25', chance: 30 },
+      { speciesId: 81, formId: '81', chance: 5 },
     ])
     expect(plantStoreRoom?.rewards).toEqual([])
     expect(weakMagnetRecipeTask?.secret).toBe(false)

@@ -1,11 +1,19 @@
-import { redirect } from 'next/navigation'
 import { GameShell } from '@/components/game/game-shell'
+import { GameStartup } from '@/components/game/game-startup'
 import {
   getGameRequestContext,
   getSaffronTakeoverForUser,
 } from '@/utilities/game-request-context'
 
-export default async function GameLayout({
+export default function GameLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <GameStartup>
+      <GameContent>{children}</GameContent>
+    </GameStartup>
+  )
+}
+
+async function GameContent({
   children,
 }: {
   children: React.ReactNode

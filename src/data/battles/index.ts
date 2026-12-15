@@ -6,6 +6,7 @@ import { pewterCityBattles } from './entries/pewter-city'
 import { mtMoonBattles } from './entries/mt-moon'
 import { ceruleanCityBattles } from './entries/cerulean-city'
 import { vermilionCityBattles } from './entries/vermilion-city'
+import { kantoStarterHabitatBattles } from './entries/kanto-starter-habitats'
 import { ssAnneBattles } from './entries/ss-anne'
 import { diglettsCaveBattles } from './entries/digletts-cave'
 import { route10Battles } from './entries/route-10'
@@ -57,6 +58,7 @@ const authoredBattles: BattleConfig[] = [
   ...mtMoonBattles,
   ...ceruleanCityBattles,
   ...vermilionCityBattles,
+  ...kantoStarterHabitatBattles,
   ...ssAnneBattles,
   ...diglettsCaveBattles,
   ...route10Battles,

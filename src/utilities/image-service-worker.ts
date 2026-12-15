@@ -6,6 +6,7 @@ export function createImageServiceWorker(version: string) {
 // Client release: ${version}
 const CACHE = ${JSON.stringify(IMAGE_CACHE_NAME)}
 const META_CACHE = 'pokeori-image-manifests-v1'
+const CACHE_LOOKUP_BUDGET_MS = 120
 const manifestKey = '/api/game-images?release=' + ${JSON.stringify(version)}
 let manifest
 let imagesByPath
@@ -25,6 +26,17 @@ const getImages = () => {
   return manifest
 }
 const keyFor = (path, revision) => path + '?revision=' + revision
+const waitForCache = async (lookup) => {
+  let timer
+  try {
+    return await Promise.race([
+      lookup,
+      new Promise(resolve => { timer = setTimeout(() => resolve({ timedOut: true }), CACHE_LOOKUP_BUDGET_MS) }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 const verifyAndStore = async (path, revision, response) => {
   if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/')) return
   const digestResponse = response.clone()
@@ -68,68 +80,44 @@ self.addEventListener('fetch', (event) => {
   }
   // Only public artwork and the Next image endpoint are candidates.
   if (!optimized && !/\\.(avif|webp|png|jpe?g|gif|svg|ico)$/i.test(path)) return
-  const imagesAtRequest = imagesByPath
-  let bundledAssetPromise
-  const getBundledAsset = () => {
-    if (!bundledAssetPromise) bundledAssetPromise = (async () => {
-      const revision = imagesAtRequest?.get(path)
-      if (!revision) return null
-      const cache = await caches.open(CACHE)
-      const key = keyFor(path, revision)
-      const cached = await cache.match(key)
-      if (cached) return { response: cached, store: Promise.resolve() }
-      const response = await fetch(key, { cache: 'reload' })
-      const store = verifyAndStore(path, revision, response)
-      return { response, store }
-    })()
-    return bundledAssetPromise
-  }
+  const cold = !imagesByPath
+  const revision = imagesByPath?.get(path)
+  if (!cold && !revision) return
+  const lookup = (async () => {
+    const cache = await caches.open(CACHE)
+    const response = revision
+      ? await cache.match(keyFor(path, revision))
+      : await cache.match(new Request(new URL(path, self.location.origin)), { ignoreSearch: true })
+    return { response }
+  })().catch(() => ({}))
 
-  let downloadedAssetPromise
-  const getDownloadedAsset = () => {
-    if (!downloadedAssetPromise) downloadedAssetPromise = (async () => {
-      const cache = await caches.open(CACHE)
-      const revision = imagesAtRequest?.get(path)
-      if (revision) return cache.match(keyFor(path, revision))
-      return cache.match(
-        new Request(new URL(path, self.location.origin)),
-        { ignoreSearch: true },
-      )
-    })()
-    return downloadedAssetPromise
-  }
-
-  // If idle preparation has not run yet, begin fetching the small revision
-  // manifest in the background on first image use. The current image still
-  // follows its regular network path without waiting for it.
-  const cacheWork = getDownloadedAsset().then(downloaded => {
-    if (downloaded) return undefined
-    return imagesAtRequest
-      ? getBundledAsset().then(asset => asset?.store)
-      : getImages().then(() => undefined)
-  })
-  event.waitUntil(cacheWork.catch(() => { /* Online images must not depend on storage. */ }))
-
-  event.respondWith((async () => {
-    // Explicitly downloaded images are already verified and keyed by their
-    // original URL. Serve them before the deferred manifest is ready so a
-    // cold worker start does not force the first screen onto the network.
-    try {
-      const downloaded = await getDownloadedAsset()
-      if (downloaded) return downloaded
-    } catch { /* Storage restrictions must not block online play. */ }
-
-    // Cached bundled art is instant. On a miss, return verified-revision
-    // bytes as soon as they arrive, while digesting and storing a clone in the
-    // event's background lifetime.
-    if (imagesAtRequest) {
+  // Do one lookup per image. A slow CacheStorage read must not hold the
+  // original request indefinitely or trigger two competing image downloads.
+  const choice = waitForCache(lookup)
+  const artwork = choice.then(async ({ response, timedOut }) => {
+    if (response) return { response }
+    if (revision && !timedOut) {
       try {
-        const asset = await getBundledAsset()
-        if (asset) return asset.response
-      } catch { /* Storage restrictions must not block online play. */ }
+        const revised = await fetch(keyFor(path, revision), { cache: 'reload' })
+        if (revised.ok && revised.headers.get('Content-Type')?.startsWith('image/')) {
+          return { response: revised, store: verifyAndStore(path, revision, revised) }
+        }
+      } catch { /* Try the original request before declaring the image unavailable. */ }
     }
-    return fetch(event.request)
-  })())
+    try {
+      return { response: await fetch(event.request) }
+    } catch (error) {
+      // If the network is down, a slow downloaded image is still useful.
+      const late = timedOut ? await waitForCache(lookup) : {}
+      if (late.response) return { response: late.response }
+      throw error
+    }
+  })
+  event.waitUntil(Promise.all([
+    artwork.then(asset => asset.store).catch(() => {}),
+    choice.then(({ response }) => cold && !response ? getImages() : undefined).catch(() => {}),
+  ]))
+  event.respondWith(artwork.then(asset => asset.response))
 })
 `
 }

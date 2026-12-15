@@ -1,4 +1,5 @@
 import { Location } from '../../types'
+import { squirtleCove } from '../../kanto-starter-habitats'
 
 export const vermilionCityLocations: Location[] = [
   {
@@ -133,38 +134,5 @@ export const vermilionCityLocations: Location[] = [
     rewards: [],
     timer: 45,
   },
-  {
-    id: 'vermilion-squirtle-cove-open',
-    overrides: 'vermilion-squirtle-cove',
-    name: 'Squirtle Cove',
-    description:
-      'The Squad has decided you count as a regular. Snacks are still appreciated, but no longer inspected.',
-    category: 'Kanto',
-    subCategory: 'Vermilion City',
-    icon: {
-      type: 'pokemon',
-      id: '7',
-    },
-    background: '/backgrounds/beach.avif',
-    levelRange: {
-      min: 8,
-      max: 12,
-    },
-    requirements: [
-      {
-        type: 'task_completed',
-        targetId: 'squirtle-cove-regular',
-      },
-    ],
-    criteria: [],
-    encounters: [{ speciesId: 7, formId: '7', chance: 100 }],
-    rewards: [
-      {
-        type: 'task_complete',
-        targetId: 'magic-water-recipe',
-        dropChance: 12,
-      },
-    ],
-    timer: 45,
-  },
+  squirtleCove,
 ]
