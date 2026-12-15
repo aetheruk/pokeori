@@ -22,7 +22,6 @@ const wave = {
   gridAdventureOnly: true,
   disableRewards: true,
   disableLossPayout: true,
-  trainerItems: [{ itemId: 'battle-hyper-potion', quantity: 1 }],
   rewards: [],
 } satisfies Partial<BattleConfig>
 
@@ -37,7 +36,7 @@ export const violetGymBattles: BattleConfig[] = [
     description: 'First wave of the Violet Gym Challenge.',
     icon: birdKeeper,
     maxPokemon: 1,
-    enemyTeam: [{ speciesId: 22, formId: '22', level: 52 }],
+    enemyTeam: [{ speciesId: 22, formId: '22', level: 47 }],
   },
   {
     ...wave,
@@ -49,7 +48,7 @@ export const violetGymBattles: BattleConfig[] = [
     description: 'Second wave of the Violet Gym Challenge.',
     icon: birdKeeper,
     maxPokemon: 1,
-    enemyTeam: [{ speciesId: 18, formId: '18', level: 52 }],
+    enemyTeam: [{ speciesId: 18, formId: '18', level: 47 }],
   },
   {
     ...wave,
@@ -61,10 +60,11 @@ export const violetGymBattles: BattleConfig[] = [
     description: 'Final wave of the Violet Gym Challenge.',
     icon: VIOLET_GYM_FALKNER_ICON,
     maxPokemon: 3,
+    trainerItems: [{ itemId: 'battle-hyper-potion', quantity: 1 }],
     enemyTeam: [
-      { speciesId: 227, formId: '227', level: 45 },
-      { speciesId: 85, formId: '85', level: 46 },
-      { speciesId: 18, formId: '18', level: 50 },
+      { speciesId: 227, formId: '227', level: 43 },
+      { speciesId: 85, formId: '85', level: 44 },
+      { speciesId: 18, formId: '18', level: 48 },
     ],
   },
 ]

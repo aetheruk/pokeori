@@ -69,11 +69,14 @@ test('the three battles have the correct opponents, limits, and no individual pa
   ])
   expect(waves.map(({ maxPokemon, enemyTeam }) =>
     [maxPokemon, enemyTeam.map(({ speciesId, level }) => [speciesId, level])],
-  )).toEqual([[1, [[22, 52]]], [1, [[18, 52]]], [3, [[227, 45], [85, 46], [18, 50]]]])
+  )).toEqual([[1, [[22, 47]]], [1, [[18, 47]]], [3, [[227, 43], [85, 44], [18, 48]]]])
+  expect(waves.map(({ trainerItems }) => trainerItems ?? [])).toEqual([
+    [], [], [{ itemId: 'battle-hyper-potion', quantity: 1 }],
+  ])
   for (const wave of waves) {
     expect(wave).toMatchObject({
       gridAdventureOnly: true, disableRewards: true, disableLossPayout: true, rewards: [],
-      trainerItems: [{ itemId: 'battle-hyper-potion', quantity: 1 }], allowedPlayerTypes: ['flying'],
+      allowedPlayerTypes: ['flying'],
     })
   }
 })
