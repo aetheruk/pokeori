@@ -51,8 +51,10 @@ function setup() {
   const requests: string[] = []
   let manifestRequests = 0
   let content = 'first'
+  let imageCacheDelay: Promise<void> | undefined
   const caches = {
     async open(name: string) {
+      if (name === IMAGE_CACHE_NAME) await imageCacheDelay
       if (!stores.has(name)) stores.set(name, new MemoryCache())
       return stores.get(name)!
     },
@@ -78,7 +80,10 @@ function setup() {
       URL,
       Request,
       crypto,
-      fetch: async (url: string) => {
+      setTimeout,
+      clearTimeout,
+      fetch: async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url
         if (url === '/api/game-images') {
           manifestRequests += 1
           return Response.json([
@@ -133,6 +138,7 @@ function setup() {
       return manifestRequests
     },
     worker,
+    holdImageCache: (until: Promise<void>) => { imageCacheDelay = until },
     setContent: (value: string) => {
       content = value
     },
@@ -224,6 +230,16 @@ describe('image downloads across releases', () => {
     expect(
       await worker.fetch('/_next/image?url=https://external.test/art.png'),
     ).toBeUndefined()
+  })
+
+  test('uses the network once when the artwork cache stalls', async () => {
+    const state = setup()
+    const worker = state.worker('1.0.0')
+    await worker.prepare()
+    state.holdImageCache(new Promise(() => {}))
+
+    expect(await (await worker.fetch('/art.png'))?.text()).toBe('first')
+    expect(state.requests).toEqual([`${origin}/art.png`])
   })
 
   test('manifest hashes file contents, includes nested images, and excludes audio', async () => {
