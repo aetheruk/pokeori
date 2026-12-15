@@ -1421,12 +1421,12 @@ describe('artisan recipes', () => {
       {
         type: 'fire',
         recipeId: 'dusty-charcoal-recipe',
-        source: "Charmander's Den catches",
+        source: '(Not) Cerulean Cave catches',
       },
       {
         type: 'water',
         recipeId: 'magic-water-recipe',
-        source: 'Squirtle Cove catches',
+        source: 'Vermilion Cove catches',
       },
       {
         type: 'electric',

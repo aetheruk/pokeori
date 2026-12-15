@@ -280,6 +280,18 @@ function matchesPokemonOriginValue(
   )
 }
 
+export function matchesPokemonTypeOrAbility(
+  pokemon: Pick<Pokemon, 'formId' | 'ability'>,
+  allowedTypes: readonly string[],
+  exceptionAbilityId?: string,
+): boolean {
+  if (exceptionAbilityId && pokemon.ability?.toLowerCase() === exceptionAbilityId.toLowerCase())
+    return true
+  return getPokemonForm(pokemon.formId)?.types.some(
+    (type) => allowedTypes.some((allowed) => type.toLowerCase() === allowed.toLowerCase()),
+  ) ?? false
+}
+
 export function isPokemonEligible(
   pokemon: Pokemon,
   criteria: PokemonCriteria,
@@ -768,7 +780,8 @@ export function getRequirementProgress(
         const criteria: PokemonCriteria = {}
         if (check.speciesId !== undefined) criteria.speciesId = check.speciesId
         if (check.formId !== undefined) criteria.formId = check.formId
-        if (check.type !== undefined) criteria.type = check.type
+        if (check.type && !matchesPokemonTypeOrAbility(p, [check.type], check.typeExceptionAbilityId))
+          return false
         if (check.region !== undefined) criteria.region = check.region
         if (check.location !== undefined) criteria.location = check.location
         if (check.locationId !== undefined)

@@ -8,15 +8,15 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 const starterHabitats = [
   {
     originalId: 'charmander-den', finalId: 'charmander-den-growlithe',
-    taskId: 'growlithe-knows-the-way', species: [4, 46, 27, 41], recipe: 'dusty-charcoal-recipe',
+    taskId: 'growlithe-knows-the-way', name: '(Not) Cerulean Cave', species: [4, 46, 27, 41], recipe: 'dusty-charcoal-recipe',
   },
   {
     originalId: 'viridian-secret-garden', finalId: 'viridian-secret-garden-open',
-    taskId: 'secret-garden-trust', species: [1, 25, 13, 10], recipe: 'regular-seed-recipe',
+    taskId: 'secret-garden-trust', name: 'Secret Garden', species: [1, 25, 13, 10], recipe: 'regular-seed-recipe',
   },
   {
     originalId: 'vermilion-squirtle-cove', finalId: 'vermilion-squirtle-cove-open',
-    taskId: 'squirtle-cove-regular', species: [7, 54, 129, 60], recipe: 'magic-water-recipe',
+    taskId: 'squirtle-cove-regular', name: 'Vermilion Cove', species: [7, 54, 129, 60], recipe: 'magic-water-recipe',
   },
 ]
 
@@ -47,7 +47,7 @@ test('Kanto Plant Store Room opens all three modes together with the same four w
   expect(research.settings.pokemonPool).toEqual(pool.map(({ chance, ...slot }) => ({ ...slot, weight: chance })))
 })
 
-for (const { originalId, finalId, taskId, species, recipe } of starterHabitats) {
+for (const { originalId, finalId, taskId, name, species, recipe } of starterHabitats) {
   test(`${finalId} preserves the three-catch path and shares its final pool across Explore slots`, () => {
     const initial = locations.find(({ id }) => id === originalId)!
     const final = locations.find(({ id }) => id === finalId)!
@@ -59,6 +59,7 @@ for (const { originalId, finalId, taskId, species, recipe } of starterHabitats) 
     })
     expect(initial.encounters).toEqual([{ speciesId: species[0], formId: String(species[0]), chance: 100 }])
     expect(initial.criteria).toHaveLength(1)
+    expect(initial.name).toBe(name)
     expect(final.overrides).toBe(originalId)
     expect(final.criteria).toEqual([])
     expect(final.rewards).toEqual([{ type: 'task_complete', targetId: recipe, dropChance: 12 }])
@@ -74,7 +75,7 @@ for (const { originalId, finalId, taskId, species, recipe } of starterHabitats) 
     expect(research.settings.pokemonPool).toEqual(pool.map(({ chance, ...slot }) => ({ ...slot, weight: chance })))
     for (const entry of [final, battle, research]) {
       expect(entry).toMatchObject({
-        name: initial.name, category: 'Kanto', subCategory: initial.subCategory,
+        name, category: 'Kanto', subCategory: initial.subCategory,
         background: initial.background, requirements: [{ type: 'task_completed', targetId: taskId }],
       })
       const unlocked = (completed: boolean) => entry.requirements.every((condition) => checkRequirement({

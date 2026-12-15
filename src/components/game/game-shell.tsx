@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
 import { GameNavigation } from '@/components/game/game-navigation'
+import { GameStartupScreen, useGameStartupReady } from '@/components/game/game-startup'
 import { GameActionRecovery } from '@/components/game/shared/GameActionRecovery'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider, useUser } from '@/context/UserContext'
@@ -83,6 +84,7 @@ export function GameShell({
 }) {
   const pathname = usePathname()
   const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
+  const startupReady = useGameStartupReady()
   useAuthSessionKeepalive()
 
   useEffect(() => {
@@ -136,6 +138,7 @@ export function GameShell({
       <TakeoverRouteGuard />
       <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
       <AudioProvider>
+        {!startupReady && <GameStartupScreen />}
         <GameActionRecovery />
         <GameErrorBoundary>
           <div className="game-paper-background fixed inset-0 flex flex-col bg-game-canvas text-game-ink">

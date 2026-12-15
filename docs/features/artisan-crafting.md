@@ -59,8 +59,8 @@ Tiered material item ids stay stable as `-t1`, `-t2`, and `-t3`, but player-faci
 | Type     | Diminished recipe          | Authored prize source                       |
 | -------- | -------------------------- | ------------------------------------------- |
 | Normal   | Cotton Scarf Recipe        | Route 3 catches, 12%                        |
-| Fire     | Dusty Charcoal Recipe      | Charmander's Den post-shortcut catches, 12% |
-| Water    | Magic Water Recipe         | Squirtle Cove post-regular catches, 12%     |
+| Fire     | Dusty Charcoal Recipe      | (Not) Cerulean Cave post-shortcut catches, 12% |
+| Water    | Magic Water Recipe         | Vermilion Cove post-regular catches, 12%       |
 | Electric | Weak Magnet Recipe         | Route 10 catches, 12%                       |
 | Grass    | Regular Seed Recipe        | Secret Garden post-trust catches, 12%       |
 | Ice      | Often-Melt Ice Recipe      | Not currently authored                      |

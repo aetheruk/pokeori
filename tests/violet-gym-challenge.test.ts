@@ -58,6 +58,21 @@ test('requires at least three and checks every team member, including reserves',
   expect(team(['18', '22', '227', '25'])).toBe(false)
 })
 
+test('Levitate secretly qualifies each team slot without changing the three-Pokémon minimum', () => {
+  const staravia = { formId: '397' }
+  const gastly = { formId: '92', ability: 'levitate' }
+  const mismagius = { formId: '429', ability: 'levitate' }
+  const bronzong = { formId: '437', ability: 'levitate' }
+  const eligible = (...team: { formId: string; ability?: string }[]) => checkRequirement({
+    pokemon: team.map((pokemon) => ({ ...pokemon, onBattleTeam: true })),
+  } as RequirementData, violetGymTeam)
+  expect(eligible(staravia, gastly)).toBe(false)
+  expect(eligible(staravia, gastly, mismagius)).toBe(true)
+  expect(eligible(bronzong, gastly, mismagius)).toBe(true)
+  expect(eligible(staravia, gastly, mismagius, { ...bronzong, ability: 'heatproof' })).toBe(false)
+  expect(eligible(staravia, gastly, { formId: '437' })).toBe(false)
+})
+
 test('the three battles have the correct opponents, limits, and no individual payouts', () => {
   const targets = getRockPushObjectProofTargets(violetGymGridAdventure.settings)
   expect(targets.map(({ targetId }) => targetId)).toEqual([
@@ -76,7 +91,7 @@ test('the three battles have the correct opponents, limits, and no individual pa
   for (const wave of waves) {
     expect(wave).toMatchObject({
       gridAdventureOnly: true, disableRewards: true, disableLossPayout: true, rewards: [],
-      allowedPlayerTypes: ['flying'],
+      allowedPlayerTypes: ['flying'], allowedPlayerTypeExceptionAbilityId: 'levitate',
     })
   }
 })
@@ -139,7 +154,8 @@ test('gym trainers fill a similar fraction of a tile despite transparent sheet p
 
 test('the Flyers entry criterion renders the standard Flying-type sprite', () => {
   const item = mapCriteriaToDisplayItem(violetGymTeam)
-  const markup = renderToStaticMarkup(createElement('span', null, item.icon))
+  const markup = renderToStaticMarkup(createElement('span', null, item.icon, item.label))
   expect(item.label).toContain('Flying-type')
+  expect(markup.toLowerCase()).not.toContain('levitate')
   expect(markup).toContain('/sprites/types/default/3.avif')
 })

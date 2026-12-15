@@ -63,6 +63,7 @@ const battleTeamCheckSchema = z
     speciesId: z.number().int().positive().optional(),
     formId: z.string().optional(),
     type: z.string().optional(),
+    typeExceptionAbilityId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),

@@ -1257,7 +1257,7 @@ export const ceruleanCityTasks: Task[] = [
       },
     ],
     exitModal: {
-      title: "Charmander's Den",
+      title: '(Not) Cerulean Cave',
       background: '/backgrounds/cave.avif',
       message:
         "Growlithe will be able to take me right to the Charmander's now, he'll just need some CHARred wood to follow the scent.",
@@ -1451,7 +1451,7 @@ export const ceruleanCityTasks: Task[] = [
       title: 'No More Sticks',
       background: '/backgrounds/cave.avif',
       message:
-        "Growlithe can take me straight to the Charmander's Den now. Route 24's trees can relax.",
+        "Growlithe can take me straight to (Not) Cerulean Cave now. Route 24's trees can relax.",
       closeButtonText: 'Good Boy',
       icon: {
         type: 'pokemon',

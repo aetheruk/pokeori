@@ -278,7 +278,7 @@ export const ceruleanCityLocations: Location[] = [
   },
   {
     id: 'charmander-den',
-    name: "Charmander's Den",
+    name: charmanderDen.name,
     description: "A secret den inside (Not) Cerulean Cave. A Hiker's Growlithe led me here.",
     category: 'Kanto',
     subCategory: 'Cerulean City',

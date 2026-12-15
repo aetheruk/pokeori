@@ -99,6 +99,8 @@ export interface BattleTeamCheck {
   speciesId?: number
   formId?: string
   type?: string
+  /** Alternative to the type requirement, not to any of the other filters. */
+  typeExceptionAbilityId?: string
   region?: string | string[]
   location?: string | string[]
   locationId?: string | string[]
