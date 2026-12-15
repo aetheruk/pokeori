@@ -1,4 +1,5 @@
 import { Location } from '../../types'
+import { plantStoreRoomActivity, plantStoreRoomEncounters, plantStoreRoomId, plantStoreRoomLevelRange } from '../../route-10-plant-store-room'
 
 export const route10Locations: Location[] = [
   {
@@ -39,27 +40,10 @@ export const route10Locations: Location[] = [
     ],
   },
   {
-    id: 'route-10-plant-store-room',
-    name: 'Kanto Plant Store Room',
-    description: 'An old Power Plant storage room packed with Elekid slipping through the mountain.',
-    category: 'Kanto',
-    subCategory: 'Cerulean City',
-    icon: {
-      type: 'pokemon',
-      id: '239',
-    },
-    background: '/backgrounds/power-plant.avif',
-    levelRange: {
-      min: 12,
-      max: 18,
-    },
-    requirements: [
-      {
-        type: 'task_completed',
-        targetId: 'route-10-such-devastation',
-      },
-    ],
-    encounters: [{ speciesId: 239, formId: '239', chance: 100 }],
+    ...plantStoreRoomActivity,
+    id: plantStoreRoomId,
+    levelRange: plantStoreRoomLevelRange,
+    encounters: plantStoreRoomEncounters,
     rewards: [],
   },
 ]

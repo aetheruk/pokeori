@@ -20,6 +20,33 @@ const starterHabitats = [
   },
 ]
 
+test('Kanto Plant Store Room opens all three modes together with the same four weights', () => {
+  const id = 'route-10-plant-store-room'
+  const location = locations.find((entry) => entry.id === id)!
+  const battle = battles.find((entry) => entry.id === `${id}-battle`)!
+  const research = fieldObservationGames.find((entry) => entry.id === `${id}-field-observation`)!
+  const pool = [[239, 35], [100, 30], [25, 30], [81, 5]].map(([speciesId, chance]) => ({
+    speciesId, formId: String(speciesId), chance,
+  }))
+  const levelRange = { min: 12, max: 18 }
+  for (const entry of [location, battle, research]) {
+    expect(entry).toMatchObject({
+      name: 'Kanto Plant Store Room',
+      category: 'Kanto',
+      subCategory: 'Cerulean City',
+      requirements: [{ type: 'task_completed', targetId: 'route-10-such-devastation' }],
+      background: '/backgrounds/power-plant.avif',
+      rewards: [],
+    })
+  }
+  expect(location.encounters).toEqual(pool)
+  expect(location.levelRange).toEqual(levelRange)
+  expect(battle).toMatchObject({ isWildBattle: true, maxPokemon: 1 })
+  expect(battle.enemyTeam).toEqual(pool.map((slot) => ({ ...slot, level: levelRange })))
+  expect(research.settings.levelRange).toEqual(levelRange)
+  expect(research.settings.pokemonPool).toEqual(pool.map(({ chance, ...slot }) => ({ ...slot, weight: chance })))
+})
+
 for (const { originalId, finalId, taskId, species, recipe } of starterHabitats) {
   test(`${finalId} preserves the three-catch path and shares its final pool across Explore slots`, () => {
     const initial = locations.find(({ id }) => id === originalId)!

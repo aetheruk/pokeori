@@ -1,6 +1,21 @@
 import { FieldObservationConfig } from '../types'
+import { plantStoreRoomActivity, plantStoreRoomEncounters, plantStoreRoomId, plantStoreRoomLevelRange } from '../../../route-10-plant-store-room'
 
 export const route10FieldObservationEntries: FieldObservationConfig[] = [
+  {
+    ...plantStoreRoomActivity,
+    id: `${plantStoreRoomId}-field-observation`,
+    rewards: [],
+    settings: {
+      pokemonPool: plantStoreRoomEncounters.map(({ speciesId, formId, chance }) => ({
+        speciesId, formId, weight: chance,
+      })),
+      levelRange: plantStoreRoomLevelRange,
+      timeLimit: 12,
+      answerTimeLimit: 12,
+      difficulty: 2,
+    },
+  },
   {
     id: 'route-10-field-observation',
     name: 'Route 10',

@@ -7,7 +7,7 @@ export const kantoStarterHabitatBattles: BattleConfig[] = kantoStarterHabitats.m
   isWildBattle: true,
   allowVariantCatches: true,
   maxPokemon: 1,
-  enemyAttackTelegraphChance: 2,
+  enemyAttackTelegraphChance: habitat.subCategory === 'Viridian Forest' ? 30 : 2,
   enemyTeam: habitat.encounters.map(({ speciesId, formId, chance }) => ({
     speciesId, formId, chance, level: habitat.levelRange,
   })),
