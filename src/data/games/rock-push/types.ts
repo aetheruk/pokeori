@@ -77,6 +77,8 @@ export interface RockPushGameConfig extends BaseGameConfig {
     maxMoves?: number
     /** Optional attempt pool. Failed integrated encounters remove one life. */
     lives?: number
+    /** Require each authored battle in room order with no losses in the current run. */
+    orderedBattleWaves?: boolean
     /** Optional completion rule for open-choice boards with external activities. */
     winCondition?: RockPushWinCondition
     /** Hide authored internal barriers until the player walks into them. */

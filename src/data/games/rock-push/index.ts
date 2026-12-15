@@ -4,6 +4,7 @@ import { RockPushGameConfig } from './types'
 import { gymLeaderChronicleRockPushEntries } from './entries/gym-leader-chronicles'
 import { fuchsiaCitybasicEntries } from './entries/fuchsia-city'
 import { celadonGameCornerbasicEntries } from './entries/celadon-game-corner'
+import { violetGymGridAdventure } from './entries/violet-gym'
 import { gauntletGridAdventureEntries } from './entries/gauntlets'
 
 /** Rock Push ruleset entries; exposed to the app through grid-puzzle. */
@@ -12,4 +13,5 @@ export const basicEntries: RockPushGameConfig[] = [
   ...fuchsiaCitybasicEntries,
   ...celadonGameCornerbasicEntries,
   ...gauntletGridAdventureEntries,
+  violetGymGridAdventure,
 ]

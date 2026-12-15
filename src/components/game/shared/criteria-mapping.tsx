@@ -661,6 +661,13 @@ export function mapCriteriaToDisplayItem(
       }
 
       const qty = check.qty || 1
+      if (check.position === 'all') {
+        return {
+          icon: <Users className="w-5 h-5 text-game-moss-strong" />,
+          label: condition.label || 'Every Pokémon on your Battle Team must qualify.',
+          subLabel: 'Team Composition',
+        }
+      }
       const traitLabel = getPokemonTraitLabel(check)
       const originLabel = getPokemonOriginLabel(check)
       let description = `Put ${countLabel(qty)}${traitLabel}`

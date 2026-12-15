@@ -1,0 +1,106 @@
+import { expect, test } from 'bun:test'
+import { battles } from '@/data/battles'
+import { allGames } from '@/data/games'
+import { violetGymGridAdventure } from '@/data/games/rock-push/entries/violet-gym'
+import { items } from '@/data/items'
+import {
+  RETURNING_TO_VIOLET_GYM_TASK_ID,
+  VIOLET_GYM_ABE_BATTLE_ID,
+  VIOLET_GYM_CHALLENGE_ID,
+  VIOLET_GYM_FALKNER_BATTLE_ID,
+  VIOLET_GYM_ROD_BATTLE_ID,
+  violetGymTeam,
+} from '@/data/johto-violet-gym'
+import { LIS_LAST_STAND_TASK_ID, SPROUT_TOWER_LI_ICON } from '@/data/johto-sprout-tower'
+import { subCategories } from '@/data/sub-region-map'
+import { tasks } from '@/data/tasks'
+import { taskConditionSchema } from '@/data/tasks/condition-schema'
+import { checkRequirement, type RequirementData } from '@/utilities/requirements'
+import { getOrderedBattleWaveProgress, getRockPushObjectProofTargets, verifyRockPushProof } from '@/utilities/research/rock-push-verification'
+
+test('the unlocked activity uses Li’s map portrait and Falkner’s return scene', () => {
+  const conversation = tasks.find((task) => task.id === RETURNING_TO_VIOLET_GYM_TASK_ID)!
+  expect(subCategories['Sprout Tower'].icon).toEqual(SPROUT_TOWER_LI_ICON)
+  expect(conversation.requirements).toEqual([{ type: 'task_completed', targetId: LIS_LAST_STAND_TASK_ID }])
+  expect(conversation.enterModal?.[3].buttons[0].text).toBe('5')
+  const game = allGames.find((entry) => entry.id === VIOLET_GYM_CHALLENGE_ID)!
+  expect(game.gameType).toBe('grid-puzzle')
+  expect(game.criteria).toEqual([violetGymTeam])
+  expect(game.rewards.map(({ type, targetId, quantity, secret }) => [type, targetId, quantity, secret])).toEqual([
+    ['currency', 'pokedollars', 13800, true],
+    ['item', 'tm-mirror-wing', 1, true],
+    ['item', 'badge-johto-zephyr', 1, true],
+  ])
+  expect(game.rewards.filter((reward) => reward.type === 'item').every(({ targetId }) => items.some(({ id }) => id === targetId))).toBe(true)
+  const canStart = (briefed: boolean, wins: number) => game.requirements.every((condition) => checkRequirement({
+    completedTasks: briefed ? [{ taskId: conversation.id, count: 1 }] : [],
+    gameResults: [{ gameId: game.id, wins, losses: 1 }],
+  } as RequirementData, condition))
+  expect(canStart(false, 0)).toBe(false)
+  expect(canStart(true, 0)).toBe(true)
+  expect(canStart(true, 1)).toBe(false)
+})
+
+test('requires at least three and checks every team member, including reserves', () => {
+  expect(taskConditionSchema.safeParse(violetGymTeam).success).toBe(true)
+  const team = (forms: string[], boxed: string[] = []) => checkRequirement({
+    pokemon: [...forms.map((formId) => ({ formId, onBattleTeam: true })), ...boxed.map((formId) => ({ formId, onBattleTeam: false }))],
+  } as RequirementData, violetGymTeam)
+  expect(team([])).toBe(false)
+  expect(team(['18', '22'])).toBe(false)
+  expect(team(['18', '22', '227'], ['25'])).toBe(true)
+  expect(team(['18', '22', '227', '25'])).toBe(false)
+})
+
+test('the three battles have the correct opponents, limits, and no individual payouts', () => {
+  const targets = getRockPushObjectProofTargets(violetGymGridAdventure.settings)
+  expect(targets.map(({ targetId }) => targetId)).toEqual([
+    VIOLET_GYM_ABE_BATTLE_ID, VIOLET_GYM_ROD_BATTLE_ID, VIOLET_GYM_FALKNER_BATTLE_ID,
+  ])
+  const waves = targets.map(({ targetId }) => battles.find(({ id }) => id === targetId)!)
+  expect(waves.map(({ maxPokemon, enemyTeam }) =>
+    [maxPokemon, enemyTeam.map(({ speciesId, level }) => [speciesId, level])],
+  )).toEqual([[1, [[22, 52]]], [1, [[18, 52]]], [3, [[227, 45], [85, 46], [18, 50]]]])
+  for (const wave of waves) {
+    expect(wave).toMatchObject({
+      gridAdventureOnly: true, disableRewards: true, disableLossPayout: true, rewards: [],
+      trainerItems: [{ itemId: 'battle-hyper-potion', quantity: 1 }], allowedPlayerTypes: ['flying'],
+    })
+  }
+})
+
+test('the grid requires a fresh win in every room before it can pay out', () => {
+  const { settings } = violetGymGridAdventure
+  expect(settings.lives).toBe(1)
+  const targets = getRockPushObjectProofTargets(settings)
+  const wins = Object.fromEntries(targets.map(({ key }) => [key, 1]))
+  const wave = ['up', 'up', 'interact:up']
+  const passDoor = ['up', 'up', 'up']
+  const transcript = { kind: 'rock-push', moves: [...wave, ...passDoor, ...wave, ...passDoor, ...wave] }
+  expect(verifyRockPushProof(settings, transcript, wins).solved).toBe(true)
+  for (const { key } of targets) {
+    expect(verifyRockPushProof(settings, transcript, { ...wins, [key]: 0 }).solved).toBe(false)
+  }
+  const skipAbe = { ...transcript, moves: ['up', 'up', ...passDoor, ...wave, ...passDoor, ...wave] }
+  expect(verifyRockPushProof(settings, skipAbe, wins).solved).toBe(false)
+})
+
+test('wave progress uses this attempt only and any loss prevents finishing it', () => {
+  const targets = getRockPushObjectProofTargets(violetGymGridAdventure.settings)
+  const [abe, rod, falkner] = targets.map(({ targetId }) => targetId)
+  const baselineWinCounts = Object.fromEntries(targets.map(({ key }) => [key, 5]))
+  const baselineLossCounts = Object.fromEntries(targets.map(({ key }) => [key, 2]))
+  const progress = (wins: number[], losses = [2, 2, 2]) => getOrderedBattleWaveProgress(
+    targets,
+    Object.fromEntries([abe, rod, falkner].map((id, i) => [id, { wins: wins[i], losses: losses[i] }])),
+    baselineWinCounts,
+    baselineLossCounts,
+  )
+  expect(progress([5, 5, 5])).toBe(0)
+  expect(progress([6, 5, 5])).toBe(1)
+  expect(progress([6, 6, 5])).toBe(2)
+  expect(progress([6, 6, 6])).toBe(3)
+  expect(progress([5, 6, 5])).toBeNull()
+  expect(progress([7, 6, 5])).toBeNull()
+  expect(progress([6, 6, 6], [2, 3, 2])).toBeNull()
+})

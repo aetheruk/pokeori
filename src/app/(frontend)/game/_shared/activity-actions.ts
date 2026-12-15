@@ -185,6 +185,7 @@ import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
 import type { TaskCondition } from '@/data/tasks/types'
 import {
   getRockPushObjectProofTargets,
+  getOrderedBattleWaveProgress,
   hasRockPushMinigameTarget,
   verifyRockPushProof,
 } from '@/utilities/research/rock-push-verification'
@@ -387,6 +388,20 @@ export async function getGridAdventureActivityTargetForUser(
     interactionType,
   )
   if (!parentState || !placement) return null
+  const encounter = parentState.eventConfigSnapshot ||
+    allGames.find((entry) => entry.id === parentState.encounterId)
+  if (encounter?.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
+    const settings = encounter.settings as unknown as RockPushGameConfig['settings']
+    if (settings.orderedBattleWaves) {
+      const targets = getRockPushObjectProofTargets(settings)
+      const payload = await getPayload({ config: configPromise })
+      const stats = await getUserActivityStatsMap(payload, userId, ['battleResults'])
+      const wave = getOrderedBattleWaveProgress(
+        targets, stats.battles || {}, parentState.roundData?.objectWins, parentState.roundData?.objectLosses,
+      )
+      if (wave === null || targets[wave]?.key !== objectKey) return null
+    }
+  }
   return {
     context: {
       encounterId: parentState.encounterId,
@@ -2165,11 +2180,20 @@ export async function startGameActivity(
         roundData = createDiglettRound(encounter.settings as unknown as DiglettTunnelTapSettings, startTime)
         expiry = roundData.deadline + 1000
       } else if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
-        const targets = getRockPushObjectProofTargets(encounter.settings as unknown as RockPushGameConfig['settings'])
+        const settings = encounter.settings as unknown as RockPushGameConfig['settings']
+        const targets = getRockPushObjectProofTargets(settings)
         const stats = targets.length ? await getUserActivityStatsMap(payload, user.id, ['battleResults', 'locationEncounterResults', 'gameResults', 'fieldResearchResults']) : {}
-        roundData = { kind: 'rock-push', objectWins: Object.fromEntries(targets.map((target) => [
-          target.key, getRockPushObjectWinCount(stats, target),
-        ])) }
+        roundData = {
+          kind: 'rock-push',
+          objectWins: Object.fromEntries(targets.map((target) => [
+            target.key, getRockPushObjectWinCount(stats, target),
+          ])),
+          ...(settings.orderedBattleWaves ? {
+            objectLosses: Object.fromEntries(targets.map(({ key, targetId }) => [
+              key, stats.battles?.[targetId]?.losses || 0,
+            ])),
+          } : {}),
+        }
       } else if (snapTargetId !== undefined) {
         roundData = generateSnapTargetRoundData(
           timeLimit,
@@ -3713,7 +3737,12 @@ export async function completeGameActivity(
             : 0
           return [target.key, activityWins + chronicleWins]
         }))
-        rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
+        const clearedInOrder = !settings.orderedBattleWaves || getOrderedBattleWaveProgress(
+          targets, stats.battles || {}, state.roundData?.objectWins, state.roundData?.objectLosses,
+        ) === targets.length
+        if (clearedInOrder) {
+          rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
+        }
       }
       const isTranscriptPuzzle = encounter.gameType === 'magnemite-circuit' || encounter.gameType === 'grid-puzzle'
       const transcriptVerified = encounter.gameType === 'magnemite-circuit'
