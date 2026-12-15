@@ -12,6 +12,11 @@ export const SAGE_TROYS_TRIAL_TASK_ID = 'sage-troys-trial'
 export const LOSS_OF_AN_ONIX_TASK_ID = 'loss-of-an-onix'
 export const SAGE_NEALS_TRIAL_TASK_ID = 'sage-neals-trial'
 export const DETERMINATION_TASK_ID = 'sprout-tower-determination'
+export const SAGE_JINS_TRIAL_TASK_ID = 'sage-jins-trial'
+export const NATURES_BLESSING_TASK_ID = 'sprout-tower-natures-blessing'
+export const SAGE_EDMONDS_TRIAL_TASK_ID = 'sage-edmonds-trial'
+export const CLEANSING_THE_TOWER_TASK_ID = 'sprout-tower-cleansing-the-tower'
+export const SPROUT_TOWER_B2F_CATCH_ID = 'sprout-tower-b2f-catch'
 export const SPROUT_TOWER_2F_BATTLE_ID = 'sprout-tower-2f-battle'
 export const SPROUT_TOWER_BACKGROUND = '/backgrounds/johto-sprout-tower.avif'
 
@@ -49,4 +54,20 @@ export const sproutTower2FEncounters: LocationEncounter[] = [
   encounter(92, 25, night), // Gastly
   encounter(93, 15, night), // Haunter
   encounter(200, 1, night), // Misdreavus
+]
+
+export const sproutTowerB2FActivity = {
+  ...sproutTower2FActivity,
+  name: 'Sprout Tower B2F',
+  description: 'Rotten berries, empty bottles and something moving in the grime.',
+  icon: { type: 'pokemon', id: '88' } satisfies TaskIcon,
+  requirements: [{ type: 'task_completed', targetId: SAGE_EDMONDS_TRIAL_TASK_ID }] satisfies TaskCondition[],
+}
+
+export const sproutTowerB2FEncounters: LocationEncounter[] = [
+  { speciesId: 88, formId: '88', chance: 35 }, // Grimer
+  { speciesId: 89, formId: '89', chance: 5 }, // Muk
+  { speciesId: 109, formId: '109', chance: 35 }, // Koffing
+  { speciesId: 110, formId: '110', chance: 5 }, // Weezing
+  { speciesId: 568, formId: '568', chance: 20 }, // Trubbish
 ]
