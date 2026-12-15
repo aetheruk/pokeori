@@ -2064,12 +2064,15 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
                         <div
                           role="img"
                           aria-label={definition.name}
-                          className="h-full bg-no-repeat drop-shadow-lg [image-rendering:pixelated]"
+                          className="h-full origin-bottom bg-no-repeat drop-shadow-lg [image-rendering:pixelated]"
                           style={{
                             width: `${Math.min(100, sprite.frameAspect * 100)}%`,
                             backgroundImage: `url('${sprite.src}')`,
                             backgroundSize: sprite.backgroundSize,
                             backgroundPosition: sprite.backgroundPosition,
+                            transform: placement.overworldSpriteScale
+                              ? `scale(${placement.overworldSpriteScale})`
+                              : undefined,
                           }}
                         />
                       ) : (
@@ -2199,8 +2202,9 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
               {interactionAhead.unmetCriteria.map((condition, index) => {
                 const display = mapCriteriaToDisplayItem(condition)
                 return (
-                  <li key={`${condition.type}-${index}`}>
-                    {display.label}
+                  <li key={`${condition.type}-${index}`} className="flex items-center justify-center gap-2">
+                    <span className="shrink-0">{display.icon}</span>
+                    <span>{display.label}</span>
                   </li>
                 )
               })}

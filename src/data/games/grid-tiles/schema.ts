@@ -93,6 +93,7 @@ export const gridObjectPlacementSchema = gridPositionSchema
     id: z.string().min(1).max(80).optional(),
     objectId: z.string().min(1).max(80),
     overworldSpriteId: z.string().min(1).max(120).optional(),
+    overworldSpriteScale: z.number().min(0.5).max(2).optional(),
     trainerClassId: z.string().min(1).max(80).optional(),
     removeOnSuccess: z.boolean().optional(),
     randomGroup: gridObjectRandomGroupSchema.optional(),

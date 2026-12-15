@@ -32,6 +32,8 @@ const screens: RockPushScreenConfig[] = waves.map(([id, targetId], index) => {
       id: 'trainer',
       objectId: next ? 'bird-keeper-trainer' : 'battle-trigger',
       ...(next ? {} : { overworldSpriteId: 'trainer-gym-johto-falkner' }),
+      // The 64px frames have different amounts of transparent padding.
+      overworldSpriteScale: next ? 1.5 : 1.15,
       x: center,
       y: 2,
       removeOnSuccess: true,

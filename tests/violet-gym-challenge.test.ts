@@ -1,4 +1,10 @@
 import { expect, test } from 'bun:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import sharp from 'sharp'
+import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
+import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
+import { gridObjectPlacementSchema } from '@/data/games/grid-tiles'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
 import { violetGymGridAdventure } from '@/data/games/rock-push/entries/violet-gym'
@@ -103,4 +109,31 @@ test('wave progress uses this attempt only and any loss prevents finishing it', 
   expect(progress([5, 6, 5])).toBeNull()
   expect(progress([7, 6, 5])).toBeNull()
   expect(progress([6, 6, 6], [2, 3, 2])).toBeNull()
+})
+
+test('gym trainers fill a similar fraction of a tile despite transparent sheet padding', async () => {
+  const objects = violetGymGridAdventure.settings.screens!.flatMap(({ objects }) => objects || [])
+  for (const object of objects) {
+    const sprite = getGridOverworldSpriteAppearance(object.overworldSpriteId ?? 'trainer-bird-keeper')!
+    expect(gridObjectPlacementSchema.safeParse(object).success).toBe(true)
+    const { data, info } = await sharp(`public${sprite.src}`)
+      .extract({ left: 0, top: 0, width: sprite.frameWidth, height: sprite.frameHeight })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const rowsWithPixels = Array.from({ length: info.height }, (_, y) => y)
+      .filter((y) => Array.from({ length: info.width }, (_, x) => x)
+        .some((x) => data[(y * info.width + x) * 4 + 3] > 0))
+    const height = rowsWithPixels.at(-1)! - rowsWithPixels[0] + 1
+    const visualHeight = height * object.overworldSpriteScale! / sprite.frameHeight
+    expect(visualHeight).toBeGreaterThan(0.85)
+    expect(visualHeight).toBeLessThan(0.95)
+  }
+})
+
+test('the Flyers entry criterion renders the standard Flying-type sprite', () => {
+  const item = mapCriteriaToDisplayItem(violetGymTeam)
+  const markup = renderToStaticMarkup(createElement('span', null, item.icon))
+  expect(item.label).toContain('Flying-type')
+  expect(markup).toContain('/sprites/types/default/3.avif')
 })
