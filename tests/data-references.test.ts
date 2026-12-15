@@ -3335,7 +3335,7 @@ describe('static data references', () => {
       count: 3,
     })
     expect(shortcutDen).toMatchObject({
-      name: "Charmander's Den",
+      name: '(Not) Cerulean Cave',
       description:
         'Growlithe has made the trip enough times to know the way by heart. No sticks needed.',
       overrides: 'charmander-den',

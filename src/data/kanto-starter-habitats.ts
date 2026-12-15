@@ -11,7 +11,7 @@ function habitatPool(starter: number, ...neighbours: number[]): LocationEncounte
 export const charmanderDen = {
   id: 'charmander-den-growlithe',
   overrides: 'charmander-den',
-  name: "Charmander's Den",
+  name: '(Not) Cerulean Cave',
   description:
     "Growlithe has made the trip enough times to know the way by heart. No sticks needed.",
   category: 'Kanto',
@@ -80,7 +80,7 @@ export const secretGarden = {
 export const squirtleCove = {
   id: 'vermilion-squirtle-cove-open',
   overrides: 'vermilion-squirtle-cove',
-  name: 'Squirtle Cove',
+  name: 'Vermilion Cove',
   description:
     'The Squad has decided you count as a regular. Snacks are still appreciated, but no longer inspected.',
   category: 'Kanto',

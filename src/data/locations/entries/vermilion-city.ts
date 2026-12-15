@@ -100,7 +100,7 @@ export const vermilionCityLocations: Location[] = [
   },
   {
     id: 'vermilion-squirtle-cove',
-    name: 'Squirtle Cove',
+    name: squirtleCove.name,
     description:
       'A tucked-away cove where the Squad gathers. Visitors are tolerated if they bring snacks.',
     category: 'Kanto',
