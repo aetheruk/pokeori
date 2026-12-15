@@ -50,6 +50,7 @@ import {
   getPokemonForm,
   getPokemonSpecies,
 } from '@/utilities/pokemon/pokedex'
+import { getPokemonTypeIconUrlByName } from '@/utilities/pokemon/sprite-proxy'
 import { getRegionTimeLabel } from '@/utilities/requirements'
 
 function countLabel(count: number): string {
@@ -662,8 +663,18 @@ export function mapCriteriaToDisplayItem(
 
       const qty = check.qty || 1
       if (check.position === 'all') {
+        const typeIcon = getPokemonTypeIconUrlByName(check.type)
         return {
-          icon: <Users className="w-5 h-5 text-game-moss-strong" />,
+          icon: typeIcon ? (
+            <Image
+              src={typeIcon}
+              alt=""
+              width={60}
+              height={24}
+              unoptimized
+              className="h-5 w-auto object-contain"
+            />
+          ) : <Users className="w-5 h-5 text-game-moss-strong" />,
           label: condition.label || 'Every Pokémon on your Battle Team must qualify.',
           subLabel: 'Team Composition',
         }
