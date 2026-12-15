@@ -1,7 +1,12 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import {
+  CLEANSING_THE_TOWER_TASK_ID as cleansing,
   DETERMINATION_TASK_ID as determination,
+  NATURES_BLESSING_TASK_ID as blessing,
+  SAGE_EDMONDS_TRIAL_TASK_ID as edmond,
+  SAGE_JINS_TRIAL_TASK_ID as jin,
+  SPROUT_TOWER_B2F_CATCH_ID as basementCatch,
   EXPLORE_SPROUT_TOWER_TASK_ID as explore,
   LOSS_OF_AN_ONIX_TASK_ID as loss,
   SAGE_NEALS_TRIAL_TASK_ID as neal,
@@ -25,10 +30,13 @@ let completed: Record<string, { count: number; completedAt: string }> = {}
 let currencyWrites = 0
 let pokemon: Array<Partial<Pokemon>> = []
 const deleted: string[] = []
+let inventory: Record<string, number> = {}
+let catchResults: Array<{ locationId: string; wins: number; losses: number }> = []
 let battleResults: Array<{ battleId: string; wins: number; losses: number }> = []
 const stamp = (id: string) => { completed[id] = { completedAt: new Date().toISOString(), count: 1 } }
 const getData = () => ({
-  user, pokemon, inventory: [], battleResults,
+  user, pokemon, battleResults, locationEncounterResults: catchResults,
+  inventory: Object.entries(inventory).map(([itemId, quantity]) => ({ itemId, quantity })),
   completedTasks: Object.entries(completed).map(([taskId, data]) => ({ taskId, ...data })),
 } as unknown as RequirementData)
 const payload = {
@@ -63,8 +71,8 @@ mock.module('@/utilities/expeditions/server', () => ({
 mock.module('@/utilities/user-state', () => ({
   getUserCompletedTasksMap: async () => structuredClone(completed),
   setUserCompletedTasksMap: async (_p: unknown, _u: unknown, map: typeof completed) => { completed = map },
-  getUserInventoryMap: async () => ({}),
-  setUserInventoryMap: async () => {},
+  getUserInventoryMap: async () => ({ ...inventory }),
+  setUserInventoryMap: async (_p: unknown, _u: unknown, map: typeof inventory) => { inventory = map },
 }))
 mock.module('@/utilities/redis', () => ({ redis: {} }))
 mock.module('@/utilities/game-integrity', () => ({
@@ -143,6 +151,7 @@ assert.equal(currencyWrites, 2)
 const hasSecondFloor = () => checkRequirement(getData(), { type: 'task_completed', targetId: neal })
 assert.equal(hasSecondFloor(), false)
 assert.equal((await attempt(determination)).success, false)
+assert.equal((await attempt(jin)).success, false)
 assert.equal((await attempt(neal)).success, true)
 assert.equal(hasSecondFloor(), true)
 battleResults = [{ battleId: floorBattle, wins: 24, losses: 100 }, { battleId: 'route-31-battle', wins: 100, losses: 0 }]
@@ -151,3 +160,28 @@ battleResults[0].wins++
 assert.equal((await attempt(determination)).success, true)
 assert.equal((await attempt(determination)).success, false)
 assert.equal(user.currency.pokedollars, 9_999)
+
+const hasBasement = () => checkRequirement(getData(), { type: 'task_completed', targetId: edmond })
+assert.equal(hasBasement(), false)
+assert.equal((await attempt(blessing)).success, false)
+assert.equal((await attempt(jin)).success, true)
+inventory = { 'cheri-berry': 19, 'chesto-berry': 30 }
+assert.equal((await attempt(blessing)).success, false)
+assert.equal((await attempt(edmond)).success, false)
+assert.equal(inventory['cheri-berry'], 19)
+inventory['cheri-berry'] = 43
+assert.equal((await attempt(blessing)).success, true)
+assert.equal(inventory['cheri-berry'], 23)
+assert.equal(inventory['chesto-berry'], 30)
+assert.equal((await attempt(blessing)).success, false)
+assert.equal(inventory['cheri-berry'], 23)
+assert.equal(hasBasement(), false)
+assert.equal((await attempt(cleansing)).success, false)
+assert.equal((await attempt(edmond)).success, true)
+assert.equal(hasBasement(), true)
+catchResults = [{ locationId: basementCatch, wins: 9, losses: 100 }, { locationId: 'sprout-tower-2f-catch', wins: 100, losses: 0 }]
+battleResults.push({ battleId: 'sprout-tower-b2f-battle', wins: 100, losses: 0 })
+assert.equal((await attempt(cleansing)).success, false)
+catchResults[0].wins++
+assert.equal((await attempt(cleansing)).success, true)
+assert.equal((await attempt(cleansing)).success, false)

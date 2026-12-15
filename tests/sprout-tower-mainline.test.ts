@@ -7,7 +7,12 @@ import { journalEntries } from '@/data/journal/journey-journal'
 import { locations } from '@/data/locations'
 import { route31LevelRange } from '@/data/route-31'
 import {
+  CLEANSING_THE_TOWER_TASK_ID,
   DETERMINATION_TASK_ID,
+  NATURES_BLESSING_TASK_ID,
+  SAGE_EDMONDS_TRIAL_TASK_ID,
+  SAGE_JINS_TRIAL_TASK_ID,
+  SPROUT_TOWER_B2F_CATCH_ID,
   EXPLORE_SPROUT_TOWER_TASK_ID,
   LOSS_OF_AN_ONIX_TASK_ID,
   SAGE_NEALS_TRIAL_TASK_ID,
@@ -34,7 +39,7 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-7).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID])
+  expect(journalEntries.slice(-10).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID])
 })
 
 test('Sage Troy’s pitch is free and the authored jokes precede payment', () => {
@@ -47,7 +52,7 @@ test('Sage Troy’s pitch is free and the authored jokes precede payment', () =>
   expect(training.enterModal?.at(-1)?.buttons[0]).toEqual({ text: 'Pay 5,000 Pokédollars', type: 'success' })
 })
 
-test('server enforces ordered progression, fees, one eligible Onix handover and 25 local wins', () => {
+test('server enforces ordered progression, fees, handovers, 25 local wins and 10 basement catches', () => {
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-mainline.ts'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
@@ -87,4 +92,26 @@ test('Tower payment controls and Troy’s post-handover dialogue work in order',
   const result = Bun.spawnSync({ cmd: ['bun', 'tests/fixtures/sprout-tower-sign-ui.tsx'], stdout: 'pipe', stderr: 'pipe' })
   expect(result.stderr.toString()).toBe('')
   expect(result.exitCode).toBe(0)
+})
+
+test('Jin’s reveal follows berry handover, and Edmond’s trial opens all three basement activities', () => {
+  const blessing = tasks.find(({ id }) => id === NATURES_BLESSING_TASK_ID)!
+  expect(blessing.requirements).toEqual([{ type: 'task_completed', targetId: SAGE_JINS_TRIAL_TASK_ID }])
+  expect(blessing.criteria).toEqual([{ type: 'item_owned', targetId: 'cheri-berry', count: 20, consume: true }])
+  expect(blessing.exitModal?.prelude?.[0].buttonText).toBe('Batch?')
+  const catching = locations.find(({ id }) => id === SPROUT_TOWER_B2F_CATCH_ID)!
+  const battle = battles.find(({ id }) => id === 'sprout-tower-b2f-battle')!
+  const research = fieldObservationGames.find(({ id }) => id === 'sprout-tower-b2f-field-observation')!
+  const pool = [[88, 35], [89, 5], [109, 35], [110, 5], [568, 20]]
+  expect(catching.encounters.map(({ speciesId, chance }) => [speciesId, chance])).toEqual(pool)
+  expect(battle.enemyTeam.map(({ speciesId, chance }) => [speciesId, chance])).toEqual(pool)
+  expect(research.settings.pokemonPool.map(({ speciesId, weight }) => [speciesId, weight])).toEqual(pool)
+  const items = ([['location', catching], ['battle', battle], ['field-research', research]] as const)
+    .map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
+  for (const item of items) {
+    expect(item.requirements).toEqual([{ type: 'task_completed', targetId: SAGE_EDMONDS_TRIAL_TASK_ID }])
+  }
+  expect(groupExploreLocations(items)).toMatchObject([
+    { kind: 'group', group: { category: 'Johto', subCategory: 'Sprout Tower', name: 'Sprout Tower B2F', items } },
+  ])
 })
