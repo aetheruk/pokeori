@@ -41,9 +41,10 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
   headingRef.current = heading
   const food = state?.food || null
   const score = simulation?.score || 0
+  const scoreTarget = settings.endless?.enabled ? undefined : settings.winScore
   const sceneRewards = (state?.pickups || []).map((pickup) => ({ ...pickup, position: {x: pickup.x, y: pickup.y} }))
   const runtimeObstacles = settings.obstacles || []
-  const status = session.countdown ? 'Preparing survey.' : 'Survey in progress.'
+  const status = session.countdown ? 'Get ready.' : 'Game in progress.'
   const playAgain = session.replay
   const clearSteering = useCallback(() => {
     pressedKeysRef.current.clear()
@@ -104,7 +105,7 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
       <div className="pointer-events-none absolute inset-0 bg-game-ink/25" />
       <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised/95 px-3 py-1.5 font-mono text-sm font-bold text-game-ink shadow-md backdrop-blur-sm">
-          <output aria-label="Score">Score {score}</output>
+          <output aria-label="Score">Score {score}{scoreTarget ? ` / ${scoreTarget}` : ''}</output>
           {settings.timeLimit ? <span>{timeLeft}s</span> : null}
         </div>
         <Button type="button" variant="ghost" size="icon"
@@ -115,7 +116,7 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
         </Button>
       </header>
       <section
-        aria-label="Onix tunnel survey playfield"
+        aria-label={`${encounter.name} playfield`}
         aria-describedby="snake-controls snake-status"
         className="absolute left-1/2 top-1/2 z-10 w-full -translate-x-1/2 -translate-y-1/2 touch-none overflow-hidden"
         style={{ aspectRatio: `${runtimePlayfield.width} / ${runtimePlayfield.height}`, maxWidth: `${runtimePlayfield.width / runtimePlayfield.height * 100}dvh` }}
@@ -143,7 +144,7 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
           >
             <Image
               src={settings.sprites.food}
-              alt="Cave stone"
+              alt="Pickup"
               fill
               sizes="48px"
               className="object-contain drop-shadow-md"
@@ -205,10 +206,10 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
       <p id="snake-controls" className="sr-only">
         Drag the joystick around its centre to steer clockwise or counterclockwise.
         Release to continue straight. Arrow keys or WASD aim in screen directions.
-        Eat cave stones and avoid the walls and your own tail.
+        Collect the pickups and avoid the walls and your own tail.
       </p>
       <p id="snake-status" className="sr-only" aria-live="polite">
-        {!visible && playing ? 'Survey paused.' : status}
+        {!visible && playing ? 'Game paused.' : status}
       </p>
 
       {result ? (
@@ -216,7 +217,9 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
           result={result}
           icon={encounter.icon}
           iconAlt={encounter.name}
-          title={result.success ? 'Survey complete' : 'Survey ended'}
+          title={scoreTarget
+            ? (result.success ? `${encounter.name} complete` : `${encounter.name} ended`)
+            : (result.success ? 'Survey complete' : 'Survey ended')}
           onClose={session.close}
           secondaryAction={
             initialState?.encounter?.isEligibleForReplay ||

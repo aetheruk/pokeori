@@ -12,4 +12,6 @@ After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an O
 
 **Sage Jin’s Trial** follows **Determination!**. **Nature’s Blessing** consumes 20 Cheri Berries once on handover, then shows Jin’s response. It unlocks **Sage Edmond’s Trial**, whose briefing opens **Sprout Tower B2F** Catch, wild Battle and Field Research at levels 27–34. All three use the same all-day pool: Grimer 35%, Koffing 35%, Trubbish 20%, Muk 5%, and Weezing 5%. **Cleansing the Tower** requires 10 successful catches specifically in Sprout Tower B2F Catch.
 
-The mainline journal records the first four trials. Trials five and six, the Master’s test, and the Gym battle are not yet authored.
+**Sage Nico’s Trial** follows **Cleansing the Tower** and opens **Berry Squashing**, a finite Onix Snake game with Cheri Berry pickups worth 10 points each. Score 200 in one run to clear it. Losses leave the game available, but the first verified win removes its Explore card and unlocks **Sufficiently Squashed**. It uses the Onix from the story, not one from the player’s party or Box, and does not take any items.
+
+The mainline journal records the first five trials. Trial six, the Master’s test, and the Gym battle are not yet authored.

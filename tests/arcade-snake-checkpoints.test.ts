@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { snakeGames } from '@/data/games/snake'
+import { BERRY_SQUASHING_GAME_ID } from '@/data/johto-sprout-tower'
+import { createTrajectoryState, stepTrajectoryState } from '@/utilities/research/trajectory-arcade'
 import { createArcadeRound, stepArcadeSimulation, verifyArcadeCheckpoint, type ArcadeInput, type ArcadeRound } from '@/utilities/research/arcade-authority'
 import { normalizeArcadeInput } from '@/utilities/research/arcade-inputs'
 
@@ -8,6 +10,15 @@ const startedAt = 1_800_000_000_000
 function proof(round: ArcadeRound, targetTick: number, inputs: ArcadeInput[]) {
   return {kind: 'arcade', sessionId: round.sessionId, revision: round.revision, targetTick, inputs}
 }
+
+test('the finite story round keeps running at 190 and ends on a 200-point win', () => {
+  const story = snakeGames.find(({ id }) => id === BERRY_SQUASHING_GAME_ID)!.settings
+  const round = createTrajectoryState('snake', story, 42)
+  const ahead = { x: story.initialPosition.x, y: story.initialPosition.y - 27 }
+  const placeFinalBerry = (score: number) => ({ ...round, score, foodEaten: score / 10, food: ahead })
+  expect(stepTrajectoryState('snake', story, placeFinalBerry(180), [])).toMatchObject({ score: 190, status: 'playing' })
+  expect(stepTrajectoryState('snake', story, placeFinalBerry(190), [])).toMatchObject({ score: 200, status: 'won' })
+})
 
 describe('authored Onix checkpoint regression', () => {
   test('signed initial heading reproduces the rejection even though local simulation is legal', () => {
