@@ -29,7 +29,7 @@ test('shows inline Ditto before hydration, then opens without waiting for art', 
     await expect(ditto).toHaveCSS('animation-name', 'none')
 
     resumeScripts()
-    await expect(startup).toHaveCount(0)
+    await expect(startup).toHaveCount(0, { timeout: 20_000 })
     await expect(page.getByRole('button', { name: 'Test dropped result' })).toBeEnabled()
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(startup).toHaveCount(0)

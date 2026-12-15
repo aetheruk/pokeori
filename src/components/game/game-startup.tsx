@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import styles from './game-startup.module.css'
 
 // The existing overworld Ditto, trimmed and inlined so it can dance before
@@ -8,15 +8,30 @@ import styles from './game-startup.module.css'
 const DITTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAYAAACbU/80AAAACXBIWXMAAAsSAAALEgHS3X78AAAAxklEQVRIidWW2w2DMAxFM9odoaP0s2N4FD4ZhxG6gRFIlsglboC0dbB0fhJiH/KApFQPXQCQwQ8V+o3m0CgBXZDXsDLKlMEFud/GtYhoqAAo8TS8M6yAYe2e6K0EtDT1LMCFPK4shYYIgI6Pt/nOwgLukiBKAM4xej5khRPUCvILWB53c6JXAaFj1kq/AhbW4CUo/GSKnMiTB6IEUBnwK3Z7QKIEEh2bf7H9NGu0gMWhTfSFKXd/ShotkLbx4ZJ5iNolthuBGUfHxQTNg7JQAAAAAElFTkSuQmCC'
 const SHOW_RELOAD_AFTER_MS = 12_000
 
-function Ready({ onReady }: { onReady: () => void }) {
-  useEffect(onReady, [onReady])
+// The shell can remount without a document reload. Don't bring Ditto back
+// during the same visit just because a provider remounted the game tree.
+let launchReady = false
+const launchListeners = new Set<() => void>()
+const subscribe = (listener: () => void) => {
+  launchListeners.add(listener)
+  return () => { launchListeners.delete(listener) }
+}
+const getReady = () => launchReady
+const getServerReady = () => false
+const markReady = () => {
+  if (launchReady) return
+  launchReady = true
+  for (const listener of launchListeners) listener()
+}
+
+function Ready() {
+  useEffect(markReady, [])
   return null
 }
 
 export function GameStartup({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false)
+  const ready = useSyncExternalStore(subscribe, getReady, getServerReady)
   const [takingLonger, setTakingLonger] = useState(false)
-  const markReady = useCallback(() => setReady(true), [])
 
   useEffect(() => {
     if (ready) return
@@ -47,7 +62,7 @@ export function GameStartup({ children }: { children: ReactNode }) {
       <div className={styles.content} inert={!ready}>
         <Suspense fallback={null}>
           {children}
-          <Ready onReady={markReady} />
+          <Ready />
         </Suspense>
       </div>
     </>
