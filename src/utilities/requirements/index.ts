@@ -755,7 +755,7 @@ export function getRequirementProgress(
       let battleTeamPokemon = pokemon.filter((p) => p.onBattleTeam === true)
 
       // If position is specified (not 'any'), filter by position
-      if (check.position !== 'any') {
+      if (typeof check.position === 'number') {
         const requiredPosition = Number(check.position)
         battleTeamPokemon = battleTeamPokemon.filter(
           (p) => p.battleTeamPosition === requiredPosition,
@@ -783,7 +783,9 @@ export function getRequirementProgress(
         return isPokemonEligible(p, criteria)
       })
 
-      current = eligiblePokemon.length
+      current = check.position === 'all' && eligiblePokemon.length !== battleTeamPokemon.length
+        ? 0
+        : eligiblePokemon.length
       break
     }
 

@@ -1,3 +1,4 @@
+import { RETURNING_TO_VIOLET_GYM_TASK_ID, VIOLET_GYM_FALKNER_ICON } from '../../johto-violet-gym'
 import {
   elderSageLiWin,
   LIS_LAST_STAND_TASK_ID,
@@ -544,6 +545,39 @@ export const sproutTowerStoryTasks: Task[] = [
       message: 'How have I ended up being in the wrong in this situation… I’m done with sages. Also, for the amount of time I’ve spent here, I was expecting way more Bellsprout. I should go see if the Gym’s open now.',
       background: SPROUT_TOWER_BACKGROUND,
       icon: SPROUT_TOWER_LI_ICON,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...storyChat,
+    id: RETURNING_TO_VIOLET_GYM_TASK_ID,
+    name: 'Returning to the Gym',
+    description: 'I really hope the Gym Leader’s back. I’m so done with today.',
+    icon: VIOLET_GYM_FALKNER_ICON,
+    completeButtonText: 'Approach Gym',
+    requirements: [{ type: 'task_completed', targetId: LIS_LAST_STAND_TASK_ID }],
+    enterModal: [
+      {
+        id: 1,
+        title: 'Violet City Gym',
+        message: 'Oh man! The note’s still up!',
+        icon: signIcon,
+        background: violetBackground,
+        buttons: [{ text: 'Walk Away…', type: 'navigate', id: 2 }],
+      },
+      ...dialogue('Falkner', VIOLET_GYM_FALKNER_ICON, [
+        ['Oh, hey, Trainer! You’re not waiting on the Gym, are you?', 'Sure am.'],
+        ['Oh, well, that’s some great timing! Hope you weren’t waiting long. Falkner, Gym Leader of Violet City, at your service.', 'Oh, nice to meet you! I’m {Trainer}.'],
+        ['{Trainer}, it’s a pleasure to meet you. Sorry I’m not too prepared. Can you let me know how many badges you have?', '5'],
+        ['Oh, wow. Nice work! I’m used to fresh trainers straight from New Bark. Finally, I can go all out! I’ll let Abe and Rod know the situation!', 'Great!'],
+        ['Oh, one thing to note. If your Pokémon touches the ground, that’s an instant disqualification. Flyers only! And given how many badges you have, this is going to be a Wave Battle! You’ll have to beat my Trainers and me one after the other. Any loss and you’ll have to start again!', 'Oh wow!'],
+      ], violetBackground, 2),
+    ],
+    exitModal: {
+      title: 'Returning to the Gym',
+      message: 'This could actually be tough. Three battles back to back, and Flying Pokémon only!',
+      background: violetBackground,
+      icon: VIOLET_GYM_FALKNER_ICON,
       closeButtonText: 'Continue',
     },
   },

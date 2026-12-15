@@ -41,7 +41,7 @@ const pokemonCriteriaSchema = z
 
 const battleTeamCheckSchema = z
   .object({
-    position: z.union([z.number().int().min(1).max(6), z.literal('any')]),
+    position: z.union([z.number().int().min(1).max(6), z.literal('any'), z.literal('all')]),
     speciesId: z.number().int().positive().optional(),
     formId: z.string().optional(),
     type: z.string().optional(),

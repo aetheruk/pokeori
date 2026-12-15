@@ -59,7 +59,7 @@ const pokemonCriteriaSchema = z
 
 const battleTeamCheckSchema = z
   .object({
-    position: z.union([z.number().int().min(1).max(6), z.literal('any')]),
+    position: z.union([z.number().int().min(1).max(6), z.literal('any'), z.literal('all')]),
     speciesId: z.number().int().positive().optional(),
     formId: z.string().optional(),
     type: z.string().optional(),
@@ -680,6 +680,7 @@ const gridPuzzleSettingsSchema = z.union([
       timeLimit: z.number().positive().optional(),
       maxMoves: z.number().int().positive().optional(),
       lives: z.number().int().min(1).max(20).optional(),
+      orderedBattleWaves: z.boolean().optional(),
       winCondition: z.object({
         type: z.literal('activity-successes'),
         count: z.number().int().min(1).max(20),
@@ -689,11 +690,26 @@ const gridPuzzleSettingsSchema = z.union([
     })
     .passthrough()
     .superRefine((settings, ctx) => {
-      if (!settings.winCondition) return
-      const availableActivities = [
+      const activityObjects = [
         ...(settings.objects || []),
         ...(settings.screens || []).flatMap((screen) => screen.objects || []),
-      ].filter((object) => object.interaction).length
+      ].filter((object) => object.interaction)
+      if (settings.orderedBattleWaves) {
+        const uniqueBattles = new Set(activityObjects.flatMap(({ interaction }) =>
+          interaction?.type === 'battle' && interaction.victory === 'clear' ? [interaction.targetId] : [],
+        ))
+        if (!activityObjects.length || settings.lives !== 1 ||
+          uniqueBattles.size !== activityObjects.length ||
+          settings.winCondition?.count !== activityObjects.length) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['orderedBattleWaves'],
+            message: 'Ordered battle waves require one life and a distinct battle for every required activity',
+          })
+        }
+      }
+      if (!settings.winCondition) return
+      const availableActivities = activityObjects.length
       if (settings.winCondition.count > availableActivities) {
         ctx.addIssue({
           code: 'custom',

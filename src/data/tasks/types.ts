@@ -95,7 +95,7 @@ export interface PokemonCriteria {
 }
 
 export interface BattleTeamCheck {
-  position: number | 'any' // 1-6 or 'any'
+  position: number | 'any' | 'all' // 1-6, any slot, or every team member
   speciesId?: number
   formId?: string
   type?: string

@@ -1,3 +1,4 @@
+import { RETURNING_TO_VIOLET_GYM_TASK_ID } from '../johto-violet-gym'
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
 import {
@@ -430,5 +431,9 @@ export const journalEntries = [
   {
     taskId: LIS_LAST_STAND_TASK_ID,
     message: "I’ve finished the Sprout Tower trial. Time to see if the Violet City Gym is open.",
+  },
+  {
+    taskId: RETURNING_TO_VIOLET_GYM_TASK_ID,
+    message: "Falkner’s back. I’ll need a Flying-type Battle Team to take on Abe, Rod and Falkner in a row at Violet City Gym.",
   },
 ] as const
