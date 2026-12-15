@@ -12,7 +12,7 @@
   font-family: var(--font-sans, system-ui), sans-serif;
   text-align: center;
   /* A slow stream or failed hydration must not trap anyone behind the splash. */
-  animation: startup-expire 0s step-end 8s forwards;
+  animation: startup-expire 8s step-end forwards;
 }
 
 .stage {
@@ -59,14 +59,16 @@
   place-items: center;
   min-height: 44px;
   visibility: hidden;
-  animation: startup-retry 0s step-end 8s forwards;
+  animation: startup-retry 8s step-end forwards;
 }
 
 @keyframes startup-expire {
+  from { visibility: visible; }
   to { visibility: hidden; }
 }
 
 @keyframes startup-retry {
+  from { visibility: hidden; }
   to { visibility: visible; }
 }
 
@@ -81,4 +83,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ditto { animation: none; }
+  /* These are visibility deadlines, not motion. Keep the same wait even when
+     the app's global reduced-motion rule shortens decorative animations. */
+  .screen, .retry { animation-duration: 8s !important; }
 }
