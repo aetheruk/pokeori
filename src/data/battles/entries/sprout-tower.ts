@@ -51,6 +51,7 @@ export const sproutTowerBattles: BattleConfig[] = [
     ],
     levelCap: 45,
     maxPokemon: 3,
+    enemyAttackTelegraphChance: 2,
     enemyTeam: [
       { speciesId: 69, formId: '69', level: 7 },
       { speciesId: 69, formId: '69', level: 7 },
