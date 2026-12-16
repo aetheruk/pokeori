@@ -1,3 +1,4 @@
+import { iosStartupImages } from '@/components/pwa/ios-startup-images'
 import { PwaRegister } from '@/components/pwa-register'
 import { PwaEdgeNavigationGuard } from '@/components/pwa-edge-navigation-guard'
 import { appSans } from '@/app/fonts'
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: 'default',
     title: 'Pokeori',
+    startupImage: iosStartupImages,
   },
 }
 
