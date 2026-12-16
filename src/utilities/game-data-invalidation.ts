@@ -1,6 +1,7 @@
 import { GAME_DATA_SCOPE_KEYS, type GameDataScope } from './game-data-scopes'
 import type { GameDataKeys } from './requirements/analysis'
 import type { RequirementData } from './requirements'
+import { readResourceReceipt } from './confirmed-game-resources'
 
 export function isAffectedGameScope(key: unknown, invalidates?: GameDataKeys[]) {
   if (typeof key !== 'string' || !key.startsWith('/api/game/sync?')) return false
@@ -23,5 +24,10 @@ export function mergeRefreshedAccount(
   const oldTime = Date.parse(cached.user.updatedAt)
   const newTime = Date.parse(refreshed.user.updatedAt)
   if (Number.isFinite(oldTime) && (!Number.isFinite(newTime) || oldTime > newTime)) return cached
+  const receipt = readResourceReceipt(cached)
+  const freshness = Date.parse(refreshed.snapshotAt ?? refreshed.user.updatedAt)
+  if (receipt?.currency && !(freshness > Date.parse(receipt.confirmedAt))) {
+    return { ...cached, user: { ...refreshed.user, currency: cached.user.currency }, currency: cached.currency }
+  }
   return { ...cached, user: refreshed.user, currency: refreshed.currency }
 }

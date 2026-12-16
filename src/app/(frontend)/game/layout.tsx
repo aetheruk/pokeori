@@ -23,14 +23,16 @@ async function GameContent({
   // app mid-blackout lands directly on the dark Unown Explore page instead of
   // flashing the light Trainer page before the client sync.
   let initialTakeover = false
+  let accountId: string | undefined
   try {
     const { payload, user } = await getGameRequestContext()
     if (user) {
+      accountId = user.id
       initialTakeover = await getSaffronTakeoverForUser(payload, user)
     }
   } catch {
     // Fall back to client-side derivation if the server query fails.
   }
 
-  return <GameShell user={null} initialTakeover={initialTakeover}>{children}</GameShell>
+  return <GameShell user={null} accountId={accountId} initialTakeover={initialTakeover}>{children}</GameShell>
 }

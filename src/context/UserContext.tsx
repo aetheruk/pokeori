@@ -17,6 +17,7 @@ import { useGameDataScope } from '@/hooks/use-game-data-scope'
 import type { GameDataScope } from '@/utilities/game-data-scopes'
 import { selectFreshestGameData } from '@/utilities/game-data-snapshot'
 import { isAffectedGameScope, mergeRefreshedAccount } from '@/utilities/game-data-invalidation'
+import { mergeConfirmedGameResources, type ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import {
   ApiResponseError,
@@ -33,6 +34,7 @@ interface UserContextType {
   ) => Promise<RequirementData | undefined>
   updateUserContext: (partialUser: Partial<User>) => void
   isLoading: boolean
+  applyConfirmedResources: (receipt: ConfirmedGameResources) => Promise<void>
   hasRefreshError: boolean
   retryRefresh: () => Promise<RequirementData | undefined>
 }
@@ -105,9 +107,17 @@ export function UserProvider({
     },
   )
 
-  const resolvedData = useMemo(
+  const baseData = useMemo(
     () => selectFreshestGameData(data, initialGameData),
     [data, initialGameData],
+  )
+  const receiptKey = baseData?.user?.id ? `game-resource-receipt:${baseData.user.id}` : null
+  // Receipts are separate from the read cache. SWR can replace a whole route
+  // snapshot when a previously started request arrives after the purchase.
+  const { data: receipts } = useSWR<ConfirmedGameResources[]>(receiptKey, null)
+  const resolvedData = useMemo(
+    () => receipts?.reduce<RequirementData | undefined>(mergeConfirmedGameResources, baseData) ?? baseData,
+    [baseData, receipts],
   )
 
   const user = useMemo(() => {
@@ -226,6 +236,20 @@ export function UserProvider({
     [globalMutate, mutate, router, syncUrl],
   )
 
+  const applyConfirmedResources = useCallback(async (confirmed: ConfirmedGameResources) => {
+    if (!receiptKey || confirmed.userId !== baseData?.user.id) return
+    await globalMutate(
+      receiptKey,
+      (previous: ConfirmedGameResources[] = []) => {
+        if (previous.some((entry) => entry.confirmedAt === confirmed.confirmedAt)) return previous
+        return [...previous, confirmed]
+          .sort((a, b) => Date.parse(a.confirmedAt) - Date.parse(b.confirmedAt))
+          .slice(-16)
+      },
+      { revalidate: false },
+    )
+  }, [baseData?.user.id, globalMutate, receiptKey])
+
   const hasRefreshError = Boolean(resolvedData && error && !isAuthenticationError(error))
   const retryRefresh = useCallback(() => mutate(), [mutate])
 
@@ -237,10 +261,11 @@ export function UserProvider({
       refreshUser,
       updateUserContext,
       isLoading: isLoading && !resolvedData,
+      applyConfirmedResources,
       hasRefreshError,
       retryRefresh,
     }),
-    [user, gameData, setUser, refreshUser, updateUserContext, isLoading, resolvedData, hasRefreshError, retryRefresh],
+    [user, gameData, setUser, refreshUser, updateUserContext, isLoading, resolvedData, applyConfirmedResources, hasRefreshError, retryRefresh],
   )
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>

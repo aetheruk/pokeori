@@ -1,4 +1,5 @@
 import type { RequirementData } from '@/utilities/requirements'
+import { mergeConfirmedGameResources, readResourceReceipt } from './confirmed-game-resources'
 
 function getSnapshotTimestamp(data?: RequirementData | null) {
   const snapshotAt = data?.snapshotAt
@@ -17,13 +18,17 @@ export function selectFreshestGameData(
   serverSnapshot?: RequirementData | null,
 ): RequirementData | undefined {
   if (!serverSnapshot) return cachedData
-  if (!cachedData) return serverSnapshot
+  if (!cachedData || cachedData.user.id !== serverSnapshot.user.id) return serverSnapshot
 
   const cachedTimestamp = getSnapshotTimestamp(cachedData)
   const snapshotTimestamp = getSnapshotTimestamp(serverSnapshot)
 
-  if (!Number.isFinite(cachedTimestamp)) return serverSnapshot
+  const carryReceipt = () => {
+    const receipt = readResourceReceipt(cachedData)
+    return (receipt && mergeConfirmedGameResources(serverSnapshot, receipt)) ?? serverSnapshot
+  }
+  if (!Number.isFinite(cachedTimestamp)) return carryReceipt()
   if (!Number.isFinite(snapshotTimestamp)) return cachedData
 
-  return snapshotTimestamp > cachedTimestamp ? serverSnapshot : cachedData
+  return snapshotTimestamp > cachedTimestamp ? carryReceipt() : cachedData
 }

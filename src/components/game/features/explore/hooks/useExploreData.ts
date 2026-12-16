@@ -132,11 +132,9 @@ export function shouldHideIncompleteSecretTask(
   return !completedTaskIds.has(item.id)
 }
 
-export function useExploreData(
+export function useExploreCatalog(
   userData: RequirementData | null,
-  activeCategory: string,
-  activeSubCategory: string,
-  eventItems: ExploreItem[] = [],
+  eventItems: ExploreItem[],
 ) {
   // Combined Data
   const allItems: ExploreItem[] = useMemo(() => {
@@ -369,8 +367,16 @@ export function useExploreData(
     }
   }, [userData])
 
-  // Final Filter
-  const filteredItems = useMemo(() => {
+  return { availableItems, randomEvent, vsSeekerEvent }
+}
+
+export function useFilteredExploreItems(
+  availableItems: ExploreItem[],
+  userData: RequirementData | null,
+  activeCategory: string,
+  activeSubCategory: string,
+) {
+  return useMemo(() => {
     return availableItems.filter((item) => {
       // Filter out items that are marked as Random Events (they show in their own section)
       if (item.originalData.isRandomEvent) return false
@@ -408,11 +414,4 @@ export function useExploreData(
     })
   }, [availableItems, activeCategory, activeSubCategory, userData])
 
-  return {
-    allItems,
-    availableItems,
-    filteredItems,
-    randomEvent,
-    vsSeekerEvent,
-  }
 }

@@ -28,7 +28,8 @@ import {
 
 // Hooks
 import { useExploreState } from './hooks/useExploreState'
-import { useExploreData } from './hooks/useExploreData'
+import { useExploreCatalog, useFilteredExploreItems } from './hooks/useExploreData'
+import { useSessionScrollPosition } from '@/hooks/use-session-scroll-position'
 import {
   PlayerEventsCard,
   usePlayerEvents,
@@ -58,8 +59,6 @@ import {
 } from '@/utilities/story-state'
 
 // Modals
-import { ShopModal } from '@/components/game/shops/shop-modal'
-import { VoyageSelectionModal } from '@/components/game/voyages/voyage-selection-modal'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { EggHatchOverlay } from '@/app/(frontend)/game/pokemon/_components/box-egg'
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
@@ -109,6 +108,13 @@ const ExploreDetailsModal = lazy(() =>
     default: module.ExploreDetailsModal,
   })),
 )
+
+const ShopModal = lazy(() => import('@/components/game/shops/shop-modal').then((module) => ({ default: module.ShopModal })))
+const VoyageSelectionModal = lazy(() => import('@/components/game/voyages/voyage-selection-modal').then((module) => ({ default: module.VoyageSelectionModal })))
+
+function ExploreDialogLoading() {
+  return <p role="status" className="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-game-charcoal px-3 py-1 text-sm text-game-cream">Opening…</p>
+}
 
 const ResearchRequestModal = lazy(() =>
   import('@/components/game/research-requests/request-modal').then((module) => ({
@@ -185,7 +191,7 @@ function ExploreListContent({
 }) {
   const playerEvents = usePlayerEvents(String(userData.user.id))
   const eventItems = (playerEvents.data?.content as ExploreItem[] | undefined) ?? EMPTY_EVENT_ITEMS
-  const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
+  const { availableItems: allUnlockedItems, randomEvent, vsSeekerEvent } = useExploreCatalog(userData, eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
   const [showResearchRequests, setShowResearchRequests] = useState(false)
   const [showMomBank, setShowMomBank] = useState(false)
@@ -254,12 +260,11 @@ function ExploreListContent({
   }, [isTakeover, setSaffronTakeover])
 
   // 3. Filtered Data (for Grid)
-  const { filteredItems, randomEvent, vsSeekerEvent } = useExploreData(
-    userData,
-    displayCategory,
-    displaySubCategory,
-    eventItems,
-  )
+  const filteredItems = useFilteredExploreItems(allUnlockedItems, userData, displayCategory, displaySubCategory)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useSessionScrollPosition(scrollRef, isCategoryLoaded && isSubCategoryLoaded && !isTakeover
+    ? JSON.stringify(['explore', userData.user.id, displayCategory, displaySubCategory])
+    : null)
   const stampState = getStampRallyState(userData.user.stampRally)
   const stampCount = stampState?.card.stamps.length
   const stampActivity = useMemo(() =>
@@ -624,6 +629,7 @@ function ExploreListContent({
 
       {/* Main Grid */}
       <div
+        ref={scrollRef}
         className={cn(
           'flex-1 min-h-0 overflow-y-auto px-4 md:px-6 pt-4',
           isTakeover &&
@@ -816,30 +822,34 @@ function ExploreListContent({
 
       {actions.rarePokemonLossWarning}
 
-      <ShopModal
-        shop={actions.activeShop}
-        open={!!actions.activeShop}
-        onOpenChange={(open) => !open && actions.setActiveShop(null)}
-      />
+      {actions.activeShop && (
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <ShopModal
+            shop={actions.activeShop}
+            open
+            onOpenChange={(open) => !open && actions.setActiveShop(null)}
+          />
+        </Suspense>
+      )}
 
-      <VoyageSelectionModal
-        key={actions.activeVoyage?.id}
-        voyage={actions.activeVoyage}
-        activeVoyageData={
-          actions.activeVoyage
-            ? activeVoyages.find((v) => v.voyageId === actions.activeVoyage!.id)
-            : undefined
-        }
-        open={!!actions.activeVoyage}
-        onOpenChange={(open) => !open && actions.setActiveVoyage(null)}
-        userData={userData}
-        onSuccess={(result) => {
-          refreshUser()
-          actions.setActiveVoyage(null)
-          actions.setSelectedItem(null)
-          actions.setVoyageRewardResult(result) // Show reward overlay
-        }}
-      />
+      {actions.activeVoyage && (
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <VoyageSelectionModal
+            key={actions.activeVoyage.id}
+            voyage={actions.activeVoyage}
+            activeVoyageData={activeVoyages.find((v) => v.voyageId === actions.activeVoyage?.id)}
+            open
+            onOpenChange={(open) => !open && actions.setActiveVoyage(null)}
+            userData={userData}
+            onSuccess={(result) => {
+              refreshUser()
+              actions.setActiveVoyage(null)
+              actions.setSelectedItem(null)
+              actions.setVoyageRewardResult(result)
+            }}
+          />
+        </Suspense>
+      )}
 
       <RewardResultOverlay
         result={actions.completionResult}

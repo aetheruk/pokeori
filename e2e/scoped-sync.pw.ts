@@ -97,3 +97,36 @@ test('a failed background sync keeps the last snapshot and retries without leavi
   await expect(fixture.getByText('Showing your last loaded data.', { exact: false })).toHaveCount(0)
   await expect(page).toHaveURL(/\/ui-test$/)
 })
+
+test('confirmed purchase balances appear before a delayed old refresh and survive it', async ({ page }) => {
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let started = false
+  await page.route('**/api/game/sync?*', async (route) => {
+    started = true
+    await held
+    await route.fulfill({ json: {
+      snapshotAt: '2026-01-02T00:00:00.000Z',
+      user: { id: 'sync-fixture', currency: { pokedollars: 250 } },
+      inventory: [],
+    } })
+  })
+  await page.goto('/ui-test')
+  await page.getByRole('button', { name: 'Test scoped sync', exact: true }).click()
+  const fixture = page.getByRole('region', { name: 'Scoped sync fixture' })
+  await expect.poll(() => started).toBe(true)
+  await fixture.getByRole('button', { name: 'Use prefetched snapshot' }).click()
+  await expect(fixture.getByLabel('Fixture currency')).toHaveText('10')
+  try {
+    await fixture.getByRole('button', { name: 'Apply confirmed purchase' }).click()
+    await expect(fixture.getByLabel('Fixture currency')).toHaveText('90')
+    await expect(fixture.getByLabel('Fixture Potion count')).toHaveText('3')
+    const response = page.waitForResponse('**/api/game/sync?*')
+    release()
+    await response
+    await expect(fixture.getByLabel('Fixture currency')).toHaveText('90')
+    await expect(fixture.getByLabel('Fixture Potion count')).toHaveText('3')
+  } finally {
+    release()
+  }
+})

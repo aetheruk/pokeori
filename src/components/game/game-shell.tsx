@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { GameAccountCache } from './shared/GameAccountCache'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
 import { GameNavigation } from '@/components/game/game-navigation'
@@ -77,10 +78,12 @@ export function GameShell({
   children,
   user,
   initialTakeover = false,
+  accountId,
 }: {
   children: React.ReactNode
   user?: User | null
   initialTakeover?: boolean
+  accountId?: string
 }) {
   const pathname = usePathname()
   const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
@@ -131,57 +134,59 @@ export function GameShell({
   ].includes(pathname)
 
   return (
-    <UserProvider
-      initialUser={user || null}
-      scopeOverride={isRscManagedRoute ? 'core' : undefined}
-    >
-      <TakeoverRouteGuard />
-      <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
-      <AudioProvider>
-        {!startupReady && <GameStartupScreen />}
-        <GameActionRecovery />
-        <div className="game-paper-background fixed inset-0 flex flex-col bg-game-canvas text-game-ink">
-          <a href="#game-content" className="game-skip-link">
-            Skip to game content
-          </a>
-          <div
-            className="game-field-stamps absolute inset-0 hidden opacity-[0.035] xl:block"
-            aria-hidden="true"
-          />
-          {!isFullscreen && !takeoverActive && <GameNavigation />}
-          <main
-            id="game-content"
-            tabIndex={-1}
-            className={cn(
-              'relative flex-1 min-h-0 overflow-hidden bg-game-canvas outline-none',
-              !isFullscreen && !takeoverActive
-                ? 'pb-[4.5rem] lg:pb-0 lg:pl-56'
-                : '',
-            )}
-          >
+    <GameAccountCache accountId={accountId}>
+      <UserProvider
+        initialUser={user || null}
+        scopeOverride={isRscManagedRoute ? 'core' : undefined}
+      >
+        <TakeoverRouteGuard />
+        <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
+        <AudioProvider>
+          {!startupReady && <GameStartupScreen />}
+          <GameActionRecovery />
+          <div className="game-paper-background fixed inset-0 flex flex-col bg-game-canvas text-game-ink">
+            <a href="#game-content" className="game-skip-link">
+              Skip to game content
+            </a>
             <div
+              className="game-field-stamps absolute inset-0 hidden opacity-[0.035] xl:block"
+              aria-hidden="true"
+            />
+            {!isFullscreen && !takeoverActive && <GameNavigation />}
+            <main
+              id="game-content"
+              tabIndex={-1}
               className={cn(
-                'h-full overflow-hidden w-full relative',
-                // Keep touch layouts focused, then give desktop activities a proper stage.
-                isFullscreen
-                  ? 'game-activity-chrome md:mx-auto md:max-w-[480px] md:border-x md:border-game-border md:shadow-[0_12px_32px_rgb(75_62_39_/_0.14)] xl:max-w-[1120px] xl:border-x-0 xl:shadow-none'
-                  : '',
-                // For No Padding pages on Desktop, lock it to max-w-5xl so the grids aren't infinitely wide
-                isNoPadding && !isTrainerDashboard
-                  ? 'mx-auto w-full max-w-[1440px]'
-                  : '',
-                isTrainerDashboard ? 'w-full' : '',
-                // Normal padded pages
-                !isFullscreen && !isNoPadding
-                  ? 'mx-auto max-w-7xl p-4 md:p-6'
+                'relative flex-1 min-h-0 overflow-hidden bg-game-canvas outline-none',
+                !isFullscreen && !takeoverActive
+                  ? 'pb-[4.5rem] lg:pb-0 lg:pl-56'
                   : '',
               )}
             >
-              <GameErrorBoundary resetKey={pathname}>{children}</GameErrorBoundary>
-            </div>
-          </main>
-        </div>
-      </AudioProvider>
-    </UserProvider>
+              <div
+                className={cn(
+                  'h-full overflow-hidden w-full relative',
+                  // Keep touch layouts focused, then give desktop activities a proper stage.
+                  isFullscreen
+                    ? 'game-activity-chrome md:mx-auto md:max-w-[480px] md:border-x md:border-game-border md:shadow-[0_12px_32px_rgb(75_62_39_/_0.14)] xl:max-w-[1120px] xl:border-x-0 xl:shadow-none'
+                    : '',
+                  // For No Padding pages on Desktop, lock it to max-w-5xl so the grids aren't infinitely wide
+                  isNoPadding && !isTrainerDashboard
+                    ? 'mx-auto w-full max-w-[1440px]'
+                    : '',
+                  isTrainerDashboard ? 'w-full' : '',
+                  // Normal padded pages
+                  !isFullscreen && !isNoPadding
+                    ? 'mx-auto max-w-7xl p-4 md:p-6'
+                    : '',
+                )}
+              >
+                <GameErrorBoundary resetKey={pathname}>{children}</GameErrorBoundary>
+              </div>
+            </main>
+          </div>
+        </AudioProvider>
+      </UserProvider>
+    </GameAccountCache>
   )
 }

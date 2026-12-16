@@ -1,5 +1,7 @@
 'use client'
 
+import { createLatestRequest } from '@/utilities/latest-request'
+import { fetchPokemonBoxInitialState, fetchPokemonBoxPage } from '@/utilities/pokemon/box-client'
 import {
   Box,
   Check,
@@ -98,7 +100,6 @@ import {
   applyItemToPokemon,
   createBox,
   deleteBox,
-  getPokemon,
   identifyPokemon,
   hatchEgg,
   releasePokemonBulk,
@@ -110,7 +111,6 @@ import { PokemonDetailsDialog } from './pokemon-details-dialog'
 import { EggCard, EggHatchOverlay, type BoxEgg } from './box-egg'
 import { BoxTileBackground } from './box-tile-background'
 import { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
-import { getPokemonBoxInitialState } from '../actions/box'
 
 const POKEMON_BOX_PAGE_SIZE = 18
 const BOX_DROP_ZONE_ID = 'pokemon-box-drop-zone'
@@ -185,6 +185,16 @@ export function PokemonList({
   const [nextPage, setNextPage] = useState(initialBoxState.nextPage ?? null)
   const [loading, setLoading] = useState(false)
   const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null)
+  const [openingBox, setOpeningBox] = useState<{ id: string | null } | null>(null)
+  const [boxReadError, setBoxReadError] = useState<
+    { type: 'select'; boxId: string | null } | { type: 'page' | 'initial' } | null
+  >(null)
+  const boxReads = useRef(createLatestRequest()).current
+  const activeBoxRead = useRef<number | null>(null)
+  const activeBoxController = useRef<AbortController | null>(null)
+  const [initialRetry, setInitialRetry] = useState(0)
+  const desiredBoxId = useRef<string | null>(null)
+  const boxWriteVersion = useRef(0)
   const [isCreatingBox, setIsCreatingBox] = useState(false)
   const [isRenamingBox, setIsRenamingBox] = useState(false)
   const [isDeletingBox, setIsDeletingBox] = useState(false)
@@ -255,18 +265,22 @@ export function PokemonList({
   )
 
   useEffect(() => {
-    let cancelled = false
-    void getPokemonBoxInitialState()
+    const controller = new AbortController()
+    const request = boxReads.begin()
+    void fetchPokemonBoxInitialState(controller.signal)
       .then((fresh) => {
-        if (!cancelled) reconcileInitialBox(fresh)
+        if (!controller.signal.aborted && boxReads.isLatest(request)) reconcileInitialBox(fresh)
       })
       .catch((error) => {
-        console.error('Unable to refresh the Pokemon box on entry', error)
+        if (!controller.signal.aborted && boxReads.isLatest(request)) {
+          console.warn('Unable to refresh the Pokemon box on entry', error)
+          setBoxReadError({ type: 'initial' })
+        }
       })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    return () => controller.abort()
+  }, [boxReads, initialRetry])
+
+  useEffect(() => () => activeBoxController.current?.abort(), [])
 
   const canBulkReleasePokemon = useCallback(
     (pokemon: Pokemon) =>
@@ -389,7 +403,7 @@ export function PokemonList({
         )
       }
 
-      await refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       return true
     } catch (error) {
       toast.error(
@@ -499,15 +513,15 @@ export function PokemonList({
       const result = await reorderBattleTeam(validation.placements)
       if (!result.success) {
         setBattleTeam(previousBattleTeam)
-        refreshUser()
+        void refreshUser(true, ['pokemon']).catch(console.error)
         toast.error(result.message || 'Could not reorder the battle team.')
         return false
       }
-      refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       return true
     } catch (error) {
       setBattleTeam(previousBattleTeam)
-      refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       toast.error(
         error instanceof Error
           ? error.message
@@ -616,6 +630,7 @@ export function PokemonList({
     try {
       const result = await releasePokemonBulk(selectedIds, crypto.randomUUID())
       if (result.success) {
+        boxWriteVersion.current += 1
         const releasedIds = new Set((result as any).releasedIds || selectedIds)
         setPokemonList((prev) => prev.filter((p) => !releasedIds.has(p.id)))
         setBattleTeam((prev) => prev.filter((p) => !releasedIds.has(p.id)))
@@ -645,55 +660,80 @@ export function PokemonList({
   }
 
   const loadMore = useCallback(async () => {
-    if (loading || !hasNextPage || !nextPage) return
+    if (activeBoxRead.current !== null || !hasNextPage || !nextPage) return
+    const request = boxReads.begin()
+    activeBoxRead.current = request
+    const controller = new AbortController()
+    activeBoxController.current = controller
+    setBoxReadError(null)
     setLoading(true)
     try {
-      const result = await getPokemon(
-        nextPage,
-        POKEMON_BOX_PAGE_SIZE,
-        selectedBoxId,
-      )
-      const newDocs = result.docs.filter(
-        (p) => !p.onBattleTeam && !p.isCompanion,
-      )
+      const version = boxWriteVersion.current
+      const result = await fetchPokemonBoxPage(nextPage, POKEMON_BOX_PAGE_SIZE, selectedBoxId, controller.signal)
+      if (!boxReads.isLatest(request) || version !== boxWriteVersion.current) return
+      const newDocs = result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion)
       setPokemonList((prev) => {
         const existingIds = new Set(prev.map((p) => p.id))
-        const uniqueNewDocs = newDocs.filter((p) => !existingIds.has(p.id))
-        return [...prev, ...uniqueNewDocs]
+        return [...prev, ...newDocs.filter((p) => !existingIds.has(p.id))]
       })
       setHasNextPage(result.hasNextPage)
       setNextPage(result.nextPage ?? null)
-    } catch (e) {
-      console.error(e)
+    } catch (error) {
+      if (controller.signal.aborted || !boxReads.isLatest(request)) return
+      console.warn('Could not load another Pokémon box page', error)
+      setBoxReadError({ type: 'page' })
     } finally {
-      setLoading(false)
+      if (boxReads.isLatest(request)) {
+        activeBoxRead.current = null
+        activeBoxController.current = null
+        setLoading(false)
+      }
     }
-  }, [loading, hasNextPage, nextPage, selectedBoxId])
+  }, [boxReads, hasNextPage, nextPage, selectedBoxId])
 
   useEffect(() => {
-    if (inView) loadMore()
-  }, [inView, loadMore])
+    if (inView && !loading && !boxReadError) void loadMore()
+  }, [inView, loading, loadMore, boxReadError])
 
   const handleBoxChange = useCallback(
     async (boxId: string | null) => {
+      const request = boxReads.begin()
+      activeBoxRead.current = request
+      activeBoxController.current?.abort()
+      const controller = new AbortController()
+      activeBoxController.current = controller
+      desiredBoxId.current = boxId
       exitBulkReleaseMode()
-      setSelectedBoxId(boxId)
+      setBoxReadError(null)
+      setOpeningBox({ id: boxId })
       setLoading(true)
-      setPokemonList([])
       try {
-        const result = await getPokemon(1, POKEMON_BOX_PAGE_SIZE, boxId)
-        setPokemonList(
-          result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion),
-        )
+        let result: Awaited<ReturnType<typeof fetchPokemonBoxPage>>
+        let version: number
+        do {
+          version = boxWriteVersion.current
+          result = await fetchPokemonBoxPage(1, POKEMON_BOX_PAGE_SIZE, boxId, controller.signal)
+          if (!boxReads.isLatest(request)) return
+        } while (version !== boxWriteVersion.current)
+        setSelectedBoxId(boxId)
+        setPokemonList(result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion))
         setHasNextPage(result.hasNextPage)
         setNextPage(result.nextPage ?? null)
-      } catch (e) {
-        console.error(e)
+      } catch (error) {
+        if (controller.signal.aborted || !boxReads.isLatest(request)) return
+        console.warn('Could not open Pokémon box', error)
+        desiredBoxId.current = selectedBoxId
+        setBoxReadError({ type: 'select', boxId })
       } finally {
-        setLoading(false)
+        if (boxReads.isLatest(request)) {
+          activeBoxRead.current = null
+          activeBoxController.current = null
+          setOpeningBox(null)
+          setLoading(false)
+        }
       }
     },
-    [exitBulkReleaseMode],
+    [boxReads, exitBulkReleaseMode, selectedBoxId],
   )
 
   const hatchBoxEgg = async (egg: BoxEgg) => {
@@ -704,9 +744,10 @@ export function PokemonList({
         toast.error(result.message)
         return
       }
+      boxWriteVersion.current += 1
       setEggs((current) => current.filter((entry) => entry.id !== egg.id))
       await refreshUser()
-      await handleBoxChange(selectedBoxId)
+      if (desiredBoxId.current === selectedBoxId) await handleBoxChange(selectedBoxId)
       setEggHatchAnimation({
         ...result,
         eggRarity: resolvePokemonRarity({ rarity: egg.rarity }),
@@ -775,6 +816,7 @@ export function PokemonList({
   }
 
   const syncPokemonAssignment = (updated: Pokemon) => {
+    boxWriteVersion.current += 1
     setBattleTeam((prev) => {
       const withoutUpdated = prev.filter((p) => p.id !== updated.id)
       if (!updated.onBattleTeam) return withoutUpdated
@@ -1177,6 +1219,7 @@ export function PokemonList({
             refreshUser()
           }}
           onRelease={(id) => {
+            boxWriteVersion.current += 1
             setPokemonList((prev) => prev.filter((p) => p.id !== id))
             setBattleTeam((prev) => prev.filter((p) => p.id !== id))
             if (companion?.id === id) setCompanion(null)
@@ -1509,10 +1552,24 @@ export function PokemonList({
 
             <div className="w-full shrink-0 bg-game-surface-raised px-4 py-3">
               <div className="max-w-7xl mx-auto relative">
+                {openingBox && <p role="status" className="mb-2 text-sm text-game-muted">Opening box…</p>}
+                {boxReadError && (
+                  <div className="mb-2 flex items-center gap-2">
+                    <p role="status" className="text-sm text-game-muted">
+                      {boxReadError.type === 'select' ? 'Couldn’t open that box.' : boxReadError.type === 'page' ? 'Couldn’t load more Pokémon.' : 'Couldn’t refresh the box. Showing your last loaded data.'}
+                    </p>
+                    <Button type="button" variant="outline" onClick={() => {
+                      if (boxReadError.type === 'select') void handleBoxChange(boxReadError.boxId)
+                      else if (boxReadError.type === 'page') void loadMore()
+                      else { setBoxReadError(null); setInitialRetry((count) => count + 1) }
+                    }}>Retry</Button>
+                  </div>
+                )}
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
                     <PremiumSelect
-                      value={selectedBoxId ?? 'unorganized'}
+                      value={(openingBox ? openingBox.id : selectedBoxId) ?? 'unorganized'}
+                      ariaLabel="Choose Pokémon box"
                       onValueChange={(val) =>
                         handleBoxChange(val === 'unorganized' ? null : val)
                       }
