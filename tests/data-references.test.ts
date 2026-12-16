@@ -4697,25 +4697,25 @@ describe('static data references', () => {
       {
         id: 'global-field-observation-researchers-journal-page',
         itemId: 'researchers-journal-page',
-        weight: 28,
+        weight: 18,
         xp: 75,
       },
       {
         id: 'global-field-observation-researchers-journal-volume',
         itemId: 'researchers-journal-volume',
-        weight: 10,
+        weight: 6,
         xp: 400,
       },
       {
         id: 'global-field-observation-researchers-journal-archive',
         itemId: 'researchers-journal-archive',
-        weight: 0.9,
+        weight: 0.5,
         xp: 1000,
       },
       {
         id: 'global-field-observation-researchers-journal-compendium',
         itemId: 'researchers-journal-compendium',
-        weight: 0.35,
+        weight: 0.2,
         xp: 2500,
       },
     ]
