@@ -223,6 +223,6 @@ test('Li’s optional post-Gym apology refunds only the training fee, once and u
   expect(training.criteria).toContainEqual({ type: 'currency_owned', targetId: 'pokedollars', count: 5000, consume: true })
   expect(apology.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toEqual(['You think?', 'I’m not giving you any more money.', 'Hmmm'])
   expect(apology.enterModal?.at(-1)?.buttons).toEqual([{ text: 'Hmmm', type: 'success' }])
-  expect(tasks.some(({ requirements }) => requirements.some(({ targetId }) => targetId === apology.id))).toBe(false)
+  expect(tasks.filter(({ requirements }) => requirements.some(({ targetId }) => targetId === apology.id)).map(({ id }) => id)).toEqual(['sprout-tower-lis-proposition'])
   expect(journalEntries.some(({ taskId }) => taskId === apology.id)).toBe(false)
 })

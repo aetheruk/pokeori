@@ -409,6 +409,13 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     encounter.settings.winCondition?.type === 'activity-successes'
       ? encounter.settings.winCondition.count
       : null
+  const cashOutTotal = encounter.settings.orderedBattleCashOut
+    ? screenConfigs.reduce((total, screen) => total + (screen.prizes || []).reduce((sum, prize, index) => {
+      const reward = getRockPushPrizeReward(prize)
+      return reward.type === 'currency' && typeof reward.quantity === 'number' &&
+        collectedPrizeIds.has(getRockPushScopedPrizeId(prize, index, screen.id)) ? sum + reward.quantity : sum
+    }, 0), 0)
+    : null
   const activeScreenConfig =
     screenConfigs.find((screen) => screen.id === activeScreenId) ||
     screenConfigs[0]
@@ -763,7 +770,9 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     completionInvalidatesRef.current = res.invalidates
     setResult({
       success: res.success,
-      message: res.success ? 'Level Complete!' : res.error || 'Unable to finish this level.',
+      message: res.success
+        ? cashOutTotal === null ? 'Level Complete!' : prizeIds.size ? 'Prizes banked!' : 'Left the tournament.'
+        : res.error || 'Unable to finish this level.',
       rewards: res.summary,
     })
   }
@@ -1019,7 +1028,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
         const remainingLives = Math.max(0, lives - 1)
         setLives(remainingLives)
         playSfx('bad')
-        if (remainingLives === 0) void handleLoss('Out of lives!')
+        if (remainingLives === 0) void handleLoss(encounter.settings.orderedBattleCashOut ? 'Battle lost. The prize pot is forfeited.' : 'Out of lives!')
       }
       return
     }
@@ -1043,6 +1052,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
       void handleWin()
     }
   }, [
+    encounter.settings.orderedBattleCashOut,
     gameEnded,
     gameStarted,
     handleLoss,
@@ -1796,7 +1806,9 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* Objective Chip */}
             <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-xs font-bold text-game-ink shadow-sm backdrop-blur-sm">
-              {requiredActivitySuccesses !== null ? (
+              {cashOutTotal !== null ? (
+                <span>Prize pot: ₽{cashOutTotal.toLocaleString('en-GB')}</span>
+              ) : requiredActivitySuccesses !== null ? (
                 <>
                   <Star className="h-3 w-3 fill-game-ochre text-game-ochre" />
                   <span

@@ -311,16 +311,25 @@ export function buildVsSeekerBattleConfig(params: {
   rng?: () => number
   now?: Date
 }): BattleConfig | null {
-  const rng = params.rng || Math.random
+  const level = params.requestedLevel ?? getVsSeekerTrainerLevel(params.inventory)
+  if (!isVsSeekerLevelAllowed(level, params.inventory)) return null
+  return buildVsSeekerStyleBattle({ ...params, level, difficulty: params.requestedDifficulty ?? VS_SEEKER_MIN_DIFFICULTY })
+}
+
+/** Generate a team without imposing the VS Seeker device’s level-unlock rules. */
+export function buildVsSeekerStyleBattle(params: {
+  pokedex: PokedexData
+  inventory: Record<string, number>
+  level: number
+  difficulty: number
+  rng?: () => number
+  now?: Date
+}): BattleConfig | null {
+  const { level, difficulty } = params
+  if (!isVsSeekerDifficultyAllowed(difficulty)) return null
   const seenPokemon = getSeenPokemonOptions(params.pokedex)
   if (seenPokemon.length < 3) return null
-
-  const levelCap = getVsSeekerTrainerLevel(params.inventory)
-  const level = params.requestedLevel ?? levelCap
-  if (!isVsSeekerLevelAllowed(level, params.inventory)) return null
-  const difficulty =
-    params.requestedDifficulty ?? VS_SEEKER_MIN_DIFFICULTY
-  if (!isVsSeekerDifficultyAllowed(difficulty)) return null
+  const rng = params.rng || Math.random
 
   const trainerClass = pickRandom(VS_SEEKER_TRAINER_CLASSES, rng)
   const trainerName = pickRandom(vsSeekerTrainerNames[trainerClass.gender], rng)

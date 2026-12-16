@@ -21,3 +21,8 @@ After training sign-up, **Sage Troy’s Trial** asks for an Onix. **Loss of an O
 **Returning to the Gym** follows **Li’s Last Stand** and opens the Violet Gym Challenge. **A Chat with Falkner** is visible only after a win recorded for the whole challenge, not a room battle on its own. The one-time conversation awards 2,000 Trainer XP; Mirror Wing and the Zephyr Badge remain Gym Challenge rewards. Falkner’s directions toward Azalea and Goldenrod are leads, not new location unlocks.
 
 After **Li’s Last Stand** and a full Violet Gym clear, **An Apology** becomes available as an optional conversation in Sprout Tower. Elder Sage Li returns the 5,000 Pokédollar training fee once; the original 500 Pokédollar admission fee is not refunded. The reward is hidden until completion, and the conversation is not required for the main story.
+
+
+**Li’s Proposition** follows **An Apology** and opens the repeatable **New Roots Challenge** in Sprout Tower. Entry costs 500 Pokédollars per new run. On entry, five opponents are generated using the same seen-Pokédex roster, trainer, held-item and AI rules as the VS Seeker at difficulty 3, with exactly three level 50 enemy Pokémon per trainer. The run stores the generated trainers and uses their overworld sprites. Tournament battles grant normal experience but no cash or item drops.
+
+Room pickups are 500, 500, 1,000, 1,000 and 2,000 Pokédollars. Pickups stay in the pot until the player exits at the bottom of the first room or the far exit after the last opponent. Return stairs let players leave early. A battle loss ends the attempt and forfeits the entire unbanked pot. The server checks the ordered battle results and replays the route before banking the collected money.

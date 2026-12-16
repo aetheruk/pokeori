@@ -7,6 +7,7 @@ import {
 } from '../../johto-violet-gym'
 import {
   AN_APOLOGY_TASK_ID,
+  LIS_PROPOSITION_TASK_ID,
   elderSageLiWin,
   LIS_LAST_STAND_TASK_ID,
   RETURNING_TO_SPROUT_TOWER_TASK_ID,
@@ -657,6 +658,28 @@ export const sproutTowerStoryTasks: Task[] = [
     exitModal: {
       title: 'An Apology',
       message: 'Hmm, is it worth spending any more time with these guys? I guess I should hear him out. He did give me my money back, at least.',
+      background: SPROUT_TOWER_BACKGROUND,
+      icon: SPROUT_TOWER_LI_ICON,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...towerChat,
+    id: LIS_PROPOSITION_TASK_ID,
+    name: 'Li’s Proposition',
+    description: 'I’m going to hear him out.',
+    icon: SPROUT_TOWER_LI_ICON,
+    completeButtonText: 'Go on',
+    requirements: [{ type: 'task_completed', targetId: AN_APOLOGY_TASK_ID }],
+    enterModal: dialogue('Elder Sage Li', SPROUT_TOWER_LI_ICON, [
+      ['The way you battle inspired me. We’re not used to having powerful Trainers in Violet City. We’re used to Bellsprout battle challenges, which, you may be surprised to hear, don’t bring in many serious Trainers. Or much money, for that matter.', 'I’m shocked.'],
+      ['As I was saying, your battling inspired me. We’re opening the New Roots Tournament. We’ve already got a few people interested, and I’d love you to take part while you’re still in town.', 'What is it?'],
+      ['It’s simple, really. Trainers from around the world take on equally powerful opponents in a series of battles. We charge a small fee to enter, take a little to support the tower, and put the rest towards the prizes. So, what do you think?', 'Erm?'],
+      ['Great, you’re in! See you at the tower.', 'Continue'],
+    ], SPROUT_TOWER_BACKGROUND),
+    exitModal: {
+      title: 'Li’s Proposition',
+      message: 'Hmm, this could be fun. I’m not sure how I feel about paying, though…',
       background: SPROUT_TOWER_BACKGROUND,
       icon: SPROUT_TOWER_LI_ICON,
       closeButtonText: 'Continue',

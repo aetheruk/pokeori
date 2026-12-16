@@ -4,6 +4,7 @@ import { RockPushGameConfig } from './types'
 import { gymLeaderChronicleRockPushEntries } from './entries/gym-leader-chronicles'
 import { fuchsiaCitybasicEntries } from './entries/fuchsia-city'
 import { celadonGameCornerbasicEntries } from './entries/celadon-game-corner'
+import { newRootsGridAdventure } from './entries/new-roots'
 import { violetGymGridAdventure } from './entries/violet-gym'
 import { gauntletGridAdventureEntries } from './entries/gauntlets'
 
@@ -14,4 +15,5 @@ export const basicEntries: RockPushGameConfig[] = [
   ...celadonGameCornerbasicEntries,
   ...gauntletGridAdventureEntries,
   violetGymGridAdventure,
+  newRootsGridAdventure,
 ]
