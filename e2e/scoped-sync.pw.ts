@@ -106,7 +106,8 @@ test('confirmed purchase balances appear before a delayed old refresh and surviv
     started = true
     await held
     await route.fulfill({ json: {
-      snapshotAt: '2026-01-02T00:00:00.000Z',
+      snapshotAt: '2026-01-04T00:00:00.000Z',
+      readStartedAt: '2026-01-02T00:00:00.000Z',
       user: { id: 'sync-fixture', currency: { pokedollars: 250 } },
       inventory: [],
     } })

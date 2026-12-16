@@ -2,7 +2,7 @@ import type { RequirementData } from '@/utilities/requirements'
 import { mergeConfirmedGameResources, readResourceReceipt } from './confirmed-game-resources'
 
 function getSnapshotTimestamp(data?: RequirementData | null) {
-  const snapshotAt = data?.snapshotAt
+  const snapshotAt = data?.readStartedAt ?? data?.snapshotAt
   if (snapshotAt) {
     const snapshotTimestamp = Date.parse(snapshotAt)
     if (Number.isFinite(snapshotTimestamp)) return snapshotTimestamp

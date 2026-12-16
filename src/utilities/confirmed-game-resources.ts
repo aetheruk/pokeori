@@ -23,7 +23,7 @@ export function mergeConfirmedGameResources(
   const version = Date.parse(receipt.confirmedAt)
   const latestReceipt = readResourceReceipt(data)
   const latestVersion = latestReceipt ? Date.parse(latestReceipt.confirmedAt) : Number.NaN
-  const readVersion = Date.parse(data.snapshotAt ?? data.user.updatedAt)
+  const readVersion = Date.parse(data.readStartedAt ?? data.snapshotAt ?? data.user.updatedAt)
   if (!Number.isFinite(version) || readVersion > version || latestVersion >= version) return data
 
   const next: WithReceipt = { ...data, confirmedResources: receipt }

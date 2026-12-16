@@ -25,7 +25,7 @@ export function mergeRefreshedAccount(
   const newTime = Date.parse(refreshed.user.updatedAt)
   if (Number.isFinite(oldTime) && (!Number.isFinite(newTime) || oldTime > newTime)) return cached
   const receipt = readResourceReceipt(cached)
-  const freshness = Date.parse(refreshed.snapshotAt ?? refreshed.user.updatedAt)
+  const freshness = Date.parse(refreshed.readStartedAt ?? refreshed.snapshotAt ?? refreshed.user.updatedAt)
   if (receipt?.currency && !(freshness > Date.parse(receipt.confirmedAt))) {
     return { ...cached, user: { ...refreshed.user, currency: cached.user.currency }, currency: cached.currency }
   }

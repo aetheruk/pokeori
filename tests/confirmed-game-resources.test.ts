@@ -64,3 +64,17 @@ test('the latest box request invalidates older first-page and pagination respons
   expect(reads.isLatest(boxA)).toBe(false)
   expect(reads.isLatest(boxB)).toBe(true)
 })
+
+test('completion time cannot hide that a read began before the purchase', () => {
+  const overlapping = { ...snapshot(12), user: snapshot(8).user, readStartedAt: time(8) }
+  const patched = mergeConfirmedGameResources(overlapping, receipt)
+  expect(patched?.currency?.pokedollars).toBe(125)
+  expect(patched?.inventory.some(({ itemId }) => itemId === 'apricorn')).toBe(false)
+})
+
+test('a late response cannot win merely because it finished after a newer read', () => {
+  const earlierRead = { ...snapshot(20), readStartedAt: time(2) }
+  const laterRead = { ...snapshot(16), readStartedAt: time(13) }
+  expect(selectFreshestGameData(earlierRead, laterRead)).toBe(laterRead)
+  expect(selectFreshestGameData(laterRead, earlierRead)).toBe(laterRead)
+})
