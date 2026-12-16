@@ -5,7 +5,7 @@ export const sproutTowerFieldObservationEntries: FieldObservationConfig[] = [
   {
     ...sproutTower2FActivity,
     id: 'sprout-tower-2f-field-observation',
-    rewards: [{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 100, secret: true }],
+    rewards: [{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 5, secret: true }],
     settings: {
       pokemonPool: sproutTower2FEncounters.map(({ speciesId, formId, chance, requirements }) => ({
         speciesId,

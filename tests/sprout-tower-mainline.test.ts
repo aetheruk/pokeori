@@ -39,12 +39,12 @@ import { getTrainerSpriteUrl } from '@/data/trainers'
 import type { TaskCondition } from '@/data/types'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
-test('winning Field Research on 2F awards Lost Balloon once', () => {
+test('winning Field Research on 2F has a 5% chance to award the one-time Lost Balloon task', () => {
   const source = fieldObservationGames.filter(({ rewards }) =>
     rewards?.some(({ targetId }) => targetId === SPROUT_TOWER_LOST_BALLOON_TASK_ID),
   )
   expect(source.map(({ id }) => id)).toEqual(['sprout-tower-2f-field-observation'])
-  expect(source[0].rewards).toEqual([{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 100, secret: true }])
+  expect(source[0].rewards).toEqual([{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 5, secret: true }])
   expect(tasks.find(({ id }) => id === SPROUT_TOWER_LOST_BALLOON_TASK_ID)).toMatchObject({
     name: 'Lost Balloon',
     repeatable: false,
