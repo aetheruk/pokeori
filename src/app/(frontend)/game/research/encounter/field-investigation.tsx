@@ -11,7 +11,6 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { SectionDivider } from '@/components/ui/section-divider'
 import { useAudio } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
@@ -59,6 +58,7 @@ export function FieldInvestigationGame({
   const [showCatch, setShowCatch] = useState(false)
   const limit = round.settings.timeLimit * 1000
   const name = (index: number) => getPokemonForm(round.specimens[index]?.formId)?.name ?? 'Pokémon'
+  const [subject] = round.specimens
   const subjectName = name(0)
 
   const publish = useCallback(() => {
@@ -259,24 +259,19 @@ export function FieldInvestigationGame({
           </div>
         </div>
       </div>
-      <div className="game-paper-background relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto border-t border-game-border bg-game-surface px-5 pt-10 text-game-ink">
-        <span className={cn(activityCardRibbon, 'absolute right-0 top-0')}>360 Investigation</span>
-        <SectionDivider className="mt-3 w-full max-w-xl" textClassName="font-medium normal-case tracking-normal text-base sm:text-lg">
-          <h1>{round.penalizeNonTargetLoops ? 'Circle only' : 'Circle'} {subjectName}</h1>
-        </SectionDivider>
-        <p aria-live="polite" className={cn('mt-3 max-w-sm text-center text-sm text-game-muted', struck && !lineTooLong && 'text-game-danger')}>
+      <div className="game-paper-background relative grid min-h-0 flex-1 place-items-center border-t border-game-border bg-game-surface text-game-ink">
+        <h1 className={cn(activityCardRibbon, 'absolute right-0 top-0')}>Circle {subjectName}</h1>
+        {subject && <div className="relative aspect-square w-24 max-h-[20dvh] max-w-[20dvh] motion-safe:animate-pulse">
+          <Image src={getPokemonImageUrl(subject.formId, 'sprite', subject.shiny)} alt="" fill sizes="96px"
+            className="object-contain [image-rendering:pixelated]" />
+        </div>}
+        <p aria-live="polite" className="sr-only">
           {saving ? 'Saving your field notes…' : lineTooLong
             ? 'Line too long. Lift and draw a closer loop.'
             : struck ? `${name(view.hitBy)} broke the line. Completed loops still count.`
               : 'Cross your own line to close a loop. Lift to clear it.'}
         </p>
-        <div aria-hidden="true" className="mt-3 flex w-full max-w-56 justify-center gap-1.5">
-          {Array.from({ length: round.settings.loops }, (_, i) => <span key={i} className={cn('h-1.5 max-w-6 flex-1 rounded-full bg-game-border', i < view.loops && 'bg-game-moss-strong')} />)}
-        </div>
-        {saveError && <Button className="mt-3" onClick={() => void finish(false, '')}>Retry saving</Button>}
-      </div>
-      <div className="border-t border-game-border bg-game-surface px-4 py-3">
-        <Button className="w-full" disabled={saving} onClick={() => request.current ? close() : void finish(false, 'Investigation ended.')}>Leave</Button>
+        {saveError && <Button className="absolute bottom-4" onClick={() => void finish(false, '')}>Retry saving</Button>}
       </div>
       {showCatch && completion?.snapCatch && <FieldResearchShinyCatchChoice
         activityId={encounter.id} startedAt={startTime} pokemonName={subjectName}
