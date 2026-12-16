@@ -466,6 +466,22 @@ const specialHeldItems: Item[] = [
 export const battleItems: Item[] = [
   ...specialHeldItems,
   {
+    id: 'air-balloon',
+    name: 'Air Balloon',
+    description: 'Makes the holder immune to Ground attacks. It pops after taking two damaging hits.',
+    category: 'battle',
+    spriteId: 'air-balloon',
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      consumeOnUse: true,
+      effect: {
+        type: 'type-immunity-until-hit',
+        attackType: 'ground',
+        hitsToBreak: 2,
+      },
+    },
+  },
+  {
     id: 'health-band',
     name: 'Health Band',
     description: 'A Training Band that restricts their HP in order to grow stronger.',

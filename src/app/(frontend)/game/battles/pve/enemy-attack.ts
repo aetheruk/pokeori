@@ -595,7 +595,7 @@ export async function processEnemyAttackOnly(
       state,
       damageDealt: enemyDamage,
       weather: state.weather?.weather,
-      reflected: appliedDamage.reflected,
+      reflected: appliedDamage.reflected || appliedDamage.blockedByHeldItem,
     })
   }
 
@@ -638,7 +638,9 @@ export async function processEnemyAttackOnly(
         message += `\n${activeEnemy.name}'s aura burns bright.`
       if (enemyDamageResult.weatherMessage)
         message += `\n${enemyDamageResult.weatherMessage}`
-      if (!appliedDamage.reflected) message += formatTypeEffectivenessMessage(enemyDamageResult)
+      if (!appliedDamage.reflected && !appliedDamage.blockedByHeldItem) {
+        message += formatTypeEffectivenessMessage(enemyDamageResult)
+      }
       if (enemyDelayedDamageMessage) message += `\n${enemyDelayedDamageMessage}`
       if (enemyAiEffectMessages.length) {
         message += `\n${enemyAiEffectMessages.join('\n')}`

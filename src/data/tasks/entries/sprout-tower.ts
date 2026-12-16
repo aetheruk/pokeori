@@ -570,7 +570,7 @@ export const sproutTowerStoryTasks: Task[] = [
         ['Oh, well, that’s some great timing! Hope you weren’t waiting long. Falkner, Gym Leader of Violet City, at your service.', 'Oh, nice to meet you! I’m {Trainer}.'],
         ['{Trainer}, it’s a pleasure to meet you. Sorry I’m not too prepared. Can you let me know how many badges you have?', '5'],
         ['Oh, wow. Nice work! I’m used to fresh trainers straight from New Bark. Finally, I can go all out! I’ll let Abe and Rod know the situation!', 'Great!'],
-        ['Oh, one thing to note. If your Pokémon touches the ground, that’s an instant disqualification. Flyers only! And given how many badges you have, this is going to be a Wave Battle! You’ll have to beat my Trainers and me one after the other. Any loss and you’ll have to start again!', 'Oh wow!'],
+        ['Oh, one thing to note. If your Pokémon touches the ground, that’s an instant disqualification. An Air Balloon is fine, but it had better not pop! And given how many badges you have, this is going to be a Wave Battle! You’ll have to beat my Trainers and me one after the other. Any loss and you’ll have to start again!', 'Oh wow!'],
       ], violetBackground, 2),
     ],
     exitModal: {

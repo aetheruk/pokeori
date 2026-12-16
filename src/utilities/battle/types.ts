@@ -143,6 +143,7 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
   }
   heldItem?: { id: string; name: string } // Minimal item data for battle logic
   heldItemBattleOnly?: boolean
+  disqualifiedByGymRule?: boolean
   consumedHeldItems?: {
     itemId: string
     name: string

@@ -23,6 +23,7 @@ import {
 import { isToday } from '@/utilities/date-utils'
 import { resolveRequirementWeather } from '@/utilities/weather'
 import { isWeatherType, type WeatherType } from '@/data/weather'
+import { suppressesBattleHeldItemEffectsByAbility } from '@/utilities/battle/abilities'
 
 export interface BattleResult {
   id: string
@@ -281,12 +282,15 @@ function matchesPokemonOriginValue(
 }
 
 export function matchesPokemonTypeOrAbility(
-  pokemon: Pick<Pokemon, 'formId' | 'ability'>,
+  pokemon: Pick<Pokemon, 'formId' | 'ability' | 'heldItemId'>,
   allowedTypes: readonly string[],
   exceptionAbilityId?: string,
+  exceptionItemId?: string,
 ): boolean {
   if (exceptionAbilityId && pokemon.ability?.toLowerCase() === exceptionAbilityId.toLowerCase())
     return true
+  if (exceptionItemId && pokemon.heldItemId === exceptionItemId &&
+      !suppressesBattleHeldItemEffectsByAbility(pokemon)) return true
   return getPokemonForm(pokemon.formId)?.types.some(
     (type) => allowedTypes.some((allowed) => type.toLowerCase() === allowed.toLowerCase()),
   ) ?? false
@@ -780,7 +784,9 @@ export function getRequirementProgress(
         const criteria: PokemonCriteria = {}
         if (check.speciesId !== undefined) criteria.speciesId = check.speciesId
         if (check.formId !== undefined) criteria.formId = check.formId
-        if (check.type && !matchesPokemonTypeOrAbility(p, [check.type], check.typeExceptionAbilityId))
+        if (check.type && !matchesPokemonTypeOrAbility(
+          p, [check.type], check.typeExceptionAbilityId, check.typeExceptionItemId,
+        ))
           return false
         if (check.region !== undefined) criteria.region = check.region
         if (check.location !== undefined) criteria.location = check.location

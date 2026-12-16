@@ -21,6 +21,7 @@ import {
 import {
   applyHeldAttackBreak,
   applyHeldDamageBlock,
+  applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
 } from '@/utilities/battle/held-items'
 import { attemptHeldAttackStatus } from '@/utilities/battle/status-effects-logic'
@@ -150,6 +151,10 @@ export function applyPveExtraHit(params: {
     )
   }
   if (endureResult.message) messages.push(endureResult.message)
+  const durability = applyHeldItemDurabilityOnHit({
+    pokemon: defender, defenderSide, damage: endureResult.damage, state,
+  })
+  if (durability.message) messages.push(durability.message)
   messages.push(
     ...applyBattleAbilityOnDamagedStatStages({
       defender,
@@ -166,7 +171,7 @@ export function applyPveExtraHit(params: {
     }),
   )
 
-  return { damage: endureResult.damage, messages }
+  return { damage: endureResult.damage + durability.disqualificationDamage, messages }
 }
 
 export function resolvePveTurnMultipliers(params: {
@@ -779,7 +784,7 @@ export function applyPveEnemyDamage(params: {
   enemyCriticalHit?: boolean
   enemyCanMove?: boolean
   random?: () => number
-}): { enemyDamage: number; messages: string[]; reflected?: boolean } {
+}): { enemyDamage: number; messages: string[]; reflected?: boolean; blockedByHeldItem?: boolean } {
   const {
     playerMon,
     enemyDamage,
@@ -892,7 +897,7 @@ export function applyPveEnemyDamage(params: {
     damage: totalDamage,
   })
   const heldStatusResult =
-    enemyCanMove && !enemyDamageResult.reflected && enemyMon && playerMon.currentHp > 0
+    enemyCanMove && !enemyDamageResult.reflected && !enemyDamageResult.blockedByHeldItem && enemyMon && playerMon.currentHp > 0
       ? attemptHeldAttackStatus(enemyMon, playerMon, enemyAttackType, random)
       : { applied: false, message: '' }
   const rarityMessages = enemyCanMove && !enemyDamageResult.reflected
@@ -909,6 +914,7 @@ export function applyPveEnemyDamage(params: {
   return {
     enemyDamage: totalDamage,
     reflected: enemyDamageResult.reflected,
+    blockedByHeldItem: enemyDamageResult.blockedByHeldItem,
     messages: [
       ...reduction.messages,
       boost.message,

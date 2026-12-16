@@ -13,6 +13,11 @@ import {
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
 import type { WeatherType } from '@/data/weather'
+import {
+  VIOLET_GYM_WAVE_BATTLE_IDS,
+  violetGymTypeExceptionAbilityId,
+  violetGymTypeExceptionItemId,
+} from '@/data/johto-violet-gym'
 
 export type HeldItemTriggerContext = 'hp' | 'status'
 
@@ -91,6 +96,60 @@ function attackTypeMatches(
   if (!configuredType) return true
   if (!attackType) return false
   return attackType.toLowerCase() === configuredType.toLowerCase()
+}
+
+function getTypeImmunityItem(pokemon: BattlePokemon) {
+  const item = getHeldItemDefinition(getHeldItemId(pokemon))
+  if (
+    item?.heldConfig.effect.type !== 'type-immunity-until-hit' ||
+    suppressesBattleHeldItemEffectsByAbility(pokemon) ||
+    (pokemon.pokemonResearchLevel !== undefined && pokemon.pokemonResearchLevel < 1)
+  ) return undefined
+  return item
+}
+
+export function getHeldAttackImmunityMessage(
+  pokemon: BattlePokemon, attackType: string | undefined, damage: number,
+): string | undefined {
+  if (damage <= 0 || pokemon.currentHp <= 0) return
+  const item = getTypeImmunityItem(pokemon)
+  if (!item?.heldConfig.effect.attackType ||
+      !attackTypeMatches(attackType, item.heldConfig.effect.attackType)) return
+  return `${pokemon.name}'s ${item.name} kept it out of reach of the attack!`
+}
+
+export function applyHeldItemDurabilityOnHit(params: {
+  pokemon: BattlePokemon
+  damage: number
+  state?: BattleState
+  defenderSide?: 'player' | 'enemy'
+}): { message?: string; disqualificationDamage: number } {
+  const { pokemon, damage, state, defenderSide } = params
+  const item = getTypeImmunityItem(pokemon)
+  if (!item || damage <= 0) return { disqualificationDamage: 0 }
+
+  // Reuse existing persisted held-item charge for the number of direct hits.
+  pokemon.itemCharge = Math.max(0, pokemon.itemCharge ?? 0) + 1
+  if (pokemon.itemCharge < (item.heldConfig.effect.hitsToBreak ?? 1)) {
+    return { message: `${pokemon.name}'s ${item.name} is starting to deflate!`, disqualificationDamage: 0 }
+  }
+
+  // The equipped copy is already reserved out of the Bag. Don't consume a spare.
+  markHeldItemConsumed(pokemon, item, { forceClear: true })
+  clearRuntimeHeldItem(pokemon)
+  const pop = `${pokemon.name}'s ${item.name} popped!`
+  if (
+    item.id === violetGymTypeExceptionItemId && state && !state.isPvp &&
+    defenderSide === 'player' && VIOLET_GYM_WAVE_BATTLE_IDS.includes(state.battleId) &&
+    !pokemon.types.some((type) => type.toLowerCase() === 'flying') &&
+    pokemon.ability?.toLowerCase() !== violetGymTypeExceptionAbilityId
+  ) {
+    const disqualificationDamage = pokemon.currentHp
+    pokemon.currentHp = 0
+    pokemon.disqualifiedByGymRule = true
+    return { message: `${pop} ${pokemon.name} touched the floor and was disqualified!`, disqualificationDamage }
+  }
+  return { message: pop, disqualificationDamage: 0 }
 }
 
 export function createRuntimeHeldItem(itemId: string | null | undefined):

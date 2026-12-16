@@ -67,6 +67,7 @@ export function ItemSelector({
   const reviveTargets = battleState.playerTeam.filter(
     (pokemon, index) =>
       !getBattleRestrictedPokemonRarityLabel(pokemon) &&
+      !pokemon.disqualifiedByGymRule &&
       pokemon.currentHp <= 0 &&
       (!activePokemonIsFainted || index === battleState.activePlayerIndex),
   )

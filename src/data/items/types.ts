@@ -41,6 +41,7 @@ export interface BattleEffect {
     | 'reveal-stance'
     | 'z-move'
     | 'damage-block'
+    | 'type-immunity-until-hit'
     | 'ev-training'
     | 'held-stat-multiplier'
     | 'type-damage-boost'
@@ -61,6 +62,7 @@ export interface BattleEffect {
   zMoveStance?: 'power' | 'speed' | 'tech' // Legacy stance-specific Z-Move item data
   clearStatus?: string | string[] | 'all' // Status ID to clear, array of IDs, or 'all'
   blockAmount?: number // For held items that prevent a fixed amount of incoming damage
+  hitsToBreak?: number // Positive direct hits needed to break a type-immunity held item
   trainingStat?: PokemonStatType // For held training bands
   statPenaltyPercent?: number // Battle stat reduction while held
   evAmount?: number // EVs granted on battle success

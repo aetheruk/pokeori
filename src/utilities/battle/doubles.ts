@@ -11,7 +11,7 @@ import { getEffectiveBattleSpeed } from './stats-calc'
 import { applyStatus, applyMoveAbsorbHealing, applyMoveSelfDamage } from './status-effects-logic'
 import { applyBattleAbilityDamageModifiers, applyBattleAbilityOpposingMoveUseDepletion } from './abilities'
 import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy } from './move-effects'
-import { applyHeldItemIfTriggered } from './held-items'
+import { applyHeldItemDurabilityOnHit, applyHeldItemIfTriggered, getHeldAttackImmunityMessage } from './held-items'
 import { restoreConsumedBerryByAbility } from './held-items'
 import { processEndTurnStatusDamage, processEndTurnWeatherDamageForState } from './turn-logic'
 import { applySecondaryStatusesFromMove, processSecondaryStatusesForTurnEnd } from './secondary-statuses'
@@ -525,6 +525,8 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         ? resolveStance(stance, targetDefensiveStance).damageMultiplier
         : 1
       let damage = 0
+      let heldItemMessage: string | undefined
+      let blockedByHeldItem = false
       let type = action.kind === 'basic'
         ? action.attackType
         : resolvePvpMoveAttackType({
@@ -537,37 +539,47 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         const multiplier = move ? resolveMoveDamageMultiplier(move, target.types, random, state.weather?.weather).damageMultiplier : 1
         const result = calculateDamage(actor, target, stance, stanceMultiplier * multiplier, type, undefined, undefined, move?.critChance, state.weather?.weather, undefined, { terrain: state.terrain?.terrain, moveId: move?.id, currentTurn: state.turn })
         type = result.usedType
-        const damageMultiplier = getDoublesDamageMultiplier(state,side,currentSlot,t.side,t.slot,stance,type)
-        const reflection = tryReflectAttackDamage({
-          state, attacker: actor, attackerSide: side, defender: target, defenderSide: t.side,
-          attackType: type, baseDamage: Math.floor(result.damage * damageMultiplier),
-        })
-        if (reflection) {
-          messages.push(...reflection.messages)
-          if (reflection.reflectedDamage) {
-            pushEvent({ type: 'hp-change', side, pokemonIndex: index, amount: reflection.reflectedDamage,
-              hpAfter: actor.currentHp, kind: 'damage', message: `${actor.name} took the reflected hit.` })
+        heldItemMessage = getHeldAttackImmunityMessage(target, type, result.damage)
+        blockedByHeldItem = Boolean(heldItemMessage)
+        if (!blockedByHeldItem) {
+          const damageMultiplier = getDoublesDamageMultiplier(state,side,currentSlot,t.side,t.slot,stance,type)
+          const reflection = tryReflectAttackDamage({
+            state, attacker: actor, attackerSide: side, defender: target, defenderSide: t.side,
+            attackType: type, baseDamage: Math.floor(result.damage * damageMultiplier),
+          })
+          if (reflection) {
+            messages.push(...reflection.messages)
+            if (reflection.reflectedDamage) {
+              pushEvent({ type: 'hp-change', side, pokemonIndex: index, amount: reflection.reflectedDamage,
+                hpAfter: actor.currentHp, kind: 'damage', message: `${actor.name} took the reflected hit.` })
+            }
+            continue
           }
-          continue
-        }
-        const ability = applyBattleAbilityDamageModifiers({attacker:actor, defender:target, damage:result.damage, attackStance:stance, attackType:type, typeEffectiveness:result.typeEffectiveness})
-        damage = Math.min(target.currentHp,Math.floor(ability.damage*damageMultiplier))
-        target.currentHp -= damage
-        messages.push(...ability.messages)
-        if (side === 'player' && t.side === 'enemy') {
-          const currentPhase = phaseKey(activePhase)
-          if (currentPhase) phaseDamage[currentPhase].damageDealt += damage
-        }
-        if (side === 'enemy' && t.side === 'player') {
-          const currentPhase = phaseKey(activePhase)
-          if (currentPhase) phaseDamage[currentPhase].damageTaken += damage
+          const ability = applyBattleAbilityDamageModifiers({attacker:actor, defender:target, damage:result.damage, attackStance:stance, attackType:type, typeEffectiveness:result.typeEffectiveness})
+          damage = Math.min(target.currentHp,Math.floor(ability.damage*damageMultiplier))
+          target.currentHp -= damage
+          const durability = applyHeldItemDurabilityOnHit({
+            pokemon: target, defenderSide: t.side, damage, state,
+          })
+          damage += durability.disqualificationDamage
+          heldItemMessage = durability.message
+          messages.push(...ability.messages)
+          if (side === 'player' && t.side === 'enemy') {
+            const currentPhase = phaseKey(activePhase)
+            if (currentPhase) phaseDamage[currentPhase].damageDealt += damage
+          }
+          if (side === 'enemy' && t.side === 'player') {
+            const currentPhase = phaseKey(activePhase)
+            if (currentPhase) phaseDamage[currentPhase].damageTaken += damage
+          }
         }
       }
       const label = move?.name ?? `${stance} attack`
       const line = `${actor.name} used ${label} on ${target.name}!${damage ? ` [icon:damage:${damage}]` : ''}`
       messages.push(line)
+      if (heldItemMessage) messages.push(heldItemMessage)
       pushEvent({type:'attack', actorSide:side, targetSide:t.side, actorIndex:index, targetIndex, damage, hpAfter:target.currentHp, attackType:type, message:line})
-      if (move) applySimpleMoveEffects(state, side, actor, target, move, damage, random, messages,targetPosition===0 || move.doublesTarget!=='both-allies')
+      if (move && !blockedByHeldItem) applySimpleMoveEffects(state, side, actor, target, move, damage, random, messages,targetPosition===0 || move.doublesTarget!=='both-allies')
       if (move?.absorb && damage > 0) {
         const absorb = applyMoveAbsorbHealing(actor, damage, move.absorb)
         if (absorb.applied) messages.push(absorb.message)

@@ -584,14 +584,16 @@ export async function startBattleFromConfig(
     const invalidPokemon = battleTeamDocs.find((pokemon) =>
       !matchesPokemonTypeOrAbility(
         pokemon, allowedTypes, battleConfig.allowedPlayerTypeExceptionAbilityId,
+        battleConfig.allowedPlayerTypeExceptionItemId,
       ),
     )
     if (invalidPokemon) {
       const labels = allowedTypes.map((type) => `${type[0].toUpperCase()}${type.slice(1)}`)
       const name = invalidPokemon.name || getPokemonForm(invalidPokemon.formId)?.name || 'A participating Pokemon'
+      const item = battleConfig.allowedPlayerTypeExceptionItemId === 'air-balloon' ? ' or Pokémon holding an Air Balloon' : ''
       return {
         success: false,
-        error: `${battleConfig.name} allows only ${labels.join(' or ')}-type Pokemon. ${name} does not qualify.`,
+        error: `${battleConfig.name} allows only ${labels.join(' or ')}-type Pokémon${item}. ${name} does not qualify.`,
       }
     }
   }

@@ -44,6 +44,7 @@ export const celadonCityShops: ShopConfig[] = [
       item('escape-rope', 'escape-rope', 600),
       item('repel', 'repel', 350),
       item('super-repel', 'super-repel', 700),
+      item('air-balloon', 'air-balloon', 2500),
       {
         ...item('battle-super-potion', 'battle-super-potion', 1200),
         name: 'Super Potion',

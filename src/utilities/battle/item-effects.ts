@@ -55,6 +55,9 @@ export function applyBattleItemEffect(params: {
   battleEffect: BattleEffect
 }): BattleItemEffectResult {
   const { pokemon, battleEffect } = params
+  if (battleEffect.type === 'revive' && pokemon.disqualifiedByGymRule) {
+    return { applied: false, message: `${pokemon.name} was disqualified and can't rejoin this battle.` }
+  }
   const rarityRestriction = getBattleItemRarityRestriction(pokemon, battleEffect.type)
   if (rarityRestriction) return { applied: false, message: rarityRestriction }
 

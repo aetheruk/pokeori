@@ -74,6 +74,23 @@ function makeBattleState(): BattleState {
   }
 }
 
+test('a Ground move cannot damage or apply its added effect through Air Balloon', () => {
+  const state = makeBattleState()
+  state.isPvp = true
+  const attacker = state.playerTeam[0]
+  const defender = state.enemyTeam[0]
+  defender.heldItemId = 'air-balloon'
+  const move = { stance: 'speed', specialMoveId: 'bulldoze', selectedType: 'ground' } as const
+  const result = resolvePvpCombat({
+    state, attacker, defender, move, attackerSide: 'player', attackerName: 'Player',
+    playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
+  })
+  expect(defender.currentHp).toBe(defender.maxHp)
+  expect(result.message).toContain('Air Balloon')
+  expect(defender.statStages?.speed ?? 0).toBe(0)
+  expect(defender.itemCharge ?? 0).toBe(0)
+})
+
 describe('Mirror Wing', () => {
   const mirror = getMove('mirror-wing')!
   const tm = 'tm-mirror-wing'

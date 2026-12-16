@@ -28,6 +28,8 @@ The Lucas and Dawn overworld sheets in `public/games/trainers/` were supplied by
 
 The Violet Trainer Academy portrait is the [Earl Dervish artwork from Pokémon Stadium 2](https://bulbapedia.bulbagarden.net/wiki/File:S2_Earl_Dervish_artwork.png), sourced from Bulbagarden Archives and converted to transparent AVIF.
 
+The Air Balloon held-item sprite is from Pokémon Scarlet and Violet, sourced via [Serebii's ItemDex](https://www.serebii.net/itemdex/airballoon.shtml) and converted to transparent AVIF.
+
 The unchanged FRLG trainer character sheets in
 `public/games/trainers/source/` come from the [FRLG Accurate NPC Megapack
 (Relic Castle Edition)](https://www.mediafire.com/file/nbr92qe5uhorhlv/FRLG_Accurate_NPC_Megapack_%2528Relic_Castle_Edition%2529.zip/file),

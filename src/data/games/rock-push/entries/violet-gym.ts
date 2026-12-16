@@ -54,7 +54,7 @@ const screens: RockPushScreenConfig[] = waves.map(([id, targetId], index) => {
 export const violetGymGridAdventure: RockPushGameConfig = {
   id: VIOLET_GYM_CHALLENGE_ID,
   name: 'Violet Gym Challenge',
-  description: 'Flying types only. Beat Abe, Rod and Falkner in order without losing a battle.',
+  description: 'Flying types and Air Balloon holders can enter. Beat Abe, Rod and Falkner in order without losing a battle.',
   category: 'Johto',
   subCategory: 'Violet City',
   icon: VIOLET_GYM_FALKNER_ICON,
