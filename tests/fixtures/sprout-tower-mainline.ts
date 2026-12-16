@@ -1,6 +1,7 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import {
+  AN_APOLOGY_TASK_ID as apology,
   BERRY_SQUASHING_GAME_ID as squash,
   SAGE_NICOS_TRIAL_TASK_ID as nico,
   SUFFICIENTLY_SQUASHED_TASK_ID as sufficientlySquashed,
@@ -26,6 +27,8 @@ import {
   VIOLET_MYSTERIOUS_GIRL_TASK_ID as girl,
   VIOLET_SWAYING_SAGE_TASK_ID as sage,
 } from '@/data/johto-sprout-tower'
+import { RETURNING_TO_VIOLET_GYM_TASK_ID, VIOLET_GYM_CHALLENGE_ID } from '@/data/johto-violet-gym'
+import type { Reward } from '@/data/types'
 import { subCategories } from '@/data/sub-region-map'
 import { OLIGARCH_RON_ID } from '@/data/named-pokemon'
 import { sproutTowerStoryTasks } from '@/data/tasks/entries/sprout-tower'
@@ -36,6 +39,7 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 const user = { id: 'sprout-tower-test', currency: { pokedollars: 1000 } } as User
 let completed: Record<string, { count: number; completedAt: string }> = {}
 let currencyWrites = 0
+const awardedRewards: Reward[] = []
 let pokemon: Array<Partial<Pokemon>> = []
 const deleted: string[] = []
 let inventory: Record<string, number> = {}
@@ -68,7 +72,10 @@ mock.module('@/payload.config', () => ({ default: {} }))
 mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@/utilities/auth/server-auth', () => ({ checkUserAuth: async () => ({ user }) }))
 mock.module('@/data/tasks', () => ({ tasks: sproutTowerStoryTasks }))
-mock.module('@/utilities/rewards/reward-logic', () => ({ grantRewards: async () => ({ summary: {} }) }))
+mock.module('@/utilities/rewards/reward-logic', () => ({ grantRewards: async (_id: string, rewards: Reward[]) => {
+  awardedRewards.push(...rewards)
+  return { summary: {} }
+} }))
 mock.module('@/utilities/game-data', () => ({ getGameUserData: async () => getData() }))
 mock.module('@/utilities/expeditions/server', () => ({
   grantExpeditionLivesForTask: async () => 0,
@@ -219,3 +226,16 @@ assert.equal((await attempt(lastStand)).success, true)
 assert.equal((await attempt(lastStand)).success, false)
 assert.equal(currencyWrites, 2)
 assert.equal(inventory['cheri-berry'], 23)
+
+assert.equal((await attempt(RETURNING_TO_VIOLET_GYM_TASK_ID)).success, true)
+assert.equal((await attempt(apology)).success, false)
+gameResults.push({ gameId: VIOLET_GYM_CHALLENGE_ID, wins: 0, losses: 1 })
+assert.equal((await attempt(apology)).success, false)
+assert.equal(awardedRewards.length, 0)
+gameResults[gameResults.length - 1].wins++
+assert.equal((await attempt(apology)).success, true)
+assert.equal(completed[apology]?.count, 1)
+assert.equal((await attempt(apology)).success, false)
+assert.deepEqual(awardedRewards.map(({ type, targetId, quantity, dropChance, secret }) => ({
+  type, targetId, quantity, dropChance, secret,
+})), [{ type: 'currency', targetId: 'pokedollars', quantity: 5000, dropChance: 100, secret: true }])

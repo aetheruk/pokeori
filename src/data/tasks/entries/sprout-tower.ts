@@ -6,6 +6,7 @@ import {
   violetGymWin,
 } from '../../johto-violet-gym'
 import {
+  AN_APOLOGY_TASK_ID,
   elderSageLiWin,
   LIS_LAST_STAND_TASK_ID,
   RETURNING_TO_SPROUT_TOWER_TASK_ID,
@@ -632,6 +633,32 @@ export const sproutTowerStoryTasks: Task[] = [
       message: 'That’s the first real battle I’ve had in a long time. I’m going to have to step up my game, by the looks of it! I wonder if the professors have made any progress yet.',
       background: VIOLET_GYM_BACKGROUND,
       icon: VIOLET_GYM_FALKNER_ICON,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...towerChat,
+    id: AN_APOLOGY_TASK_ID,
+    name: 'An Apology',
+    description: 'Oh no. What does he want?',
+    icon: SPROUT_TOWER_LI_ICON,
+    completeButtonText: 'Hello?',
+    requirements: [
+      { type: 'task_completed', targetId: LIS_LAST_STAND_TASK_ID },
+      violetGymWin,
+    ],
+    rewards: [{ type: 'currency', targetId: 'pokedollars', quantity: 5000, dropChance: 100, secret: true }],
+    showCompletionResults: true,
+    enterModal: dialogue('Elder Sage Li', SPROUT_TOWER_LI_ICON, [
+      ['{Trainer}, I wish to apologise. I heard some strange rumblings in the tower, and after looking into it, I think you may have been taken advantage of.', 'You think?'],
+      ['I can only apologise. They’re lazy fools, but I promise they only want to preserve Sprout Tower and its history. We’re short on funds, and fewer and fewer tourists and new Trainers come through the door.', 'I’m not giving you any more money.'],
+      ['Oh no, quite the opposite. First of all, I’d like to return this to you. Then, if you’re willing to listen, I have a proposition for you.', 'Hmmm'],
+    ], SPROUT_TOWER_BACKGROUND),
+    exitModal: {
+      title: 'An Apology',
+      message: 'Hmm, is it worth spending any more time with these guys? I guess I should hear him out. He did give me my money back, at least.',
+      background: SPROUT_TOWER_BACKGROUND,
+      icon: SPROUT_TOWER_LI_ICON,
       closeButtonText: 'Continue',
     },
   },
