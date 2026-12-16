@@ -27,6 +27,7 @@ import {
   SAGE_NEALS_TRIAL_TASK_ID,
   SAGE_TROYS_TRIAL_TASK_ID,
   SPROUT_TOWER_2F_BATTLE_ID,
+  SPROUT_TOWER_LOST_BALLOON_TASK_ID,
   SPROUT_TOWER_ENTRY_TASK_ID,
   TRAINING_WITH_SIX_SAGES_TASK_ID,
   VIOLET_CITY_GYM_TASK_ID,
@@ -37,6 +38,23 @@ import { tasks } from '@/data/tasks'
 import { getTrainerSpriteUrl } from '@/data/trainers'
 import type { TaskCondition } from '@/data/types'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
+
+test('winning Field Research on 2F awards Lost Balloon once', () => {
+  const source = fieldObservationGames.filter(({ rewards }) =>
+    rewards?.some(({ targetId }) => targetId === SPROUT_TOWER_LOST_BALLOON_TASK_ID),
+  )
+  expect(source.map(({ id }) => id)).toEqual(['sprout-tower-2f-field-observation'])
+  expect(source[0].rewards).toEqual([{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 100, secret: true }])
+  expect(tasks.find(({ id }) => id === SPROUT_TOWER_LOST_BALLOON_TASK_ID)).toMatchObject({
+    name: 'Lost Balloon',
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: source[0].requirements,
+    rewards: [{ type: 'item', targetId: 'air-balloon', quantity: 1, dropChance: 100 }],
+    exitModal: { title: 'Lost Balloon', icon: { type: 'item', id: 'air-balloon' } },
+  })
+})
 
 test('Violet mainline opens the Gym, then the tower through the two story conversations', () => {
   const [gym, girl, sage, tower] = [

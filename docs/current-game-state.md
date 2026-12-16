@@ -1,4 +1,4 @@
-**Air Balloon (0.69.145):** Celadon Department Store 1F sells this held item for ₽2,500. It blocks damaging Ground attacks and pops after two damaging hits. In the Violet Gym Challenge, an Air Balloon also qualifies a grounded Pokémon for entry; if it pops during any of the three waves, a holder that cannot fly or levitate is disqualified for that battle.
+**Air Balloon (0.69.145):** Celadon Department Store 1F sells this held item for ₽2,500. The first successful Sprout Tower 2F Field Research run awards one through the one-time **Lost Balloon** task. It blocks damaging Ground attacks and pops after two damaging hits. In the Violet Gym Challenge, an Air Balloon also qualifies a grounded Pokémon for entry; if it pops during any of the three waves, a holder that cannot fly or levitate is disqualified for that battle.
 
 **Kanto habitat names (0.69.144):** Both versions of Charmander’s Den now display as **(Not) Cerulean Cave**, and both versions of Squirtle Cove as **Vermilion Cove**. Unlocks, encounter pools, recipe drops and progress IDs are unchanged.
 

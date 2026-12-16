@@ -20,6 +20,7 @@ import {
   SAGE_NEALS_TRIAL_TASK_ID,
   SAGE_TROYS_TRIAL_TASK_ID,
   SPROUT_TOWER_2F_BATTLE_ID,
+  SPROUT_TOWER_LOST_BALLOON_TASK_ID,
   SPROUT_TOWER_BACKGROUND,
   SPROUT_TOWER_ENTRY_TASK_ID,
   SPROUT_TOWER_UNLOCK_REQUIREMENTS,
@@ -33,6 +34,7 @@ import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
 const violetBackground = '/backgrounds/johto-violet-city.avif'
 const signIcon = { type: 'local', id: '/sprites/sign.avif' } satisfies TaskIcon
+const balloonIcon = { type: 'item', id: 'air-balloon' } satisfies TaskIcon
 const kimonoGirlIcon = { type: 'trainer', id: 'kimono-girl' } satisfies TaskIcon
 const sageIcon = { type: 'trainer', id: 'sage' } satisfies TaskIcon
 const martClerkIcon = { type: 'trainer', id: 'waiter' } satisfies TaskIcon
@@ -275,6 +277,26 @@ export const sproutTowerStoryTasks: Task[] = [
       message: 'To hone my determination, I need to clear out some pests infesting Sprout Tower.',
       background: SPROUT_TOWER_BACKGROUND,
       icon: sageIcon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...towerChat,
+    id: SPROUT_TOWER_LOST_BALLOON_TASK_ID,
+    name: 'Lost Balloon',
+    description: 'Oh, a kid must have dropped this and it’s floated up.',
+    category: 'Secret',
+    icon: balloonIcon,
+    chat: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [{ type: 'task_completed', targetId: SAGE_NEALS_TRIAL_TASK_ID }],
+    rewards: [{ type: 'item', targetId: 'air-balloon', quantity: 1, dropChance: 100 }],
+    exitModal: {
+      title: 'Lost Balloon',
+      message: 'Oh, a kid must have dropped this and it’s floated up.',
+      background: SPROUT_TOWER_BACKGROUND,
+      icon: balloonIcon,
       closeButtonText: 'Continue',
     },
   },
