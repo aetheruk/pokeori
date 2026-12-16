@@ -35,6 +35,7 @@ import {
 import {
   applyHeldAttackBreak,
   applyHeldDamageBlock,
+  applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
 } from '@/utilities/battle/held-items'
 import {
@@ -934,6 +935,7 @@ export function resolvePvpCombat(params: {
         attemptedHits: 0,
         reflected: false,
         reflectedDamage: undefined,
+        blockedByHeldItem: false,
       }
     : applyRepeatedHitDamage({
         state,
@@ -1012,6 +1014,11 @@ export function resolvePvpCombat(params: {
     }
     if (extraEndureResult.message)
       extraHitMessages.push(extraEndureResult.message)
+    const durability = applyHeldItemDurabilityOnHit({
+      pokemon: defender, defenderSide, damage: extraEndureResult.damage, state,
+    })
+    if (durability.message) extraHitMessages.push(durability.message)
+    totalDamage += durability.disqualificationDamage
     extraHitMessages.push(
       ...applyBattleAbilityOnDamagedStatStages({
         defender,
@@ -1148,7 +1155,7 @@ export function resolvePvpCombat(params: {
     }
   }
   const heldStatusResult =
-    !reflected && defender.currentHp > 0
+    !reflected && !repeatedHitResult.blockedByHeldItem && defender.currentHp > 0
       ? attemptHeldAttackStatus(
           attacker,
           defender,
@@ -1283,7 +1290,7 @@ export function resolvePvpCombat(params: {
   if (secondaryEffectBlockMessage)
     effectMessage += ` ${secondaryEffectBlockMessage}`
   const skipTargetAddedEffects = Boolean(
-    reflected || secondaryEffectBlockMessage || suppressesAddedEffects,
+    reflected || repeatedHitResult.blockedByHeldItem || secondaryEffectBlockMessage || suppressesAddedEffects,
   )
 
   if (!moveFailed && specialMove?.debuffs) {
@@ -1591,7 +1598,7 @@ export function resolvePvpCombat(params: {
   const weatherMessage = damageResult.weatherMessage
     ? ` ${damageResult.weatherMessage}`
     : ''
-  const effectivenessMessage = reflected ? '' : formatTypeEffectivenessMessage(damageResult)
+  const effectivenessMessage = reflected || repeatedHitResult.blockedByHeldItem ? '' : formatTypeEffectivenessMessage(damageResult)
   if (isZMove && !moveFailed && !moveMissed) consumeZMoveCharge(attacker)
   const finalDamage = moveMissed ? 0 : totalDamage
   if (state && finalDamage > 0 && damageResult.isSuperEffective) {

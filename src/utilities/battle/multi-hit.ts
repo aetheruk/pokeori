@@ -2,7 +2,7 @@ import {
   applyPokemonResearchEndure,
   canApplyPokemonResearchEndure,
 } from './research-survival'
-import { applyHeldDamageBlock } from './held-items'
+import { applyHeldDamageBlock, applyHeldItemDurabilityOnHit, getHeldAttackImmunityMessage } from './held-items'
 import {
   applyBattleAbilityDamageModifiers,
   applyBattleAbilityOnDamagedStatStages,
@@ -22,6 +22,7 @@ export interface AppliedRepeatedHitDamage {
   attemptedHits: number
   reflected?: boolean
   reflectedDamage?: number
+  blockedByHeldItem?: boolean
 }
 
 export function tryReflectAttackDamage(params: {
@@ -109,6 +110,17 @@ export function applyRepeatedHitDamage(params: {
   random?: () => number
   hitCountMessage?: boolean
 }): AppliedRepeatedHitDamage {
+  const immunityMessage = getHeldAttackImmunityMessage(params.defender, params.attackType, params.baseDamage)
+  if (immunityMessage) {
+    return {
+      damage: 0,
+      messages: [immunityMessage],
+      previousHp: params.defender.currentHp,
+      firstHitDamage: 0,
+      attemptedHits: 0,
+      blockedByHeldItem: true,
+    }
+  }
   const reflection = tryReflectAttackDamage(params)
   if (reflection) return reflection
 
@@ -158,6 +170,14 @@ export function applyRepeatedHitDamage(params: {
     totalDamage += endureResult.damage
     if (firstHitDamage === 0) firstHitDamage = endureResult.damage
     if (endureResult.message) messages.push(endureResult.message)
+    const durability = applyHeldItemDurabilityOnHit({
+      state: params.state,
+      pokemon: params.defender,
+      defenderSide: params.defenderSide,
+      damage: endureResult.damage,
+    })
+    totalDamage += durability.disqualificationDamage
+    if (durability.message) messages.push(durability.message)
 
     if (params.attacker) {
       messages.push(

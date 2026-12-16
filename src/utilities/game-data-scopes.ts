@@ -79,6 +79,7 @@ export const EXPLORE_POKEMON_SELECT = {
   name: true,
   namedPokemonId: true,
   ability: true,
+  heldItemId: true,
   level: true,
   nature: true,
   ballType: true,

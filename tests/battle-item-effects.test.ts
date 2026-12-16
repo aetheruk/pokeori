@@ -14,6 +14,7 @@ import {
 } from '@/utilities/battle/held-items'
 import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
 import { getBattleAbilityStatMultiplier } from '@/utilities/battle/abilities'
+import { applyRepeatedHitDamage } from '@/utilities/battle/multi-hit'
 import { makeBattlePokemon } from './helpers/battle-fixtures'
 import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import { applyHeldItemStatModifiers } from '@/utilities/pokemon/held-items'
@@ -23,6 +24,34 @@ import {
 } from '@/app/(frontend)/game/battles/helpers/held-items'
 
 describe('battle item effects', () => {
+  test('Air Balloon blocks Ground without wear and pops on the second direct hit', () => {
+    const defender = makeBattlePokemon({ heldItemId: 'air-balloon' })
+    const attacker = makeBattlePokemon({ id: 'attacker' })
+    const hit = (attackType: string, baseDamage = 10, hitCount = 1) =>
+      applyRepeatedHitDamage({ attacker, defender, baseDamage, attackType, hitCount })
+    expect(hit('ground').blockedByHeldItem).toBe(true)
+    expect(hit('normal', 0).damage).toBe(0)
+    expect(defender.itemCharge ?? 0).toBe(0)
+    expect(hit('water').damage).toBe(10)
+    expect(defender.itemCharge).toBe(1)
+    expect(hit('ground').damage).toBe(0)
+    expect(hit('water').messages.join(' ')).toContain('Air Balloon popped')
+    expect(defender.heldItemId).toBeNull()
+    expect(defender.consumedHeldItems).toMatchObject([{ itemId: 'air-balloon', forceClear: true }])
+    expect(hit('ground').damage).toBe(10)
+    expect(defender.currentHp).toBe(90)
+  })
+
+  test('two strikes in one move pop the balloon, but Klutz suppresses its effects', () => {
+    const defender = makeBattlePokemon({ heldItemId: 'air-balloon' })
+    const attacker = makeBattlePokemon({ id: 'attacker' })
+    expect(applyRepeatedHitDamage({ attacker, defender, baseDamage: 20, attackType: 'water', hitCount: 2 }).damage).toBe(20)
+    expect(defender.heldItemId).toBeNull()
+    const klutz = makeBattlePokemon({ heldItemId: 'air-balloon', ability: 'klutz' })
+    expect(applyRepeatedHitDamage({ attacker, defender: klutz, baseDamage: 20, attackType: 'ground' }).damage).toBe(20)
+    expect(klutz.itemCharge ?? 0).toBe(0)
+  })
+
   test('only Normal and Shiny can receive a Revive, independent of Alpha status', () => {
     for (const rarity of POKEMON_RARITY_EFFECTS) {
       const pokemon = makeBattlePokemon({ rarity: rarity.id, isAlpha: true, currentHp: 0 })

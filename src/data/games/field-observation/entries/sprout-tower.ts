@@ -1,11 +1,11 @@
-import { sproutTowerB2FActivity, sproutTowerB2FEncounters, sproutTower2FActivity, sproutTower2FEncounters, sproutTower2FLevelRange } from '../../../johto-sprout-tower'
+import { SPROUT_TOWER_LOST_BALLOON_TASK_ID, sproutTowerB2FActivity, sproutTowerB2FEncounters, sproutTower2FActivity, sproutTower2FEncounters, sproutTower2FLevelRange } from '../../../johto-sprout-tower'
 import type { FieldObservationConfig } from '../types'
 
 export const sproutTowerFieldObservationEntries: FieldObservationConfig[] = [
   {
     ...sproutTower2FActivity,
     id: 'sprout-tower-2f-field-observation',
-    rewards: [],
+    rewards: [{ type: 'task_complete', targetId: SPROUT_TOWER_LOST_BALLOON_TASK_ID, dropChance: 5, secret: true }],
     settings: {
       pokemonPool: sproutTower2FEncounters.map(({ speciesId, formId, chance, requirements }) => ({
         speciesId,

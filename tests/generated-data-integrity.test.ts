@@ -362,6 +362,7 @@ describe('generated data integrity', () => {
       if (
         item.category !== 'berry' &&
         item.heldConfig?.effect.type !== 'damage-block' &&
+        item.heldConfig?.effect.type !== 'type-immunity-until-hit' &&
         item.heldConfig?.effect.type !== 'ev-training' &&
         item.heldConfig?.effect.type !== 'type-damage-boost' &&
         item.heldConfig?.effect.type !== 'stance-damage-multiplier' &&

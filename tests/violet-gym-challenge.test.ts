@@ -23,6 +23,9 @@ import { tasks } from '@/data/tasks'
 import { taskConditionSchema } from '@/data/tasks/condition-schema'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { getOrderedBattleWaveProgress, getRockPushObjectProofTargets, verifyRockPushProof } from '@/utilities/research/rock-push-verification'
+import { applyPveEnemyDamage } from '@/utilities/battle/engine/pve-turn'
+import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
+import { makeBattlePokemon, makePveBattleState } from './helpers/battle-fixtures'
 
 test('the unlocked activity uses Li’s map portrait and Falkner’s return scene', () => {
   const conversation = tasks.find((task) => task.id === RETURNING_TO_VIOLET_GYM_TASK_ID)!
@@ -73,6 +76,43 @@ test('Levitate secretly qualifies each team slot without changing the three-Pok�
   expect(eligible(staravia, gastly, { formId: '437' })).toBe(false)
 })
 
+test('an equipped, usable Air Balloon qualifies a grounded team member', () => {
+  const eligible = (heldItemId: string | null, ability?: string) => checkRequirement({
+    pokemon: [{ formId: '18' }, { formId: '22' }, { formId: '25', heldItemId, ability }]
+      .map((pokemon) => ({ ...pokemon, onBattleTeam: true })),
+  } as RequirementData, violetGymTeam)
+  expect(eligible('air-balloon')).toBe(true)
+  expect(eligible('air-balloon', 'klutz')).toBe(false)
+  expect(eligible(null)).toBe(false)
+})
+
+test('losing lift KOs a grounded Pokémon in any Violet wave, but not outside the gym', () => {
+  const cases = [
+    [VIOLET_GYM_ABE_BATTLE_ID, ['electric'], 'static', true],
+    [VIOLET_GYM_ROD_BATTLE_ID, ['electric'], 'static', true],
+    [VIOLET_GYM_FALKNER_BATTLE_ID, ['electric'], 'static', true],
+    [VIOLET_GYM_FALKNER_BATTLE_ID, ['flying'], 'keen-eye', false],
+    [VIOLET_GYM_FALKNER_BATTLE_ID, ['electric'], 'levitate', false],
+    ['route-31', ['electric'], 'static', false],
+  ] as const
+  for (const [battleId, types, ability, disqualified] of cases) {
+    const playerMon = makeBattlePokemon({ types: [...types], ability, heldItemId: 'air-balloon' })
+    const state = makePveBattleState({ battleId, playerTeam: [playerMon] })
+    const attack = () => applyPveEnemyDamage({
+      state, playerMon, enemyMon: state.enemyTeam[0], enemyDamage: 5, enemyAttackType: 'normal',
+    })
+    expect(attack().enemyDamage).toBe(5)
+    expect(playerMon.currentHp).toBe(115)
+    const result = attack()
+    expect(playerMon.heldItemId).toBeNull()
+    expect(playerMon.currentHp).toBe(disqualified ? 0 : 110)
+    expect(result.messages.join(' ').includes('disqualified')).toBe(disqualified)
+    if (disqualified) {
+      expect(applyBattleItemEffect({ pokemon: playerMon, battleEffect: { type: 'revive' } }).applied).toBe(false)
+    }
+  }
+})
+
 test('the three battles have the correct opponents, limits, and no individual payouts', () => {
   const targets = getRockPushObjectProofTargets(violetGymGridAdventure.settings)
   expect(targets.map(({ targetId }) => targetId)).toEqual([
@@ -92,6 +132,7 @@ test('the three battles have the correct opponents, limits, and no individual pa
     expect(wave).toMatchObject({
       gridAdventureOnly: true, disableRewards: true, disableLossPayout: true, rewards: [],
       allowedPlayerTypes: ['flying'], allowedPlayerTypeExceptionAbilityId: 'levitate',
+      allowedPlayerTypeExceptionItemId: 'air-balloon',
     })
   }
 })

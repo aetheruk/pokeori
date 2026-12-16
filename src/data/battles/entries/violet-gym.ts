@@ -6,6 +6,7 @@ import {
   VIOLET_GYM_ROD_BATTLE_ID,
   violetGymTeam,
   violetGymTypeExceptionAbilityId,
+  violetGymTypeExceptionItemId,
   violetGymUnlocked,
 } from '../../johto-violet-gym'
 import type { BattleConfig } from '../../types'
@@ -21,6 +22,7 @@ const wave = {
   criteria: [violetGymTeam],
   allowedPlayerTypes: ['flying'],
   allowedPlayerTypeExceptionAbilityId: violetGymTypeExceptionAbilityId,
+  allowedPlayerTypeExceptionItemId: violetGymTypeExceptionItemId,
   gridAdventureOnly: true,
   disableRewards: true,
   disableLossPayout: true,

@@ -26,6 +26,7 @@ export const ELDER_SAGE_LI_BATTLE_ID = 'elder-sage-li-battle'
 export const LIS_LAST_STAND_TASK_ID = 'lis-last-stand'
 export const SPROUT_TOWER_B2F_CATCH_ID = 'sprout-tower-b2f-catch'
 export const SPROUT_TOWER_2F_BATTLE_ID = 'sprout-tower-2f-battle'
+export const SPROUT_TOWER_LOST_BALLOON_TASK_ID = 'sprout-tower-lost-balloon'
 export const SPROUT_TOWER_BACKGROUND = '/backgrounds/johto-sprout-tower.avif'
 export const SPROUT_TOWER_LI_ICON = { type: 'trainer', id: 'li' } satisfies TaskIcon
 

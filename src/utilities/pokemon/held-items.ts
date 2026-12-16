@@ -124,6 +124,11 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
     return `Blocks up to ${item.heldConfig.effect.blockAmount || 0} damage once`
   }
 
+  if (effect.type === 'type-immunity-until-hit') {
+    const type = effect.attackType ?? ''
+    return `Immune to ${type.charAt(0).toUpperCase()}${type.slice(1)} attacks until it takes ${effect.hitsToBreak ?? 1} damaging hits`
+  }
+
   if (effect.type === 'crit-chance-multiplier') {
     if (effect.critStageBonus) {
       return `Raises critical-hit ratio by ${effect.critStageBonus} stages`

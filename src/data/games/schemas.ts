@@ -64,6 +64,7 @@ const battleTeamCheckSchema = z
     formId: z.string().optional(),
     type: z.string().optional(),
     typeExceptionAbilityId: z.string().min(1).optional(),
+    typeExceptionItemId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),

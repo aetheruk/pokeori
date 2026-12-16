@@ -1179,6 +1179,7 @@ export async function useMove(
     let moveMissed = false
     let playerDamage = 0
     let playerAttackReflected = false
+    let playerAttackBlockedByHeldItem = false
     let playerAttackTypeForLog: string | undefined
     let playerSuperEffective = false
 
@@ -1439,6 +1440,7 @@ export async function useMove(
           })
           playerDamage = playerRepeatedHitResult.damage
           playerAttackReflected = playerRepeatedHitResult.reflected === true
+          playerAttackBlockedByHeldItem = playerRepeatedHitResult.blockedByHeldItem === true
           if (playerRepeatedHitResult.messages.length) {
             message += `\n${playerRepeatedHitResult.messages.join('\n')}`
           }
@@ -1524,7 +1526,7 @@ export async function useMove(
             move.absorb,
           )
           if (absorbResult.applied) message += `\n${absorbResult.message}`
-          if (!playerAttackReflected && enemyMon.currentHp > 0) {
+          if (!playerAttackReflected && !playerAttackBlockedByHeldItem && enemyMon.currentHp > 0) {
             const heldStatusResult = attemptHeldAttackStatus(
               playerMon,
               enemyMon,
@@ -1540,7 +1542,7 @@ export async function useMove(
           if (heldBreakResult.applied) message += `\n${heldBreakResult.message}`
         }
 
-        typeEffectivenessMsg = playerAttackReflected ? '' : formatTypeEffectivenessMessage(result)
+        typeEffectivenessMsg = playerAttackReflected || playerAttackBlockedByHeldItem ? '' : formatTypeEffectivenessMessage(result)
 
         const moveType = moveAttackType
           ? moveAttackType.toLowerCase()
@@ -1577,7 +1579,7 @@ export async function useMove(
       if (secondaryEffectBlockMessage)
         message += ` ${secondaryEffectBlockMessage}`
       const skipTargetAddedEffects = Boolean(
-        playerAttackReflected || secondaryEffectBlockMessage || suppressesAddedEffects,
+        playerAttackReflected || playerAttackBlockedByHeldItem || secondaryEffectBlockMessage || suppressesAddedEffects,
       )
 
       if (!moveFailed && move.debuffs) {
@@ -2220,6 +2222,7 @@ export async function useMove(
               firstHitDamage: 0,
               attemptedHits: 0,
               reflected: false,
+              blockedByHeldItem: false,
             }
           : applyRepeatedHitDamage({
               state,
@@ -2335,7 +2338,7 @@ export async function useMove(
           weather: state.weather?.weather,
           skipPreDamageDefensiveEffects: true,
           skipPrimaryHealing: enemyPrimaryHealing > 0,
-          reflected: enemyRepeatedHitResult.reflected,
+          reflected: enemyRepeatedHitResult.reflected || enemyRepeatedHitResult.blockedByHeldItem,
         })
         if (enemyPrimaryHealing > 0) {
           enemyAiEffectMessages.unshift(
@@ -2349,7 +2352,7 @@ export async function useMove(
         !enemyMoveFailed &&
         !enemyBattleAction.effectOnly
       ) {
-        if (!enemyRepeatedHitResult.reflected && playerMon.currentHp > 0) {
+        if (!enemyRepeatedHitResult.reflected && !enemyRepeatedHitResult.blockedByHeldItem && playerMon.currentHp > 0) {
           const heldStatusResult = attemptHeldAttackStatus(
             enemyMon,
             playerMon,
@@ -2412,7 +2415,7 @@ export async function useMove(
           message += `\n${enemyMon.name}'s aura burns bright.`
         if (enemyDamageResult.weatherMessage)
           message += `\n${enemyDamageResult.weatherMessage}`
-        if (!enemyRepeatedHitResult.reflected) message += formatTypeEffectivenessMessage(enemyDamageResult)
+        if (!enemyRepeatedHitResult.reflected && !enemyRepeatedHitResult.blockedByHeldItem) message += formatTypeEffectivenessMessage(enemyDamageResult)
         if (enemyAiEffectMessages.length) {
           message += `\n${enemyAiEffectMessages.join('\n')}`
         }
