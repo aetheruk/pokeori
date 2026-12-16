@@ -1,5 +1,6 @@
 'use server'
 
+import { ApiResponseError } from '@/utilities/auth/session-policy'
 import { randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
@@ -446,12 +447,11 @@ export async function changeGameEvent(
   }
 }
 export async function getPlayerEvents() {
-  // Reuse Explore's authenticated request instead of authenticating a second time.
   const { payload, user: authenticated } = await getGameRequestContext()
-  if (!authenticated) throw new Error('Please sign in')
+  if (!authenticated) throw new ApiResponseError('Please sign in', 401)
 
   const rate = await checkActionRateLimit(authenticated.id, 'event-list', 60, 60)
-  if (!rate.allowed) throw new Error('Please wait before trying again')
+  if (!rate.allowed) throw new ApiResponseError('Please wait before trying again', 429)
 
   const allEvents = await loadGameEvents()
   // Nothing can appear or be claimed in Explore without a published event in

@@ -33,6 +33,8 @@ interface UserContextType {
   ) => Promise<RequirementData | undefined>
   updateUserContext: (partialUser: Partial<User>) => void
   isLoading: boolean
+  hasRefreshError: boolean
+  retryRefresh: () => Promise<RequirementData | undefined>
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined)
@@ -224,6 +226,9 @@ export function UserProvider({
     [globalMutate, mutate, router, syncUrl],
   )
 
+  const hasRefreshError = Boolean(resolvedData && error && !isAuthenticationError(error))
+  const retryRefresh = useCallback(() => mutate(), [mutate])
+
   const value = useMemo(
     () => ({
       user,
@@ -232,8 +237,10 @@ export function UserProvider({
       refreshUser,
       updateUserContext,
       isLoading: isLoading && !resolvedData,
+      hasRefreshError,
+      retryRefresh,
     }),
-    [user, gameData, setUser, refreshUser, updateUserContext, isLoading, resolvedData],
+    [user, gameData, setUser, refreshUser, updateUserContext, isLoading, resolvedData, hasRefreshError, retryRefresh],
   )
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>

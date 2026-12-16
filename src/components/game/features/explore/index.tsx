@@ -18,6 +18,7 @@ import { useAudio } from '@/context/AudioContext'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
 import { cn } from '@/lib/utils'
+import { isToday } from '@/utilities/date-utils'
 import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
 import {
@@ -31,7 +32,6 @@ import { useExploreData } from './hooks/useExploreData'
 import {
   PlayerEventsCard,
   usePlayerEvents,
-  type PlayerEventsSnapshot,
 } from '@/components/game/events/player-events'
 import type { ExploreItem } from './types'
 import { useExploreActions } from './hooks/useExploreActions'
@@ -158,11 +158,9 @@ const getRegionData = (
   }
 }
 
-export function ExploreList({
-  initialPlayerEvents = null,
-}: {
-  initialPlayerEvents?: PlayerEventsSnapshot | null
-}) {
+const EMPTY_EVENT_ITEMS: ExploreItem[] = []
+
+export function ExploreList() {
   const userData = useGameUserData()
   const { refreshUser } = useUser()
 
@@ -174,7 +172,6 @@ export function ExploreList({
     <ExploreListContent
       userData={userData}
       refreshUser={refreshUser}
-      initialPlayerEvents={initialPlayerEvents}
     />
   )
 }
@@ -182,14 +179,12 @@ export function ExploreList({
 function ExploreListContent({
   userData,
   refreshUser,
-  initialPlayerEvents,
 }: {
   userData: RequirementData
   refreshUser: () => Promise<RequirementData | undefined>
-  initialPlayerEvents: PlayerEventsSnapshot | null
 }) {
-  const playerEvents = usePlayerEvents(initialPlayerEvents)
-  const eventItems = (playerEvents.data?.content || []) as ExploreItem[]
+  const playerEvents = usePlayerEvents(String(userData.user.id))
+  const eventItems = (playerEvents.data?.content as ExploreItem[] | undefined) ?? EMPTY_EVENT_ITEMS
   const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
   const [showResearchRequests, setShowResearchRequests] = useState(false)
@@ -204,7 +199,10 @@ function ExploreListContent({
   const notificationVisitRef = useRef<boolean | null>(null)
   const notificationItemRef = useRef<{ item: ExploreItem; voyage: VoyageNotificationLink } | null>(null)
 
+  const canRefreshDailies = userData.completedTasks.some((task) => task.taskId === 'tutorial-16')
+  const lastDailyRefresh = userData.user.lastDailyRefresh
   useEffect(() => {
+    if (!canRefreshDailies || isToday(lastDailyRefresh)) return
     const isNotificationVisit = notificationVisitRef.current ||
       readExploreNotificationTarget(new URLSearchParams(window.location.search)) !== null
     refreshDailyTasks()
@@ -215,7 +213,7 @@ function ExploreListContent({
         }
       })
       .catch(console.error)
-  }, [refreshUser])
+  }, [canRefreshDailies, lastDailyRefresh, refreshUser, userData.snapshotAt])
 
   // 2. State Management (depends on unlocked items to determine valid categories)
   const {
@@ -241,7 +239,7 @@ function ExploreListContent({
     isCategoryLoaded,
     isSubCategoryLoaded, // We need this for music effect
     subCategoryStatuses,
-  } = useExploreState(allUnlockedItems, userData)
+  } = useExploreState(allUnlockedItems, userData, Boolean(playerEvents.data))
 
   const isTakeover = isSaffronTakeoverActive(userData.completedTasks || [])
   const setSaffronTakeover = useStoryStateStore((state) => state.setSaffronTakeover)
@@ -525,6 +523,7 @@ function ExploreListContent({
       isTakeover,
       playerEvents.data,
       playerEvents.error,
+      playerEvents.retry,
       trainerName,
       userData,
     ],
@@ -544,6 +543,7 @@ function ExploreListContent({
           setBlackoutShaking(false)
         }
       }}
+      data-explore-ready={isCategoryLoaded && isSubCategoryLoaded ? 'true' : undefined}
       className={cn(
         'game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink',
         isTakeover &&

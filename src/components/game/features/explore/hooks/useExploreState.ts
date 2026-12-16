@@ -11,7 +11,11 @@ export const DEFAULT_EXPLORE_SUB_CATEGORY = 'Pallet Town'
 
 export type SubRegionStatus = 'locked' | 'available' | 'in_progress' | 'complete'
 
-export function useExploreState(availableItems: ExploreItem[], userData: RequirementData | null) {
+export function useExploreState(
+  availableItems: ExploreItem[],
+  userData: RequirementData | null,
+  canValidateSavedLocation = true,
+) {
   const isTakeover = isSaffronTakeoverActive(userData?.completedTasks || [])
 
   // Persistent Filter State
@@ -197,7 +201,8 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
 
   // Auto-Select Logic
   useEffect(() => {
-    if (!isCategoryLoaded || !isSubCategoryLoaded) return
+    // An event-only area may be absent until the independent feed resolves.
+    if (!isCategoryLoaded || !isSubCategoryLoaded || !canValidateSavedLocation) return
 
     if (activeCategory === 'Dailies') return
 
@@ -225,6 +230,7 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
     activeSubCategory,
     isCategoryLoaded,
     isSubCategoryLoaded,
+    canValidateSavedLocation,
     availableItems,
     setActiveCategory,
     setActiveSubCategory,

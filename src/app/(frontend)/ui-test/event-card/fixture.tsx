@@ -1,12 +1,17 @@
 'use client'
 
-import { PlayerEventsCard } from '@/components/game/events/player-events'
+import { PlayerEventsCard, usePlayerEvents } from '@/components/game/events/player-events'
 import { ExploreGrid } from '@/components/game/features/explore/ExploreGrid'
 import type { RequirementData } from '@/utilities/requirements'
 
 const userData = { pokemon: [] } as unknown as RequirementData
 const noop = () => {}
-export function EventCardFixture() {
+function LiveEventCard() {
+  const events = usePlayerEvents('event-card-fixture')
+  return <PlayerEventsCard {...events} userData={userData} trainerName="Trainer" playSelectSfx={noop} />
+}
+
+export function EventCardFixture({ liveFeed = false }: { liveFeed?: boolean }) {
   const data = {
     content: [],
     participation: [],
@@ -50,7 +55,7 @@ export function EventCardFixture() {
             icon: { type: 'item', id: 'vs-seeker' },
             originalData: {},
           }}
-          eventsCard={
+          eventsCard={liveFeed ? <LiveEventCard /> : (
             <PlayerEventsCard
               data={data}
               error=""
@@ -58,7 +63,7 @@ export function EventCardFixture() {
               trainerName="Trainer"
               playSelectSfx={noop}
             />
-          }
+          )}
         />
       </div>
       <footer className="shrink-0 border-t border-game-border p-4">

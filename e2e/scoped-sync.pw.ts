@@ -66,3 +66,34 @@ test('reward refresh avoids unrelated cached scopes and revisits fetch current d
   await expect.poll(() => requests).toEqual(['core', 'inventory'])
   await expect(fixture.getByLabel('Fixture currency')).toHaveText('35')
 })
+
+test('a failed background sync keeps the last snapshot and retries without leaving', async ({ page }) => {
+  let fail = false
+  let currency = 35
+  await page.route('**/api/game/sync?*', async (route) => {
+    if (fail) {
+      await route.fulfill({ status: 503 })
+    } else {
+      await route.fulfill({ json: {
+        snapshotAt: '2026-01-02T00:00:00.000Z',
+        user: { id: 'sync-fixture', currency: { pokedollars: currency } },
+        inventory: [],
+      } })
+    }
+  })
+  await page.goto('/ui-test')
+  await page.getByRole('button', { name: 'Test scoped sync', exact: true }).click()
+  const fixture = page.getByRole('region', { name: 'Scoped sync fixture' })
+  await expect(fixture.getByLabel('Fixture currency')).toHaveText('35')
+  fail = true
+  await fixture.getByRole('button', { name: 'Use prefetched snapshot' }).click()
+  await expect(fixture.getByText('Showing your last loaded data.', { exact: false })).toBeVisible()
+  await expect(fixture.getByLabel('Fixture currency')).toHaveText('10')
+  await expect(fixture.getByLabel('Fixture loading')).toHaveText('false')
+  fail = false
+  currency = 70
+  await fixture.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(fixture.getByLabel('Fixture currency')).toHaveText('70')
+  await expect(fixture.getByText('Showing your last loaded data.', { exact: false })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/ui-test$/)
+})

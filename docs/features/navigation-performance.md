@@ -6,15 +6,21 @@ The game layout streams a lightweight Ditto splash on a cold open or update relo
 
 Image cache reads have a short deadline before falling back to the original network request. Fast cache hits still reuse downloaded artwork and a cold worker can look up the manifest in the background. This removes one possible source of artwork stalls, but does not establish what caused the reported real-device delay.
 
+## Explore and recovery (0.69.147)
+
+Explore renders from its authenticated route snapshot without waiting for Active Events. The account-keyed event feed refreshes separately through the authenticated, private/no-store GET `/api/game/events`, so a slow event read does not occupy the browser's Server Action queue. The announcements card appears after the ordinary activities; event-specific activities still appear in their assigned areas. If the feed fails, keep its last successful data and offer Retry events. Existing actions still validate current eligibility and claim windows on the server. A saved Explore location is not corrected while event availability is unknown, since the area may only exist during the event.
+
+Explore skips the daily-refresh action when the existing snapshot shows Dailies are locked or already refreshed for this UTC day. The server keeps its own eligibility, lock and day checks. The shared browser error boundary wraps route content instead of navigation, and stale-but-usable route data shows a local refresh retry rather than blanking a tab. This does not enable offline game actions or change server validation.
+
+Use `e2e/event-card.pw.ts` and `e2e/scoped-sync.pw.ts` to hold and fail the optional feed and scoped refresh independently. The opt-in `e2e/navigation-timings.pw.ts` records cold Explore open, first switch to a populated box, and repeat visits on the isolated standalone player fixture. Compare the same fixture/build configuration and mobile network settings before interpreting timing differences. The attached JSON is a browser diagnostic, not a real-iPhone measurement, p95, or new CI latency limit. Check return from a real game and launch/resume separately on an installed PWA.
+
 ## Mobile refinement (0.69.46)
 
 On mobile, a pending destination gets a subtle, immediate highlight with no animation. The current tab remains semantically current until the route commits; the desktop delay and existing touch-intent prefetch policy are unchanged. We do not preload all six authenticated pages on startup.
 
-Explore keeps its server-provided event card rather than letting it push the activity list down after the player starts interacting. Event loading shares Explore's request authentication, skips the player/participation queries if the published schedule is empty (including the ended event claim window), and otherwise loads eligibility and participation concurrently. This reduces work without moving activity availability off the initial snapshot. These are critical-path changes, not a benchmark of the iOS PWA.
+The previous 0.69.46 implementation resolved the event card before rendering Explore. 0.69.147 moves that read off the critical path while still avoiding the player/participation queries when the published schedule is empty.
 
 Unreleased 0.42.21 uses full-page Link prefetching for the five primary destinations (Trainer, Explore, Pokémon, Artisan, Dex) and Trainer's Open Bag link. Next.js prepares their server-rendered content and client modules before the player selects them. A completed, valid prefetch can render without waiting for a route request on click. Prefetching adds background server work and downloads; it is limited to these dashboard links, rather than all activity links.
-
-Explore also resolves its Active Events snapshot alongside the server-rendered route data and hydrates the event hook from that result. The events card and VS Seeker card derived from the same initial player snapshot are present on the first list render, so they do not shift already-visible sections after mount. Client refreshes continue for current event timing and participation state.
 
 Trainer, Explore, Pokémon, Artisan, Dex, and Inventory no longer have route-level `loading.tsx` boundaries. On a cold transition, React keeps the outgoing screen visible until the destination is ready. The shared navigation remains interactive and another selection can interrupt the transition. A `useLinkStatus` descendant on primary links and Open Bag adds a delayed status dot without moving labels or changing the active route early. Feedback respects reduced motion. Direct URL visits still need their initial server render. MoveDex, AbilityDex, Pokédex, Carddex, and encounter-specific loading states remain unchanged.
 
