@@ -37,6 +37,7 @@ import { ceruleanCaveBattles } from './entries/cerulean-cave'
 import { route29Battles } from './entries/route-29'
 import { route30Battles } from './entries/route-30'
 import { route31Battles } from './entries/route-31'
+import { newRootsBattles } from '../new-roots-challenge'
 import { violetGymBattles } from './entries/violet-gym'
 import { sproutTowerBattles } from './entries/sprout-tower'
 import { darkCaveWestBattles } from './entries/dark-cave-west'
@@ -89,6 +90,7 @@ const authoredBattles: BattleConfig[] = [
   ...route31Battles,
   ...sproutTowerBattles,
   ...violetGymBattles,
+  ...newRootsBattles,
   ...darkCaveWestBattles,
   ...darkCaveEastBattles,
   ...newBarkTownBattles,

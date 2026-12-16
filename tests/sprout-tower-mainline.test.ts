@@ -6,8 +6,10 @@ import { fieldObservationGames } from '@/data/games/field-observation'
 import { snakeGames } from '@/data/games/snake'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { locations } from '@/data/locations'
+import { VIOLET_GYM_CHALLENGE_ID } from '@/data/johto-violet-gym'
 import { route31LevelRange } from '@/data/route-31'
 import {
+  AN_APOLOGY_TASK_ID,
   BERRY_SQUASHING_GAME_ID,
   SAGE_NICOS_TRIAL_TASK_ID,
   SUFFICIENTLY_SQUASHED_TASK_ID,
@@ -66,7 +68,9 @@ test('Violet mainline opens the Gym, then the tower through the two story conver
   expect(girl.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toContain('I smell?')
   expect(gym.enterModal?.[0].message).toContain('Falkner')
   expect(tower.enterModal?.[0].buttons).toEqual([{ text: 'Pay 500 Pokédollars', type: 'success' }])
-  expect(journalEntries.slice(-17, -1).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, LIS_LAST_STAND_TASK_ID])
+  const firstGymNote = journalEntries.findIndex(({ taskId }) => taskId === VIOLET_CITY_GYM_TASK_ID)
+  const lastTowerNote = journalEntries.findIndex(({ taskId }) => taskId === LIS_LAST_STAND_TASK_ID)
+  expect(journalEntries.slice(firstGymNote, lastTowerNote + 1).map(({ taskId }) => taskId)).toEqual([VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, DETERMINATION_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, LIS_LAST_STAND_TASK_ID])
 })
 
 test('Li uses his special portrait, three level 7 Bellsprout, and a player level cap of 45', () => {
@@ -191,4 +195,34 @@ test('Jin’s reveal follows berry handover, and Edmond’s trial opens all thre
   expect(groupExploreLocations(items)).toMatchObject([
     { kind: 'group', group: { category: 'Johto', subCategory: 'Sprout Tower', name: 'Sprout Tower B2F', items } },
   ])
+})
+
+test('Li’s optional post-Gym apology refunds only the training fee, once and unadvertised', () => {
+  const apology = tasks.find(({ id }) => id === AN_APOLOGY_TASK_ID)!
+  const training = tasks.find(({ id }) => id === TRAINING_WITH_SIX_SAGES_TASK_ID)!
+  const canSee = (sawLastStand: boolean, wins: number) =>
+    apology.requirements.every((condition) => checkRequirement({
+      completedTasks: sawLastStand ? [{ taskId: LIS_LAST_STAND_TASK_ID, count: 1 }] : [],
+      gameResults: [{ gameId: VIOLET_GYM_CHALLENGE_ID, wins, losses: 1 }],
+    } as RequirementData, condition))
+  expect(canSee(false, 1)).toBe(false)
+  expect(canSee(true, 0)).toBe(false)
+  expect(canSee(true, 1)).toBe(true)
+  expect(apology).toMatchObject({
+    name: 'An Apology',
+    subCategory: 'Sprout Tower',
+    chat: true,
+    secret: false,
+    repeatable: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Hello?',
+    criteria: [],
+    showCompletionResults: true,
+    rewards: [{ type: 'currency', targetId: 'pokedollars', quantity: 5000, dropChance: 100, secret: true }],
+  })
+  expect(training.criteria).toContainEqual({ type: 'currency_owned', targetId: 'pokedollars', count: 5000, consume: true })
+  expect(apology.enterModal?.flatMap(({ buttons }) => buttons.map(({ text }) => text))).toEqual(['You think?', 'I’m not giving you any more money.', 'Hmmm'])
+  expect(apology.enterModal?.at(-1)?.buttons).toEqual([{ text: 'Hmmm', type: 'success' }])
+  expect(tasks.filter(({ requirements }) => requirements.some(({ targetId }) => targetId === apology.id)).map(({ id }) => id)).toEqual(['sprout-tower-lis-proposition'])
+  expect(journalEntries.some(({ taskId }) => taskId === apology.id)).toBe(false)
 })

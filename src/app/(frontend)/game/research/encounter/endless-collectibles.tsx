@@ -2,6 +2,7 @@
 
 import { Package } from 'lucide-react'
 import Image from 'next/image'
+import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { items } from '@/data/items'
 import type { LocationReward } from '@/data/types'
@@ -70,6 +71,9 @@ export function EndlessCollectibleSprite({
   reward: LocationReward
   size: number
 }) {
+  if (reward.type === 'currency' && typeof reward.targetId === 'string') {
+    return <CurrencySprite currencyId={reward.targetId} width={size} height={size} className="h-full w-full object-contain" />
+  }
   if (reward.type === 'item' && reward.targetId) {
     const itemId = String(reward.targetId)
     const item = items.find((candidate) => candidate.id === itemId)

@@ -79,6 +79,8 @@ export interface RockPushGameConfig extends BaseGameConfig {
     lives?: number
     /** Require each authored battle in room order with no losses in the current run. */
     orderedBattleWaves?: boolean
+    /** Bank proof-verified pickups at an exit with any undefeated prefix of waves. */
+    orderedBattleCashOut?: boolean
     /** Optional completion rule for open-choice boards with external activities. */
     winCondition?: RockPushWinCondition
     /** Hide authored internal barriers until the player walks into them. */

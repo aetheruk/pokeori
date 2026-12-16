@@ -683,6 +683,7 @@ const gridPuzzleSettingsSchema = z.union([
       maxMoves: z.number().int().positive().optional(),
       lives: z.number().int().min(1).max(20).optional(),
       orderedBattleWaves: z.boolean().optional(),
+      orderedBattleCashOut: z.boolean().optional(),
       winCondition: z.object({
         type: z.literal('activity-successes'),
         count: z.number().int().min(1).max(20),
@@ -696,13 +697,16 @@ const gridPuzzleSettingsSchema = z.union([
         ...(settings.objects || []),
         ...(settings.screens || []).flatMap((screen) => screen.objects || []),
       ].filter((object) => object.interaction)
+      if (settings.orderedBattleCashOut && (!settings.orderedBattleWaves || settings.winCondition || !settings.screens?.some((screen) => screen.winTiles?.length))) {
+        ctx.addIssue({ code: 'custom', path: ['orderedBattleCashOut'], message: 'Cash-out waves require ordered battles and an exit tile instead of an automatic win' })
+      }
       if (settings.orderedBattleWaves) {
         const uniqueBattles = new Set(activityObjects.flatMap(({ interaction }) =>
           interaction?.type === 'battle' && interaction.victory === 'clear' ? [interaction.targetId] : [],
         ))
         if (!activityObjects.length || settings.lives !== 1 ||
           uniqueBattles.size !== activityObjects.length ||
-          settings.winCondition?.count !== activityObjects.length) {
+          (!settings.orderedBattleCashOut && settings.winCondition?.count !== activityObjects.length)) {
           ctx.addIssue({
             code: 'custom',
             path: ['orderedBattleWaves'],

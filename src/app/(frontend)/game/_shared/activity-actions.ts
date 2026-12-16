@@ -1,3 +1,6 @@
+import { NEW_ROOTS_CHALLENGE_ID } from '@/data/new-roots-challenge'
+import { applyNewRootsOverworldSprites, generateNewRootsOpponents } from '@/utilities/research/new-roots'
+import type { BattleConfig } from '@/data/types'
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
@@ -63,6 +66,7 @@ import {
 } from '@/utilities/research/input-validation'
 import {
   getUserInventoryMap,
+  getUserPokedexMap,
   getUserActivityStatsMap,
   incrementUserActivityResult,
   setUserInventoryMap,
@@ -229,6 +233,8 @@ export async function getUser(): Promise<User | null> {
   return user as User
 }
 export interface GameActivityState {
+  /** Server-only generated opponents, fixed for the duration of the tournament run. */
+  newRootsOpponents?: Record<string, BattleConfig>
   eventConfigSnapshot?: (typeof allGames)[number]
   gridAdventureContext?: GridAdventureActivityContext
   /** Server-owned roll used by every roll requirement in this board session. */
@@ -409,6 +415,7 @@ export async function getGridAdventureActivityTargetForUser(
       rollSnapshot: parentState.gridAdventureRollSnapshot,
     } satisfies GridAdventureActivityContext,
     placement,
+    generatedBattle: parentState.newRootsOpponents?.[targetId],
   }
 }
 
@@ -1129,7 +1136,7 @@ function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
 
 function sanitizeResearchState(
   state: GameActivityState,
-): Omit<GameActivityState, 'researchRequestId' | 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
+): Omit<GameActivityState, 'researchRequestId' | 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate' | 'newRootsOpponents'> {
   const {
     researchRequestId,
     fieldObservationPrivate,
@@ -1138,11 +1145,13 @@ function sanitizeResearchState(
     artAcademyPrivate,
     undergroundMiningPrivate,
     eventConfigSnapshot,
+    newRootsOpponents,
     gridAdventureContext,
     gridAdventureRollSnapshot,
     ...safeState
   } = state
   void eventConfigSnapshot
+  void newRootsOpponents
   void gridAdventureContext
   void gridAdventureRollSnapshot
   void researchRequestId
@@ -1830,6 +1839,7 @@ export async function startGameActivity(
         }
       }
 
+      let newRootsOpponents: Record<string, BattleConfig> | undefined
       if (domain === 'grid-adventure') {
         gridAdventureRollSnapshot = randomInt(1, 1_000_001)
         const filteredAdventure = await filterGridAdventureObjectsByRequirements(
@@ -1840,6 +1850,18 @@ export async function startGameActivity(
         encounter = filteredAdventure.encounter
         gridAdventureRollSnapshot = filteredAdventure.rollSnapshot
         encounter = maybeRandomizeGridAdventureSlotWinRates(encounter)
+        if (encounter.id === NEW_ROOTS_CHALLENGE_ID && encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
+          const ongoing = await redis.get<{ status?: string }>(`battle:${user.id}`)
+          if (ongoing?.status === 'ongoing') return { success: false, error: 'Finish your current battle before entering the tournament.' }
+          const [inventory, pokedex] = await Promise.all([
+            getUserInventoryMap(payload, user.id),
+            getUserPokedexMap(payload, user.id),
+          ])
+          const opponents = generateNewRootsOpponents({ inventory, pokedex })
+          if (!opponents) return { success: false, error: 'You need at least three eligible seen Pokémon to enter the tournament.' }
+          newRootsOpponents = opponents
+          encounter = { ...encounter, settings: applyNewRootsOverworldSprites(encounter.settings as RockPushGameConfig['settings'], opponents) }
+        }
       }
 
       // Analyze requirements
@@ -2533,6 +2555,7 @@ export async function startGameActivity(
         userId: user.id,
         encounterId: validatedEncounterId,
         gridAdventureContext,
+        newRootsOpponents,
         gridAdventureRollSnapshot:
           domain === 'grid-adventure' ? gridAdventureRollSnapshot : undefined,
         eventConfigSnapshot:
@@ -3722,6 +3745,7 @@ export async function completeGameActivity(
         state.roundData = verified.roundData
       }
       let rockPushVerification = { solved: false, prizeIds: [] as string[] }
+      let partialTournamentCashOut = false
       if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
         const settings = encounter.settings as unknown as RockPushGameConfig['settings']
         const targets = getRockPushObjectProofTargets(settings)
@@ -3737,11 +3761,23 @@ export async function completeGameActivity(
             : 0
           return [target.key, activityWins + chronicleWins]
         }))
-        const clearedInOrder = !settings.orderedBattleWaves || getOrderedBattleWaveProgress(
+        const wave = settings.orderedBattleWaves ? getOrderedBattleWaveProgress(
           targets, stats.battles || {}, state.roundData?.objectWins, state.roundData?.objectLosses,
-        ) === targets.length
+        ) : null
+        if (settings.orderedBattleCashOut && validatedSuccess) {
+          const battle = await redis.get<{ status?: string; gridAdventureContext?: GridAdventureActivityContext }>(`battle:${user.id}`)
+          if (battle?.status === 'ongoing' && battle.gridAdventureContext?.encounterId === encounter.id) {
+            return { success: false, error: 'Finish the tournament battle before cashing out.' }
+          }
+          if (wave === null) return { success: false, error: 'A lost battle forfeits the tournament prize.' }
+        }
+        const clearedInOrder = !settings.orderedBattleWaves || (
+          settings.orderedBattleCashOut ? wave !== null : wave === targets.length
+        )
         if (clearedInOrder) {
           rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
+          partialTournamentCashOut = settings.orderedBattleCashOut === true &&
+            validatedSuccess && rockPushVerification.solved && wave !== targets.length
         }
       }
       const isTranscriptPuzzle = encounter.gameType === 'magnemite-circuit' || encounter.gameType === 'grid-puzzle'
@@ -3948,8 +3984,10 @@ export async function completeGameActivity(
       // update activity stats: the parent puzzle replays its interaction proof
       // against the start-time stats baseline when the player returns.
       if (
-        !['slots', 'pachinko', 'coin-pusher', 'ufo-catcher', 'prize-wheel', 'fishing'].includes(encounter.gameType) ||
-        state.gridAdventureContext
+        !partialTournamentCashOut && (
+          !['slots', 'pachinko', 'coin-pusher', 'ufo-catcher', 'prize-wheel', 'fishing'].includes(encounter.gameType) ||
+          state.gridAdventureContext
+        )
       ) {
         await incrementUserActivityResult(
           payload as any,
@@ -3967,6 +4005,7 @@ export async function completeGameActivity(
 
       if (
         (actualSuccess || isEndlessWin) &&
+        !partialTournamentCashOut &&
         encounter.gameType !== 'fishing' &&
         encounter.gameType !== 'slots' &&
         !isDailyExcludedGameType(encounter.gameType)
@@ -4225,7 +4264,7 @@ export async function completeGameActivity(
             (encounter.settings as UndergroundMiningSettings).complete !== true
               ? undergroundMiningPerItemRewards
               : encounter.rewards || []),
-            ...abilityCompletionRewards,
+            ...(encounter.id === NEW_ROOTS_CHALLENGE_ID ? [] : abilityCompletionRewards),
           ]
           rewardsToGrant.push(...collectedRockPushRewards)
           rewardsToGrant.push(...collectedUndergroundMiningRewards)

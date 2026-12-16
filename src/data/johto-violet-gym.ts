@@ -1,6 +1,7 @@
 import type { TaskCondition } from './tasks/types'
 
 export const RETURNING_TO_VIOLET_GYM_TASK_ID = 'johto-returning-to-violet-gym'
+export const A_CHAT_WITH_FALKNER_TASK_ID = 'johto-a-chat-with-falkner'
 export const VIOLET_GYM_CHALLENGE_ID = 'violet-gym-challenge'
 export const VIOLET_GYM_ABE_BATTLE_ID = 'violet-gym-abe'
 export const VIOLET_GYM_ROD_BATTLE_ID = 'violet-gym-rod'

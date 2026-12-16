@@ -1,3 +1,5 @@
+import { newRootsBattles } from '@/data/new-roots-challenge'
+import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
@@ -131,7 +133,27 @@ export async function startBattle(
   const user = await getUser({ fresh: true })
   if (!user) return { success: false, error: 'Not authenticated' }
 
-  const battleConfig = await getEffectiveContent('battle', battleId, user)
+  if (!newRootsBattles.some((battle) => battle.id === battleId)) {
+    return startResolvedBattle(user, battleId, consumedPokemonIds, options)
+  }
+  const lock = await acquireActionLock(`lock:grid-adventure:settle:${user.id}`, 60)
+  if (!lock.acquired) return { success: false, error: 'Tournament action already in progress.' }
+  try {
+    const existingBattle = await redis.get<BattleState>(`battle:${user.id}`)
+    if (existingBattle?.status === 'ongoing') return { success: false, error: 'Finish the active battle first.' }
+    return await startResolvedBattle(user, battleId, consumedPokemonIds, options)
+  } finally {
+    await releaseActionLock(lock)
+  }
+}
+
+async function startResolvedBattle(
+  user: User,
+  battleId: string,
+  consumedPokemonIds?: string[],
+  options?: { encounterItemId?: string; gridAdventureObjectKey?: string },
+): Promise<{ success: boolean; error?: string; state?: BattleState }> {
+  let battleConfig = await getEffectiveContent('battle', battleId, user)
   if (!battleConfig) return { success: false, error: 'Battle not found' }
   if (isRoamingLegendaryActivity(battleId)) {
     return { success: false, error: 'This Pokémon can only be found while exploring.' }
@@ -140,6 +162,7 @@ export async function startBattle(
   let gridAdventurePlacement: import('@/data/games/grid-tiles/types').GridObjectPlacement | undefined
   let gridAdventureContext: BattleState['gridAdventureContext']
   let gridAdventureRollSnapshot: number | undefined
+  let generatedGridBattle = false
   if (battleConfig.gridAdventureOnly && !options?.gridAdventureObjectKey) {
     return {
       success: false,
@@ -158,6 +181,11 @@ export async function startBattle(
         success: false,
         error: 'This battle is not part of the active Grid Adventure.',
       }
+    }
+    if (newRootsBattles.some((battle) => battle.id === battleId)) {
+      if (!authoredTarget.generatedBattle) return { success: false, error: 'The tournament opponents could not be restored.' }
+      battleConfig = authoredTarget.generatedBattle
+      generatedGridBattle = true
     }
     gridAdventurePlacement = authoredTarget.placement
     gridAdventureContext = authoredTarget.context
@@ -423,7 +451,7 @@ export async function startBattle(
     : battleConfig
 
   return startBattleFromConfig(user as User, resolvedBattleConfig, {
-    dynamic: isRivalBattleConfig(battleConfig),
+    dynamic: generatedGridBattle || isRivalBattleConfig(battleConfig),
     encounterItemId,
     gridAdventureContext,
   })

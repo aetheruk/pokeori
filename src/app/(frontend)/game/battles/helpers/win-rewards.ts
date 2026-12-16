@@ -1,3 +1,4 @@
+import { newRootsBattles } from '@/data/new-roots-challenge'
 import type { User } from '@/payload-types'
 import type { BattleState } from '@/utilities/battle/types'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
@@ -251,6 +252,11 @@ export function buildBattleWinRewards(
       : 1,
   )
   rewardsToGrant.push(...candyRewards)
+
+  if (newRootsBattles.some((battle) => battle.id === battleConfig.id)) {
+    return rewardsToGrant.filter(({ type }) =>
+      type === 'xp' || type === 'pokemon_research_xp' || type === 'pokemon_experience')
+  }
 
   if (
     battleConfig.isWildBattle === true && !isPlayerVersusPlayer && !state.chronicle &&

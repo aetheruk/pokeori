@@ -10,13 +10,16 @@ import { allGames } from '@/data/games'
 import { violetGymGridAdventure } from '@/data/games/rock-push/entries/violet-gym'
 import { items } from '@/data/items'
 import {
+  A_CHAT_WITH_FALKNER_TASK_ID,
   RETURNING_TO_VIOLET_GYM_TASK_ID,
   VIOLET_GYM_ABE_BATTLE_ID,
   VIOLET_GYM_CHALLENGE_ID,
   VIOLET_GYM_FALKNER_BATTLE_ID,
+  VIOLET_GYM_FALKNER_ICON,
   VIOLET_GYM_ROD_BATTLE_ID,
   violetGymTeam,
 } from '@/data/johto-violet-gym'
+import { journalEntries } from '@/data/journal/journey-journal'
 import { LIS_LAST_STAND_TASK_ID, SPROUT_TOWER_LI_ICON } from '@/data/johto-sprout-tower'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
@@ -48,6 +51,36 @@ test('the unlocked activity uses Li’s map portrait and Falkner’s return scen
   expect(canStart(false, 0)).toBe(false)
   expect(canStart(true, 0)).toBe(true)
   expect(canStart(true, 1)).toBe(false)
+})
+
+test('Falkner’s one-time chat follows a full Gym win and awards Trainer XP', () => {
+  const task = tasks.find(({ id }) => id === A_CHAT_WITH_FALKNER_TASK_ID)!
+  expect(task).toMatchObject({
+    category: 'Johto', subCategory: 'Violet City', icon: VIOLET_GYM_FALKNER_ICON,
+    repeatable: false, chat: true,
+    rewards: [{ type: 'xp', skill: 'battling', quantity: 2_000, dropChance: 100 }],
+  })
+  const available = (wins: number) => task.requirements.every((condition) => checkRequirement({
+    gameResults: [{ gameId: VIOLET_GYM_CHALLENGE_ID, wins, losses: 1 }],
+    battleResults: [{ battleId: VIOLET_GYM_FALKNER_BATTLE_ID, wins: 1, losses: 0 }],
+  } as RequirementData, condition))
+  expect(available(0)).toBe(false)
+  expect(available(1)).toBe(true)
+  const steps = task.enterModal!
+  expect(steps.map(({ buttons }) => buttons[0])).toEqual([
+    { text: 'Thanks', type: 'navigate', id: 2 },
+    { text: 'Electricity?', type: 'navigate', id: 3 },
+    { text: 'Whoa!', type: 'navigate', id: 4 },
+    { text: 'Thanks', type: 'navigate', id: 5 },
+    { text: 'A PokéGear?', type: 'navigate', id: 6 },
+    { text: 'Thanks for the tip!', type: 'success' },
+  ])
+  expect(steps[1].message).toContain('Mirror Wing')
+  expect(steps[3].message).toContain('Azalea Town')
+  expect(steps[5].message).toContain('Goldenrod City')
+  expect(task.exitModal?.message).toContain('professors')
+  const journalIndex = journalEntries.findIndex(({ taskId }) => taskId === task.id)
+  expect(journalEntries[journalIndex - 1]?.taskId).toBe(RETURNING_TO_VIOLET_GYM_TASK_ID)
 })
 
 test('requires at least three and checks every team member, including reserves', () => {

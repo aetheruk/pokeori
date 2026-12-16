@@ -1,4 +1,4 @@
-import { RETURNING_TO_VIOLET_GYM_TASK_ID } from '../johto-violet-gym'
+import { A_CHAT_WITH_FALKNER_TASK_ID, RETURNING_TO_VIOLET_GYM_TASK_ID } from '../johto-violet-gym'
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
 import {
@@ -435,5 +435,9 @@ export const journalEntries = [
   {
     taskId: RETURNING_TO_VIOLET_GYM_TASK_ID,
     message: "Falkner’s back. I’ll need a Flying-type Battle Team to take on Abe, Rod and Falkner in a row at Violet City Gym.",
+  },
+  {
+    taskId: A_CHAT_WITH_FALKNER_TASK_ID,
+    message: "I’ve got the Zephyr Badge. Falkner says Azalea Town is my next stop for the Gym challenge, and Goldenrod City is my best bet for a PokéGear. I wonder if the professors have found anything yet.",
   },
 ] as const
