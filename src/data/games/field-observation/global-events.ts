@@ -109,11 +109,11 @@ const skill = (targetId: 'researching' | 'catching', count: number) => ({
 
 /** Weights total 100 with every requirement met. Locked entries are excluded. */
 export const fieldObservationGlobalItemEvents: FieldObservationGlobalItemEvent[] = [
-  { id: 'global-field-observation-broken-ball', itemId: 'broken-ball-t1', weight: 28.75, filler: true },
-  { id: 'global-field-observation-researchers-journal-page', itemId: 'researchers-journal-page', weight: 28 },
-  { id: 'global-field-observation-researchers-journal-volume', itemId: 'researchers-journal-volume', weight: 10 },
-  { id: 'global-field-observation-researchers-journal-archive', itemId: 'researchers-journal-archive', weight: 0.9 },
-  { id: 'global-field-observation-researchers-journal-compendium', itemId: 'researchers-journal-compendium', weight: 0.35 },
+  { id: 'global-field-observation-broken-ball', itemId: 'broken-ball-t1', weight: 43.3, filler: true },
+  { id: 'global-field-observation-researchers-journal-page', itemId: 'researchers-journal-page', weight: 18 },
+  { id: 'global-field-observation-researchers-journal-volume', itemId: 'researchers-journal-volume', weight: 6 },
+  { id: 'global-field-observation-researchers-journal-archive', itemId: 'researchers-journal-archive', weight: 0.5 },
+  { id: 'global-field-observation-researchers-journal-compendium', itemId: 'researchers-journal-compendium', weight: 0.2 },
   { id: 'global-field-observation-escape-rope', itemId: 'escape-rope', weight: 5 },
   {
     id: 'global-field-observation-razz-berry',

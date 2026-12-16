@@ -59,6 +59,7 @@ export async function getGameRouteDataForUser(
   payload: Payload,
   user: Pick<User, 'id'>,
 ) {
+  const readStartedAt = new Date().toISOString()
   const freshUser = await payload.findByID({
     collection: 'users',
     id: user.id,
@@ -66,8 +67,9 @@ export async function getGameRouteDataForUser(
     select: GAME_ROUTE_USER_SELECT,
   })
 
-  return getGameUserData({ ...freshUser, collection: 'users' }, GAME_DATA_SCOPE_KEYS[scope], {
+  const snapshot = await getGameUserData({ ...freshUser, collection: 'users' }, GAME_DATA_SCOPE_KEYS[scope], {
     payload,
     pokemonPayload: getPokemonPayloadForScope(scope),
   })
+  return { ...snapshot, readStartedAt }
 }

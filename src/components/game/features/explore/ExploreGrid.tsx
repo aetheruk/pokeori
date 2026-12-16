@@ -254,7 +254,6 @@ function ExploreGridComponent({
           </div>
         </section>
       )}
-      {eventsCard}
       {activeCategory === 'Dailies' && activeExpeditionItem && (
         <div>
           <SectionDivider className="mb-6" variant="chip">
@@ -385,6 +384,8 @@ function ExploreGridComponent({
           </div>
         )
       })}
+      {/* A late announcement must not push the activity a player is about to tap. */}
+      {eventsCard}
     </div>
   )
 }

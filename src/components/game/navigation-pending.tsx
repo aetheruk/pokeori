@@ -3,8 +3,12 @@
 import { useLinkStatus } from 'next/link'
 import { cn } from '@/lib/utils'
 
-export function NavigationPending({ mobile = false }: { mobile?: boolean }) {
-  const { pending } = useLinkStatus()
+export function NavigationPending({ mobile = false, showPending = true }: {
+  mobile?: boolean
+  showPending?: boolean
+}) {
+  const status = useLinkStatus()
+  const pending = showPending && status.pending
 
   return (
     <span

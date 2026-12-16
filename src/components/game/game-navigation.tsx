@@ -67,6 +67,7 @@ export function GameNavigation() {
     id: number
   } | null>(null)
   const [prefetchIntent, setPrefetchIntent] = useState<string | null>(null)
+  const [latestMobileNavigation, setLatestMobileNavigation] = useState<string | null>(null)
   const tapPulseId = useRef(0)
   const tapPulseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -200,6 +201,7 @@ export function GameNavigation() {
               // about to open. On touch, pointer enter/down fire before click.
               prefetch={prefetchIntent === item.href}
               onClick={() => handleMobileNavClick(item.href)}
+              onNavigate={() => setLatestMobileNavigation(item.href)}
               onPointerEnter={() => setPrefetchIntent(item.href)}
               onFocus={() => setPrefetchIntent(item.href)}
               onPointerDownCapture={(event) => {
@@ -256,7 +258,7 @@ export function GameNavigation() {
                   <item.icon className="h-8 w-8" />
                 )}
               </span>
-              <NavigationPending mobile />
+              <NavigationPending mobile showPending={latestMobileNavigation === item.href} />
             </Link>
           )
         })}

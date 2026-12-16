@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { GameSyncNotice } from './GameSyncNotice'
 import { UserProvider } from '@/context/UserContext'
 import { getGameRouteData } from '@/utilities/game-route-data'
 import type { GameDataScope } from '@/utilities/game-data-scopes'
@@ -28,6 +29,7 @@ export async function GameRouteDataBoundary({
   return (
     <UserProvider initialGameData={initialGameData} scopeOverride={scope}>
       {children}
+      <GameSyncNotice />
     </UserProvider>
   )
 }

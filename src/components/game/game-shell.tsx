@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { GameAccountCache } from './shared/GameAccountCache'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
 import { GameNavigation } from '@/components/game/game-navigation'
@@ -77,10 +78,12 @@ export function GameShell({
   children,
   user,
   initialTakeover = false,
+  accountId,
 }: {
   children: React.ReactNode
   user?: User | null
   initialTakeover?: boolean
+  accountId?: string
 }) {
   const pathname = usePathname()
   const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
@@ -131,16 +134,16 @@ export function GameShell({
   ].includes(pathname)
 
   return (
-    <UserProvider
-      initialUser={user || null}
-      scopeOverride={isRscManagedRoute ? 'core' : undefined}
-    >
-      <TakeoverRouteGuard />
-      <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
-      <AudioProvider>
-        {!startupReady && <GameStartupScreen />}
-        <GameActionRecovery />
-        <GameErrorBoundary>
+    <GameAccountCache accountId={accountId}>
+      <UserProvider
+        initialUser={user || null}
+        scopeOverride={isRscManagedRoute ? 'core' : undefined}
+      >
+        <TakeoverRouteGuard />
+        <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
+        <AudioProvider>
+          {!startupReady && <GameStartupScreen />}
+          <GameActionRecovery />
           <div className="game-paper-background fixed inset-0 flex flex-col bg-game-canvas text-game-ink">
             <a href="#game-content" className="game-skip-link">
               Skip to game content
@@ -178,12 +181,12 @@ export function GameShell({
                     : '',
                 )}
               >
-                {children}
+                <GameErrorBoundary resetKey={pathname}>{children}</GameErrorBoundary>
               </div>
             </main>
           </div>
-        </GameErrorBoundary>
-      </AudioProvider>
-    </UserProvider>
+        </AudioProvider>
+      </UserProvider>
+    </GameAccountCache>
   )
 }

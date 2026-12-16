@@ -81,6 +81,8 @@ export interface ExpeditionResult {
 export interface RequirementData {
   ordinaryEggCount?: number
   snapshotAt?: string
+  /** Start of the route read, before fetching any snapshot domains. */
+  readStartedAt?: string
   user: User
   storyState?: StoryState
   rivalTrainer?: {

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { PokemonList } from './_components/pokemon-list'
+import { GameSyncNotice } from '@/components/game/shared/GameSyncNotice'
 import { UserProvider } from '@/context/UserContext'
 import { getGameRouteData } from '@/utilities/game-route-data'
 import { getPokemonBoxInitialState } from './actions/box'
@@ -22,6 +23,7 @@ export default async function PokemonPage() {
       <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
         <PokemonList initialBoxState={initialBoxState} />
       </div>
+      <GameSyncNotice />
     </UserProvider>
   )
 }

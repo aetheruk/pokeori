@@ -19,6 +19,23 @@ describe('shared Field Research global loot', () => {
     expect(new Set(events.map(({ itemId }) => itemId)).size).toBe(events.length)
   })
 
+  test('changes only the four journal tiers and moves their weight to Broken Poké Ball', () => {
+    expect(Object.fromEntries(events.map(({ itemId, weight }) => [itemId, weight]))).toEqual({
+      'broken-ball-t1': 43.3,
+      'researchers-journal-page': 18,
+      'researchers-journal-volume': 6,
+      'researchers-journal-archive': 0.5,
+      'researchers-journal-compendium': 0.2,
+      'escape-rope': 5,
+      'razz-berry': 6,
+      repel: 5,
+      'neutral-stone': 4,
+      'pouch-of-nuts': 3,
+      'pouch-of-materials': 3,
+      'research-kit': 6,
+    })
+  })
+
   test('rolls 0 to 1/2/3 items with replacement at the shared level thresholds', () => {
     for (const [researchingLevel, max] of [[1, 1], [21, 1], [22, 2], [38, 2], [39, 3]]) {
       const roll = (count: number) => {
@@ -63,7 +80,7 @@ describe('shared Field Research global loot', () => {
 
   test('normalises eligible weights and a companion can improve the roll without increasing the cap', () => {
     const roll = (itemEventMultiplier: number) => {
-      const numbers = [0.75, 0.5]
+      const numbers = [0.75, 0.70]
       return rollFieldObservationGlobalItemEvents({
         events: events.filter(({ itemId }) =>
           itemId === 'broken-ball-t1' || itemId === 'researchers-journal-page',

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 interface Props {
   children: ReactNode
   fallback?: ReactNode
+  resetKey?: string
   onError?: (error: Error, errorInfo: React.ErrorInfo) => void
 }
 
@@ -28,6 +29,12 @@ export class GameErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('Game Error:', error, errorInfo)
     this.props.onError?.(error, errorInfo)
+  }
+
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null })
+    }
   }
 
   render() {

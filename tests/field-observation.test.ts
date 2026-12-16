@@ -1,3 +1,4 @@
+import { kantoStarterHabitats } from '@/data/kanto-starter-habitats'
 import { describe, expect, test } from 'bun:test'
 import {
   calculateFieldObservationSkillXp,
@@ -1212,23 +1213,33 @@ describe('field observation research mode', () => {
 
   test('covers every authored catch and wild battle route card with a matching study entry', () => {
     const wildBattles = battles.filter((battle) => battle.isWildBattle)
+    const starterOnlyIds = new Set<string>(kantoStarterHabitats.map(({ overrides }) => overrides))
+    const upgradedStarterIds = new Set<string>(kantoStarterHabitats.map(({ id }) => id))
+    const matchesCard = (
+      location: (typeof locations)[number],
+      activity: { name: string; category?: string; subCategory?: string },
+    ) =>
+      activity.name === location.name &&
+      activity.category === location.category &&
+      (activity.subCategory || '') === (location.subCategory || '')
+
     const groupedEncounterLocations = locations.filter((location) =>
-      wildBattles.some(
-        (battle) =>
-          battle.name === location.name &&
-          battle.category === location.category &&
-          (battle.subCategory || '') === (location.subCategory || ''),
-      ),
+      !starterOnlyIds.has(location.id) &&
+      (upgradedStarterIds.has(location.id) || wildBattles.some((battle) => matchesCard(location, battle))),
     )
 
     expect(groupedEncounterLocations.length).toBeGreaterThan(0)
 
     for (const location of groupedEncounterLocations) {
-      const study = fieldObservationGames.find(
-        (game) =>
-          game.name === location.name &&
-          game.category === location.category &&
-          (game.subCategory || '') === (location.subCategory || ''),
+      // The one-time starter-only catch shares the display name, but only the
+      // permanent upgrade has the wild Battle and Field Research slots.
+      const upgradedStarter = upgradedStarterIds.has(location.id)
+      if (upgradedStarter) {
+        expect(wildBattles.find((battle) => battle.id === `${location.id}-battle`))
+          .toMatchObject({ requirements: location.requirements })
+      }
+      const study = fieldObservationGames.find((game) =>
+        upgradedStarter ? game.id === `${location.id}-field-observation` : matchesCard(location, game),
       )
 
       expect(study, `${location.name} is missing a Study entry`).toBeTruthy()

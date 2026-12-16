@@ -1,12 +1,12 @@
 'use server'
 
+import type { ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { shops } from '@/data/shops'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { grantRewards, type Reward, type RewardSummary } from '@/utilities/rewards/reward-logic'
-import { revalidatePath } from 'next/cache'
 import { getGameUserData } from '@/utilities/game-data'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import {
@@ -36,6 +36,7 @@ export interface PurchaseItemResult {
   message?: string
   rewards?: RewardSummary
   purchaseData?: ShopPurchaseData
+  confirmedResources?: ConfirmedGameResources
 }
 
 class ShopEggCapacityError extends Error {
@@ -195,18 +196,37 @@ export async function purchaseShopItem(
           { payload, req },
         )
 
+        // Read back only balances that this purchase can affect, within the receipt transaction.
+        const changedItems = new Set([
+          ...item.cost.filter((cost) => cost.type === 'item').map((cost) => cost.id),
+          ...(summary.items ?? []).map((reward) => reward.id),
+        ])
+        const changesWallet = item.cost.some((cost) => cost.type === 'currency') || (summary.currency?.length ?? 0) > 0
+        const updatedInventory = changedItems.size
+          ? await getUserInventoryMap(payload, user.id, { req })
+          : undefined
+        const updatedWallet = changesWallet
+          ? await payload.findByID({ collection: 'users', id: user.id, depth: 0, req, select: { currency: true } })
+          : undefined
+
         return {
           success: true,
           rewards: summary,
           purchaseData: nextPurchaseData,
+          confirmedResources: {
+            userId: user.id,
+            confirmedAt: new Date().toISOString(),
+            currency: updatedWallet?.currency ?? undefined,
+            inventory: updatedInventory
+              ? Object.fromEntries([...changedItems].map((id) => [id, updatedInventory[id] ?? 0]))
+              : undefined,
+          },
         }
       },
     )
 
-    if (result.success) {
-      revalidatePath('/game')
-      revalidatePath('/game/shops')
-    }
+    // The client applies this receipt and refreshes the affected scopes. Avoid
+    // expiring all previously visited routes just to show the purchase result.
     return result
   } catch (error) {
     if (error instanceof ShopEggCapacityError) return { success: false, message: error.message }
