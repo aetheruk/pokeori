@@ -29,11 +29,6 @@ export const route32Battles: BattleConfig[] = [
         { type: 'task_completed', targetId: trainer.taskId },
         { ...route32TrainerWin(trainer.battleId), inverse: true },
       ],
-      criteria: [{
-        type: 'battle_team',
-        label: `Bring ${size} Pokémon to this ${size}v${size} battle.`,
-        battleTeamCheck: { position: 'any', qty: size },
-      }],
       maxPokemon: size,
       enemyTeam: trainer.team,
       enemyAttackTelegraphChance: 2,

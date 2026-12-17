@@ -61,7 +61,7 @@ test('each generated opponent matches the shared VS Seeker generator and overwor
   expect(generateNewRootsOpponents({ pokedex: {}, inventory: {} })).toBeNull()
 })
 
-test('the room exits bank only what was picked up and clearing all five banks ₽5,000', () => {
+test('the room exits bank only what was picked up and clearing all five banks ₽3,000', () => {
   expect(settings.lives).toBe(1)
   expect(verify(['down'], 0)).toEqual({ solved: true, prizeIds: [] })
   expect(verify([...enter.slice(0, 4), 'down', 'down', 'down', 'down'], 1)).toEqual({ solved: true, prizeIds: [prize(0)] })
@@ -70,7 +70,10 @@ test('the room exits bank only what was picked up and clearing all five banks �
   expect(verify(Array.from({ length: 5 }, () => enter).flat(), 5)).toEqual({ solved: true, prizeIds: screens.map((_, i) => prize(i)) })
   expect(verify(enter, 0)).toEqual({ solved: false, prizeIds: [] })
   expect(verify(enter, 1).solved).toBe(false)
-  expect(screens.map(({ prizes }) => getRockPushPrizeReward(prizes![0]).quantity)).toEqual([500, 500, 1000, 1000, 2000])
+  const payouts = screens.map(({ prizes }) => getRockPushPrizeReward(prizes![0]).quantity)
+  expect(payouts).toEqual([300, 300, 600, 600, 1_200])
+  expect(payouts.reduce<number>((sum, amount) => sum + Number(amount), 0)).toBe(3_000)
+  expect(NEW_ROOTS_ENTRY_FEE).toBe(500)
 })
 
 test('a late loss or an out-of-order win invalidates the entire pot', () => {

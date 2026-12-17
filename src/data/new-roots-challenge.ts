@@ -3,7 +3,7 @@ import type { TaskCondition } from './tasks/types'
 import type { BattleConfig } from './types'
 
 export const NEW_ROOTS_CHALLENGE_ID = 'sprout-tower-new-roots-challenge'
-export const NEW_ROOTS_ROOM_PAYOUTS = [500, 500, 1_000, 1_000, 2_000] as const
+export const NEW_ROOTS_ROOM_PAYOUTS = [300, 300, 600, 600, 1_200] as const
 export const NEW_ROOTS_ENTRY_FEE = 500
 export const NEW_ROOTS_LEVEL = 50
 export const NEW_ROOTS_DIFFICULTY = 3
