@@ -1,7 +1,7 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
 import { ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
-import { route32Trainers } from '../../route-32-trainers'
+import { route32Trainers, route32TrainerWin } from '../../route-32-trainers'
 import {
   EXPLORE_VIOLET_CITY_TASK_ID,
   VIOLET_BARE_SHELVES_TASK_ID,
@@ -15,6 +15,7 @@ import { route31RogerTasks } from './ruinous-roger'
 const VIOLET_TRAINER_ACADEMY = 'violet-trainer-academy'
 const academyBackground = '/backgrounds/pewter-school.avif'
 const earlIcon = { type: 'trainer', id: 'earl-dervish' } satisfies TaskIcon
+const brownWooperIcon = { type: 'pokemon', id: '10253' } satisfies TaskIcon
 
 function earlStep(
   id: number,
@@ -56,6 +57,30 @@ export const violetCityTasks: Task[] = [
       closeButtonText: 'Continue',
     },
   })),
+  {
+    ...route32Activity,
+    id: 'route-32-a-brown-wooper',
+    name: 'A Brown Wooper!',
+    description: 'Whoa, I’ve never seen a brown Wooper before!',
+    icon: brownWooperIcon,
+    requirements: [
+      ...route32Activity.requirements,
+      route32TrainerWin('route-32-youngster-gordon'),
+    ],
+    criteria: [],
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Take a Closer Look',
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 100 }],
+    exitModal: {
+      title: 'A Brown Wooper!',
+      message: 'Oh, it was just a regular Wooper covered in mud. Disappointing.',
+      background: route32Activity.background,
+      icon: brownWooperIcon,
+      closeButtonText: 'Continue',
+    },
+  },
   {
     ...route32Activity,
     id: ROUTE_32_SHINY_BELL_TASK_ID,
