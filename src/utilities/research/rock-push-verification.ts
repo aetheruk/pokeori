@@ -59,7 +59,13 @@ export function getOrderedBattleWaveProgress(
 }
 
 /** Replays authored movement, ice, holes, teleporters and prizes from the initial board. */
-export function verifyRockPushProof(settings: Settings, proof: unknown, verifiedObjects: Record<string, number> = {}): { solved: boolean; prizeIds: string[] } {
+export type RockPushProofResult = {
+  solved: boolean
+  prizeIds: string[]
+  exitScreenId?: string
+}
+
+export function verifyRockPushProof(settings: Settings, proof: unknown, verifiedObjects: Record<string, number> = {}): RockPushProofResult {
   const fail = { solved: false, prizeIds: [] }
   const moves = readPuzzleTranscript(proof, 'rock-push')
   if (!moves || (settings.maxMoves && moves.length > settings.maxMoves)) return fail
@@ -257,5 +263,9 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
       if (targetObject !== 'none' && recordSuccessfulActivity(targetObject)) solved = true
     }
   }
-  return { solved, prizeIds: [...collected] }
+  return {
+    solved,
+    prizeIds: [...collected],
+    ...(solved && settings.orderedBattleCashOut ? { exitScreenId: active.config.id } : {}),
+  }
 }

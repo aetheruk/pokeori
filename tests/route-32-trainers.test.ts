@@ -66,7 +66,7 @@ describe('Route 32 trainer sequence', () => {
     }
   })
 
-  test('rosters match the requested order and use equal singles team sizes', () => {
+  test('rosters match the requested order and cap singles teams without requiring a full team', () => {
     const entries = route32Trainers.map(({ battleId }) => battles.find(({ id }) => id === battleId)!)
     expect(entries.map(({ trainerName, enemyTeam }) => [trainerName, enemyTeam.map(({ speciesId }) => speciesId)])).toEqual([
       ['Albert', [20, 42]], ['Liz', [30]], ['Roland', [33]], ['Gordon', [194]], ['Ralph', [119]],
@@ -76,7 +76,7 @@ describe('Route 32 trainer sequence', () => {
       const size = entry.enemyTeam.length
       expect(entry.maxPokemon).toBe(size)
       expect(entry.format).not.toBe('double')
-      expect(entry.criteria).toMatchObject([{ type: 'battle_team', battleTeamCheck: { qty: size } }])
+      expect(entry.criteria ?? []).toEqual([])
       expect(entry.enemyTeam.every(({ level }) => typeof level === 'number' && level >= 44 && level <= 48)).toBe(true)
     }
   })

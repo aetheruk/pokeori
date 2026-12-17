@@ -1,15 +1,17 @@
 import { expect, test } from 'bun:test'
 import { getOverworldSpriteSheet, getTrainerOverworldSpriteId } from '@/data/games/overworld-sprites'
 import { getVsSeekerTrainerClasses } from '@/data/trainers'
-import { newRootsGridAdventure } from '@/data/games/rock-push/entries/new-roots'
-import { NEW_ROOTS_ENTRY_FEE, newRootsBattles, newRootsUnlocked } from '@/data/new-roots-challenge'
+import { getNewRootsChallengeConfig, newRootsGridAdventure } from '@/data/games/rock-push/entries/new-roots'
+import { NEW_ROOTS_ENTRY_FEE, SAGELY_SUCCESS_TASK_ID, newRootsBattles, newRootsUnlocked, sagelySuccessCompleted } from '@/data/new-roots-challenge'
 import { AN_APOLOGY_TASK_ID, LIS_PROPOSITION_TASK_ID } from '@/data/johto-sprout-tower'
 import { tasks } from '@/data/tasks'
 import { getRockPushPrizeReward, getRockPushScopedPrizeId } from '@/utilities/research/rock-push'
 import {
   getOrderedBattleWaveProgress, getRockPushObjectProofTargets, verifyRockPushProof,
 } from '@/utilities/research/rock-push-verification'
-import { applyNewRootsOverworldSprites, generateNewRootsOpponents } from '@/utilities/research/new-roots'
+import { applyNewRootsOverworldSprites, generateNewRootsOpponents, isNewRootsFullClear } from '@/utilities/research/new-roots'
+import { getIcon, getTitle } from '@/data/user'
+import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { buildVsSeekerStyleBattle } from '@/utilities/vs-seeker'
 
 const { settings } = newRootsGridAdventure
@@ -61,16 +63,25 @@ test('each generated opponent matches the shared VS Seeker generator and overwor
   expect(generateNewRootsOpponents({ pokedex: {}, inventory: {} })).toBeNull()
 })
 
-test('the room exits bank only what was picked up and clearing all five banks ₽5,000', () => {
+test('the room exits bank only what was picked up and clearing all five banks ₽3,000', () => {
   expect(settings.lives).toBe(1)
-  expect(verify(['down'], 0)).toEqual({ solved: true, prizeIds: [] })
-  expect(verify([...enter.slice(0, 4), 'down', 'down', 'down', 'down'], 1)).toEqual({ solved: true, prizeIds: [prize(0)] })
-  expect(verify([...enter, 'down', ...Array(5).fill('down')], 1)).toEqual({ solved: true, prizeIds: [prize(0)] })
-  expect(verify([...enter, ...enter, 'down', ...Array(10).fill('down')], 2)).toEqual({ solved: true, prizeIds: [prize(0), prize(1)] })
-  expect(verify(Array.from({ length: 5 }, () => enter).flat(), 5)).toEqual({ solved: true, prizeIds: screens.map((_, i) => prize(i)) })
+  const firstExit = { solved: true, exitScreenId: screens[0].id }
+  expect(verify(['down'], 0)).toEqual({ ...firstExit, prizeIds: [] })
+  expect(verify([...enter.slice(0, 4), 'down', 'down', 'down', 'down'], 1)).toEqual({ ...firstExit, prizeIds: [prize(0)] })
+  expect(verify([...enter, 'down', ...Array(5).fill('down')], 1)).toEqual({ ...firstExit, prizeIds: [prize(0)] })
+  expect(verify([...enter, ...enter, 'down', ...Array(10).fill('down')], 2)).toEqual({ ...firstExit, prizeIds: [prize(0), prize(1)] })
+  const clear = verify(Array.from({ length: 5 }, () => enter).flat(), 5)
+  expect(clear).toEqual({ solved: true, exitScreenId: screens[4].id, prizeIds: screens.map((_, i) => prize(i)) })
+  expect(isNewRootsFullClear(settings, 5, clear)).toBe(true)
+  const cashOut = verify([...enter, ...enter, ...enter, ...enter, ...enter.slice(0, -1), ...Array(25).fill('down')], 5)
+  expect(cashOut).toEqual({ ...firstExit, prizeIds: clear.prizeIds })
+  expect(isNewRootsFullClear(settings, 5, cashOut)).toBe(false)
   expect(verify(enter, 0)).toEqual({ solved: false, prizeIds: [] })
   expect(verify(enter, 1).solved).toBe(false)
-  expect(screens.map(({ prizes }) => getRockPushPrizeReward(prizes![0]).quantity)).toEqual([500, 500, 1000, 1000, 2000])
+  const payouts = screens.map(({ prizes }) => getRockPushPrizeReward(prizes![0]).quantity)
+  expect(payouts).toEqual([300, 300, 600, 600, 1_200])
+  expect(payouts.reduce<number>((sum, amount) => sum + Number(amount), 0)).toBe(3_000)
+  expect(NEW_ROOTS_ENTRY_FEE).toBe(500)
 })
 
 test('a late loss or an out-of-order win invalidates the entire pot', () => {
@@ -82,4 +93,43 @@ test('a late loss or an out-of-order win invalidates the entire pot', () => {
   stats[targets[3].targetId].losses = 0
   stats[targets[4].targetId].wins = 1
   expect(getOrderedBattleWaveProgress(targets, stats, baseline, baseline)).toBeNull()
+})
+
+test('Sagely Success unlocks at 100 recorded full wins and gives three secret cosmetics', () => {
+  const task = tasks.find(({ id }) => id === SAGELY_SUCCESS_TASK_ID)!
+  const available = (wins: number, metLi = true) => task.requirements.every((req) =>
+    checkRequirement({
+      completedTasks: metLi ? [{ taskId: LIS_PROPOSITION_TASK_ID, count: 1 }] : [],
+      gameResults: [{ gameId: newRootsGridAdventure.id, wins, losses: 100 }],
+    } as RequirementData, req),
+  )
+  expect(task.repeatable).toBe(false)
+  expect(available(99)).toBe(false)
+  expect(available(100, false)).toBe(false)
+  expect(available(100)).toBe(true)
+  expect(available(101)).toBe(true)
+  expect(task.rewards.map(({ type, targetId, secret }) => [type, targetId, secret])).toEqual([
+    ['icon', 'trainer-sage', true],
+    ['icon', 'pokemon-69', true],
+    ['title', 'sage', true],
+  ])
+  expect(getIcon('trainer-sage')?.icon).toEqual({ type: 'trainer', id: 'sage' })
+  expect(getIcon('pokemon-69')?.icon).toEqual({ type: 'pokemon', id: '69' })
+  expect(getTitle('sage')?.name).toBe('Sage')
+})
+
+test('only claiming Sagely Success changes the same challenge to ₽100 and ₽1,500 in pickups', () => {
+  const getConfig = (claimed: boolean) => getNewRootsChallengeConfig(checkRequirement({
+    completedTasks: claimed ? [{ taskId: SAGELY_SUCCESS_TASK_ID, count: 1 }] : [],
+    gameResults: [{ gameId: newRootsGridAdventure.id, wins: 100, losses: 0 }],
+  } as RequirementData, sagelySuccessCompleted))
+  const original = getConfig(false)
+  const discounted = getConfig(true)
+  expect(original).toBe(newRootsGridAdventure)
+  expect(discounted.id).toBe(original.id)
+  expect(discounted.requirements).toEqual(original.requirements)
+  expect(discounted.criteria).toEqual([{ type: 'currency_owned', targetId: 'pokedollars', count: 100, consume: true }])
+  expect(discounted.settings.screens?.map(({ prizes }) => getRockPushPrizeReward(prizes![0]).quantity)).toEqual([150, 150, 300, 300, 600])
+  expect(getRockPushObjectProofTargets(discounted.settings)).toEqual(targets)
+  expect(original.criteria?.[0].count).toBe(500)
 })

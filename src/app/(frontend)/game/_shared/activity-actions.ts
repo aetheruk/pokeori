@@ -1,5 +1,6 @@
-import { NEW_ROOTS_CHALLENGE_ID } from '@/data/new-roots-challenge'
-import { applyNewRootsOverworldSprites, generateNewRootsOpponents } from '@/utilities/research/new-roots'
+import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-roots'
+import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
+import { applyNewRootsOverworldSprites, generateNewRootsOpponents, isNewRootsFullClear } from '@/utilities/research/new-roots'
 import type { BattleConfig } from '@/data/types'
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
@@ -191,6 +192,7 @@ import {
   getRockPushObjectProofTargets,
   getOrderedBattleWaveProgress,
   hasRockPushMinigameTarget,
+  type RockPushProofResult,
   verifyRockPushProof,
 } from '@/utilities/research/rock-push-verification'
 import { generateInspectionRound } from '@/utilities/research/tcg-inspection-server'
@@ -1841,6 +1843,12 @@ export async function startGameActivity(
 
       let newRootsOpponents: Record<string, BattleConfig> | undefined
       if (domain === 'grid-adventure') {
+        if (encounter.id === NEW_ROOTS_CHALLENGE_ID) {
+          // Use saved completion, not client-supplied pricing. Resumed runs have
+          // already returned with their original round and config snapshot.
+          const taskData = await getGameUserData(user as User, analyzeRequirements([sagelySuccessCompleted]), { payload })
+          encounter = { ...encounter, ...getNewRootsChallengeConfig(checkRequirement(taskData, sagelySuccessCompleted)) }
+        }
         gridAdventureRollSnapshot = randomInt(1, 1_000_001)
         const filteredAdventure = await filterGridAdventureObjectsByRequirements(
           encounter,
@@ -3744,7 +3752,7 @@ export async function completeGameActivity(
         arcadeResult = verified
         state.roundData = verified.roundData
       }
-      let rockPushVerification = { solved: false, prizeIds: [] as string[] }
+      let rockPushVerification: RockPushProofResult = { solved: false, prizeIds: [] }
       let partialTournamentCashOut = false
       if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
         const settings = encounter.settings as unknown as RockPushGameConfig['settings']
@@ -3777,7 +3785,11 @@ export async function completeGameActivity(
         if (clearedInOrder) {
           rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
           partialTournamentCashOut = settings.orderedBattleCashOut === true &&
-            validatedSuccess && rockPushVerification.solved && wave !== targets.length
+            validatedSuccess && rockPushVerification.solved && (
+              encounter.id === NEW_ROOTS_CHALLENGE_ID
+                ? !isNewRootsFullClear(settings, wave, rockPushVerification)
+                : wave !== targets.length
+            )
         }
       }
       const isTranscriptPuzzle = encounter.gameType === 'magnemite-circuit' || encounter.gameType === 'grid-puzzle'
