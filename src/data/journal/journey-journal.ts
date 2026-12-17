@@ -438,6 +438,6 @@ export const journalEntries = [
   },
   {
     taskId: A_CHAT_WITH_FALKNER_TASK_ID,
-    message: "I’ve got the Zephyr Badge. Falkner says Azalea Town is my next stop for the Gym challenge, and Goldenrod City is my best bet for a PokéGear. I wonder if the professors have found anything yet.",
+    message: "I’ve got the Zephyr Badge. Route 32 leads south towards Azalea Town, where Falkner says I should take on my next Gym. Goldenrod City is my best bet for a PokéGear. I wonder if the professors have found anything yet.",
   },
 ] as const

@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'bun:test'
+import { groupExploreLocations } from '@/components/game/features/explore/grouping'
+import type { ExploreItem } from '@/components/game/features/explore/types'
+import { battles } from '@/data/battles'
+import { fieldObservationGames } from '@/data/games/field-observation'
+import { A_CHAT_WITH_FALKNER_TASK_ID } from '@/data/johto-violet-gym'
+import { locations } from '@/data/locations'
+import { checkRequirement, type RequirementData } from '@/utilities/requirements'
+
+const area = { category: 'Johto', subCategory: 'Violet City' }
+const catching = locations.find(({ id }) => id === 'route-32-catch')!
+const battle = battles.find(({ id }) => id === 'route-32-battle')!
+const field = fieldObservationGames.find(({ id }) => id === 'route-32-field-observation')!
+
+describe('Route 32', () => {
+  test('one Violet City card becomes available only after the Falkner chat', () => {
+    const chat = { taskId: A_CHAT_WITH_FALKNER_TASK_ID, count: 1, completedAt: '2026-12-16T20:00:00Z' }
+    const activities = [['location', catching], ['battle', battle], ['field-research', field]] as const
+    for (const [, activity] of activities) {
+      expect(activity).toMatchObject(area)
+      expect(activity.requirements).toEqual([{ type: 'task_completed', targetId: chat.taskId }])
+      const condition = activity.requirements![0]
+      expect(checkRequirement({ completedTasks: [] } as Partial<RequirementData> as RequirementData, condition, area)).toBe(false)
+      expect(checkRequirement({ completedTasks: [chat] } as RequirementData, condition, area)).toBe(true)
+    }
+    const items = activities.map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
+    expect(groupExploreLocations(items)).toMatchObject([{ kind: 'group', group: { ...area, name: 'Route 32', items } }])
+  })
+
+  test('all three modes use levels 29–36 and the same correctly gated pool', () => {
+    const range = { min: 29, max: 36 }
+    expect(catching.levelRange).toEqual(range)
+    expect(field.settings.levelRange).toEqual(range)
+    expect(battle.isWildBattle).toBe(true)
+    for (const enemy of battle.enemyTeam) expect(enemy.level).toEqual(range)
+    const allDay = [[20, 24], [23, 22], [70, 12], [179, 22]]
+    for (const [time, isDay] of [['05:59', false], ['06:00', true], ['17:59', true], ['18:00', false]] as const) {
+      const expected = [...allDay, ...(isDay ? [[187, 20]] : [[42, 8], [194, 12]])]
+      const currentTime = '2026-12-16T' + time + ':00Z'
+      const active = (entry: { requirements?: typeof catching.requirements }) =>
+        (entry.requirements ?? []).every((condition) =>
+          checkRequirement({ currentTime } as RequirementData, condition, { ...area, timeZone: 'UTC' }))
+      expect(catching.encounters.filter(active).map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expected)
+      expect(battle.enemyTeam.filter(active).map(({ speciesId, chance }) => [speciesId, chance])).toEqual(expected)
+      expect(field.settings.pokemonPool.filter(active).map(({ speciesId, weight }) => [speciesId, weight])).toEqual(expected)
+      expect(expected.reduce((total, [, weight]) => total + weight, 0)).toBe(100)
+    }
+  })
+})

@@ -1,6 +1,8 @@
 **Field Research journal drops (0.69.147):** Per global draw with all entries unlocked and no companion bonus, Journal Page is 18%, Volume 6%, Archive 0.5%, Compendium 0.2%, and Broken Poké Ball 43.3%. The four journal tiers collectively fall from 39.25% to 24.7%; all other weights, unlocks, roll counts, and non-global drops are unchanged.
 
-**A Chat with Falkner:** The first recorded Violet Gym Challenge clear opens a one-time mainline conversation in Violet City for 2,000 Trainer XP. Falkner explains Mirror Wing and points toward Azalea Town for the Gym challenge and Goldenrod City for a PokéGear. These are story leads and do not unlock new destinations or shops on their own.
+**A Chat with Falkner:** The first recorded Violet Gym Challenge clear opens a one-time mainline conversation in Violet City for 2,000 Trainer XP. Falkner explains Mirror Wing and points toward Azalea Town for the Gym challenge and Goldenrod City for a PokéGear. Finishing the chat opens Route 32 under Violet City; it does not unlock Azalea Town, Goldenrod City or a PokéGear shop yet.
+
+**Route 32 (0.69.150):** Catch, wild Battle and Field Research share a level 29–36 encounter pool. Raticate (24%), Ekans (22%), Weepinbell (12%) and Mareep (22%) appear all day. Hoppip (20%) appears 06:00–17:59; Golbat (8%) and Wooper (12%) appear 18:00–05:59 in game time.
 
 **New Roots Challenge:** After a full Violet Gym clear and **Li’s Last Stand**, Sprout Tower offers the optional **An Apology** (secret 5,000 Pokédollar training refund) and **Li’s Proposition**. The latter opens a repeatable five-room Grid Adventure: VS Seeker difficulty 3 teams of three level 50 Pokémon, 500 Pokédollar entry, and up to 5,000 Pokédollars in pickups. Returning to the entrance banks the current pot; a loss forfeits it. This branch does not gate the main story.
 
