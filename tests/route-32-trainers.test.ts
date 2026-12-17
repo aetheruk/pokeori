@@ -16,6 +16,27 @@ const check = (conditions: TaskCondition[], data: Partial<RequirementData>) =>
   conditions.every((condition) => checkRequirement(data as RequirementData, condition, area))
 
 describe('Route 32 trainer sequence', () => {
+  test('Gordon’s win unlocks a one-time brown Wooper flavour task', () => {
+    const task = tasks.find(({ id }) => id === 'route-32-a-brown-wooper')!
+    expect(task).toMatchObject({
+      ...area,
+      name: 'A Brown Wooper!',
+      icon: { type: 'pokemon', id: '10253' },
+      completionTrigger: 'manual',
+      repeatable: false,
+      secret: false,
+      criteria: [],
+      rewards: [{ type: 'xp', skill: 'catching', quantity: 100 }],
+      exitModal: { message: 'Oh, it was just a regular Wooper covered in mud. Disappointing.' },
+    })
+    const completedTasks = [stamp(A_CHAT_WITH_FALKNER_TASK_ID)]
+    const gordon = 'route-32-youngster-gordon'
+    expect(check(task.requirements, { completedTasks, battleResults: [] })).toBe(false)
+    expect(check(task.requirements, { completedTasks, battleResults: [battleResult(gordon, 0)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks, battleResults: [battleResult('route-32-battle', 1)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks, battleResults: [battleResult(gordon, 1)] })).toBe(true)
+  })
+
   test('only the next introduction is eligible and each of the three route activities rolls 80%', () => {
     const sources = [
       locations.find(({ id }) => id === 'route-32-catch')!,
