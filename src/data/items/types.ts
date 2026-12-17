@@ -41,6 +41,7 @@ export interface BattleEffect {
     | 'reveal-stance'
     | 'z-move'
     | 'damage-block'
+    | 'damage-dealt-heal'
     | 'type-immunity-until-hit'
     | 'ev-training'
     | 'held-stat-multiplier'
@@ -53,6 +54,7 @@ export interface BattleEffect {
     | 'item-charge'
   healAmount?: number // For potions - flat HP restore
   healPercent?: number // Percentage of the holder's max HP restored by a held effect
+  damageHealFraction?: number // Share of direct HP damage restored to the holder
   reviveHpPercent?: number // For Revive-style items used on a fainted Pokemon
   healFull?: boolean // For Max Potion - restore to full
   buffStat?: BattleStatType | 'crit' // Which stat to buff

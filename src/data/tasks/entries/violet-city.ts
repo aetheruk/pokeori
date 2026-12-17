@@ -1,5 +1,6 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
+import { ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
 import {
   EXPLORE_VIOLET_CITY_TASK_ID,
   VIOLET_BARE_SHELVES_TASK_ID,
@@ -34,6 +35,26 @@ function earlStep(
 export const violetCityTasks: Task[] = [
   ...primoTvTasks,
   ...route31RogerTasks,
+  {
+    ...route32Activity,
+    id: ROUTE_32_SHINY_BELL_TASK_ID,
+    name: 'A Shiny Bell',
+    description: 'Something shiny is lodged in the stone.',
+    icon: { type: 'item', id: 'shell-bell' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [...route32Activity.requirements, route32RockSmashMilestone],
+    criteria: [],
+    rewards: [{ type: 'item', targetId: 'shell-bell', quantity: 1 }],
+    exitModal: {
+      title: 'A Shiny Bell',
+      message: 'What an unusual thing to find lodged in stone. Pretty, though. Guess I’ll take this with me.',
+      background: route32Activity.background,
+      icon: { type: 'item', id: 'shell-bell' },
+      closeButtonText: 'Continue',
+    },
+  },
   {
     ...route31Activity,
     id: roadToVioletCityTaskId,

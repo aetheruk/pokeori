@@ -112,6 +112,7 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
     }
   }
   if (modeItem.type === 'game') {
+    if (modeItem.originalData.gameType === 'rock-smash') return modeItem.icon
     if (modeItem.originalData.gameType === 'fishing') {
       return (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
         ? HEADBUTT_ICON
@@ -230,6 +231,7 @@ function ExploreCardComponent({
       return 'Study'
     }
     if (modeItem.type === 'expedition') return 'Expedition'
+    if (modeItem.type === 'game' && modeItem.originalData.gameType === 'rock-smash') return 'Rock Smash'
     if (
       modeItem.type === 'game' &&
       (modeItem.originalData as any).gameType === 'fishing'

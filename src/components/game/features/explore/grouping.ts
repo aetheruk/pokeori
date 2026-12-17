@@ -18,7 +18,8 @@ export function isGymChallengeExploreItem(item: ExploreItem): boolean {
 }
 
 function getConfiguredLocationGroupName(item: ExploreItem): string | null {
-  if (item.type !== 'expedition') return null
+  if (item.type !== 'expedition' &&
+      !(item.type === 'game' && (item.originalData as { gameType?: string }).gameType === 'rock-smash')) return null
 
   const groupName = (item.originalData as { exploreGroupName?: unknown })
     .exploreGroupName

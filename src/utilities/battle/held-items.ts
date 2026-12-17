@@ -54,6 +54,19 @@ function getHeldItemId(pokemon: BattlePokemon): string | null {
   )
 }
 
+export function healHeldItemFromDamage(pokemon: BattlePokemon, damage: number) {
+  const item = getHeldItemDefinition(getHeldItemId(pokemon))
+  const fraction = item?.heldConfig.effect.damageHealFraction
+  if (item?.heldConfig.effect.type !== 'damage-dealt-heal' || !fraction ||
+      !Number.isFinite(damage) || damage <= 0 || pokemon.currentHp <= 0 ||
+      pokemon.currentHp >= pokemon.maxHp || suppressesBattleHeldItemEffectsByAbility(pokemon) ||
+      (pokemon.pokemonResearchLevel !== undefined && pokemon.pokemonResearchLevel < 1)) return undefined
+
+  const healing = Math.min(pokemon.maxHp - pokemon.currentHp, Math.max(1, Math.floor(damage * fraction)))
+  pokemon.currentHp += healing
+  return { healing, message: `${pokemon.name}'s ${item.name} restored HP! [icon:heal:${healing}]` }
+}
+
 function shouldConsumeHeldItem(
   config: HeldItemConfig,
   random: () => number = Math.random,

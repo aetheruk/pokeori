@@ -2,6 +2,15 @@ import { sproutTower2FLevelRange } from './johto-sprout-tower'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from './johto-violet-gym'
 import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
 
+export const ROUTE_32_ROCK_SMASH_ID = 'route-32-rock-smash'
+export const ROUTE_32_SHINY_BELL_TASK_ID = 'route-32-a-shiny-bell'
+export const route32RockSmashMilestone = {
+  type: 'game_result',
+  targetId: ROUTE_32_ROCK_SMASH_ID,
+  battleStatus: 'win',
+  count: 10,
+} satisfies TaskCondition
+
 export const route32Activity = {
   name: 'Route 32',
   description: 'Follow the road south from Violet City towards Union Cave.',

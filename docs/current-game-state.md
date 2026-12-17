@@ -4,7 +4,7 @@
 
 **Route 32 (0.69.150):** Catch, wild Battle and Field Research share a level 29–36 encounter pool. Raticate (24%), Ekans (22%), Weepinbell (12%) and Mareep (22%) appear all day. Hoppip (20%) appears 06:00–17:59; Golbat (8%) and Wooper (12%) appear 18:00–05:59 in game time.
 
-The same card offers HGSS non-swarm fishing (Old Rod lv. 10: Magikarp 85%, Tentacool 15%; Good Rod lv. 20: Tentacool 55%, Magikarp 40%, Qwilfish 5%; Super Rod lv. 40: Tentacool 70%, Magikarp 20%, Qwilfish 10%). Headbutt reuses the existing unlock and TM requirement, blending common and rare HGSS trees at 80:20 for Hoothoot 56%, Pineco 24% and Exeggcute 20% at levels 29–36. No Rock Smash encounter pool.
+The same card offers HGSS non-swarm fishing (Old Rod lv. 10: Magikarp 85%, Tentacool 15%; Good Rod lv. 20: Tentacool 55%, Magikarp 40%, Qwilfish 5%; Super Rod lv. 40: Tentacool 70%, Magikarp 20%, Qwilfish 10%). Headbutt reuses the existing unlock and TM requirement, blending common and rare HGSS trees at 80:20 for Hoothoot 56%, Pineco 24% and Exeggcute 20% at levels 29–36. Rock Smash requires TM: Rock Smash and has only Geodude (99%) and Shuckle (1%) at levels 29–36. The tenth successful Route 32 Rock Smash catch completes the one-time **A Shiny Bell** task and awards a Shell Bell.
 
 **New Roots Challenge:** After a full Violet Gym clear and **Li’s Last Stand**, Sprout Tower offers the optional **An Apology** (secret 5,000 Pokédollar training refund) and **Li’s Proposition**. The latter opens a repeatable five-room Grid Adventure: VS Seeker difficulty 3 teams of three level 50 Pokémon, 500 Pokédollar entry, and up to 5,000 Pokédollars in pickups. Returning to the entrance banks the current pot; a loss forfeits it. This branch does not gate the main story.
 

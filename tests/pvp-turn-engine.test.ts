@@ -74,6 +74,32 @@ function makeBattleState(): BattleState {
   }
 }
 
+test('Shell Bell restores HP on a successful PvP attack, not an immune hit', () => {
+  const state = makeBattleState()
+  state.isPvp = true
+  const [attacker] = state.playerTeam
+  const [defender] = state.enemyTeam
+  attacker.heldItemId = 'shell-bell'
+  attacker.types = ['Normal']
+  attacker.currentHp = 40
+  defender.currentHp = 17
+  defender.types = ['Normal']
+  const move = { stance: 'power', selectedType: 'normal' } as const
+  const hit = () => resolvePvpCombat({
+    state, attacker, defender, move, attackerSide: 'player', attackerName: 'Player',
+    playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
+  })
+  const result = hit()
+  expect(defender.currentHp).toBeLessThan(17)
+  expect(attacker.currentHp).toBe(40 + Math.max(1, Math.floor((17 - defender.currentHp) / 8)))
+  expect(result.message).toContain('Shell Bell')
+  attacker.currentHp = 40
+  defender.currentHp = 17
+  defender.types = ['Ghost']
+  expect(hit().dmg).toBe(0)
+  expect(attacker.currentHp).toBe(40)
+})
+
 test('a Ground move cannot damage or apply its added effect through Air Balloon', () => {
   const state = makeBattleState()
   state.isPvp = true

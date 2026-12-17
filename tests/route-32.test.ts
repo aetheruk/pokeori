@@ -1,12 +1,18 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import { groupExploreLocations } from '@/components/game/features/explore/grouping'
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { battles } from '@/data/battles'
+import { allGames } from '@/data/games'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { fishingGames } from '@/data/games/fishing'
+import { getRockSmashEncounter } from '@/data/games/rock-smash'
 import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '@/data/headbutt'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from '@/data/johto-violet-gym'
 import { locations } from '@/data/locations'
+import { ROUTE_32_ROCK_SMASH_ID, ROUTE_32_SHINY_BELL_TASK_ID } from '@/data/route-32'
+import { tasks } from '@/data/tasks'
+import { getRockSmashCaptureRewards } from '@/utilities/research/rock-smash-capture'
+import { rollRockSmashPokemon } from '@/utilities/research/rock-smash'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 
 const area = { category: 'Johto', subCategory: 'Violet City' }
@@ -15,6 +21,7 @@ const battle = battles.find(({ id }) => id === 'route-32-battle')!
 const field = fieldObservationGames.find(({ id }) => id === 'route-32-field-observation')!
 const fishing = fishingGames.find(({ id }) => id === 'route-32-fishing')!
 const headbutt = fishingGames.find(({ id }) => id === 'route-32-headbutt')!
+const rockSmash = allGames.find(({ id }) => id === ROUTE_32_ROCK_SMASH_ID)!
 
 describe('Route 32', () => {
   test('one Violet City card becomes available only after the Falkner chat', () => {
@@ -27,7 +34,7 @@ describe('Route 32', () => {
       expect(checkRequirement({ completedTasks: [] } as Partial<RequirementData> as RequirementData, condition, area)).toBe(false)
       expect(checkRequirement({ completedTasks: [chat] } as RequirementData, condition, area)).toBe(true)
     }
-    const items = [...activities, ['game', fishing] as const, ['game', headbutt] as const]
+    const items = [...activities, ['game', fishing] as const, ['game', headbutt] as const, ['game', rockSmash] as const]
       .map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
     expect(groupExploreLocations(items)).toMatchObject([{ kind: 'group', group: { ...area, name: 'Route 32', items } }])
   })
@@ -73,5 +80,45 @@ describe('Route 32', () => {
     expect(headbutt.settings.rods.old!.levelRange).toEqual({ min: 29, max: 36 })
     expect(headbutt.settings.rods.old!.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight]))
       .toEqual([[163, 56], [204, 24], [102, 20]])
+  })
+
+  test('Rock Smash rolls only Geodude and rare Shuckle for the Route 32 catch', () => {
+    const encounter = getRockSmashEncounter(rockSmash.id)!
+    expect(rockSmash).toMatchObject({
+      requirements: [{ type: 'task_completed', targetId: A_CHAT_WITH_FALKNER_TASK_ID }],
+      criteria: [{ type: 'item_owned', targetId: 'tm-rock-smash' }],
+    })
+    expect(encounter.locationId).toBe('route-32-catch')
+    expect(encounter.levelRange).toEqual({ min: 29, max: 36 })
+    expect(encounter.pool).toHaveLength(2)
+    expect(rollRockSmashPokemon(() => 0.98999, encounter.pool)).toMatchObject({ speciesId: 74, chance: 99 })
+    expect(rollRockSmashPokemon(() => 0.99, encounter.pool)).toMatchObject({ speciesId: 213, chance: 1 })
+  })
+
+  test('the tenth successful Route 32 Rock Smash catch completes A Shiny Bell once', async () => {
+    const task = tasks.find(({ id }) => id === ROUTE_32_SHINY_BELL_TASK_ID)!
+    expect(task).toMatchObject({
+      secret: true, repeatable: false, completionTrigger: 'auto',
+      rewards: [{ type: 'item', targetId: 'shell-bell', quantity: 1 }],
+    })
+    let wins = 9
+    const recordWin = mock(async (_gameId: string) => { wins++ })
+    expect(await getRockSmashCaptureRewards(rockSmash.id, false, recordWin)).toEqual([])
+    expect(recordWin).not.toHaveBeenCalled()
+    const rewards = await getRockSmashCaptureRewards(rockSmash.id, true, recordWin)
+    expect(recordWin).toHaveBeenCalledWith(rockSmash.id)
+    expect(rewards).toMatchObject([{ type: 'task_complete', targetId: task.id, dropChance: 100, secret: true }])
+    const check = (routeWins: number) => {
+      const data = {
+        completedTasks: [{ taskId: A_CHAT_WITH_FALKNER_TASK_ID, count: 1 }],
+        gameResults: [
+          { gameId: rockSmash.id, wins: routeWins, losses: 1 },
+          { gameId: 'dark-cave-west-rock-smash', wins: 50, losses: 0 },
+        ],
+      } as RequirementData
+      return task.requirements.every((condition) => checkRequirement(data, condition, area))
+    }
+    expect(check(9)).toBe(false)
+    expect(check(wins)).toBe(true)
   })
 })

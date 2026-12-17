@@ -37,6 +37,7 @@ import {
   applyHeldDamageBlock,
   applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
+  healHeldItemFromDamage,
 } from '@/utilities/battle/held-items'
 import {
   applyPokemonResearchEndure,
@@ -539,6 +540,7 @@ export function resolvePvpCombat(params: {
   weather?: WeatherType
   eligibility?: PvpActionEligibility
   primaryHealingApplied?: number
+  onDirectDamageDealt?: (damage: number) => void
   doublesDamageModifier?: (damage:number,attackType:string,stance:BattleStance)=>number
   doublesAccuracyMultiplier?: number
 }): PvpCombatResolution {
@@ -1153,6 +1155,13 @@ export function resolvePvpCombat(params: {
     if (absorbResult.applied) {
       effectMessage += ` ${absorbResult.message}`
     }
+  }
+  const dealt = Math.min(totalDamage, defenderPreviousHp)
+  if (params.onDirectDamageDealt) {
+    params.onDirectDamageDealt(dealt)
+  } else {
+    const bell = healHeldItemFromDamage(attacker, dealt)
+    if (bell) effectMessage += ` ${bell.message}`
   }
   const heldStatusResult =
     !reflected && !repeatedHitResult.blockedByHeldItem && defender.currentHp > 0
