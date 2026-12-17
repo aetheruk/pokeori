@@ -1,4 +1,4 @@
-import { NEW_ROOTS_CHALLENGE_ID, NEW_ROOTS_ENTRY_FEE, NEW_ROOTS_ROOM_PAYOUTS, newRootsBattles, newRootsUnlocked } from '@/data/new-roots-challenge'
+import { NEW_ROOTS_CHALLENGE_ID, NEW_ROOTS_ENTRY_FEE, NEW_ROOTS_ROOM_PAYOUTS, NEW_ROOTS_SAGE_ENTRY_FEE, NEW_ROOTS_SAGE_ROOM_PAYOUTS, newRootsBattles, newRootsUnlocked } from '@/data/new-roots-challenge'
 import { SPROUT_TOWER_BACKGROUND, SPROUT_TOWER_LI_ICON } from '@/data/johto-sprout-tower'
 import type { RockPushGameConfig, RockPushScreenConfig } from '../types'
 
@@ -7,9 +7,9 @@ const size = 7
 const room = (index: number) => `new-roots-room-${index + 1}`
 const start = { x: center, y: 5 }
 
-const screens: RockPushScreenConfig[] = NEW_ROOTS_ROOM_PAYOUTS.map((quantity, index) => {
+const buildScreens = (payouts: readonly number[]): RockPushScreenConfig[] => payouts.map((quantity, index) => {
   const first = index === 0
-  const last = index === NEW_ROOTS_ROOM_PAYOUTS.length - 1
+  const last = index === payouts.length - 1
   return {
     id: room(index),
     barriers: Array.from({ length: size }, (_, x) => ({ x, y: 3 })).filter(({ x }) => x !== center),
@@ -58,6 +58,19 @@ export const newRootsGridAdventure: RockPushGameConfig = {
     orderedBattleCashOut: true,
     playerStart: start,
     startScreen: room(0),
-    screens,
+    screens: buildScreens(NEW_ROOTS_ROOM_PAYOUTS),
   },
+}
+
+const sagesNewRootsGridAdventure: RockPushGameConfig = {
+  ...newRootsGridAdventure,
+  criteria: [{ type: 'currency_owned', targetId: 'pokedollars', count: NEW_ROOTS_SAGE_ENTRY_FEE, consume: true }],
+  settings: {
+    ...newRootsGridAdventure.settings,
+    screens: buildScreens(NEW_ROOTS_SAGE_ROOM_PAYOUTS),
+  },
+}
+
+export function getNewRootsChallengeConfig(sagelySuccessClaimed: boolean): RockPushGameConfig {
+  return sagelySuccessClaimed ? sagesNewRootsGridAdventure : newRootsGridAdventure
 }

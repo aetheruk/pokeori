@@ -38,6 +38,7 @@ import {
   VIOLET_SWAYING_SAGE_TASK_ID,
 } from '../../johto-sprout-tower'
 import { EXPLORE_VIOLET_CITY_TASK_ID } from '../../violet-mart'
+import { SAGELY_SUCCESS_TASK_ID, newRootsUnlocked, sagelySuccessMilestone } from '../../new-roots-challenge'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
 const violetBackground = '/backgrounds/johto-violet-city.avif'
@@ -680,6 +681,32 @@ export const sproutTowerStoryTasks: Task[] = [
     exitModal: {
       title: 'Li’s Proposition',
       message: 'Hmm, this could be fun. I’m not sure how I feel about paying, though…',
+      background: SPROUT_TOWER_BACKGROUND,
+      icon: SPROUT_TOWER_LI_ICON,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...towerChat,
+    id: SAGELY_SUCCESS_TASK_ID,
+    name: 'Sagely Success',
+    description: 'Li looks like he wants to say something.',
+    icon: SPROUT_TOWER_LI_ICON,
+    completeButtonText: 'Hey Li.',
+    requirements: [newRootsUnlocked, sagelySuccessMilestone],
+    rewards: [
+      { type: 'icon', targetId: 'trainer-sage', dropChance: 100, secret: true },
+      { type: 'icon', targetId: 'pokemon-69', dropChance: 100, secret: true },
+      { type: 'title', targetId: 'sage', dropChance: 100, secret: true },
+    ],
+    showCompletionResults: true,
+    enterModal: dialogue('Elder Sage Li', SPROUT_TOWER_LI_ICON, [
+      ['{Trainer}, when I suggested this idea to you, I had no idea how successful it would become. We’ve raised enough to support the tower for the next 50 years! People from all over are turning up just for a chance to battle you.', 'Neat!'],
+      ['We’re going to lower the cost of admission so even more Trainers can take part. I also want you to have this as a symbol of thanks from the tower.', 'Thanks, Li.'],
+    ], SPROUT_TOWER_BACKGROUND),
+    exitModal: {
+      title: 'Sagely Success',
+      message: 'Oh nice, my own Sage getup and a little Bellsprout badge. Right on!',
       background: SPROUT_TOWER_BACKGROUND,
       icon: SPROUT_TOWER_LI_ICON,
       closeButtonText: 'Continue',

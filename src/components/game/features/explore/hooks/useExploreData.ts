@@ -5,6 +5,8 @@ import { getDailyTaskTitle } from '@/utilities/tasks/daily-task-title'
 import { battles } from '@/data/battles'
 import { expeditions } from '@/data/expeditions'
 import { fieldResearchGames, miniGames } from '@/data/games'
+import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-roots'
+import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
 import { locations } from '@/data/locations'
 import { shops } from '@/data/shops'
 import { tasks } from '@/data/tasks'
@@ -264,7 +266,13 @@ export function useExploreCatalog(
       return !isOverridden
     })
 
-    return valid
+    if (!checkRequirement(userData, sagelySuccessCompleted)) return valid
+
+    return valid.map((item) => {
+      if (item.type !== 'game' || item.id !== NEW_ROOTS_CHALLENGE_ID) return item
+      const game = { ...item.originalData, ...getNewRootsChallengeConfig(true) }
+      return { ...item, ...game, originalData: game }
+    })
   }, [userData, allItems])
 
   // Random Event logic

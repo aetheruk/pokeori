@@ -3,6 +3,23 @@ import { getTrainerOverworldSpriteId } from '@/data/games/overworld-sprites'
 import type { RockPushGameConfig } from '@/data/games/rock-push/types'
 import type { BattleConfig } from '@/data/types'
 import { buildVsSeekerStyleBattle } from '@/utilities/vs-seeker'
+import { getRockPushScopedPrizeId } from './rock-push'
+import type { RockPushProofResult } from './rock-push-verification'
+
+export function isNewRootsFullClear(
+  settings: RockPushGameConfig['settings'],
+  wavesWon: number | null,
+  proof: RockPushProofResult,
+): boolean {
+  const screens = settings.screens
+  if (!screens?.length || !proof.solved || wavesWon !== screens.length ||
+      proof.exitScreenId !== screens.at(-1)?.id) return false
+
+  const collected = new Set(proof.prizeIds)
+  return screens.every((screen) => (screen.prizes ?? []).every((prize, index) =>
+    collected.has(getRockPushScopedPrizeId(prize, index, screen.id)),
+  ))
+}
 
 type GeneratorInput = Parameters<typeof buildVsSeekerStyleBattle>[0]
 
