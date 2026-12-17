@@ -99,7 +99,7 @@ export function BadgeShowcaseContent({
       }))
       .filter(
         ({ region, badges }) =>
-          (inventory[`${region}-badge-case`] ?? 0) > 0 ||
+          (region === 'kanto' && (inventory['kanto-badge-case'] ?? 0) > 0) ||
           badges.some(({ id }) => (inventory[id] ?? 0) > 0),
       )
       .sort((a, b) => {
@@ -120,8 +120,7 @@ export function BadgeShowcaseContent({
           No badge case yet
         </p>
         <p className="mt-1 text-xs text-game-muted">
-          Your regional badges will be recorded here once you receive a badge
-          case.
+          Your Badge Case and earned Gym Badges will be shown here.
         </p>
       </div>
     )
