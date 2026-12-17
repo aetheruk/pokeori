@@ -7,6 +7,8 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
 } from '@/components/ui/carousel'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { useUser } from '@/context/UserContext'
@@ -59,6 +61,16 @@ export function BadgeShowcase() {
     [gameData?.inventory],
   )
 
+  return <BadgeShowcaseContent inventory={inventory} />
+}
+
+export function BadgeShowcaseContent({
+  inventory,
+}: {
+  inventory: Readonly<Record<string, number>>
+}) {
+  const hasBadge = (badgeId: string) => (inventory[badgeId] ?? 0) > 0
+
   const badgeGroups = useMemo(() => {
     // Get ALL badges from items
     const allBadges = badgeItems
@@ -79,11 +91,17 @@ export function BadgeShowcase() {
       .map(([region, badges]) => ({
         region,
         badges: badges.sort((a, b) => {
-          return badgeItems.findIndex((item) => item.id === a.id) -
+          return (
+            badgeItems.findIndex((item) => item.id === a.id) -
             badgeItems.findIndex((item) => item.id === b.id)
+          )
         }),
       }))
-      .filter((group) => (inventory[`${group.region}-badge-case`] || 0) > 0)
+      .filter(
+        ({ region, badges }) =>
+          (region === 'kanto' && (inventory['kanto-badge-case'] ?? 0) > 0) ||
+          badges.some(({ id }) => (inventory[id] ?? 0) > 0),
+      )
       .sort((a, b) => {
         const idxA = REGION_ORDER.indexOf(a.region)
         const idxB = REGION_ORDER.indexOf(b.region)
@@ -102,16 +120,10 @@ export function BadgeShowcase() {
           No badge case yet
         </p>
         <p className="mt-1 text-xs text-game-muted">
-          Your regional badges will be recorded here once you receive a badge
-          case.
+          Your Badge Case and earned Gym Badges will be shown here.
         </p>
       </div>
     )
-  }
-
-  // Function to check ownership
-  const hasBadge = (badgeId: string) => {
-    return (inventory[badgeId] || 0) > 0
   }
 
   return (
@@ -122,6 +134,7 @@ export function BadgeShowcase() {
           loop: false,
         }}
         className="w-full"
+        aria-label="Regional Gym Badges"
       >
         <CarouselContent className="-ml-4">
           {badgeGroups.map((group) => {
@@ -132,7 +145,10 @@ export function BadgeShowcase() {
               <CarouselItem key={group.region} className="basis-full pl-4">
                 <div className="relative overflow-hidden rounded-md border border-game-border bg-game-surface p-5 md:p-6">
                   <Image
-                    src={REGION_BACKGROUNDS[group.region] || '/backgrounds/kanto.avif'}
+                    src={
+                      REGION_BACKGROUNDS[group.region] ||
+                      '/backgrounds/kanto.avif'
+                    }
                     alt=""
                     fill
                     sizes="(max-width: 768px) 100vw, 720px"
@@ -207,6 +223,18 @@ export function BadgeShowcase() {
             )
           })}
         </CarouselContent>
+        {badgeGroups.length > 1 && (
+          <div className="mt-3 flex justify-center gap-3">
+            <CarouselPrevious
+              className="static translate-y-0"
+              aria-label="Previous badge region"
+            />
+            <CarouselNext
+              className="static translate-y-0"
+              aria-label="Next badge region"
+            />
+          </div>
+        )}
       </Carousel>
     </div>
   )
