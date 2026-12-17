@@ -1,5 +1,7 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
+import { ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
+import { route32Trainers } from '../../route-32-trainers'
 import {
   EXPLORE_VIOLET_CITY_TASK_ID,
   VIOLET_BARE_SHELVES_TASK_ID,
@@ -34,6 +36,46 @@ function earlStep(
 export const violetCityTasks: Task[] = [
   ...primoTvTasks,
   ...route31RogerTasks,
+  ...route32Trainers.map(({ taskId, trainerClassId, previousWin }): Task => ({
+    ...route32Activity,
+    id: taskId,
+    name: 'A Trainer Approaches!',
+    description: 'It looks like it’s time to battle.',
+    icon: { type: 'trainer', id: trainerClassId },
+    requirements: [...route32Activity.requirements, ...(previousWin ? [previousWin] : [])],
+    criteria: [],
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    rewards: [],
+    exitModal: {
+      title: 'A Trainer Approaches!',
+      message: 'It looks like it’s time to battle.',
+      background: route32Activity.background,
+      icon: { type: 'trainer', id: trainerClassId },
+      closeButtonText: 'Continue',
+    },
+  })),
+  {
+    ...route32Activity,
+    id: ROUTE_32_SHINY_BELL_TASK_ID,
+    name: 'A Shiny Bell',
+    description: 'Something shiny is lodged in the stone.',
+    icon: { type: 'item', id: 'shell-bell' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    requirements: [...route32Activity.requirements, route32RockSmashMilestone],
+    criteria: [],
+    rewards: [{ type: 'item', targetId: 'shell-bell', quantity: 1 }],
+    exitModal: {
+      title: 'A Shiny Bell',
+      message: 'What an unusual thing to find lodged in stone. Pretty, though. Guess I’ll take this with me.',
+      background: route32Activity.background,
+      icon: { type: 'item', id: 'shell-bell' },
+      closeButtonText: 'Continue',
+    },
+  },
   {
     ...route31Activity,
     id: roadToVioletCityTaskId,

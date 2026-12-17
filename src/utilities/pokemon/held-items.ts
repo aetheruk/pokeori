@@ -129,6 +129,10 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
     return `Immune to ${type.charAt(0).toUpperCase()}${type.slice(1)} attacks until it takes ${effect.hitsToBreak ?? 1} damaging hits`
   }
 
+  if (effect.type === 'damage-dealt-heal') {
+    return 'Restores HP equal to one eighth of the damage dealt by direct attacks'
+  }
+
   if (effect.type === 'crit-chance-multiplier') {
     if (effect.critStageBonus) {
       return `Raises critical-hit ratio by ${effect.critStageBonus} stages`

@@ -70,6 +70,7 @@ import {
 import {
   applyHeldAttackBreak,
   applyHeldItemChargeOnHit,
+  healHeldItemFromDamage,
 } from '@/utilities/battle/held-items'
 import type { MoveConfig } from '@/data/moves'
 import {
@@ -1526,6 +1527,8 @@ export async function useMove(
             move.absorb,
           )
           if (absorbResult.applied) message += `\n${absorbResult.message}`
+          const bell = healHeldItemFromDamage(playerMon, Math.min(playerDamage, playerRepeatedHitResult.previousHp))
+          if (bell) message += `\n${bell.message}`
           if (!playerAttackReflected && !playerAttackBlockedByHeldItem && enemyMon.currentHp > 0) {
             const heldStatusResult = attemptHeldAttackStatus(
               playerMon,
@@ -2323,6 +2326,8 @@ export async function useMove(
         if (faintBondMessages.length)
           message += `\n${faintBondMessages.join('\n')}`
       }
+      const bell = healHeldItemFromDamage(enemyMon, Math.min(enemyDamage, enemyRepeatedHitResult.previousHp))
+      if (bell) message += `\n${bell.message}`
       if (
         !enemyBattleAction.isBasicAttack &&
         !enemyMoveInterrupted &&

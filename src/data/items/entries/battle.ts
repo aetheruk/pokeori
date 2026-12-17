@@ -466,6 +466,18 @@ const specialHeldItems: Item[] = [
 export const battleItems: Item[] = [
   ...specialHeldItems,
   {
+    id: 'shell-bell',
+    name: 'Shell Bell',
+    description: 'Restores HP equal to one eighth of the damage the holder deals with a direct attack.',
+    category: 'battle',
+    spriteId: 'shell-bell',
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      consumeOnUse: false,
+      effect: { type: 'damage-dealt-heal', damageHealFraction: 1 / 8 },
+    },
+  },
+  {
     id: 'air-balloon',
     name: 'Air Balloon',
     description: 'Makes the holder immune to Ground attacks. It pops after taking two damaging hits.',

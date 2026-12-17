@@ -363,6 +363,7 @@ describe('generated data integrity', () => {
         item.category !== 'berry' &&
         item.heldConfig?.effect.type !== 'damage-block' &&
         item.heldConfig?.effect.type !== 'type-immunity-until-hit' &&
+        item.heldConfig?.effect.type !== 'damage-dealt-heal' &&
         item.heldConfig?.effect.type !== 'ev-training' &&
         item.heldConfig?.effect.type !== 'type-damage-boost' &&
         item.heldConfig?.effect.type !== 'stance-damage-multiplier' &&
@@ -381,6 +382,7 @@ describe('generated data integrity', () => {
       expect(heldConfig?.effect, item.id).toBeDefined()
       if (
         heldConfig?.effect.type === 'attack-status-chance' ||
+        heldConfig?.effect.type === 'damage-dealt-heal' ||
         heldConfig?.effect.type === 'stance-damage-multiplier' ||
         heldConfig?.effect.type === 'held-stat-multiplier' ||
         heldConfig?.effect.type === 'crit-chance-multiplier' ||

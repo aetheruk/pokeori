@@ -26,6 +26,15 @@ export const rockSmashPokemonPool = [
   { speciesId: 206, formId: '206', chance: 50 },
 ] as const
 
-export function rollRockSmashPokemon(random = Math.random) {
-  return rockSmashPokemonPool[random() < 0.5 ? 0 : 1]
+export function rollRockSmashPokemon(
+  random = Math.random,
+  pool: readonly { speciesId: number; formId: string; chance: number }[] = rockSmashPokemonPool,
+) {
+  const total = pool.reduce((sum, entry) => sum + entry.chance, 0)
+  let roll = random() * total
+  for (const entry of pool) {
+    roll -= entry.chance
+    if (roll < 0) return entry
+  }
+  return pool.at(-1)!
 }

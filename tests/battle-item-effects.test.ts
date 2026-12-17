@@ -9,6 +9,7 @@ import {
   getHeldAttackDamageMultiplier,
   getHeldItemCritChanceMultiplier,
   getHeldItemCritStageBonus,
+  healHeldItemFromDamage,
   getWildBattleCandyMultiplier,
   restoreConsumedBerryByAbility,
 } from '@/utilities/battle/held-items'
@@ -24,6 +25,18 @@ import {
 } from '@/app/(frontend)/game/battles/helpers/held-items'
 
 describe('battle item effects', () => {
+  test('Shell Bell heals an eighth of damage without being consumed', () => {
+    const pokemon = makeBattlePokemon({ heldItemId: 'shell-bell', currentHp: 60 })
+    expect(healHeldItemFromDamage(pokemon, 63)).toMatchObject({ healing: 7 })
+    expect(pokemon.currentHp).toBe(67)
+    expect(healHeldItemFromDamage(pokemon, 0)).toBeUndefined()
+    expect(healHeldItemFromDamage(pokemon, 1)).toMatchObject({ healing: 1 })
+    expect(healHeldItemFromDamage(pokemon, 800)).toMatchObject({ healing: 52 })
+    expect(healHeldItemFromDamage(pokemon, 8)).toBeUndefined()
+    expect(pokemon.heldItemId).toBe('shell-bell')
+    expect(healHeldItemFromDamage({ ...pokemon, currentHp: 0 }, 100)).toBeUndefined()
+    expect(healHeldItemFromDamage({ ...pokemon, currentHp: 50, ability: 'klutz' }, 100)).toBeUndefined()
+  })
   test('Air Balloon blocks Ground without wear and pops on the second direct hit', () => {
     const defender = makeBattlePokemon({ heldItemId: 'air-balloon' })
     const attacker = makeBattlePokemon({ id: 'attacker' })
