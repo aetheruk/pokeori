@@ -3,6 +3,8 @@ import { groupExploreLocations } from '@/components/game/features/explore/groupi
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { battles } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
+import { fishingGames } from '@/data/games/fishing'
+import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '@/data/headbutt'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from '@/data/johto-violet-gym'
 import { locations } from '@/data/locations'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -11,6 +13,8 @@ const area = { category: 'Johto', subCategory: 'Violet City' }
 const catching = locations.find(({ id }) => id === 'route-32-catch')!
 const battle = battles.find(({ id }) => id === 'route-32-battle')!
 const field = fieldObservationGames.find(({ id }) => id === 'route-32-field-observation')!
+const fishing = fishingGames.find(({ id }) => id === 'route-32-fishing')!
+const headbutt = fishingGames.find(({ id }) => id === 'route-32-headbutt')!
 
 describe('Route 32', () => {
   test('one Violet City card becomes available only after the Falkner chat', () => {
@@ -23,7 +27,8 @@ describe('Route 32', () => {
       expect(checkRequirement({ completedTasks: [] } as Partial<RequirementData> as RequirementData, condition, area)).toBe(false)
       expect(checkRequirement({ completedTasks: [chat] } as RequirementData, condition, area)).toBe(true)
     }
-    const items = activities.map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
+    const items = [...activities, ['game', fishing] as const, ['game', headbutt] as const]
+      .map(([type, entry]) => ({ ...entry, type, originalData: entry }) as ExploreItem)
     expect(groupExploreLocations(items)).toMatchObject([{ kind: 'group', group: { ...area, name: 'Route 32', items } }])
   })
 
@@ -36,7 +41,7 @@ describe('Route 32', () => {
     const allDay = [[20, 24], [23, 22], [70, 12], [179, 22]]
     for (const [time, isDay] of [['05:59', false], ['06:00', true], ['17:59', true], ['18:00', false]] as const) {
       const expected = [...allDay, ...(isDay ? [[187, 20]] : [[42, 8], [194, 12]])]
-      const currentTime = '2026-12-16T' + time + ':00Z'
+      const currentTime = `2026-12-16T${time}:00Z`
       const active = (entry: { requirements?: typeof catching.requirements }) =>
         (entry.requirements ?? []).every((condition) =>
           checkRequirement({ currentTime } as RequirementData, condition, { ...area, timeZone: 'UTC' }))
@@ -45,5 +50,28 @@ describe('Route 32', () => {
       expect(field.settings.pokemonPool.filter(active).map(({ speciesId, weight }) => [speciesId, weight])).toEqual(expected)
       expect(expected.reduce((total, [, weight]) => total + weight, 0)).toBe(100)
     }
+  })
+
+  test('fishing uses standard HGSS rod pools and Headbutt uses both tree pools', () => {
+    const pools = [
+      ['old', 10, [[129, 85], [72, 15]]],
+      ['good', 20, [[72, 55], [129, 40], [211, 5]]],
+      ['super', 40, [[72, 70], [129, 20], [211, 10]]],
+    ] as const
+    const gate = { type: 'task_completed', targetId: A_CHAT_WITH_FALKNER_TASK_ID } as const
+    expect(fishing.requirements).toEqual([gate])
+    expect(fishing.criteria).toEqual([{ type: 'item_owned', targetId: 'old-rod' }])
+    for (const [id, level, pool] of pools) {
+      const rod = fishing.settings.rods[id]!
+      expect(rod.levelRange).toEqual({ min: level, max: level })
+      expect(rod.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight])).toEqual(pool.map((entry) => [...entry]))
+    }
+    expect(headbutt.requirements).toEqual([gate, { type: 'task_completed', targetId: BUG_GOD_RETURN_TASK_ID }])
+    expect(headbutt.criteria).toEqual([{ type: 'item_owned', targetId: HEADBUTT_TM_ID }])
+    expect(headbutt.settings.gatheringMode).toBe('headbutt')
+    expect(Object.keys(headbutt.settings.rods)).toEqual(['old'])
+    expect(headbutt.settings.rods.old!.levelRange).toEqual({ min: 29, max: 36 })
+    expect(headbutt.settings.rods.old!.encounters.entries.map(({ speciesId, weight }) => [speciesId, weight]))
+      .toEqual([[163, 56], [204, 24], [102, 20]])
   })
 })
