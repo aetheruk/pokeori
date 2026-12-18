@@ -1189,6 +1189,26 @@ describe('move damage helpers', () => {
     expect(result.message).toContain('Copycat called Quick Attack')
   })
 
+  test('Mirror Move calls the opposing move without a damage boost', () => {
+    const state = makePveBattleState()
+    const attacker = state.playerTeam[0]
+    const defender = state.enemyTeam[0]
+    const move = getMove('mirror-move')!
+    const call = () => resolveCalledMove({ move, state, side: 'player', attacker })
+
+    expect(call().failed).toContain('no callable move')
+    recordSuccessfulMoveUse({ state, side: 'player', pokemon: attacker, move: getMove('quick-attack')! })
+    expect(call().failed).toContain('no callable move')
+
+    const copied = getMove('flamethrower')!
+    recordSuccessfulMoveUse({ state, side: 'enemy', pokemon: defender, move: copied })
+    expect(call().move).toEqual(copied)
+    expect(call().message).toContain('Mirror Move called Flamethrower')
+
+    recordSuccessfulMoveUse({ state, side: 'enemy', pokemon: defender, move })
+    expect(call().failed).toContain('no callable move')
+  })
+
   test('runtime move helpers support fixed damage, next boost, item use, and held item typing', () => {
     const state = makePveBattleState({
       config: { itemsPerBattle: 2 },
