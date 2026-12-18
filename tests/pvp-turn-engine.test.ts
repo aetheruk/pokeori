@@ -227,6 +227,33 @@ function withFailOnStance<T extends 'loss' | 'tie'>(
 }
 
 describe('PVP turn engine helpers', () => {
+  test('Mirror Move copies the opposing player’s last completed move in PvP singles', async () => {
+    const state = makeBattleState()
+    state.isPvp = true
+    const player = state.playerTeam[0]
+    const enemy = state.enemyTeam[0]
+    player.currentHp = player.maxHp = 999
+    enemy.currentHp = enemy.maxHp = 999
+    const mirror = { stance: 'tech', specialMoveId: 'mirror-move' } as const
+    const basic = { stance: 'tech', attackType: 'normal' } as const
+    const options = { persist: false, random: () => 0.1 }
+
+    await resolvePvpTurn(state, mirror, { stance: 'tech', specialMoveId: 'flamethrower' }, options)
+    expect(state.history[0].message).toContain('Mirror Move failed')
+    expect(enemy.currentHp).toBe(999)
+    expect(state.moveHistory?.lastSuccessful?.enemy?.moveId).toBe('flamethrower')
+
+    await resolvePvpTurn(state, mirror, basic, options)
+    expect(state.history[0].message).toContain('Mirror Move called Flamethrower')
+    expect(enemy.currentHp).toBeLessThan(999)
+    expect(state.moveHistory?.lastSuccessful?.player?.moveId).toBe('flamethrower')
+
+    const before = enemy.currentHp
+    await resolvePvpTurn(state, mirror, basic, options)
+    expect(state.history[0].message).toContain('Mirror Move failed')
+    expect(enemy.currentHp).toBe(before)
+  })
+
   test('Shadow Pokemon both act and take one eighth maximum HP damage at turn end', async () => {
     const state = makeBattleState()
     state.playerTeam[0].isShadow = true

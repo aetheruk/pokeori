@@ -496,7 +496,8 @@ export async function useMove(
       return { success: true, state }
     }
 
-    const calledMoveResult = isBasicAttack
+    // PvP resolves Mirror Move from the shared turn state, not the submitting viewer's snapshot.
+    const calledMoveResult = isBasicAttack || (state.isPvp && move.id === 'mirror-move')
       ? { move, message: '', failed: '' }
       : resolveCalledMove({
           move,

@@ -1,6 +1,6 @@
 **Field Research journal drops (0.69.147):** Per global draw with all entries unlocked and no companion bonus, Journal Page is 18%, Volume 6%, Archive 0.5%, Compendium 0.2%, and Broken Poké Ball 43.3%. The four journal tiers collectively fall from 39.25% to 24.7%; all other weights, unlocks, roll counts, and non-global drops are unchanged.
 
-**Mirror Move:** In regular PvE singles it now uses the opposing side’s last successfully used copyable move. It does not copy basic stance attacks or change Mirror Wing.
+**Mirror Move:** Now copies the opponent’s last successful named move in PvE and PvP singles and doubles. Doubles reads the selected opponent, not their teammate. It does not copy basic stance attacks or change Mirror Wing.
 
 **A Chat with Falkner:** The first recorded Violet Gym Challenge clear opens a one-time mainline conversation in Violet City for 2,000 Trainer XP. Falkner explains Mirror Wing and points toward Azalea Town for the Gym challenge and Goldenrod City for a PokéGear. Finishing the chat opens Route 32 under Violet City; it does not unlock Azalea Town, Goldenrod City or a PokéGear shop yet.
 

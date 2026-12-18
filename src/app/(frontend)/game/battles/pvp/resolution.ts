@@ -60,6 +60,7 @@ import {
   getMoveHealAmount,
   recordSuccessfulBasicAttackUse,
   recordSuccessfulMoveUse,
+  resolveCalledMove,
   resolvePendingMoveSwitches,
 } from '@/utilities/battle/move-effects'
 import { decrementFaintedPokemonFriendship } from '@/utilities/battle/friendship'
@@ -394,6 +395,27 @@ export async function resolvePvpTurn(
   }
   const p1Committed = !p1Swap.swapped && !p1UsedPower && !p1Skipped
   const p2Committed = !p2Swap.swapped && !p2UsedPower && !p2Skipped
+  // Both players commit simultaneously, so copy from the move history
+  // before either attack resolves. Move costs above still use Mirror Move.
+  const mirrorAction = (queued: PvpMove, side: 'player' | 'enemy', attacker: BattlePokemon, committed: boolean) => {
+    if (!committed || queued.specialMoveId !== 'mirror-move') return { queued }
+    const mirror = getMove(queued.specialMoveId)
+    if (!mirror) return { queued }
+    const called = resolveCalledMove({ move: mirror, state, side, attacker, random })
+    if (called.failed) return { queued, failed: called.failed }
+    return {
+      queued: {
+        ...queued,
+        specialMoveId: called.move.id,
+        stance: called.move.stance === 'random' ? queued.stance : called.move.stance,
+      },
+      message: called.message,
+    }
+  }
+  const p1Mirror = mirrorAction(p1Move, 'player', p1Mon, p1Committed)
+  const p2Mirror = mirrorAction(p2Move, 'enemy', p2Mon, p2Committed)
+  p1Move = p1Mirror.queued
+  p2Move = p2Mirror.queued
   // Eligibility is resolved for both sides before primary HP changes. This
   // prevents software ordering (including an interim 0 HP) from changing
   // whether the second committed action occurs.
@@ -453,6 +475,11 @@ export async function resolvePvpTurn(
   )
 
   const resolveP1 = () => {
+    if (p1Mirror.failed && p1Eligibility?.canMove) {
+      addCombatLog(p1Mirror.failed)
+      return
+    }
+    if (p1Eligibility?.canMove && p1Mirror.message) addCombatLog(p1Mirror.message)
     p1Resolution = resolvePvpCombat({
       state,
       attacker: p1Mon,
@@ -471,6 +498,11 @@ export async function resolvePvpTurn(
     addCombatLog(p1Resolution.message)
   }
   const resolveP2 = () => {
+    if (p2Mirror.failed && p2Eligibility?.canMove) {
+      addCombatLog(p2Mirror.failed)
+      return
+    }
+    if (p2Eligibility?.canMove && p2Mirror.message) addCombatLog(p2Mirror.message)
     p2Resolution = resolvePvpCombat({
       state,
       attacker: p2Mon,

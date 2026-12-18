@@ -89,6 +89,44 @@ describe('double battles',()=>{
       hpAfter: next.enemyTeam[0].currentHp,
     }))
   })
+  for (const pvp of [false, true]) {
+    test(`Mirror Move copies the selected opponent in ${pvp ? 'PvP' : 'PvE'} doubles`, async () => {
+      const battle = state(pvp)
+      const bird = battle.playerTeam[0]
+      bird.stats.speed = 120
+      bird.battleMoveIds = ['mirror-move']
+      battle.enemyTeam[0].battleMoveIds = ['flamethrower']
+      battle.enemyTeam[1].battleMoveIds = ['calm-mind']
+      const run = async (players: DoublesAction[], enemies: DoublesAction[]) => pvp
+        ? resolvePvpTurn(battle, { stance: 'tech', actions: players }, { stance: 'tech', actions: enemies }, { persist: false, random: () => 0.1 })
+        : resolveDoublesTurn(battle, players, enemies, () => 0.1)
+      const moves: DoublesAction[] = [
+        { slot: 0, kind: 'move', moveId: 'flamethrower', target: { side: 'opponent', slot: 0 } },
+        { slot: 1, kind: 'move', moveId: 'calm-mind' },
+      ]
+      await run([hit(0, 0), hit(1, 1)], moves)
+      expect(battle.moveHistory?.doublesLastSuccessful?.enemy).toMatchObject({
+        E0: { moveId: 'flamethrower' }, E1: { moveId: 'calm-mind' },
+      })
+
+      const mirror: DoublesAction = {
+        slot: 0, kind: 'move', moveId: 'mirror-move', target: { side: 'opponent', slot: 0 },
+      }
+      const before = battle.enemyTeam[0].currentHp
+      await run([mirror, hit(1, 1)], enemy)
+      expect(battle.history.slice(0, 2).map(({ message }) => message).join('\n')).toContain('Mirror Move called Flamethrower')
+      expect(battle.enemyTeam[0].currentHp).toBeLessThan(before)
+      expect(battle.presentation?.events).toContainEqual(expect.objectContaining({
+        type: 'attack', actorSide: 'player', actorIndex: 0, targetIndex: 0, attackType: 'fire',
+      }))
+      expect(bird.moveUsesRemaining).toBe(2)
+
+      const after = battle.enemyTeam[0].currentHp
+      await run([mirror, hit(1, 1)], enemy)
+      expect(battle.history.slice(0, 2).map(({ message }) => message).join('\n')).toContain('Mirror Move failed')
+      expect(battle.enemyTeam[0].currentHp).toBe(after)
+    })
+  }
   test('doubles move logs use player-facing names for stat changes',()=>{
     const battle=state()
     battle.playerTeam[0].battleMoveIds=['calm-mind']

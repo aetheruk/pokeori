@@ -445,6 +445,8 @@ export interface BattleState {
     enemy?: number
   }
   moveHistory?: {
+    /** Each doubles combatant’s latest successful action, including basic attacks. */
+    doublesLastSuccessful?: Partial<Record<'player' | 'enemy', Record<string, { moveId?: string }>>>
     lastSuccessful?: {
       player?: BattleMoveHistoryEntry
       enemy?: BattleMoveHistoryEntry
