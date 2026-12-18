@@ -113,8 +113,8 @@ test('the same verified room pickup banks its coins and Trainer XP together', ()
     { type: 'xp', skill: 'battling', quantity: 150, dropChance: 100 },
   ])
   const clear = verify(Array.from({ length: 5 }, () => enter).flat(), 5)
-  expect(trainerXp(settings, clear.prizeIds)).toEqual([150, 150, 250, 250, 500])
-  expect(trainerXp(getNewRootsChallengeConfig(true).settings, clear.prizeIds)).toEqual([150, 150, 250, 250, 500])
+  expect(trainerXp(settings, clear.prizeIds)).toEqual([150, 150, 350, 350, 500])
+  expect(trainerXp(getNewRootsChallengeConfig(true).settings, clear.prizeIds)).toEqual([150, 150, 350, 350, 500])
 })
 
 test('Sagely Success unlocks at 100 recorded full wins and gives three secret cosmetics', () => {
