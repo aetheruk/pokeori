@@ -27,6 +27,8 @@ export interface RockPushPrizeSquare extends RockPushPosition {
   itemId: string
   quantity?: number
   reward?: LocationReward
+  /** Guaranteed rewards banked with this same pickup, not separately collected. */
+  bonusRewards?: LocationReward[]
   /** Hide this floor pickup when an Explore-style visibility requirement is unmet. */
   requirements?: TaskCondition[]
 }

@@ -4,6 +4,7 @@ import type { BattleConfig } from './types'
 
 export const NEW_ROOTS_CHALLENGE_ID = 'sprout-tower-new-roots-challenge'
 export const NEW_ROOTS_ROOM_PAYOUTS = [300, 300, 600, 600, 1_200] as const
+export const NEW_ROOTS_ROOM_TRAINER_XP = [150, 150, 350, 350, 500] as const
 export const NEW_ROOTS_ENTRY_FEE = 500
 export const SAGELY_SUCCESS_TASK_ID = 'sprout-tower-sagely-success'
 export const NEW_ROOTS_SAGE_ENTRY_FEE = 100

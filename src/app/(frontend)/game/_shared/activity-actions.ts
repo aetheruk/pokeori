@@ -73,9 +73,7 @@ import {
   setUserInventoryMap,
 } from '@/utilities/user-state'
 import {
-  getRockPushPrizeId,
-  getRockPushPrizeReward,
-  getRockPushScopedPrizeId,
+  getCollectedRockPushPrizeRewards,
 } from '@/utilities/research/rock-push'
 import { selectGridAdventureObjectKeys } from '@/utilities/research/grid-adventure-random-selection'
 import {
@@ -3435,32 +3433,10 @@ function getCollectedRockPushRewards(
     return []
   }
 
-  const collectedIds = new Set(collectedPrizeIds)
-  const settings = encounter.settings as any
-  const prizes = [
-    ...((settings.prizes || []) as any[]).map((prize, index) => ({
-      prize,
-      index,
-      screenId: undefined,
-    })),
-    ...((settings.screens || []) as any[]).flatMap((screen) =>
-      ((screen.prizes || []) as any[]).map((prize, index) => ({
-        prize,
-        index,
-        screenId: screen.id as string,
-      })),
-    ),
-  ]
-
-  return prizes
-    .filter(({ prize, index, screenId }) =>
-      collectedIds.has(
-        screenId
-          ? getRockPushScopedPrizeId(prize, index, screenId)
-          : getRockPushPrizeId(prize, index),
-      ),
-    )
-    .map(({ prize }) => getRockPushPrizeReward(prize) as Reward)
+  return getCollectedRockPushPrizeRewards(
+    encounter.settings as RockPushGameConfig['settings'],
+    collectedPrizeIds,
+  )
 }
 
 export async function completeGameActivity(
