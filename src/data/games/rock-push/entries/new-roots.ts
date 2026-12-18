@@ -1,4 +1,4 @@
-import { NEW_ROOTS_CHALLENGE_ID, NEW_ROOTS_ENTRY_FEE, NEW_ROOTS_ROOM_PAYOUTS, NEW_ROOTS_SAGE_ENTRY_FEE, NEW_ROOTS_SAGE_ROOM_PAYOUTS, newRootsBattles, newRootsUnlocked } from '@/data/new-roots-challenge'
+import { NEW_ROOTS_CHALLENGE_ID, NEW_ROOTS_ENTRY_FEE, NEW_ROOTS_ROOM_PAYOUTS, NEW_ROOTS_ROOM_TRAINER_XP, NEW_ROOTS_SAGE_ENTRY_FEE, NEW_ROOTS_SAGE_ROOM_PAYOUTS, newRootsBattles, newRootsUnlocked } from '@/data/new-roots-challenge'
 import { SPROUT_TOWER_BACKGROUND, SPROUT_TOWER_LI_ICON } from '@/data/johto-sprout-tower'
 import type { RockPushGameConfig, RockPushScreenConfig } from '../types'
 
@@ -27,6 +27,7 @@ const buildScreens = (payouts: readonly number[]): RockPushScreenConfig[] => pay
       y: 2,
       itemId: 'pokedollars',
       reward: { type: 'currency', targetId: 'pokedollars', quantity, dropChance: 100 },
+      bonusRewards: [{ type: 'xp', skill: 'battling', quantity: NEW_ROOTS_ROOM_TRAINER_XP[index], dropChance: 100 }],
     }],
     winTiles: first ? [{ x: center, y: 6 }] : last ? [{ x: center, y: 0 }] : [],
     teleporters: [
@@ -39,7 +40,7 @@ const buildScreens = (payouts: readonly number[]): RockPushScreenConfig[] => pay
 export const newRootsGridAdventure: RockPushGameConfig = {
   id: NEW_ROOTS_CHALLENGE_ID,
   name: 'New Roots Challenge',
-  description: 'Face five tournament trainers. Return to the entrance to keep the Pokédollars you’ve picked up, or go all the way. Lose a battle and the tower keeps the lot.',
+  description: 'Face five tournament trainers. Return to the entrance or clear all five rooms to bank your collected Pokédollars and bonus Trainer XP. Lose a battle and you forfeit the pot.',
   category: 'Johto',
   subCategory: 'Sprout Tower',
   background: SPROUT_TOWER_BACKGROUND,

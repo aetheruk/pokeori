@@ -67,6 +67,7 @@ import {
   getRockPushPositionKey,
   getRockPushPrizeId,
   getRockPushPrizeReward,
+  getRockPushPrizeRewards,
   getRockPushScopedPrizeId,
 } from '@/utilities/research/rock-push'
 import {
@@ -409,12 +410,19 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     encounter.settings.winCondition?.type === 'activity-successes'
       ? encounter.settings.winCondition.count
       : null
-  const cashOutTotal = encounter.settings.orderedBattleCashOut
-    ? screenConfigs.reduce((total, screen) => total + (screen.prizes || []).reduce((sum, prize, index) => {
-      const reward = getRockPushPrizeReward(prize)
-      return reward.type === 'currency' && typeof reward.quantity === 'number' &&
-        collectedPrizeIds.has(getRockPushScopedPrizeId(prize, index, screen.id)) ? sum + reward.quantity : sum
-    }, 0), 0)
+  const cashOutPot = encounter.settings.orderedBattleCashOut
+    ? screenConfigs.reduce((pot, screen) => {
+      screen.prizes?.forEach((prize, index) => {
+        for (const reward of getRockPushPrizeRewards(prize)) {
+          if (reward.type === 'xp' && reward.skill === 'battling') pot.hasTrainerXp = true
+          if (typeof reward.quantity !== 'number' ||
+            !collectedPrizeIds.has(getRockPushScopedPrizeId(prize, index, screen.id))) continue
+          if (reward.type === 'currency' && reward.targetId === 'pokedollars') pot.money += reward.quantity
+          if (reward.type === 'xp' && reward.skill === 'battling') pot.trainerXp += reward.quantity
+        }
+      })
+      return pot
+    }, { money: 0, trainerXp: 0, hasTrainerXp: false })
     : null
   const activeScreenConfig =
     screenConfigs.find((screen) => screen.id === activeScreenId) ||
@@ -771,7 +779,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     setResult({
       success: res.success,
       message: res.success
-        ? cashOutTotal === null ? 'Level Complete!' : prizeIds.size ? 'Prizes banked!' : 'Left the tournament.'
+        ? cashOutPot === null ? 'Level Complete!' : prizeIds.size ? 'Prizes banked!' : 'Left the tournament.'
         : res.error || 'Unable to finish this level.',
       rewards: res.summary,
     })
@@ -1806,8 +1814,11 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* Objective Chip */}
             <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-xs font-bold text-game-ink shadow-sm backdrop-blur-sm">
-              {cashOutTotal !== null ? (
-                <span>Prize pot: ₽{cashOutTotal.toLocaleString('en-GB')}</span>
+              {cashOutPot !== null ? (
+                <span>
+                  Prize pot: ₽{cashOutPot.money.toLocaleString('en-GB')}
+                  {cashOutPot.hasTrainerXp && ` · ${cashOutPot.trainerXp.toLocaleString('en-GB')} Trainer XP`}
+                </span>
               ) : requiredActivitySuccesses !== null ? (
                 <>
                   <Star className="h-3 w-3 fill-game-ochre text-game-ochre" />

@@ -5,7 +5,7 @@ import { getNewRootsChallengeConfig, newRootsGridAdventure } from '@/data/games/
 import { NEW_ROOTS_ENTRY_FEE, SAGELY_SUCCESS_TASK_ID, newRootsBattles, newRootsUnlocked, sagelySuccessCompleted } from '@/data/new-roots-challenge'
 import { AN_APOLOGY_TASK_ID, LIS_PROPOSITION_TASK_ID } from '@/data/johto-sprout-tower'
 import { tasks } from '@/data/tasks'
-import { getRockPushPrizeReward, getRockPushScopedPrizeId } from '@/utilities/research/rock-push'
+import { getCollectedRockPushPrizeRewards, getRockPushPrizeReward, getRockPushScopedPrizeId } from '@/utilities/research/rock-push'
 import {
   getOrderedBattleWaveProgress, getRockPushObjectProofTargets, verifyRockPushProof,
 } from '@/utilities/research/rock-push-verification'
@@ -93,6 +93,28 @@ test('a late loss or an out-of-order win invalidates the entire pot', () => {
   stats[targets[3].targetId].losses = 0
   stats[targets[4].targetId].wins = 1
   expect(getOrderedBattleWaveProgress(targets, stats, baseline, baseline)).toBeNull()
+})
+
+test('the same verified room pickup banks its coins and Trainer XP together', () => {
+  const trainerXp = (config: typeof settings, prizeIds: string[]) =>
+    getCollectedRockPushPrizeRewards(config, prizeIds)
+      .filter(({ type, skill }) => type === 'xp' && skill === 'battling')
+      .map(({ quantity }) => quantity)
+
+  const leaveWithoutPlaying = verify(['down'], 0)
+  expect(trainerXp(settings, leaveWithoutPlaying.prizeIds)).toEqual([])
+  const unearned = verify(enter, 0)
+  expect(trainerXp(settings, unearned.prizeIds)).toEqual([])
+  const cashOut = verify([...enter, ...enter, 'down', ...Array(10).fill('down')], 2)
+  expect(getCollectedRockPushPrizeRewards(settings, cashOut.prizeIds)).toEqual([
+    { type: 'currency', targetId: 'pokedollars', quantity: 300, dropChance: 100 },
+    { type: 'xp', skill: 'battling', quantity: 150, dropChance: 100 },
+    { type: 'currency', targetId: 'pokedollars', quantity: 300, dropChance: 100 },
+    { type: 'xp', skill: 'battling', quantity: 150, dropChance: 100 },
+  ])
+  const clear = verify(Array.from({ length: 5 }, () => enter).flat(), 5)
+  expect(trainerXp(settings, clear.prizeIds)).toEqual([150, 150, 250, 250, 500])
+  expect(trainerXp(getNewRootsChallengeConfig(true).settings, clear.prizeIds)).toEqual([150, 150, 250, 250, 500])
 })
 
 test('Sagely Success unlocks at 100 recorded full wins and gives three secret cosmetics', () => {
