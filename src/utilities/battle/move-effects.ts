@@ -115,6 +115,8 @@ export function resolveCalledMove(params: {
   state?: BattleState
   side: BattleSide
   attacker: BattlePokemon
+  /** In doubles Mirror Move reads the selected opponent, not their partner. */
+  copyTarget?: BattlePokemon
   random?: () => number
 }): { move: MoveConfig; message?: string; failed?: string } {
   const calledMove = params.move.calledMove
@@ -131,10 +133,15 @@ export function resolveCalledMove(params: {
     calledMove.mode === 'opponent-last-successful' ||
     calledMove.mode === 'opponent-last-successful-boosted'
   ) {
-    const last =
-      params.state?.moveHistory?.lastSuccessful?.[oppositeSide(params.side)]
+    const opposingSide = oppositeSide(params.side)
+    const last = params.copyTarget
+      ? params.state?.moveHistory?.doublesLastSuccessful?.[opposingSide]?.[params.copyTarget.id]
+      : params.state?.moveHistory?.lastSuccessful?.[opposingSide]
     const move = last?.moveId ? getMove(last.moveId) : undefined
-    candidates = move && canCallMove(move, params.move.id) ? [move] : []
+    candidates = move && canCallMove(move, params.move.id) &&
+      (params.move.id !== 'mirror-move' || (!move.calledMove && move.id !== 'sketch'))
+      ? [move]
+      : []
   }
 
   if (calledMove.mode === 'self-known-random') {

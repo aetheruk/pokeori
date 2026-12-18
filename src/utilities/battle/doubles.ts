@@ -10,7 +10,7 @@ import { resolveStance } from './turn-resolution'
 import { getEffectiveBattleSpeed } from './stats-calc'
 import { applyStatus, applyMoveAbsorbHealing, applyMoveSelfDamage } from './status-effects-logic'
 import { applyBattleAbilityDamageModifiers, applyBattleAbilityOpposingMoveUseDepletion } from './abilities'
-import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy } from './move-effects'
+import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy, resolveCalledMove } from './move-effects'
 import { applyHeldItemDurabilityOnHit, applyHeldItemIfTriggered, getHeldAttackImmunityMessage, healHeldItemFromDamage } from './held-items'
 import { restoreConsumedBerryByAbility } from './held-items'
 import { processEndTurnStatusDamage, processEndTurnWeatherDamageForState } from './turn-logic'
@@ -364,10 +364,25 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
       messages.push(specialAction({state,side,slot:currentSlot,actor,action,emitEvent:pushEvent,random}))
       continue
     }
-    const move = action.kind === 'move' ? getMove(action.moveId) : undefined
+    let move = action.kind === 'move' ? getMove(action.moveId) : undefined
     if (action.kind === 'move' && (!move || (actor.moveUsesRemaining ?? 0) <= 0)) continue
     if (move) actor.moveUsesRemaining = Math.max(0, (actor.moveUsesRemaining ?? 0) - 1)
-    const stance = getActionStance(action) ?? 'tech'
+    const normalizedAction={...action,slot:currentSlot} as DoublesAction
+    let mirrorMessage: string | undefined
+    let mirrorFailure: string | undefined
+    if (move?.id === 'mirror-move') {
+      const [selection] = targetList(state, side, normalizedAction, move)
+      const copyTarget = selection && getDoublesPokemon(state, selection.side, selection.slot)
+      if (!copyTarget?.currentHp || isDoublesCommanderInactive(copyTarget)) {
+        mirrorFailure = 'Mirror Move failed because no opponent was available.'
+      } else {
+        const called = resolveCalledMove({ move, state, side, attacker: actor, copyTarget, random })
+        move = called.move
+        mirrorMessage = called.message
+        mirrorFailure = called.failed
+      }
+    }
+    const stance = move && move.stance !== 'random' ? move.stance : getActionStance(action) ?? 'tech'
     const queued:PvpQueuedMoveForPowerUse = {stance,attackType:action.kind==='basic'?action.attackType:undefined,specialMoveId:move?.id,powers:actor.zMoveReady?{zMove:true}:undefined}
     const eligibility=preparePvpCombatAction({state,attacker:actor,attackerSide:side,move:queued,currentTurn:state.turn,random})
     if (!eligibility.canMove) {
@@ -388,27 +403,36 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
     // Count one move action for the actor even when it is an effect-only move
     // or has no valid target. A doubles action is still one use.
     recordPokemonMoveUse(state, actor)
+    if (mirrorFailure) { messages.push(mirrorFailure); continue }
+    if (mirrorMessage) messages.push(mirrorMessage)
+    const rememberSuccessfulAction = () => {
+      state.moveHistory ??= {}
+      const history = (state.moveHistory.doublesLastSuccessful ??= {})
+      const team = (history[side] ??= {})
+      team[actor.id] = { moveId: move?.id }
+    }
     if (move?.id==='helping-hand') {
       const partner=getDoublesPokemon(state,side,currentSlot===0?1:0)
-      if(partner?.currentHp) {partner.nextDamageModifier={percent:50,remainingUses:1,sourceMoveName:'Helping Hand'};messages.push(`${actor.name} gave ${partner.name} a Helping Hand!`)}
+      if(partner?.currentHp) {partner.nextDamageModifier={percent:50,remainingUses:1,sourceMoveName:'Helping Hand'};messages.push(`${actor.name} gave ${partner.name} a Helping Hand!`);rememberSuccessfulAction()}
       continue
     }
-    if (move?.id==='follow-me'||move?.id==='rage-powder') {redirection[side]={index,kind:move.id};messages.push(`${actor.name} drew attacks toward itself with ${move.name}!`);continue}
+    if (move?.id==='follow-me'||move?.id==='rage-powder') {redirection[side]={index,kind:move.id};messages.push(`${actor.name} drew attacks toward itself with ${move.name}!`);rememberSuccessfulAction();continue}
     if (move?.id==='ally-switch') {
       const partner=getDoublesPokemon(state,side,currentSlot===0?1:0)
-      if(partner?.currentHp) {slots.reverse();if(side==='player')state.activePlayerSlots=slots;else state.activeEnemySlots=slots;messages.push(`${actor.name} switched battle lanes with ${partner.name}!`)}
+      if(partner?.currentHp) {slots.reverse();if(side==='player')state.activePlayerSlots=slots;else state.activeEnemySlots=slots;messages.push(`${actor.name} switched battle lanes with ${partner.name}!`);rememberSuccessfulAction()}
       continue
     }
     if (move?.id==='after-you') {
       const partnerIndex=getDoublesSlots(state,side)[action.target?.slot??(currentSlot===0?1:0)]
       const nextPosition=all.findIndex((entry,position)=>position>actionPosition&&entry.phase===phase&&entry.side===side&&entry.actorIndex===partnerIndex)
-      if(nextPosition>actionPosition) {const [next]=all.splice(nextPosition,1);all.splice(actionPosition+1,0,next);messages.push(`${actor.name} let ${getDoublesTeam(state,side)[partnerIndex!]?.name} act next!`)}
+      if(nextPosition>actionPosition) {const [next]=all.splice(nextPosition,1);all.splice(actionPosition+1,0,next);messages.push(`${actor.name} let ${getDoublesTeam(state,side)[partnerIndex!]?.name} act next!`);rememberSuccessfulAction()}
       continue
     }
     if (move && ['wide-guard','quick-guard','mat-block','crafty-shield'].includes(move.id)) {
       guards[side]??=new Set()
       guards[side]!.add(move.id)
       messages.push(`${actor.name} protected its team with ${move.name}!`)
+      rememberSuccessfulAction()
       continue
     }
     if (move?.id==='decorate') {
@@ -418,10 +442,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         target.statStages.attack=Math.min(6,target.statStages.attack+2)
         target.statStages.specialAttack=Math.min(6,target.statStages.specialAttack+2)
         messages.push(`${actor.name} decorated ${target.name}, sharply raising Attack and Sp. Atk!`)
+        rememberSuccessfulAction()
       }
       continue
     }
-    const normalizedAction={...action,slot:currentSlot} as DoublesAction
     let targets = targetList(state, side, normalizedAction, move)
     if (targets.length===1 && targets[0].side!==side) {
       const defenderSide=targets[0].side
@@ -483,6 +507,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
           if(move) messages.push(...applyBattleAbilityOpposingMoveUseDepletion({state,attackerSide:side,attacker:actor,defender:target,move}))
           const combat=resolvePvpCombat({state,attacker:actor,defender:target,move:queued,attackerName:side==='player'?state.playerName:state.enemyName,attackerSide:side,playerMove:side==='player'?queued:{stance:targetDefensiveStance},enemyMove:side==='enemy'?queued:{stance:targetDefensiveStance},currentTurn:state.turn,random,weather:state.weather?.weather,eligibility,targetName:target.name,doublesAccuracyMultiplier:getDoublesAccuracyMultiplier(state,side,currentSlot),onDirectDamageDealt:damage=>{shellBellDamage+=damage},doublesDamageModifier:(damage,type,attackStance)=>damage*getDoublesDamageMultiplier(state,side,currentSlot,t.side,t.slot,attackStance,type)})
           const stanceMetricKey = `${side}:${index}`
+          if (combat.didAttack && combat.usedType) rememberSuccessfulAction()
           if (combat.stanceResult && !stanceRecorded.has(stanceMetricKey)) {
             stanceRecorded.add(stanceMetricKey)
             recordPokemonStanceResult(state, actor, combat.stanceResult)
@@ -520,6 +545,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         target.currentHp=Math.min(target.maxHp,before+Math.max(1,Math.floor(target.maxHp/2)))
         messages.push(`${actor.name}'s Pollen Puff healed ${target.name} for ${target.currentHp-before} HP!`)
         pushEvent({type:'hp-change',side:t.side,pokemonIndex:targetIndex,amount:target.currentHp-before,hpAfter:target.currentHp,kind:'heal',message:`${target.name} was healed.`})
+        rememberSuccessfulAction()
         continue
       }
       const stanceMultiplier = isPairedOpponent
@@ -582,6 +608,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
       if (heldItemMessage) messages.push(heldItemMessage)
       pushEvent({type:'attack', actorSide:side, targetSide:t.side, actorIndex:index, targetIndex, damage, hpAfter:target.currentHp, attackType:type, message:line})
       if (move && !blockedByHeldItem) applySimpleMoveEffects(state, side, actor, target, move, damage, random, messages,targetPosition===0 || move.doublesTarget!=='both-allies')
+      if (!blockedByHeldItem) rememberSuccessfulAction()
       if (move?.absorb && damage > 0) {
         const absorb = applyMoveAbsorbHealing(actor, damage, move.absorb)
         if (absorb.applied) messages.push(absorb.message)

@@ -1,5 +1,7 @@
 **Mirror Wing** is a self-targeted Flying/Tech TM. For three turns including the turn it takes effect, incoming damaging Electric moves and stance attacks deal their would-be damage back to the attacker instead. It does not bounce status-only moves or re-reflect returned damage. Compatible families are Pidgey (including Mega Pidgeot), Hoothoot, Taillow, Starly, Pidove, Fletchling, Pikipek, Rookidee and Wattrel, including their evolutions. No species Research unlock. Awarded for the first full clear of the Violet Gym Challenge.
 
+**Mirror Move** calls the opponent’s last successful named move at normal power in PvE and PvP. PvP singles read the history before either simultaneous action resolves. Doubles reads the selected opponent’s own history and applies the copied move’s usual targeting rules. It fails visibly if that opponent last used a basic attack, used a move that cannot be copied, or has no successful action. This is distinct from Mirror Wing.
+
 Innate, Powerful, and Ancestral Memories can grant an identified Pokémon form’s compatible Research TMs early, through levels 3, 4, and 5 respectively. They award the same unique reusable TM items, not XP, levels, or additional battle move slots. Slight Glimmer in Dark Cave is the only authored Memory source and awards one Innate Memory.
 
 Hyper Drill now comes from Dunsparce at species Research Level 2 (50 XP), before its move-based evolution. Both Dudunsparce forms can equip Rock Smash and grant its battle TM at species Research Level 2. Rock Smash does not gain field use.

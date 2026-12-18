@@ -2196,12 +2196,13 @@ export const FLYING_TM_MOVES: MoveConfig[] = [
   {
     id: 'mirror-move',
     name: 'Mirror Move',
-    description: "User performs the opponent's last move.",
+    description: "Copies the opponent’s last successful move if it can be copied.",
     stance: 'tech',
     target: 'enemy',
     forcedType: 'flying',
     damage: 0,
     accuracy: 100,
+    calledMove: { mode: 'opponent-last-successful' },
     level: 20,
     formId: [
       '16',
