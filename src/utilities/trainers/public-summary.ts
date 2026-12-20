@@ -4,6 +4,11 @@ import type {
 } from '@/components/game/trainer/types'
 import pokemonData from '@/data/pokemon-data'
 import type { User } from '@/payload-types'
+import {
+  getPublicCountCache,
+  type PublicCountCache,
+  type PublicTrainerCounts,
+} from './public-count-cache'
 
 type PayloadLike = {
   find: (args: any) => Promise<{ docs?: any[] }>
@@ -44,22 +49,26 @@ function displayPokemonName(
     .join(' ')
 }
 
-export async function buildPublicTrainerSummaries({
-  payload,
-  trainers,
-  viewer,
-}: {
-  payload: PayloadLike
-  trainers: PublicTrainerSource[]
-  viewer: User
-}): Promise<PublicTrainerSummary[]> {
-  if (trainers.length === 0) return []
+const EMPTY_COUNTS: PublicTrainerCounts = {
+  uniqueCards: 0,
+  pokedexSeen: 0,
+  pokedexCaught: 0,
+}
 
-  const trainerIds = trainers.map((trainer) => String(trainer.id))
-  const [tcgResult, pokedexResult, teamResult] = await Promise.all([
+async function loadPublicCounts(
+  payload: PayloadLike,
+  ids: string[],
+  cache?: PublicCountCache,
+) {
+  const stats = cache
+    ? await cache.read(ids)
+    : new Map<string, PublicTrainerCounts>()
+  const missing = ids.filter((id) => !stats.has(id))
+  if (!missing.length) return stats
+  const [tcgResult, pokedexResult] = await Promise.all([
     payload.find({
       collection: 'user-tcg-cards',
-      where: { user: { in: trainerIds } },
+      where: { user: { in: missing } },
       pagination: false,
       depth: 0,
       overrideAccess: true,
@@ -67,12 +76,64 @@ export async function buildPublicTrainerSummaries({
     }),
     payload.find({
       collection: 'user-pokedex-entries',
-      where: { user: { in: trainerIds } },
+      where: { user: { in: missing } },
       pagination: false,
       depth: 0,
       overrideAccess: true,
       select: { user: true, seen: true, caught: true },
     }),
+  ])
+
+  const cardIdsByTrainer = new Map<string, Set<string>>()
+  for (const row of tcgResult.docs || []) {
+    const userId = relationId(row.user)
+    const cardIds = cardIdsByTrainer.get(userId) || new Set<string>()
+    if (row.cardId) cardIds.add(String(row.cardId))
+    cardIdsByTrainer.set(userId, cardIds)
+  }
+
+  const pokedexCounts = new Map<string, { seen: number; caught: number }>()
+  for (const row of pokedexResult.docs || []) {
+    const userId = relationId(row.user)
+    const counts = pokedexCounts.get(userId) || { seen: 0, caught: 0 }
+    if (row.seen || row.caught) counts.seen += 1
+    if (row.caught) counts.caught += 1
+    pokedexCounts.set(userId, counts)
+  }
+
+  const fills = new Map<string, PublicTrainerCounts>()
+  for (const id of missing) {
+    const counts = pokedexCounts.get(id)
+    const value = {
+      uniqueCards: cardIdsByTrainer.get(id)?.size || 0,
+      pokedexSeen: counts?.seen || 0,
+      pokedexCaught: counts?.caught || 0,
+    }
+    fills.set(id, value)
+    stats.set(id, value)
+  }
+  cache?.write(fills)
+  return stats
+}
+
+export async function buildPublicTrainerSummaries({
+  payload,
+  trainers,
+  viewer,
+  countsCache = getPublicCountCache(),
+}: {
+  payload: PayloadLike
+  trainers: PublicTrainerSource[]
+  viewer: User
+  countsCache?: PublicCountCache
+}): Promise<PublicTrainerSummary[]> {
+  if (trainers.length === 0) return []
+
+  // The caller supplies the current permission-filtered public subjects. Cache
+  // entries can never add someone to that list or affect relationship checks.
+  const trainerIds = [...new Set(trainers.map((trainer) => String(trainer.id)))]
+  const [stats, teamResult] = await Promise.all([
+    loadPublicCounts(payload, trainerIds, countsCache),
     payload.find({
       collection: 'pokemon',
       where: {
@@ -93,23 +154,6 @@ export async function buildPublicTrainerSummaries({
       },
     }),
   ])
-
-  const cardIdsByTrainer = new Map<string, Set<string>>()
-  for (const row of tcgResult.docs || []) {
-    const userId = relationId(row.user)
-    const cardIds = cardIdsByTrainer.get(userId) || new Set<string>()
-    if (row.cardId) cardIds.add(String(row.cardId))
-    cardIdsByTrainer.set(userId, cardIds)
-  }
-
-  const pokedexCounts = new Map<string, { seen: number; caught: number }>()
-  for (const row of pokedexResult.docs || []) {
-    const userId = relationId(row.user)
-    const counts = pokedexCounts.get(userId) || { seen: 0, caught: 0 }
-    if (row.seen || row.caught) counts.seen += 1
-    if (row.caught) counts.caught += 1
-    pokedexCounts.set(userId, counts)
-  }
 
   const teamByTrainer = new Map<string, PublicTrainerTeamMember[]>()
   for (const row of teamResult.docs || []) {
@@ -134,7 +178,6 @@ export async function buildPublicTrainerSummaries({
 
   return trainers.map((trainer) => {
     const id = String(trainer.id)
-    const counts = pokedexCounts.get(id) || { seen: 0, caught: 0 }
     return {
       id,
       trainerName: trainer.trainerName || 'Trainer',
@@ -146,11 +189,7 @@ export async function buildPublicTrainerSummaries({
       battleTeam: (teamByTrainer.get(id) || []).sort(
         (a, b) => a.position - b.position,
       ),
-      stats: {
-        uniqueCards: cardIdsByTrainer.get(id)?.size || 0,
-        pokedexSeen: counts.seen,
-        pokedexCaught: counts.caught,
-      },
+      stats: stats.get(id) || EMPTY_COUNTS,
       isFriend: viewerFriends.has(id),
       hasPendingRequest: viewerRequests.some(
         (request) =>

@@ -107,10 +107,10 @@ import {
   renameBox,
   setPokemonRosterRole,
 } from '../actions'
-import { PokemonDetailsDialog } from './pokemon-details-dialog'
+import { BoxDetailsTrigger } from './box-details-trigger'
 import { EggCard, EggHatchOverlay, type BoxEgg } from './box-egg'
 import { BoxTileBackground } from './box-tile-background'
-import { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
+import type { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
 
 const POKEMON_BOX_PAGE_SIZE = 18
 const BOX_DROP_ZONE_ID = 'pokemon-box-drop-zone'
@@ -148,7 +148,21 @@ export function PokemonList({
   )
 
   const [isPanelExpanded, setIsPanelExpanded] = useState(false)
-  const [isBattleTeamManagerOpen, setIsBattleTeamManagerOpen] = useState(false)
+  const [isBattleTeamManagerOpen, setBattleTeamManagerVisible] = useState(false)
+  const [TeamManager, setTeamManager] = useState<typeof GridAdventurePartyManager | null>(null)
+  const managerLoading = useRef(false)
+  const setIsBattleTeamManagerOpen = useCallback((open: boolean) => {
+    setBattleTeamManagerVisible(open)
+    if (!open || TeamManager || managerLoading.current) return
+    managerLoading.current = true
+    void import('../../research/encounter/grid-adventure-party-manager')
+      .then(({ GridAdventurePartyManager: manager }) => setTeamManager(() => manager))
+      .catch(() => {
+        setBattleTeamManagerVisible(false)
+        toast.error('Couldn’t open the battle team. Try again.')
+      })
+      .finally(() => { managerLoading.current = false })
+  }, [TeamManager])
   const [rosterSelectedPokemonId, setRosterSelectedPokemonId] = useState<string | null>(null)
   const inventoryMap = useMemo(
     () =>
@@ -1191,7 +1205,7 @@ export function PokemonList({
       }
 
       return (
-        <PokemonDetailsDialog
+        <BoxDetailsTrigger
           pokemon={pokemon}
           battleTeam={battleTeam}
           boxes={user?.boxes || []}
@@ -1750,7 +1764,7 @@ export function PokemonList({
         </div>
       </DndContext>
 
-      <GridAdventurePartyManager
+      {TeamManager ? <TeamManager
         box={{
           open: isBattleTeamManagerOpen,
           selectedPokemonId: rosterSelectedPokemonId,
@@ -1768,7 +1782,9 @@ export function PokemonList({
             })).sort((a, b) => (a.battleTeamPosition || 0) - (b.battleTeamPosition || 0)))
           },
         }}
-      />
+      /> : isBattleTeamManagerOpen ? (
+        <div role="status" className="pointer-events-none absolute inset-x-3 bottom-3 z-30 text-center text-sm text-game-ink">Loading battle team…</div>
+      ) : null}
 
       <ResponsivePanel
         open={!!quickMenuPokemon}

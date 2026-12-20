@@ -27,6 +27,26 @@ mock.module('@/utilities/redis', () => ({ redis: { get: async (key: string) => r
   return true
 } } }))
 const { runCaptureSettlement, replayCaptureSettlement } = await import('@/app/(frontend)/game/locations/encounter/actions/capture-settlement')
+const { readConfirmedCatchResources } = await import('@/app/(frontend)/game/locations/encounter/actions/confirmed-catch-resources')
+const req = {} as Parameters<typeof readConfirmedCatchResources>[0]['req']
+const confirmedResources = await readConfirmedCatchResources({
+  payload: {
+    find: async (query: any) => {
+      assert.equal(query.req, req)
+      assert.deepEqual(query.where, {
+        user: { equals: 'owner' },
+        itemId: { in: ['poke-ball', 'oran-berry'] },
+      })
+      return { docs: [{ itemId: 'oran-berry', quantity: 4 }] }
+    },
+  } as Parameters<typeof readConfirmedCatchResources>[0]['payload'],
+  req,
+  userId: 'owner',
+  pokemonId: 'owned-instance',
+  itemIds: ['poke-ball', 'oran-berry', 'oran-berry'],
+})
+assert.equal(confirmedResources.receiptId, 'capture:owned-instance')
+assert.deepEqual(confirmedResources.inventory, { 'poke-ball': 0, 'oran-berry': 4 })
 const initial: any = { locationId: 'route', startTime: 123, captureAttempts: 0, itemsUsed: [] }
 redisState.set('encounter:owner', initial)
 const operation = async ({ payload, state, redis, setIdempotentResult }: any) => {
@@ -34,7 +54,7 @@ const operation = async ({ payload, state, redis, setIdempotentResult }: any) =>
   await payload.create({ collection: 'pokemon', data: {} })
   state.captureAttempts++
   await redis.set('encounter:owner', state, { ex: 600 })
-  const response = { success: true, caught: false, secondChance: true }
+  const response = { success: true, caught: false, secondChance: true, confirmedResources }
   await setIdempotentResult('result', response, 300)
   return response
 }
@@ -47,6 +67,7 @@ assert.equal(switchedAction.code, 'ENCOUNTER_RESTORED')
 assert.equal(calls, 1)
 const recovered = await runCaptureSettlement('owner', 'different-client-id', initial, operation)
 assert.equal(recovered.secondChance, true)
+assert.deepEqual(recovered.confirmedResources, confirmedResources)
 assert.equal(calls, 1)
 assert.equal(redisState.get('encounter:owner').captureAttempts, 1)
 assert.equal(redisState.get('encounter:owner').settlementRevision, 1)

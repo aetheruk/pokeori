@@ -19,18 +19,22 @@ const getCachedGameRequestContext = cache(async () => {
     getPayload({ config }),
     headers(),
   ])
-  const { user } = await payload.auth({ headers: requestHeaders })
-
-  return { payload, user }
+  return authenticateGameRequest(payload, requestHeaders)
 })
+
+async function authenticateGameRequest(payload: Payload, requestHeaders: Headers) {
+  // Snapshots are reconciled against confirmed mutations. Mark the read
+  // before authentication, since auth itself is now the source of user data.
+  const readStartedAt = new Date().toISOString()
+  const { user } = await payload.auth({ headers: requestHeaders })
+  return { payload, user, readStartedAt }
+}
 
 export async function getGameRequestContext(requestHeaders?: Headers) {
   if (!requestHeaders) return getCachedGameRequestContext()
 
   const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: requestHeaders })
-
-  return { payload, user }
+  return authenticateGameRequest(payload, requestHeaders)
 }
 
 const getCachedStoryTaskRows = cache(

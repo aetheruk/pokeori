@@ -1,10 +1,33 @@
 import { describe, expect, test } from 'bun:test'
-import { ALL_ABILITY_DEX_ENTRIES } from '@/utilities/pokemon/abilitydex'
+import pokemonData from '@/data/pokemon-data'
+import { ALL_ABILITY_DEX_ENTRIES, getAbilityLearnersForAbility } from '@/utilities/pokemon/abilitydex'
 import { getAbilityDexDisplayEntries } from '@/utilities/pokemon/abilitydex-view'
 
 const FIXTURE_ENTRIES = [...ALL_ABILITY_DEX_ENTRIES]
   .sort((left, right) => right.abilityId.localeCompare(left.abilityId))
   .slice(0, 8)
+
+describe('AbilityDex learner index', () => {
+  test('matches the catalog traversal and sort for every authored ability', () => {
+    for (const { ability, formIds } of ALL_ABILITY_DEX_ENTRIES) {
+      const eligible = new Set(formIds)
+      const learners = pokemonData.flatMap((species) =>
+        species.forms
+          .filter((form) => eligible.has(String(form.id)))
+          .map((form) => ({
+            speciesId: species.id,
+            form: { id: String(form.id), name: form.name },
+          })),
+      ).sort((a, b) =>
+        a.speciesId - b.speciesId || Number(a.form.id) - Number(b.form.id),
+      )
+      expect(getAbilityLearnersForAbility(ability)).toEqual({
+        learners,
+        allPokemon: formIds.length === 0,
+      })
+    }
+  })
+})
 
 describe('AbilityDex display filtering', () => {
   test('known view contains only registered records in stable name order', () => {

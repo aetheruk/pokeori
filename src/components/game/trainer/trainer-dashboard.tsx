@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 const EventStudio = lazy(() =>
@@ -61,29 +61,24 @@ import { cn } from '@/lib/utils'
 import {
   getTrainerSectionHref,
   resolveTrainerSection,
+  TRAINER_SECTIONS,
   type TrainerSection,
 } from './trainer-sections'
 
-export function TrainerDashboard({
-  initialSection = 'profile',
-}: {
-  initialSection?: string
-}) {
+export function TrainerDashboard() {
   const { user, gameData } = useUser()
-  const router = useRouter()
+  const requestedSection = useSearchParams().get('section')
   const inventory = Object.fromEntries(
     (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
   )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
   const isKidMode = user?.kidMode === true
-  const normalizedInitialSection = resolveTrainerSection(initialSection, {
+  const [pendingSection, setPendingSection] = useState<TrainerSection | null>(null)
+  const activeTab = resolveTrainerSection(pendingSection ?? requestedSection ?? undefined, {
     isAdmin: user?.isAdmin === true,
     hasDeckBox,
     isKidMode,
   })
-  const [activeTab, setActiveTab] = useState<TrainerSection>(
-    normalizedInitialSection,
-  )
   const [sectionDrawerOpen, setSectionDrawerOpen] = useState(false)
   const [deckGenerations, setDeckGenerations] = useState<string[]>([])
   const [deckGeneration, setDeckGeneration] = useState('')
@@ -218,28 +213,38 @@ export function TrainerDashboard({
   const activeComponent =
     TABS.find((tab) => tab.id === activeTab)?.component || TABS[0].component
   const selectSection = (section: TrainerSection) => {
-    setActiveTab(section)
-    router.push(getTrainerSectionHref(section), { scroll: false })
+    const href = getTrainerSectionHref(section)
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      setPendingSection(section)
+      window.history.pushState(null, '', href)
+    }
   }
 
   useEffect(() => {
-    setActiveTab(normalizedInitialSection)
-    if (initialSection && normalizedInitialSection !== initialSection) {
-      router.replace('/game', { scroll: false })
-    }
-  }, [initialSection, normalizedInitialSection, router])
+    const onPopState = () => setPendingSection(null)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   useEffect(() => {
-    const availableSection = resolveTrainerSection(activeTab, {
-      isAdmin: user?.isAdmin === true,
-      hasDeckBox,
-      isKidMode,
-    })
-    if (availableSection !== activeTab) {
-      setActiveTab(availableSection)
-      router.replace('/game', { scroll: false })
+    if (!pendingSection) return
+    if (pendingSection === (requestedSection ?? 'profile') ||
+      `${window.location.pathname}${window.location.search}` !== getTrainerSectionHref(pendingSection)) {
+      setPendingSection(null)
     }
-  }, [activeTab, hasDeckBox, isKidMode, router, user?.isAdmin])
+  }, [pendingSection, requestedSection])
+
+  useEffect(() => {
+    // A cached snapshot may not yet contain a newly acquired gate item.
+    // Hide unavailable sections, but preserve valid deep links on refresh.
+    if (
+      window.location.pathname === '/game' &&
+      requestedSection !== null &&
+      !TRAINER_SECTIONS.has(requestedSection as TrainerSection)
+    ) {
+      window.history.replaceState(null, '', getTrainerSectionHref('profile'))
+    }
+  }, [requestedSection])
 
   return (
     <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">

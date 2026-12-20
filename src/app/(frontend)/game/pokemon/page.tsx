@@ -2,21 +2,17 @@ import { redirect } from 'next/navigation'
 import { PokemonList } from './_components/pokemon-list'
 import { GameSyncNotice } from '@/components/game/shared/GameSyncNotice'
 import { UserProvider } from '@/context/UserContext'
-import { getGameRouteData } from '@/utilities/game-route-data'
-import { getPokemonBoxInitialState } from './actions/box'
+import { getGameRouteDataForUser } from '@/utilities/game-route-data'
+import { getGameRequestContext } from '@/utilities/game-request-context'
+import { loadPokemonBoxInitialStateForUser } from '@/utilities/pokemon/box-read'
 
 export default async function PokemonPage() {
-  const [gameDataResult, boxStateResult] = await Promise.allSettled([
-    getGameRouteData('pokemon-box'),
-    getPokemonBoxInitialState(),
+  const { payload, user, readStartedAt } = await getGameRequestContext()
+  if (!user) redirect('/auth')
+  const [initialGameData, initialBoxState] = await Promise.all([
+    getGameRouteDataForUser('pokemon-box', payload, user, readStartedAt),
+    loadPokemonBoxInitialStateForUser(payload, user.id),
   ])
-
-  if (gameDataResult.status === 'rejected') throw gameDataResult.reason
-  if (!gameDataResult.value) redirect('/auth')
-  if (boxStateResult.status === 'rejected') throw boxStateResult.reason
-
-  const initialGameData = gameDataResult.value
-  const initialBoxState = boxStateResult.value
 
   return (
     <UserProvider initialGameData={initialGameData} scopeOverride="pokemon-box">

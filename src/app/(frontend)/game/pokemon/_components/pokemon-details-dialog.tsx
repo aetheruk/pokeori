@@ -570,10 +570,11 @@ interface PokemonDetailsDialogProps {
   onPokemonAdded?: (pokemon: Pokemon) => void
   defaultOpenUseItem?: boolean
   highlightItemId?: string
+  activateOnMount?: boolean
 }
 
 export function PokemonDetailsDialog(props: PokemonDetailsDialogProps) {
-  const [activated, setActivated] = useState(false)
+  const [activated, setActivated] = useState(props.activateOnMount ?? false)
   // A box can contain hundreds of closed inspectors. Defer move/evolution
   // calculations and subscriptions until this inspector is actually requested.
   // Keep it mounted thereafter so nested dialogs and pending actions retain state.

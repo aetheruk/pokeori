@@ -28,11 +28,9 @@ import { rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS } from '@/data/evolutions'
 import { getUser, serializePokemon, type StatName } from './utils'
 import { setPokemonRosterRole } from './team'
-import { getEggsForBox } from './eggs'
-import { getPokemonTeamLayout } from './team'
-import { getUserPokemonCount } from './release'
 import { PokemonBoxQuery } from '@/utilities/pokemon/box-query'
-import { loadPokemonBoxPageForUser } from '@/utilities/pokemon/box-read'
+import { loadPokemonBoxInitialStateForUser, loadPokemonBoxPageForUser } from '@/utilities/pokemon/box-read'
+import { getGameRequestContext } from '@/utilities/game-request-context'
 
 export async function getPokemon(
   page: number = 1,
@@ -48,19 +46,9 @@ export async function getPokemon(
 }
 
 export async function getPokemonBoxInitialState() {
-  const [box, eggs, teamLayout, totalPokemonCount] = await Promise.all([
-    getPokemon(1, 18, null),
-    getEggsForBox(),
-    getPokemonTeamLayout(),
-    getUserPokemonCount(),
-  ])
-
-  return {
-    ...box,
-    eggs,
-    totalPokemonCount,
-    ...teamLayout,
-  }
+  const { payload, user } = await getGameRequestContext()
+  if (!user) throw new ApiResponseError('Unauthorized', 401)
+  return loadPokemonBoxInitialStateForUser(payload, user.id)
 }
 
 export async function createBox(name: string) {

@@ -1,5 +1,4 @@
-import { getPokemonBoxInitialState } from '@/app/(frontend)/game/pokemon/actions/box'
-import { loadPokemonBoxPageForUser } from '@/utilities/pokemon/box-read'
+import { loadPokemonBoxInitialStateForUser, loadPokemonBoxPageForUser } from '@/utilities/pokemon/box-read'
 import { createRequestId, errorResponse, jsonResponse } from '@/utilities/api-response'
 import { getApiErrorStatus } from '@/utilities/auth/session-policy'
 import { getGameRequestContext } from '@/utilities/game-request-context'
@@ -22,7 +21,7 @@ export async function GET(request: Request) {
     const rate = await checkActionRateLimit(user.id, 'pokemon-box-read', 90, 60)
     if (!rate.allowed) return errorResponse('Please wait before trying again', 429, requestId)
     const result = searchParams.get('initial') === '1'
-      ? await getPokemonBoxInitialState()
+      ? await loadPokemonBoxInitialStateForUser(payload, user.id)
       : await loadPokemonBoxPageForUser(payload, user.id, query.data)
     return jsonResponse(result, {
       headers: { 'Cache-Control': 'private, no-store' },

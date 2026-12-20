@@ -28,7 +28,13 @@ let dailyBattleProgress = 0
 let inventory: Record<string, number> = { 'master-ball': 2 }
 const payload = {
   auth: async () => ({ user }),
-  find: async () => ({ docs: [] as any[], totalDocs: 0 }),
+  find: async ({ collection, where }: any) => {
+    const docs = collection === 'user-inventory-items'
+      ? (where?.itemId?.in ?? []).filter((id: string) => inventory[id] > 0)
+        .map((itemId: string) => ({ itemId, quantity: inventory[itemId] }))
+      : []
+    return { docs, totalDocs: docs.length }
+  },
   findByID: async () => user,
   create: async ({ collection, data }: any) => {
     assert.equal(collection, 'pokemon')
@@ -132,7 +138,7 @@ mock.module('@/utilities/tasks/daily-progress', () => ({
 mock.module('@/utilities/rewards/reward-logic', () => ({
   grantRewards: async (_userId: string, rewards: any[]) => {
     grantedRewards.push(structuredClone(rewards))
-    return { summary: {} }
+    return { summary: { items: [] } }
   },
 }))
 mock.module('@/utilities/day-care/eggs', () => ({
@@ -386,9 +392,13 @@ try {
   assert.equal(ordinaryRouteCatch.baseCatchRate, Math.floor(getPokemonForm('19')!.capture_rate / 2) / 2)
   assert.equal(abilityRolls, 2)
   inventory = { 'master-ball': 1 }
-  assert.equal(
-    (await attemptCapture('master-ball', undefined, 'ordinary-catch')).caught,
-    true,
+  const ordinaryCatch = await attemptCapture('master-ball', undefined, 'ordinary-catch')
+  assert.equal(ordinaryCatch.caught, true)
+  assert.ok('confirmedResources' in ordinaryCatch)
+  assert.equal(ordinaryCatch.confirmedResources?.inventory?.['master-ball'], 0)
+  assert.deepEqual(
+    (await attemptCapture('master-ball', undefined, 'ordinary-catch')),
+    ordinaryCatch,
   )
   assert.equal(creates, 4)
   assert.equal(ownedPokemon.isAlpha, false)

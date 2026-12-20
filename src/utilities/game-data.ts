@@ -235,6 +235,14 @@ export async function getGameUserData(
   // sequential: MongoDB does not support parallel operations on one session.
   const loadUserState = () =>
     getUserStateData(payload as any, user, requiredData, requestOptions)
+  const loadOrdinaryEggCount = async () =>
+    keys.has('ordinaryEggCount')
+      ? (await payload.count({
+          collection: 'user-eggs',
+          where: ordinaryPrimoEggWhere(user.id),
+          ...requestOptions,
+        })).totalDocs
+      : undefined
   const [
     pokemonData,
     userState,
@@ -242,6 +250,7 @@ export async function getGameUserData(
     weatherState,
     activeExpedition,
     rivalTrainer,
+    ordinaryEggCount,
   ] = options.req
     ? [
         await loadPokemon(),
@@ -250,6 +259,7 @@ export async function getGameUserData(
         await loadWeather(),
         await loadExpedition(),
         await loadRival(),
+        await loadOrdinaryEggCount(),
       ]
     : await Promise.all([
         loadPokemon(),
@@ -258,6 +268,7 @@ export async function getGameUserData(
         loadWeather(),
         loadExpedition(),
         loadRival(),
+        loadOrdinaryEggCount(),
       ])
   const storyState = deriveStoryStateFromTasks(
     (userState.completedTasks ?? storyTaskRows).map((row) => ({
@@ -278,13 +289,7 @@ export async function getGameUserData(
     lastRoll: (user as any).lastRoll,
   }
   if (shouldFetch('pokemon')) result.pokemon = pokemonData
-  if (keys.has('ordinaryEggCount')) {
-    result.ordinaryEggCount = (await payload.count({
-      collection: 'user-eggs',
-      where: ordinaryPrimoEggWhere(user.id),
-      ...requestOptions,
-    })).totalDocs
-  }
+  if (ordinaryEggCount !== undefined) result.ordinaryEggCount = ordinaryEggCount
   if (storyState) result.storyState = storyState
   for (const [key, value] of Object.entries(userState)) {
     result[key] = value

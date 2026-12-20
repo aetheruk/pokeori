@@ -17,7 +17,7 @@ import { useGameDataScope } from '@/hooks/use-game-data-scope'
 import type { GameDataScope } from '@/utilities/game-data-scopes'
 import { selectFreshestGameData } from '@/utilities/game-data-snapshot'
 import { isAffectedGameScope, mergeRefreshedAccount } from '@/utilities/game-data-invalidation'
-import { mergeConfirmedGameResources, type ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
+import { isSameGameResourceReceipt, mergeConfirmedGameResources, type ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import {
   ApiResponseError,
@@ -241,7 +241,7 @@ export function UserProvider({
     await globalMutate(
       receiptKey,
       (previous: ConfirmedGameResources[] = []) => {
-        if (previous.some((entry) => entry.confirmedAt === confirmed.confirmedAt)) return previous
+        if (previous.some((entry) => isSameGameResourceReceipt(entry, confirmed))) return previous
         return [...previous, confirmed]
           .sort((a, b) => Date.parse(a.confirmedAt) - Date.parse(b.confirmedAt))
           .slice(-16)

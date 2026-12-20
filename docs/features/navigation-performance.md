@@ -42,6 +42,16 @@ Do not enable `cacheComponents` or `partialPrefetching` as a configuration-only 
 
 References: [Next.js navigation](https://nextjs.org/docs/app/getting-started/linking-and-navigating), [nonce CSP limitations](https://nextjs.org/docs/app/guides/content-security-policy), and the installed Next.js migration/partial-prefetching guides under `node_modules/next/dist/docs/01-app/02-guides/`.
 
+## Measured menu architecture
+
+Keep the existing Next routes and account-scoped client state. The full client-first prototype helped a few first visits but made common revisits wait on the network again. The retained approach keeps URLs and back/forward, reuses the user row already read by request authentication, and defers optional UI. Initial Box JavaScript fell from 918 kB to 777 kB in the local standalone browser diagnostic, rather than shifting that work onto startup. The inspector is fetched on demand. Trainer section changes stay in the current route, and successful ordinary catches return confirmed item quantities rather than estimating them in the browser.
+
+- Friends reads the list and incoming requests together through a private authenticated GET, outside the Server Action queue. Returning to the section can show that player's last successful view while it refreshes. The endpoint rechecks account/Kid Mode policy; denied reads cannot display the cached list. Friend changes still use the existing transactional actions.
+- Explore starts its ordinary egg count alongside its other independent reads outside transactions. The count and number of queries are unchanged. Bag downloads the TM/HM compatibility panel only when opened and defers its owned-form lookup to that panel.
+- `POKEORI_PUBLIC_TRAINER_COUNTS_CACHE=true` is an optional, default-off Redis experiment. It caches only public display counts (cards, Pokédex seen/caught) for 24 seconds. Auth and permissions, relationships, party, balances, unlocks and sessions remain live. Cache reads have a short deadline; misses and failures fall back to MongoDB. In a local fixture with six mature synthetic trainers, median summary assembly was 118 ms without the cache and 6 ms on hits, with 3 vs. 1 Payload collection reads. This is not a page-load measurement. Keep the flag off until realistic traffic shows a useful hit rate and adequate Redis memory headroom.
+
+Use `scripts/benchmark-paired-menus.cjs` to alternate two local standalone origins under identical mobile emulation and `scripts/compare-paired-menus.cjs` to compare results. Never aim the harness at production or use a real player fixture.
+
 ## Verification
 
 `e2e/pwa-startup.pw.ts` checks the launch screen at phone width, with Next's JavaScript held and external artwork unavailable. It also checks the bottom-centred Loading chip, reduced motion, dismissal at hydration and the CSS-only escape when app scripts stay stalled.

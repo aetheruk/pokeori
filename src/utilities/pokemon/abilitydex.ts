@@ -209,6 +209,31 @@ export function getAbilityDexPartnerEffectLines(
     .filter((line): line is AbilityDexPartnerEffectLine => line !== null)
 }
 
+type IndexedAbilityLearner = { sourceOrder: number; learner: AbilityDexLearner }
+
+let abilityLearnersByForm: Map<string, IndexedAbilityLearner[]> | undefined
+
+function getAbilityLearnersByForm() {
+  if (abilityLearnersByForm) return abilityLearnersByForm
+
+  const index = new Map<string, IndexedAbilityLearner[]>()
+  let sourceOrder = 0
+  for (const species of pokemonData) {
+    for (const form of species.forms) {
+      const id = String(form.id)
+      const learners = index.get(id) ?? []
+      learners.push({
+        sourceOrder: sourceOrder++,
+        learner: { speciesId: species.id, form: { id, name: form.name } },
+      })
+      index.set(id, learners)
+    }
+  }
+
+  abilityLearnersByForm = index
+  return index
+}
+
 export function getAbilityLearnersForAbility(ability: AbilityConfig): {
   learners: AbilityDexLearner[]
   allPokemon: boolean
@@ -216,22 +241,13 @@ export function getAbilityLearnersForAbility(ability: AbilityConfig): {
   const formIds = resolveAbilityForms(ability)
   if (formIds.length === 0) return { learners: [], allPokemon: true }
 
-  const allowedForms = new Set(formIds)
-  const learners: AbilityDexLearner[] = []
-
-  for (const species of pokemonData) {
-    for (const form of species.forms) {
-      if (!allowedForms.has(String(form.id))) continue
-
-      learners.push({
-        speciesId: species.id,
-        form: {
-          id: String(form.id),
-          name: form.name,
-        },
-      })
-    }
-  }
+  const index = getAbilityLearnersByForm()
+  // The original traversal order breaks ties in the stable sort, including for
+  // special forms with non-numeric IDs.
+  const learners = formIds
+    .flatMap((id) => index.get(id) ?? [])
+    .sort((a, b) => a.sourceOrder - b.sourceOrder)
+    .map(({ learner }) => learner)
 
   return {
     learners: learners.sort((a, b) => {

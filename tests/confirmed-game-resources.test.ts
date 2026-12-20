@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   mergeConfirmedGameResources,
+  isSameGameResourceReceipt,
   type ConfirmedGameResources,
 } from '@/utilities/confirmed-game-resources'
 import { selectFreshestGameData } from '@/utilities/game-data-snapshot'
@@ -42,6 +43,24 @@ test('a receipt does not apply to another account or invent an inventory for a n
   delete (core as Partial<RequirementData>).inventory
   expect(mergeConfirmedGameResources(other, receipt)).toBe(other)
   expect(mergeConfirmedGameResources(core, receipt)?.inventory).toBeUndefined()
+})
+
+test('independent confirmed operations from the same millisecond are not deduplicated', () => {
+  const purchase = { ...receipt, receiptId: 'purchase-1' }
+  const capture = {
+    userId: receipt.userId,
+    confirmedAt: receipt.confirmedAt,
+    receiptId: 'capture:pokemon-instance-1',
+    inventory: { potion: 3 },
+  }
+  expect(isSameGameResourceReceipt(purchase, capture)).toBe(false)
+  expect(isSameGameResourceReceipt(capture, { ...capture })).toBe(true)
+  const both = mergeConfirmedGameResources(
+    mergeConfirmedGameResources(snapshot(), purchase),
+    capture,
+  )!
+  expect(both.inventory).toEqual([{ itemId: 'potion', quantity: 3 }, { itemId: 'poke-ball', quantity: 2 }])
+  expect(mergeConfirmedGameResources(both, capture)).toBe(both)
 })
 
 test('a late pre-purchase route snapshot cannot put spent resources back', () => {

@@ -35,6 +35,7 @@ export async function GET(request: Request) {
 
     const authStartedAt = performance.now()
     const payload = await getPayload({ config: configPromise })
+    const readStartedAt = new Date().toISOString()
     const { user } = await payload.auth({ headers: requestHeaders })
     const authenticationMs = performance.now() - authStartedAt
 
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
 
     const resolvedScope = scope as GameDataScope
     const startedAt = performance.now()
-    const gameData = await getGameRouteDataForUser(resolvedScope, payload, user)
+    const gameData = await getGameRouteDataForUser(resolvedScope, payload, user, readStartedAt)
     if (!gameData) return errorResponse('Unauthorized', 401, requestId)
     const gameDataMs = performance.now() - startedAt
     const serializationStartedAt = performance.now()
