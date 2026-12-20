@@ -14,8 +14,6 @@ import {
   useState,
 } from 'react'
 import { toast } from 'sonner'
-import { MoveFieldNote } from '@/components/game/moves'
-import { MoveLearnerList } from '@/components/game/moves/move-learner-list'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
@@ -40,9 +38,7 @@ import {
   type InventoryDisplayGroup,
   type InventoryDisplaySubCategory,
 } from '@/data/items/types'
-import { getMove } from '@/data/moves'
 import { getStampRallyState, POKE_MILES_ID, STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
-import type { MoveConfig } from '@/data/moves/types'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   getSpiritChannelingActivityIdForMemento,
@@ -51,7 +47,6 @@ import {
 import { TaskIcon } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { isPokemonTargetedInventoryItem } from '@/utilities/pokemon/item-usability'
-import { getMovePresentation } from '@/utilities/pokemon/move-display'
 import { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import {
@@ -68,6 +63,8 @@ const CardDrawReveal = lazy(() =>
   })),
 )
 
+const TmMoveDetails = lazy(() => import('./tm-move-details'))
+
 import type { TcgCard } from '@/data/tcg/types'
 
 type InventoryListItem = {
@@ -83,14 +80,6 @@ type InventoryListItem = {
 type InventoryCurrencyBalance = (typeof currencies)[number] & {
   amount: number
 }
-
-type PokedexProgressByForm = Record<
-  string,
-  {
-    seen?: boolean | null
-    caught?: boolean | null
-  }
->
 
 const INVENTORY_GROUP_ICON_PREFERENCES: Partial<
   Record<InventoryDisplayGroup, string[]>
@@ -414,14 +403,6 @@ export function InventoryList() {
       ),
     [gameData?.inventory],
   )
-  const pokedexByForm = useMemo<PokedexProgressByForm>(() => {
-    return Object.fromEntries(
-      (gameData?.pokedex || []).map(({ formId, seen, caught }) => [
-        String(formId),
-        { seen, caught },
-      ]),
-    )
-  }, [gameData?.pokedex])
   const currencyBalances = useMemo<InventoryCurrencyBalance[]>(() => {
     const userCurrency = (user?.currency || {}) as Record<string, number>
 
@@ -686,10 +667,6 @@ export function InventoryList() {
         selectedItemDisplayPlacement.subCategory === 'tms'
       ),
     [selectedItemDisplayPlacement],
-  )
-  const selectedMove = useMemo(
-    () => (selectedItem?.moveId ? getMove(selectedItem.moveId) : undefined),
-    [selectedItem],
   )
 
   const activeDisplayLabel = getInventoryDisplayLabel(
@@ -1189,12 +1166,10 @@ export function InventoryList() {
           ) : undefined
         }
       >
-        {selectedItem?.moveId && selectedMove && (
-          <TmMoveDetails
-            item={selectedItem}
-            move={selectedMove}
-            pokedexByForm={pokedexByForm}
-          />
+        {selectedItem?.moveId && (
+          <Suspense fallback={<p className="text-sm text-game-muted" role="status">Loading move details…</p>}>
+            <TmMoveDetails itemName={selectedItem.name} moveId={selectedItem.moveId} />
+          </Suspense>
         )}
       </GameInfoModal>
       <ScratchCardModal
@@ -1248,31 +1223,6 @@ export function InventoryList() {
         </Suspense>
       )}
     </div>
-  )
-}
-
-function TmMoveDetails({
-  item,
-  move,
-  pokedexByForm,
-}: {
-  item: (typeof items)[number]
-  move: MoveConfig
-  pokedexByForm: PokedexProgressByForm
-}) {
-  const sourceKind = item.name.startsWith('HM') ? 'hm' : 'tm'
-  const presentation = useMemo(
-    () =>
-      getMovePresentation(move, {
-        source: { kind: sourceKind, label: item.name },
-      }),
-    [item.name, move, sourceKind],
-  )
-
-  return (
-    <MoveFieldNote presentation={presentation}>
-      <MoveLearnerList move={move} progressByForm={pokedexByForm} />
-    </MoveFieldNote>
   )
 }
 

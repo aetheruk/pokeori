@@ -1,64 +1,45 @@
 'use client'
 
 import { Loader2, UserCheck, Users, UserX } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
+import useSWR from 'swr'
 import {
   acceptFriendRequest,
-  getFriendsList,
-  getPendingRequests,
   rejectFriendRequest,
 } from '@/app/(frontend)/game/trainer/friend-actions'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
 import { SectionDivider } from '@/components/ui/section-divider'
+import { useUser } from '@/context/UserContext'
 import { getIcon } from '@/data/user'
+import { isAuthenticationError } from '@/utilities/auth/session-policy'
+import { fetchFriendsOverview, friendsOverviewKey } from './friends-cache'
 import { TrainerModal } from './trainer-modal'
 import { TrainerRow } from './trainer-row'
 import type { PublicTrainerSummary } from './types'
 
 export function FriendsList() {
-  const [friends, setFriends] = useState<PublicTrainerSummary[]>([])
-  const [pendingRequests, setPendingRequests] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const { user } = useUser()
+  const key = user?.id && !user.kidMode ? friendsOverviewKey(user.id) : null
+  const { data, error, isLoading, mutate } = useSWR(key, fetchFriendsOverview, {
+    dedupingInterval: 5_000,
+    revalidateOnMount: true,
+    shouldRetryOnError: (err) => !isAuthenticationError(err),
+  })
+  const snapshot = isAuthenticationError(error) ? undefined : data
+  const friends = snapshot?.friends ?? []
+  const pendingRequests = snapshot?.pendingRequests ?? []
+  const loadError = error ? 'Friends could not be refreshed. Check your connection and try again.' : null
   const [pendingActionId, setPendingActionId] = useState<string | null>(null)
   const [selectedTrainer, setSelectedTrainer] =
     useState<PublicTrainerSummary | null>(null)
-  const router = useRouter()
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
-    setIsLoading(true)
-    setLoadError(null)
-    try {
-      const [friendsResult, requestsResult] = await Promise.all([
-        getFriendsList(),
-        getPendingRequests(),
-      ])
-
-      if (friendsResult.success) {
-        setFriends(friendsResult.data || [])
-      } else {
-        setLoadError('Friends could not be loaded. Try again shortly.')
-      }
-      if (requestsResult.success) {
-        setPendingRequests(requestsResult.data || [])
-      } else {
-        setLoadError('Friend requests could not be loaded. Try again shortly.')
-      }
-    } catch (error) {
-      console.error(error)
-      setLoadError(
-        'Friends could not be loaded. Check your connection and try again.',
-      )
-    } finally {
-      setIsLoading(false)
-    }
+  const loadData = () => { void mutate().catch(() => {}) }
+  const finishRequest = (requestId: string) => {
+    void mutate((current) => current ? {
+      ...current,
+      pendingRequests: current.pendingRequests.filter(({ id }) => id !== requestId),
+    } : current, { revalidate: true }).catch(() => {})
   }
 
   const handleAccept = async (requestId: string) => {
@@ -67,11 +48,12 @@ export function FriendsList() {
       const result = await acceptFriendRequest(requestId)
       if (result.success) {
         toast.success('Friend request accepted!')
-        router.refresh()
-        loadData()
+        finishRequest(requestId)
       } else {
         toast.error(result.error || 'Failed to accept request')
       }
+    } catch {
+      toast.error('Could not confirm the friend request. Try again.')
     } finally {
       setPendingActionId(null)
     }
@@ -83,11 +65,12 @@ export function FriendsList() {
       const result = await rejectFriendRequest(requestId)
       if (result.success) {
         toast.success('Friend request rejected')
-        router.refresh()
-        loadData()
+        finishRequest(requestId)
       } else {
         toast.error(result.error || 'Failed to reject request')
       }
+    } catch {
+      toast.error('Could not confirm the friend request. Try again.')
     } finally {
       setPendingActionId(null)
     }
@@ -114,7 +97,7 @@ export function FriendsList() {
             </p>
           </div>
         </div>
-        {isLoading ? (
+        {(!snapshot && (isLoading || !key) && !loadError) && (
           <div
             className="flex flex-col items-center justify-center gap-4 py-20"
             role="status"
@@ -125,7 +108,8 @@ export function FriendsList() {
               Loading friends…
             </p>
           </div>
-        ) : loadError ? (
+        )}
+        {loadError && (
           <div
             className="flex flex-col items-center gap-3 rounded-md border border-game-danger/25 bg-game-danger/5 px-5 py-10 text-center text-sm font-medium text-game-danger"
             role="alert"
@@ -141,7 +125,8 @@ export function FriendsList() {
               Try again
             </Button>
           </div>
-        ) : (
+        )}
+        {snapshot && (
           <>
             {/* Pending Requests */}
             {pendingRequests.length > 0 && (
