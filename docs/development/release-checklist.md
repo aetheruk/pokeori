@@ -4,7 +4,7 @@ Use this checklist before deploying gameplay, schema, security, or generated-dat
 changes.
 
 ## Security
-- Run `bun outdated` and `bun run security:audit` when updating dependencies. Keep Payload packages on matching versions (currently 3.93.0) and Sharp on 0.35.5. `typescript6` is intentionally pinned to TypeScript 6 for the content editor's TypeScript compiler API; the app uses the latest TypeScript separately. Overrides keep fast-copy, shell-quote, and source-map-js on patched releases, while Sass 1.105.1 removes the unpatched braces dependency from the old watcher chain. The audit verifies the admin-only unlock policy for the known Payload advisory, checks the local `deepmerge@4.3.1` prototype-key patch, and checks the installed `graphql-scalars` version against its advisory before allowing the known safe package. It rejects other advisories.
+- Run `bun outdated` and `bun run security:audit` when updating dependencies. Keep Payload packages on matching releases (currently 3.97.0), GraphQL on their supported 16.x major, and Sharp on 0.35.6. `typescript6` is intentionally pinned to TypeScript 6 for the content editor's compiler API. Payload 3.97 uses its own Mongoose 9 pin and no longer installs `deepmerge`; keep the dependency regression check passing. Preserve the remaining security overrides and audit checks.
 - Rotate credentials known to have been exposed to unauthorized parties.
 - Confirm production has `DATABASE_URI`, `PAYLOAD_SECRET`, and `RESEND_API_KEY`.
 - Confirm GitHub Actions has `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` as a build secret and Coolify has the same stable value at runtime. Keep the unlinked `pokeori-production` GHCR package and its registry build cache private.
