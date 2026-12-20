@@ -132,6 +132,10 @@ export default function TcgExplorerPage({
     card: TcgCard
     set: TcgSet
   } | null>(null)
+  const openCatalogCard = useCallback(
+    (card: TcgCard, set: TcgSet) => setSelectedCard({ card, set }),
+    [],
+  )
   const [redistributing, setRedistributing] = useState(false)
   const [bulkRedistributing, setBulkRedistributing] = useState(false)
   const [rewardSummary, setRewardSummary] = useState<RewardSummary | null>(null)
@@ -789,9 +793,9 @@ export default function TcgExplorerPage({
                   <TcgCardItem
                     card={card}
                     set={set}
-                    entry={entriesByCard[card.id]}
+                    ownedQuantity={entriesByCard[card.id]?.quantity ?? 0}
                     slot={index + 1}
-                    onClick={() => setSelectedCard({ card, set })}
+                    onSelect={openCatalogCard}
                   />
                 </div>
               )
@@ -1416,17 +1420,17 @@ function TcgSetMark({
 
 const TcgCardItem = memo(function TcgCardItem({
   card,
-  entry,
+  set,
+  ownedQuantity,
   slot,
-  onClick,
+  onSelect,
 }: {
   card: TcgCard
   set: TcgSet
-  entry?: { quantity: number }
+  ownedQuantity: number
   slot: number
-  onClick: () => void
+  onSelect: (card: TcgCard, set: TcgSet) => void
 }) {
-  const ownedQuantity = entry?.quantity ?? 0
   const isOwned = ownedQuantity > 0
   const imageSrc = isOwned
     ? card.images.small || card.images.large
@@ -1436,7 +1440,7 @@ const TcgCardItem = memo(function TcgCardItem({
     <button
       type="button"
       data-haptic-disabled="true"
-      onClick={isOwned ? onClick : undefined}
+      onClick={isOwned ? () => onSelect(card, set) : undefined}
       disabled={!isOwned}
       aria-label={getTcgCardAccessibleLabel({
         isOwned,

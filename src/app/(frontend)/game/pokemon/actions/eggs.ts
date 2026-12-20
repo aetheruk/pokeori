@@ -12,27 +12,14 @@ import {
   resolveEggRarity,
 } from '@/utilities/day-care/eggs'
 import { getUser } from './utils'
+import { loadPokemonBoxEggsForUser } from '@/utilities/pokemon/box-read'
 import { getEconomyActionErrorMessage, runEconomyAction } from '@/utilities/economy/transactions'
 
 export async function getEggsForBox() {
   const user = await getUser()
   if (!user) throw new Error('Unauthorized')
   const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'user-eggs' as any,
-    where: { and: [{ user: { equals: user.id } }, { status: { equals: 'incubating' } }] },
-    sort: '-createdAt',
-    pagination: false,
-    depth: 0,
-  })
-  return docs.map((egg: any) => ({
-    id: egg.id,
-    foundAt: egg.foundAt,
-    hatchAt: egg.hatchAt,
-    rarity: resolveEggRarity(egg.rarity),
-    sourceLocation: egg.sourceLocation,
-    sourceBackground: egg.sourceBackground,
-  }))
+  return loadPokemonBoxEggsForUser(payload, user.id)
 }
 
 export async function hatchEgg(eggId: string, clientActionId: string) {

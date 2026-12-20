@@ -42,18 +42,6 @@ Do not enable `cacheComponents` or `partialPrefetching` as a configuration-only 
 
 References: [Next.js navigation](https://nextjs.org/docs/app/getting-started/linking-and-navigating), [nonce CSP limitations](https://nextjs.org/docs/app/guides/content-security-policy), and the installed Next.js migration/partial-prefetching guides under `node_modules/next/dist/docs/01-app/02-guides/`.
 
-## Client-first menu experiment
-
-Compared a local v0.69.157 standalone build and a client-first prototype on the same synthetic 390 × 844 touch Chromium setup with 90 ms latency, 10/3 Mbps network emulation, 2× CPU slowdown, and a player with 160 Pokémon and an unlocked binder. Both versions used the same locally bundled Nunito Sans font and ordinary Bun launcher. This small sample is directional, not a device measurement or a latency SLA. No additional eager loading or global Next cache policy was added to the release candidate.
-
-The prototype retained initial server-rendered document loads, made authenticated in-app menu responses smaller, and fetched missing data through per-account SWR. Some first visits (notably Bag) improved, but warmed main tabs commonly picked up an additional route request. First Pokédex also took longer even though a warmed revisit improved. Artisan, MoveDex and AbilityDex did not show a consistent win. Carddex first entry looked promising, but this version did not establish a reliable improvement without a more careful pass on catalogue loading and binder deep links. We kept the existing routing and page reads rather than trade common warm navigation for uneven first-load gains.
-
-For orientation, median tap-to-usable in the two broad runs was roughly 0.88 → 0.48 s on first Bag visit, 0.08 → 0.15 s on a warmed Bag revisit, and 0.54 → 0.94 s on first Pokédex visit. One run hit the existing sync rate limit during a long sequence of rapid switches, so the numbers are illustrative. They do not quantify a production speedup or a change to the startup time.
-
-The smaller change uses native history for Trainer sections. `/game?section=…` stays shareable, back/forward continues to work, and section changes no longer request another Trainer server route. Data particular to a section may still be fetched. For normal successful catches, the server also returns the final quantities of spent and awarded items, including zero for a spent last item. The existing per-account receipt overlay gives Bag the confirmed amounts while other affected data reconciles normally. This is not a full client-owned game state: the server still decides outcomes and balances, and the transaction and idempotency rules are unchanged.
-
-`scripts/benchmark-menu-navigation.cjs` exercises first and repeat visits to the main menus, Trainer sections and Dex pages on an isolated standalone build. Run it with `PROFILE=mobile SAMPLES=2 CHROME_PATH=/path/to/chromium`; use the synthetic fixture from `scripts/prepare-production-smoke.ts` and seed Pokémon plus a Deck Box and a binder. Use `ROLE=admin MENU_FILTER=trainer-events` to check the admin-only section separately. `scripts/compare-menu-benchmarks.cjs baseline.jsonl candidate.jsonl` reports usable-content timings, request counts, sample counts and rate-limit errors. Run the same settings against both builds, and compare traces rather than treating a single timing as proof.
-
 ## Verification
 
 `e2e/pwa-startup.pw.ts` checks the launch screen at phone width, with Next's JavaScript held and external artwork unavailable. It also checks the bottom-centred Loading chip, reduced motion, dismissal at hydration and the CSS-only escape when app scripts stay stalled.

@@ -73,7 +73,8 @@ export function TrainerDashboard() {
   )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
   const isKidMode = user?.kidMode === true
-  const activeTab = resolveTrainerSection(requestedSection ?? undefined, {
+  const [pendingSection, setPendingSection] = useState<TrainerSection | null>(null)
+  const activeTab = resolveTrainerSection(pendingSection ?? requestedSection ?? undefined, {
     isAdmin: user?.isAdmin === true,
     hasDeckBox,
     isKidMode,
@@ -213,9 +214,25 @@ export function TrainerDashboard() {
     TABS.find((tab) => tab.id === activeTab)?.component || TABS[0].component
   const selectSection = (section: TrainerSection) => {
     const href = getTrainerSectionHref(section)
-    if (`${window.location.pathname}${window.location.search}` !== href)
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      setPendingSection(section)
       window.history.pushState(null, '', href)
+    }
   }
+
+  useEffect(() => {
+    const onPopState = () => setPendingSection(null)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => {
+    if (!pendingSection) return
+    if (pendingSection === (requestedSection ?? 'profile') ||
+      `${window.location.pathname}${window.location.search}` !== getTrainerSectionHref(pendingSection)) {
+      setPendingSection(null)
+    }
+  }, [pendingSection, requestedSection])
 
   useEffect(() => {
     // A cached snapshot may not yet contain a newly acquired gate item.
