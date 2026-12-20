@@ -1,7 +1,9 @@
 # Bun ahead-of-time compilation
 
-The production container still starts the ordinary Bun standalone server. The
-native compiler in Bun 1.5 is an opt-in experiment.
+The default Docker target starts the Bun 1.5 native server. Verify it with
+`bash scripts/ci/smoke-native-container.sh` before releasing a runtime change.
+The `runner` Docker target and local `bun run start` retain the ordinary Bun
+standalone server as a fallback.
 
 - Run `bun run build:aot`, or `bun run precompile:standalone` after a fresh
   `bun run build:standalone`. Build on the intended runtime platform.

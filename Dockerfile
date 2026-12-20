@@ -85,3 +85,16 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD wget -q -T 10 -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
 CMD ["bun", "server.js"]
+
+FROM runner AS native-builder
+
+# Edge Open Graph rendering is unused here and triggers a Bun 1.5 verifier
+# error. Retain the traced files for dependencies that resolve at runtime.
+RUN bun compile ./server.js '.next/server/**/*.js' \
+    --asset .next --asset public --asset node_modules/@img \
+    --external '*/@vercel/og/index.edge.js' --aot-allow-code-from-disk \
+    --outfile /tmp/pokeori-aot
+
+FROM runner AS native-runner
+COPY --from=native-builder --chown=pokeori:pokeori /tmp/pokeori-aot /app/pokeori-aot
+CMD ["/app/pokeori-aot"]
