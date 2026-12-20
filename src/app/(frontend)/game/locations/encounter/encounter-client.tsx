@@ -27,6 +27,7 @@ import {
   isMidEncounterUsableItem,
 } from '@/data/items/types'
 import { cn } from '@/lib/utils'
+import type { ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import { recoverGameAction } from '@/utilities/games/action-recovery'
 import { canBeginEarlyCapture, getCaptureRingScale } from '@/utilities/pokemon/capture-timing'
 import { resolveEncounterMusic } from '@/utilities/pokemon/encounter-music'
@@ -582,7 +583,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     returnPathParam?.startsWith('/') && !returnPathParam.startsWith('//')
       ? returnPathParam
       : null
-  const { user, refreshUser } = useUser()
+  const { user, refreshUser, applyConfirmedResources } = useUser()
   const [encounter, setEncounter] = useState<EncounterData | null>(null)
   const returnPath =
     (encounter?.gridAdventureContext
@@ -1274,6 +1275,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             keepNetLost?: boolean
             throwQuality?: ThrowQuality
             throwStageBonus?: number
+            confirmedResources?: ConfirmedGameResources
             expeditionProgress?: {
               expeditionId: string
               expeditionName: string
@@ -1286,6 +1288,9 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               status: 'active' | 'ready_to_claim' | 'failed'
               progressed: boolean
             }
+          }
+          if (captureData.confirmedResources) {
+            void applyConfirmedResources(captureData.confirmedResources).catch(console.error)
           }
           if (captureData.secondChance) {
             setEncounter((current) => current ? {
@@ -1313,7 +1318,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             throwFrom: current?.throwFrom ?? throwInput.visual.from,
             throwTarget: current?.throwTarget ?? throwInput.visual.target,
           }))
-          // refreshUser() - Deferred to result screen exit
+          // The confirmed bag balance is visible now; other data refreshes on return.
 
           // Check for card rewards
           const rewards = captureData.rewards
@@ -1373,7 +1378,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         )
       }
     },
-    [isCapturing, balls, selectedBallIndex, exitExpiredEncounter],
+    [isCapturing, balls, selectedBallIndex, exitExpiredEncounter, applyConfirmedResources],
   )
 
   const handleQteComplete = useCallback(

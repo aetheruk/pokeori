@@ -116,6 +116,7 @@ import {
   setUserInventoryMap,
   setUserPokedexMap,
 } from '@/utilities/user-state'
+import { readConfirmedCatchResources } from './confirmed-catch-resources'
 
 async function recordEncounterExpeditionResult(
   userId: string,
@@ -1126,6 +1127,8 @@ export async function attemptCapture(
       }
     }
 
+    const affectedItemIds = [ballItemId, ...summary.items.map(({ id }) => id)]
+
     // Handle Location Item Use On Catch
     if (location?.requiredItem?.useOnCatch) {
       const currentInventory = await getUserInventoryMap(payload as any, user.id)
@@ -1133,6 +1136,7 @@ export async function attemptCapture(
       if (item > 0) {
         currentInventory[location.requiredItem!.id] = item - 1
         await setUserInventoryMap(payload as any, user.id, currentInventory)
+        affectedItemIds.push(location.requiredItem!.id)
         const itemDef = items.find((i) => i.id === location.requiredItem!.id)
         const itemName = itemDef?.name || location.requiredItem!.id
         messages.push(`Your ${itemName} disappears!`)
@@ -1153,6 +1157,12 @@ export async function attemptCapture(
       pokemon: caughtPokemon,
     }, { payload, req })
 
+    const expeditionResult = await recordEncounterExpeditionResult(
+      user.id,
+      state,
+      true,
+      transaction,
+    )
     const response = {
       success: true,
       caught: true,
@@ -1167,16 +1177,17 @@ export async function attemptCapture(
       pokemonId: state.pokemonId,
       throwQuality,
       throwStageBonus,
-      expeditionProgress: undefined as any,
+      expeditionProgress: expeditionResult.expedition,
+      // Chronicle and Safari have their own ball inventories. Refresh other
+      // affected data through the existing scoped read after the result.
+      confirmedResources: isSafari ? undefined : await readConfirmedCatchResources({
+        payload,
+        req,
+        userId: user.id,
+        pokemonId: caughtPokemon.id,
+        itemIds: affectedItemIds,
+      }),
     }
-
-    const expeditionResult = await recordEncounterExpeditionResult(
-      user.id,
-      state,
-      true,
-      transaction,
-    )
-    response.expeditionProgress = expeditionResult.expedition
 
     await setIdempotentResult(captureResultKey, response, 300)
     await setIdempotentResult(
