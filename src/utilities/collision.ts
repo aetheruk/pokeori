@@ -31,7 +31,7 @@ export async function getCollisionMask(url: string): Promise<CollisionMask> {
 
   return new Promise((resolve, reject) => {
     const img = new Image()
-    img.crossOrigin = 'Anonymous'
+    img.crossOrigin = 'anonymous'
     img.src = url
     img.onload = () => {
       try {

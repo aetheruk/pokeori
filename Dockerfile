@@ -2,11 +2,11 @@
 
 # Bun is the package manager, build runtime, and production runtime. Keep the
 # image on the same stable patch used by packageManager in package.json.
-FROM mirror.gcr.io/oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS base
+FROM mirror.gcr.io/oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS base
 WORKDIR /app
 
 # Keep the package-manager, build, and runtime image on one exact Bun release.
-RUN test "$(bun --version)" = "1.4.4"
+RUN test "$(bun --version)" = "1.5.0"
 
 # Apply current Alpine security updates while keeping the Bun base image pinned.
 RUN apk upgrade --no-cache && apk add --no-cache libc6-compat
@@ -16,7 +16,6 @@ RUN apk upgrade --no-cache && apk add --no-cache libc6-compat
 # downloads even when the dependency layer must be rebuilt.
 FROM base AS deps
 COPY package.json bun.lock ./
-COPY patches ./patches
 RUN --mount=type=cache,id=pokeori-bun-cache,target=/root/.bun/install/cache,sharing=locked \
     NODE_ENV=development bun install --frozen-lockfile
 

@@ -122,7 +122,8 @@ const nextConfig = {
   },
   serverExternalPackages: [
     'payload',
-    '@payloadcms/next',
+    // Bundle the Next integration so Turbopack can process Payload UI SCSS.
+    // Loading it as a runtime external breaks the standalone admin routes.
     '@payloadcms/graphql',
     '@payloadcms/db-mongodb',
     '@payloadcms/email-resend',
