@@ -1,6 +1,6 @@
 {
   "name": "pokeori",
-  "version": "0.69.156",
+  "version": "0.69.157",
   "description": "Pokeori field-journal adventure game",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
     "build": "bun --bun next build --turbopack",
     "build:standalone": "bun run build && cp -R public .next/standalone/public && bun scripts/generate-game-image-manifest.ts .next/standalone/public && mkdir -p .next/standalone/.next && cp -R .next/static .next/standalone/.next/static",
     "build:aot": "bun run build:standalone && bun run precompile:standalone",
-    "precompile:standalone": "cd .next/standalone && bun compile ./server.js '.next/server/**/*.js' --asset .next --asset public --asset node_modules/@img --external '*/@vercel/og/index.edge.js' --aot-allow-code-from-disk --outfile ./pokeori-aot",
+    "precompile:standalone": "bun scripts/prepare-native-image-cache.ts .next/standalone && cd .next/standalone && bun compile ./server.js '.next/server/**/*.js' --asset .next --asset public --asset node_modules/@img --external '*/@vercel/og/index.edge.js' --aot-allow-code-from-disk --outfile ./pokeori-aot",
     "dev": "pkill redis-server || true; concurrently --kill-others -n redis,next -c blue,magenta \"./tools/redis-stable/src/redis-server\" \"bun --bun next dev --turbo --experimental-https\"",
     "content-editor": "bun run --cwd tools/content-editor dev",
     "content-editor:build": "bun run --cwd tools/content-editor build",
