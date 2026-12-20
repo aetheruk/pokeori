@@ -87,10 +87,12 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 CMD ["bun", "server.js"]
 
 FROM runner AS native-builder
+COPY --chown=pokeori:pokeori scripts/prepare-native-image-cache.ts /tmp/prepare-native-image-cache.ts
 
 # Edge Open Graph rendering is unused here and triggers a Bun 1.5 verifier
 # error. Retain the traced files for dependencies that resolve at runtime.
-RUN bun compile ./server.js '.next/server/**/*.js' \
+RUN bun /tmp/prepare-native-image-cache.ts && \
+    bun compile ./server.js '.next/server/**/*.js' \
     --asset .next --asset public --asset node_modules/@img \
     --external '*/@vercel/og/index.edge.js' --aot-allow-code-from-disk \
     --outfile /tmp/pokeori-aot

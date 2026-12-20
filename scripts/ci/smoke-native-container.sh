@@ -69,4 +69,8 @@ curl -fsS --max-time 20 -o /dev/null "$base/_next/${css#/app/.next/}"
 curl -fsS --max-time 30 -D "$work/image-headers" -o "$work/image" \
   "$base/_next/image?url=%2Ffallback%2Fskills%2Fartisan-v2.png&w=64&q=75"
 grep -qi '^content-type: image/' "$work/image-headers"
+curl -fsS --max-time 30 -D "$work/cached-image-headers" -o "$work/cached-image" \
+  "$base/_next/image?url=%2Ffallback%2Fskills%2Fartisan-v2.png&w=64&q=75"
+grep -Eqi '^x-nextjs-cache: HIT[[:space:]]*$' "$work/cached-image-headers"
+cmp "$work/image" "$work/cached-image"
 echo 'Native server, transactional database, Redis, auth, CMS and image optimisation passed.'

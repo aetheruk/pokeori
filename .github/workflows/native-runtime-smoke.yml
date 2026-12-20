@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'Dockerfile'
+      - '.dockerignore'
+      - 'scripts/prepare-native-image-cache.ts'
       - 'package.json'
       - 'bun.lock'
       - '.bun-version'
