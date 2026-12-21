@@ -18,6 +18,7 @@ import {
 } from '@/data/ruins-of-alph'
 import { subCategories } from '@/data/sub-region-map'
 import { tasks } from '@/data/tasks'
+import { getTrainerSpriteUrl } from '@/data/trainers'
 import type { TaskCondition } from '@/data/types'
 import { applyQuestionBonusToCatchRate, getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -65,6 +66,22 @@ function eligible(data: RequirementData, entry: { requirements?: TaskCondition[]
 }
 
 describe('Ruins of Alph opening', () => {
+  test('the researcher uses the Ruin Maniac portrait in cards and dialogue', () => {
+    const portrait = { type: 'trainer', id: 'ruin-maniac' } as const
+    const smeargle = { type: 'pokemon', id: '235' } as const
+    expect(getTrainerSpriteUrl(portrait.id)).toBe('/sprites/trainers/ruin-maniac.avif')
+    for (const task of [introduction, followup]) {
+      expect(task.icon).toEqual(portrait)
+      const dialogue = task.enterModal?.filter(({ title }) => title === 'Researcher') ?? []
+      expect(dialogue.length).toBeGreaterThan(0)
+      for (const step of dialogue) expect(step.icon).toEqual(portrait)
+    }
+    expect(followup.exitModal?.icon).toEqual(portrait)
+    expect(introduction.enterModal?.find(({ title }) => title === 'Route 32')?.icon).toEqual(smeargle)
+    expect(introduction.exitModal?.icon).toEqual(smeargle)
+    expect(artistTask.icon).toEqual(smeargle)
+  })
+
   test('Roland unlocks the Route 32 task and its completion opens one outdoor card', () => {
     expect(introduction.subCategory).toBe('Violet City')
     expect(eligible(state({ trainer: 'picnicker-liz' }), introduction)).toBe(false)

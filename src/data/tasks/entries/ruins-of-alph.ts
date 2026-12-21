@@ -9,7 +9,7 @@ import {
 } from '../../ruins-of-alph'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
-const researcher = { type: 'trainer', id: 'researcher-m' } satisfies TaskIcon
+const researcher = { type: 'trainer', id: 'ruin-maniac' } satisfies TaskIcon
 const smeargle = { type: 'pokemon', id: '235' } satisfies TaskIcon
 
 function dialogue(background: string, steps: [string, string, string?][]): TaskEnterModalStep[] {
