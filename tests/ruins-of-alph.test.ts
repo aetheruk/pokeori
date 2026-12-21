@@ -67,8 +67,8 @@ function eligible(data: RequirementData, entry: { requirements?: TaskCondition[]
 
 describe('Ruins of Alph opening', () => {
   test('the researcher uses the Ruin Maniac portrait in cards and dialogue', () => {
-    const portrait = { type: 'trainer', id: 'ruin-maniac' }
-    const smeargle = { type: 'pokemon', id: '235' }
+    const portrait = { type: 'trainer', id: 'ruin-maniac' } as const
+    const smeargle = { type: 'pokemon', id: '235' } as const
     expect(getTrainerSpriteUrl(portrait.id)).toBe('/sprites/trainers/ruin-maniac.avif')
     for (const task of [introduction, followup]) {
       expect(task.icon).toEqual(portrait)
