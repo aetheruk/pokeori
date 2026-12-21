@@ -38,6 +38,7 @@ import { route29Battles } from './entries/route-29'
 import { route30Battles } from './entries/route-30'
 import { route31Battles } from './entries/route-31'
 import { route32Battles } from './entries/route-32'
+import { ruinsOfAlphBattles } from './entries/ruins-of-alph'
 import { newRootsBattles } from '../new-roots-challenge'
 import { violetGymBattles } from './entries/violet-gym'
 import { sproutTowerBattles } from './entries/sprout-tower'
@@ -90,6 +91,7 @@ const authoredBattles: BattleConfig[] = [
   ...route30Battles,
   ...route31Battles,
   ...route32Battles,
+  ...ruinsOfAlphBattles,
   ...sproutTowerBattles,
   ...violetGymBattles,
   ...newRootsBattles,

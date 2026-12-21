@@ -1836,7 +1836,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     const availableEncounterItems = supportsEncounterItems
       ? getAvailableEncounterItemChoices(item.type === 'location')
       : []
-    const encounterPreviews: EncounterPreview[] = encounters
+    const previewSlots: EncounterPreview[] = encounters
       .map((enc: any, index: number) => {
         const formId = getEncounterFormId(enc)
         if (!formId) return null
@@ -1868,6 +1868,10 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
           preview !== null,
       )
       .sort((a: EncounterPreview, b: EncounterPreview) => Number(a.isLocked) - Number(b.isLocked))
+    // A form can use mutually exclusive slots to change its odds after a
+    // milestone. Don't show the inactive slot as a second, locked Pokémon.
+    const availableForms = new Set(previewSlots.filter((slot) => !slot.isLocked).map((slot) => slot.formId))
+    const encounterPreviews = previewSlots.filter((slot) => !slot.isLocked || !availableForms.has(slot.formId))
     const selectedLockedEncounter = encounterPreviews.find(
       (preview: EncounterPreview) =>
         preview.key === expandedLockedEncounterKey && preview.isLocked,

@@ -34,6 +34,7 @@ describe('Slight Glimmer', () => {
 
   test('Rock Smash catches do not inherit the normal West capture rewards', async () => {
     const capture = await Bun.file('src/app/(frontend)/game/locations/encounter/actions/capture.ts').text()
-    expect(capture).toMatch(/if\s*\(\s*!state\.rockSmashGameId\s*&&\s*location\?\.rewards\s*\)\s*rewardsToGrant\.push\(\.\.\.location\.rewards\)/)
+    expect(capture).toMatch(/const authoredRewards\s*=\s*!state\.rockSmashGameId\s*\?\s*location\?\.rewards\s*\|\|\s*\[\]\s*:\s*\[\]/)
+    expect(capture).toContain('...await getRockSmashCaptureRewards(state.rockSmashGameId, caught')
   })
 })
