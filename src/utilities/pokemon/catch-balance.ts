@@ -1,4 +1,5 @@
 import type { AbilityEffect } from '@/data/abilities'
+import { ALPH_GRAFFITI_ARTIST_CATCH_ID } from '@/data/ruins-of-alph'
 import { matchesAbilityEffectCondition } from '@/utilities/pokemon/encounter-ability-runtime'
 
 export type ThrowQuality = 'poor' | 'nice' | 'great' | 'excellent'
@@ -75,6 +76,7 @@ export function getStartingCatchRate(
   locationId?: string,
 ): number {
   if (locationId === TUTORIAL_CATCH_LOCATION_ID) return 255
+  if (locationId === ALPH_GRAFFITI_ARTIST_CATCH_ID) return 0
 
   // Smoothstep joins the unchanged low-level odds and the capped penalty
   // without a jump in difficulty at either end.

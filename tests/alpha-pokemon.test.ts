@@ -345,6 +345,7 @@ describe('Alpha Pokémon', () => {
       .sort()
     expect(enabled).toEqual(
       [
+        'charmander-den-growlithe-battle',
         'dark-cave-east-battle',
         'dark-cave-west-battle',
         'digletts-cave-battle',
@@ -362,6 +363,7 @@ describe('Alpha Pokémon', () => {
         'rock-tunnel-b1f-se',
         'route-1-battle',
         'route-10-battle',
+        'route-10-plant-store-room-battle',
         'route-11-battle',
         'route-12-battle',
         'route-13-battle',
@@ -375,13 +377,19 @@ describe('Alpha Pokémon', () => {
         'route-3-battle',
         'route-30-battle',
         'route-31-battle',
+        'route-32-battle',
         'route-4-battle',
         'route-5-battle',
         'route-6-battle',
         'route-7-battle',
         'route-8-battle',
         'route-9-battle',
+        'ruins-of-alph-outside-battle',
+        'sprout-tower-2f-battle',
+        'sprout-tower-b2f-battle',
+        'vermilion-squirtle-cove-open-battle',
         'viridian-forest-battle',
+        'viridian-secret-garden-open-battle',
       ].sort(),
     )
     expect(

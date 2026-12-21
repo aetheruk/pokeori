@@ -17,6 +17,20 @@ function rod(level: number, reactionTime: number, poliwagWeight: number): Fishin
   }
 }
 
+export const route31PondFishingSettings: FishingGameConfig['settings'] = {
+  sky: '/games/run/backgrounds/sky.avif',
+  scene: {
+    portraitBackground: '/backgrounds/fishing-pond-portrait.avif',
+    waterStyle: 'pond',
+    waterline: { portrait: 58 },
+  },
+  rods: {
+    old: rod(10, 900, 15),
+    good: rod(20, 800, 60),
+    super: rod(40, 700, 80),
+  },
+}
+
 export const route31Fishing: FishingGameConfig[] = [
   {
     ...route31Activity,
@@ -27,18 +41,6 @@ export const route31Fishing: FishingGameConfig[] = [
     criteria: [{ type: 'item_owned', targetId: 'old-rod' }],
     rewards: [],
     gameType: 'fishing',
-    settings: {
-      sky: '/games/run/backgrounds/sky.avif',
-      scene: {
-        portraitBackground: '/backgrounds/fishing-pond-portrait.avif',
-        waterStyle: 'pond',
-        waterline: { portrait: 58 },
-      },
-      rods: {
-        old: rod(10, 900, 15),
-        good: rod(20, 800, 60),
-        super: rod(40, 700, 80),
-      },
-    },
+    settings: route31PondFishingSettings,
   },
 ]

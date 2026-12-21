@@ -21,6 +21,7 @@ import { route29FieldObservationEntries } from './entries/route-29'
 import { route30FieldObservationEntries } from './entries/route-30'
 import { route31FieldObservationEntries } from './entries/route-31'
 import { route32FieldObservationEntries } from './entries/route-32'
+import { ruinsOfAlphFieldObservationEntries } from './entries/ruins-of-alph'
 import { sproutTowerFieldObservationEntries } from './entries/sprout-tower'
 import { darkCaveWestFieldObservationEntries } from './entries/dark-cave-west'
 import { darkCaveEastFieldObservationEntries } from './entries/dark-cave-east'
@@ -46,6 +47,7 @@ export const fieldObservationGames: FieldObservationConfig[] = [
   ...route30FieldObservationEntries,
   ...route31FieldObservationEntries,
   ...route32FieldObservationEntries,
+  ...ruinsOfAlphFieldObservationEntries,
   ...sproutTowerFieldObservationEntries,
   ...darkCaveWestFieldObservationEntries,
   ...darkCaveEastFieldObservationEntries,
