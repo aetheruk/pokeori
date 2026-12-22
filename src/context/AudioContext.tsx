@@ -251,17 +251,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       midiMusicRef.current?.stop()
       midiMusicRef.current = null
 
-      if (cryAudioRef.current) {
-        cryAudioRef.current.pause()
-        cryAudioRef.current.currentTime = 0
-      }
-
+      cryPlayTokenRef.current += 1
+      releaseAudio(cryAudioRef.current)
+      cryAudioRef.current = null
       for (const { pool } of sfxPoolsRef.current.values()) {
-        for (const audio of pool) {
-          audio.pause()
-          audio.currentTime = 0
-        }
+        for (const audio of pool) releaseAudio(audio)
       }
+      sfxPoolsRef.current.clear()
     },
     [
       clearFadeInterval,
@@ -667,6 +663,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       clearStopMusicTimer()
       musicGenerationRef.current += 1
       pendingMusicRef.current = null
+      cryPlayTokenRef.current += 1
 
       if (musicRef.current) {
         releaseAudio(musicRef.current)

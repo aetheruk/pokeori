@@ -349,6 +349,14 @@ export function useArcadeSession(
       )
         void save(false)
     }
+    const visibility = () => {
+      cancelAnimationFrame(frameId)
+      lastTime = 0
+      accumulator = 0
+      if (!disposed && !document.hidden && roundRef.current) frameId = requestAnimationFrame(frame)
+    }
+    roundRef.current = null
+    document.addEventListener('visibilitychange', visibility)
     abandonRef.current = () => save(true)
 
     void (async () => {
@@ -381,11 +389,12 @@ export function useArcadeSession(
         alpha: 1,
       }
       setSimulation(round.simulation)
-      frameId = requestAnimationFrame(frame)
+      visibility()
     })()
 
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', visibility)
       cancelAnimationFrame(frameId)
     }
   }, [encounter.id, encounter.settings, gameType, actions])

@@ -209,3 +209,11 @@ Run `bun test tests/phase12.test.ts` for phase 12 regression coverage. This is i
 Run `bun test tests/phase13.test.ts` for phase 13 regression coverage. This is included in `bun run perf:check`.
 
 Run `bun test tests/phase14.test.ts` for phase 14 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase15.test.ts` for phase 15 regression coverage. This is included in `bun run perf:check`.
+
+After seeding the isolated 160-Pokémon fixture, run
+`POKEORI_MOBILE_SOAK=1 bun run test:e2e --config playwright.performance.config.ts mobile-soak`.
+The 30-minute touch Chromium test repeats Explore, Box, inspection and scrolling.
+Compare retained heap, DOM nodes, listener counts and long tasks after warmup.
+Repeat foreground and background checks on a physical iPhone separately.
