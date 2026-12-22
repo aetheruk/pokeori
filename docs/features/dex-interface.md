@@ -37,13 +37,14 @@ indexes to use the same entry geometry.
   field notes expose previous/next browsing, quantity, rarity, and existing
   duplicate/deck actions without exposing uncollected identities.
 
+## MoveDex
+
+- TM’s lists owned TMs. Sketchbook lists recorded moves after Smeargle reaches research level 1.
+- Move cards use type-themed gym artwork and the Explore title ribbon.
+
 ## AbilityDex
 
-- Known abilities and all discoveries are separate views.
-- Search only matches registered ability names; it never reveals an unknown
-  record through hidden names or descriptions.
-- The main list is virtualized and exposes registration with text as well as
-  color.
+- The list and name search show only registered abilities.
 - Known records show their description, partner effects, and compatible forms
   in a responsive field-note inspector.
 - Compatible forms use Pokédex observation state. Caught forms are shown in

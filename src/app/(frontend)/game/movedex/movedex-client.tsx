@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
+import { activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import Image from 'next/image'
 import type { CSSProperties } from 'react'
 import { useCallback, useMemo, useState, useTransition } from 'react'
@@ -65,21 +66,18 @@ const typeIdMap: Record<string, number> = {
   fairy: 18,
 }
 
-type MoveDexView = 'known' | 'all' | 'sketchbook'
+type MoveDexView = 'known' | 'sketchbook'
 type EffectRole = 'damage' | 'status' | 'healing' | 'setup' | 'utility'
 type SortOrder = 'name' | 'power' | 'accuracy'
-type OwnershipFilter = 'all' | 'owned' | 'missing' | 'sketched'
 type DisplayMove = {
   entry: MoveDexEntry
-  isKnown: boolean
   isOwned: boolean
   isSketched: boolean
   roles: EffectRole[]
 }
 
 const viewOptions = [
-  { id: 'known', label: 'Known moves' },
-  { id: 'all', label: 'All discoveries' },
+  { id: 'known', label: 'TM’s' },
   { id: 'sketchbook', label: 'Sketchbook' },
 ]
 const stanceOptions = [
@@ -96,12 +94,6 @@ const roleOptions = [
   { id: 'healing', label: 'Healing' },
   { id: 'setup', label: 'Stat changes' },
   { id: 'utility', label: 'Utility' },
-]
-const ownershipOptions = [
-  { id: 'all', label: 'Any ownership' },
-  { id: 'owned', label: 'Owned TMs' },
-  { id: 'missing', label: 'Missing TMs' },
-  { id: 'sketched', label: 'Sketched' },
 ]
 const sortOptions = [
   { id: 'name', label: 'Name A–Z' },
@@ -159,7 +151,6 @@ export default function MoveDexPage() {
   const [selectedMoveType, setSelectedMoveType] = useState('all')
   const [selectedStance, setSelectedStance] = useState('all')
   const [selectedRole, setSelectedRole] = useState('all')
-  const [ownership, setOwnership] = useState<OwnershipFilter>('all')
   const [sortOrder, setSortOrder] = useState<SortOrder>('name')
   const [filtersExpanded, setFiltersExpanded] = useState(false)
   const [selectedMove, setSelectedMove] = useState<DisplayMove | null>(null)
@@ -184,7 +175,6 @@ export default function MoveDexPage() {
           entry,
           isOwned,
           isSketched,
-          isKnown: isOwned || isSketched,
           roles: getMoveEffectRoles(entry.move),
         }
       }),
@@ -228,24 +218,6 @@ export default function MoveDexPage() {
         if (selectedView === 'known' && !displayMove.isOwned) return false
         if (selectedView === 'sketchbook' && !displayMove.isSketched)
           return false
-        if (ownership === 'owned' && !displayMove.isOwned) return false
-        if (ownership === 'missing' && displayMove.isOwned) return false
-        if (ownership === 'sketched' && !displayMove.isSketched) return false
-        // Unknown records can only be searched or filtered by player-visible facts.
-        if (!displayMove.isKnown) {
-          if (
-            selectedMoveType !== 'all' ||
-            selectedStance !== 'all' ||
-            selectedRole !== 'all'
-          )
-            return false
-          return (
-            !normalizedQuery ||
-            displayMove.entry.unlockClue
-              .toLocaleLowerCase()
-              .includes(normalizedQuery)
-          )
-        }
         if (
           selectedMoveType !== 'all' &&
           displayMove.entry.moveType !== selectedMoveType
@@ -269,24 +241,19 @@ export default function MoveDexPage() {
         )
       })
       .sort((a, b) => {
-        if (sortOrder !== 'name' && a.isKnown !== b.isKnown)
-          return a.isKnown ? -1 : 1
-        if (sortOrder === 'power' && a.isKnown && b.isKnown) {
+        if (sortOrder === 'power') {
           const difference =
             getBasePower(b.entry.move) - getBasePower(a.entry.move)
           if (difference) return difference
         }
-        if (sortOrder === 'accuracy' && a.isKnown && b.isKnown) {
+        if (sortOrder === 'accuracy') {
           const difference = b.entry.move.accuracy - a.entry.move.accuracy
           if (difference) return difference
         }
-        const aLabel = a.isKnown ? a.entry.move.name : a.entry.unlockClue
-        const bLabel = b.isKnown ? b.entry.move.name : b.entry.unlockClue
-        return aLabel.localeCompare(bLabel)
+        return a.entry.move.name.localeCompare(b.entry.move.name)
       })
   }, [
     allDisplayMoves,
-    ownership,
     query,
     selectedMoveType,
     selectedRole,
@@ -300,18 +267,16 @@ export default function MoveDexPage() {
     selectedMoveType !== 'all' ||
     selectedStance !== 'all' ||
     selectedRole !== 'all' ||
-    ownership !== 'all' ||
     sortOrder !== 'name'
   const clearFilters = () => {
     setQuery('')
     setSelectedMoveType('all')
     setSelectedStance('all')
     setSelectedRole('all')
-    setOwnership('all')
     setSortOrder('name')
   }
   const handleViewChange = (value: string) => {
-    if (value !== 'known' && value !== 'all' && value !== 'sketchbook') return
+    if (value !== 'known' && value !== 'sketchbook') return
     if (value === 'sketchbook' && !canViewSketchbook) return
     setSelectedView(value)
     clearFilters()
@@ -347,15 +312,14 @@ export default function MoveDexPage() {
       : `${ownedMoveCount} of ${ALL_MOVE_DEX_ENTRIES.length} TMs known`
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: 104,
-    key: `${selectedView}:${selectedMoveType}:${selectedStance}:${selectedRole}:${ownership}:${sortOrder}:${query}`,
+    key: `${selectedView}:${selectedMoveType}:${selectedStance}:${selectedRole}:${sortOrder}:${query}`,
   })
 
   return (
     <DexPageShell title="MoveDex" subtitle={subtitle}>
       <Tabs value={selectedView} onValueChange={handleViewChange}>
-        <TabsList className="grid h-auto min-h-11 w-full grid-cols-3">
-          <TabsTrigger value="known">Known moves</TabsTrigger>
-          <TabsTrigger value="all">All discoveries</TabsTrigger>
+        <TabsList className="grid h-auto min-h-11 w-full grid-cols-2">
+          <TabsTrigger value="known">TM’s</TabsTrigger>
           <TabsTrigger value="sketchbook" disabled={!canViewSketchbook}>
             Sketchbook
             {canViewSketchbook && (
@@ -368,7 +332,7 @@ export default function MoveDexPage() {
       </Tabs>
 
       <DexFilterBar label="Move filters" className="mt-3">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_repeat(5,minmax(8rem,1fr))]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_repeat(4,minmax(8rem,1fr))]">
           <div className="space-y-2">
             <label
               htmlFor="movedex-search"
@@ -386,11 +350,7 @@ export default function MoveDexPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={
-                  selectedView === 'all'
-                    ? 'Search names or visible clues'
-                    : 'Search moves'
-                }
+                placeholder="Search moves"
                 className="pl-9"
               />
             </div>
@@ -430,12 +390,6 @@ export default function MoveDexPage() {
               options={roleOptions}
             />
             <PremiumSelect
-              label="Ownership"
-              value={ownership}
-              onValueChange={(value) => setOwnership(value as OwnershipFilter)}
-              options={ownershipOptions}
-            />
-            <PremiumSelect
               label="Sort"
               value={sortOrder}
               onValueChange={(value) => setSortOrder(value as SortOrder)}
@@ -448,8 +402,6 @@ export default function MoveDexPage() {
           <span aria-live="polite">
             {filteredMoves.length}{' '}
             {filteredMoves.length === 1 ? 'record' : 'records'}
-            {selectedView === 'all' &&
-              ' — unknown records only use visible clue text'}
           </span>
           {hasActiveFilters && (
             <Button
@@ -501,7 +453,6 @@ export default function MoveDexPage() {
             rowProps={{
               moves: filteredMoves,
               onSelect: setSelectedMove,
-              selectedView,
             }}
             rowKey={rowKey}
             overscanCount={6}
@@ -522,13 +473,11 @@ export default function MoveDexPage() {
         onOpenChange={(open) => {
           if (!open) setSelectedMove(null)
         }}
-        title={
-          selectedMove?.isKnown
-            ? selectedMove.entry.move.name
-            : 'Undiscovered TM'
-        }
+        title={selectedMove?.entry.move.name ?? 'MoveDex'}
         description={
-          selectedMove ? <MoveDexHeroMetadata displayMove={selectedMove} /> : undefined
+          selectedMove ? (
+            <MoveDexHeroMetadata displayMove={selectedMove} />
+          ) : undefined
         }
         icon={
           selectedMove ? (
@@ -550,7 +499,7 @@ export default function MoveDexPage() {
         className="overflow-hidden"
       >
         <div className="game-page-scroll min-h-0 flex-1 space-y-6 px-5 py-4">
-          {selectedMove?.isKnown ? (
+          {selectedMove ? (
             <>
               <MoveFieldNote
                 showIdentity={false}
@@ -583,8 +532,6 @@ export default function MoveDexPage() {
                 />
               )}
             </>
-          ) : selectedMove ? (
-            <UnknownMoveNote clue={selectedMove.entry.unlockClue} />
           ) : null}
         </div>
       </ResponsivePanel>
@@ -592,11 +539,7 @@ export default function MoveDexPage() {
   )
 }
 
-function MoveDexHeroMetadata({
-  displayMove,
-}: {
-  displayMove: DisplayMove
-}) {
+function MoveDexHeroMetadata({ displayMove }: { displayMove: DisplayMove }) {
   const stanceConfig = STANCE_ICON_CONFIG[displayMove.entry.move.stance]
   const typeId =
     displayMove.entry.moveType === 'random'
@@ -629,7 +572,6 @@ function MoveDexHeroMetadata({
 type MoveListRowData = {
   moves: DisplayMove[]
   onSelect: (move: DisplayMove) => void
-  selectedView: MoveDexView
 }
 
 function MoveListRow({
@@ -638,7 +580,6 @@ function MoveListRow({
   ariaAttributes,
   moves,
   onSelect,
-  selectedView,
 }: RowComponentProps<MoveListRowData>) {
   const displayMove = moves[index]
   if (!displayMove) return null
@@ -646,7 +587,6 @@ function MoveListRow({
     <div style={style as CSSProperties} {...ariaAttributes} className="pb-2">
       <MoveDexListItem
         displayMove={displayMove}
-        isSketchbook={selectedView === 'sketchbook'}
         onSelect={() => onSelect(displayMove)}
       />
     </div>
@@ -655,14 +595,12 @@ function MoveListRow({
 
 function MoveDexListItem({
   displayMove,
-  isSketchbook,
   onSelect,
 }: {
   displayMove: DisplayMove
-  isSketchbook: boolean
   onSelect: () => void
 }) {
-  const { entry, isKnown, isOwned, isSketched, roles } = displayMove
+  const { entry, roles } = displayMove
   const stanceConfig = STANCE_ICON_CONFIG[entry.move.stance]
   const moveTypeId =
     entry.moveType === 'random' ? null : typeIdMap[entry.moveType]
@@ -670,107 +608,52 @@ function MoveDexListItem({
     <button
       type="button"
       data-haptic-disabled="true"
-      aria-label={
-        isKnown
-          ? `View ${entry.move.name} details`
-          : `View discovery clue: ${entry.unlockClue}`
-      }
+      aria-label={`View ${entry.move.name} details`}
       onClick={onSelect}
-      className={cn(
-        'group flex h-full min-h-24 w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-moss/45 sm:px-4',
-        isKnown
-          ? 'border-game-border bg-game-surface hover:border-game-moss/40 hover:bg-game-surface-raised'
-          : 'border-dashed border-game-border-strong bg-game-surface/55 hover:bg-game-surface',
-      )}
+      className="game-focus-ring group flex min-h-24 w-full items-center gap-3 overflow-hidden rounded-xl border border-game-border bg-game-surface bg-cover bg-center px-3 py-3 text-left hover:border-game-moss/40"
+      style={{
+        backgroundImage: `linear-gradient(to right, var(--game-surface) 0%, transparent 95%), url(/backgrounds/${entry.moveType === 'random' ? 'cosmos' : `gym-${entry.moveType}`}.avif)`,
+      }}
     >
-      {isKnown ? (
-        <ItemSprite
-          itemId={getMoveTypeSpriteItemId(entry.move)}
-          alt=""
-          width={38}
-          height={38}
-          className="size-9 shrink-0 object-contain"
-        />
-      ) : (
-        <div
-          className={cn(
-            'game-icon-orb game-icon-orb-art relative flex size-12 shrink-0 items-center justify-center',
-            isSketchbook
-              ? 'border-game-ochre/45 text-game-ochre-strong'
-              : 'text-game-charcoal-strong',
+      <ItemSprite
+        itemId={getMoveTypeSpriteItemId(entry.move)}
+        alt=""
+        width={38}
+        height={38}
+        className="size-9 shrink-0 object-contain"
+      />
+      <div className="min-w-0 flex-1 self-start">
+        <h3 className={cn(activityCardRibbon, 'ml-auto -mr-3 -mt-3 bg-black')}>
+          {entry.move.name}
+        </h3>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <MoveDexTypeChip type={entry.moveType} typeId={moveTypeId} />
+          {stanceConfig && (
+            <Badge className="gap-1 border-game-border bg-game-canvas px-2 py-0.5 text-[10px] font-semibold text-game-ink">
+              <StanceIcon
+                stance={entry.move.stance}
+                className={cn('size-3', stanceConfig.tone)}
+              />
+              {stanceConfig.label}
+            </Badge>
           )}
-        >
-          <CircleHelp className="size-6 text-game-ochre" aria-hidden="true" />
+          <Badge className="border-game-border bg-game-canvas px-2 py-0.5 text-[10px] font-semibold text-game-muted">
+            {getRoleLabel(roles[0] ?? 'utility')}
+          </Badge>
+          <span className="rounded-md bg-game-canvas px-2 py-0.5 font-mono text-[11px] font-bold text-game-ink">
+            {entry.move.damage > 0
+              ? `${getBasePower(entry.move)} BP`
+              : 'Status'}{' '}
+            ·{' '}
+            {entry.move.alwaysHits
+              ? 'Always hits'
+              : `${entry.move.accuracy}% ACC`}
+          </span>
         </div>
-      )}
-      <div className="min-w-0 flex-1">
-        {isKnown ? (
-          <>
-            <h3 className="truncate font-display text-base font-semibold text-game-ink">
-              {entry.move.name}
-            </h3>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <MoveDexTypeChip type={entry.moveType} typeId={moveTypeId} />
-              {stanceConfig && (
-                <Badge className="gap-1 border-game-border bg-game-canvas px-2 py-0.5 text-[10px] font-semibold text-game-ink">
-                  <StanceIcon
-                    stance={entry.move.stance}
-                    className={cn('size-3', stanceConfig.tone)}
-                  />
-                  {stanceConfig.label}
-                </Badge>
-              )}
-              <Badge className="border-game-border bg-game-canvas px-2 py-0.5 text-[10px] font-semibold text-game-muted">
-                {getRoleLabel(roles[0] ?? 'utility')}
-              </Badge>
-              <span className="font-mono text-[11px] font-bold text-game-muted">
-                {entry.move.damage > 0
-                  ? `${getBasePower(entry.move)} BP`
-                  : 'Status'}{' '}
-                ·{' '}
-                {entry.move.alwaysHits
-                  ? 'Always hits'
-                  : `${entry.move.accuracy}% ACC`}
-              </span>
-            </div>
-            <p className="mt-1.5 hidden truncate text-xs text-game-muted lg:block">
-              {getMovePresentation(entry.move).summary}
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
-              <h3 className="font-display text-sm font-semibold text-game-ink">
-                Undiscovered TM
-              </h3>
-              <Badge className="border-game-ochre/30 bg-game-ochre/10 px-2 py-0.5 text-[10px] font-semibold text-game-ochre-strong">
-                Clue
-              </Badge>
-            </div>
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-game-muted sm:text-sm">
-              {entry.unlockClue}
-            </p>
-          </>
-        )}
+        <p className="mt-1.5 hidden truncate rounded-md bg-game-canvas/90 px-2 py-1 text-xs text-game-ink lg:block">
+          {getMovePresentation(entry.move).summary}
+        </p>
       </div>
-      {isKnown && (
-        <Badge
-          className={cn(
-            'hidden shrink-0 border px-2.5 py-1 font-mono text-[10px] font-bold sm:inline-flex',
-            isSketchbook
-              ? 'border-game-ochre/30 bg-game-ochre/10 text-game-ochre-strong'
-              : 'border-game-moss/25 bg-game-moss/10 text-game-moss-strong',
-          )}
-        >
-          {isSketchbook
-            ? 'Recorded'
-            : isOwned
-              ? 'Owned'
-              : isSketched
-                ? 'Sketched'
-                : 'Known'}
-        </Badge>
-      )}
     </button>
   )
 }
@@ -797,26 +680,6 @@ function MoveDexTypeChip({
       className="h-5 w-auto object-contain"
       unoptimized
     />
-  )
-}
-
-function UnknownMoveNote({ clue }: { clue: string }) {
-  return (
-    <div className="rounded-xl border border-dashed border-game-ochre/45 bg-game-ochre/10 p-4">
-      <div className="flex items-start gap-3">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-md border border-game-ochre/30 bg-game-surface-raised">
-          <CircleHelp className="size-6 text-game-ochre" aria-hidden="true" />
-        </div>
-        <div>
-          <div className="game-field-label">Discovery clue</div>
-          <p className="mt-2 text-sm leading-relaxed text-game-ink">{clue}</p>
-          <p className="mt-3 text-xs leading-relaxed text-game-muted">
-            Find this TM to reveal its name, type, stance, effects, and
-            compatible Pokémon.
-          </p>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -856,7 +719,7 @@ function MoveDexEmptyState({
           {isSketchbookEmpty
             ? 'Battle with Smeargle and use Sketch. A recorded move is kept when you win.'
             : isKnownEmpty
-              ? 'Explore All discoveries for clues that lead to your first TM.'
+              ? 'Collect a TM to see its move here.'
               : 'Try a different search or clear the active filters.'}
         </p>
         {hasActiveFilters && (

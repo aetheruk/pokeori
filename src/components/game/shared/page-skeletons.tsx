@@ -581,13 +581,13 @@ export function MoveDexSkeleton() {
       subtitle={<QuietBlock className="h-3 w-40" />}
     >
       <DelayedContent className="game-desktop-workspace flex min-h-0 min-w-0 w-full flex-1 flex-col px-4 pb-3 pt-4 md:px-6">
-        <div className="grid h-auto min-h-11 grid-cols-3 gap-1 rounded-md border border-game-border bg-game-surface p-1">
-          {Array.from({ length: 3 }, (_, index) => (
+        <div className="grid h-auto min-h-11 grid-cols-2 gap-1 rounded-md border border-game-border bg-game-surface p-1">
+          {Array.from({ length: 2 }, (_, index) => (
             <QuietBlock key={index} className={cn('h-9 rounded-md', index === 0 && 'bg-game-border/65')} />
           ))}
         </div>
         <section className="mt-3 rounded-xl border border-game-border bg-game-surface/80 p-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_repeat(5,minmax(8rem,1fr))]">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-2 xl:grid-cols-[minmax(14rem,1.5fr)_repeat(4,minmax(8rem,1fr))]">
             <div className="space-y-2">
               <Block className="h-3 w-12" />
               <SearchSkeleton />
@@ -597,7 +597,7 @@ export function MoveDexSkeleton() {
               <QuietBlock className="h-3 w-12" />
             </div>
             <div className="col-span-2 hidden grid-cols-2 gap-2 md:contents">
-              {Array.from({ length: 5 }, (_, index) => (
+              {Array.from({ length: 4 }, (_, index) => (
                 <FilterFieldSkeleton key={index} />
               ))}
             </div>
@@ -627,11 +627,6 @@ export function AbilityDexSkeleton() {
       subtitle={<QuietBlock className="h-3 w-36" />}
     >
       <DelayedContent className="game-desktop-workspace flex min-h-0 min-w-0 w-full flex-1 flex-col px-4 pb-3 pt-4 md:px-6">
-        <div className="grid h-auto min-h-11 grid-cols-2 gap-1 rounded-md border border-game-border bg-game-surface p-1">
-          {Array.from({ length: 2 }, (_, index) => (
-            <QuietBlock key={index} className={cn('h-9 rounded-md', index === 0 && 'bg-game-border/65')} />
-          ))}
-        </div>
         <section className="mt-3 rounded-xl border border-game-border bg-game-surface/80 p-3">
           <Block className="h-3 w-44" />
           <SearchSkeleton className="mt-2" />

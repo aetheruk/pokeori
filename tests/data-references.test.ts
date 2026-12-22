@@ -1622,31 +1622,6 @@ describe('static data references', () => {
     })
   })
 
-  test('MoveDex unknown TM clues point to authored unlock sources', () => {
-    const clueByItemId = new Map(
-      ALL_MOVE_DEX_ENTRIES.map((entry) => [entry.itemId, entry.unlockClue]),
-    )
-
-    expect(clueByItemId.get('tm-water-gun')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-vine-whip')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-ember')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-leek-spin')).toBe(
-      'You can develop this TM by researching a Farfetch’d.',
-    )
-    expect(clueByItemId.get('tm-sing')).toBe(
-      'You can develop this TM by researching a Jigglypuff.',
-    )
-    expect(clueByItemId.get('tm-quick-attack')).toBe(
-      'You can develop this TM by researching a Pidgey.',
-    )
-  })
-
   test('ordinary pre-Brock battles use dynamic caps while gym battles keep overrides', () => {
     const ordinaryIds = [
       'rival-pallet-town',
