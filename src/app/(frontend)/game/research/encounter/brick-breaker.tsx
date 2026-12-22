@@ -5,12 +5,12 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import type { BrickBreakerGameConfig } from '@/data/games/brick-breaker/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { EndlessCollectibleSprite } from './endless-collectibles'
 
 interface BrickBreakerGameProps { encounter: BrickBreakerGameConfig; initialState?: any }
@@ -23,7 +23,7 @@ export function BrickBreakerGame({ encounter, initialState }: BrickBreakerGamePr
   const paddleY = height - 48
   const stageRef = useRef<HTMLDivElement>(null)
   const keysRef = useRef(new Set<string>())
-  const session = useArcadeSession('brick-breaker', encounter, undefined, { inputForTick: () => {
+  const session = useArcadeSession('brick-breaker', encounter, undefined, { initialState, inputForTick: () => {
     const left = keysRef.current.has('ArrowLeft') || keysRef.current.has('a')
     const right = keysRef.current.has('ArrowRight') || keysRef.current.has('d')
     return left !== right ? [{ kind: 'paddle', value: left ? 0 : 1 }] : []
@@ -181,7 +181,7 @@ export function BrickBreakerGame({ encounter, initialState }: BrickBreakerGamePr
                   </span>
                 ) : (
                   <Image
-                    src={getPokemonImageUrl(pokemonId, 'sprite')}
+                    src={getBundledPokemonSpriteUrl({ formId: pokemonId, family: 'gen-v' })}
                     alt=""
                     width={64}
                     height={64}

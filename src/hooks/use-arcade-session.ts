@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { initialArcadeRound } from '@/utilities/games/arcade-start'
+import { ACTIVITY_STARTED_EVENT } from '@/utilities/games/update-safety'
 import { useRouter } from 'next/navigation'
 import { checkpointArcade } from '@/app/(frontend)/game/research/games/arcade'
 import { useAudioActions } from '@/context/AudioContext'
@@ -45,6 +47,7 @@ export function useArcadeSession(
   encounter: { id: string; settings: any; background?: string },
   actions = defaultActions,
   controls?: {
+    initialState?: Parameters<typeof initialArcadeRound>[0]
     paused?: boolean
     inputForTick?: (
       simulation: ArcadeSimulation,
@@ -349,7 +352,11 @@ export function useArcadeSession(
     abandonRef.current = () => save(true)
 
     void (async () => {
-      const response = await recoverGameAction(
+      const initial = actions === defaultActions
+        ? initialArcadeRound(controlsRef.current?.initialState, encounter.id, gameType, Date.now())
+        : null
+      if (initial) window.dispatchEvent(new Event(ACTIVITY_STARTED_EVENT))
+      const response = initial ? { roundData: initial } : await recoverGameAction(
         () => actions.start(encounter.id),
         'Unable to restore this run.',
         (response) =>

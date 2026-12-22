@@ -135,6 +135,14 @@ export function ExploreDetailsModal({
   onRequestAbandonExpedition,
 }: ExploreDetailsModalProps) {
   const item = useMemo(() => expandActivity(expandTask(selectedItem)), [selectedItem])
+  useEffect(() => {
+    if (!open || item.type !== 'game') return
+    const source = item.originalData.settings?.scene?.backdrop || item.originalData.background
+    if (typeof source !== 'string' || !/^\/(games|backgrounds)\//.test(source)) return
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.src = source
+  }, [open, item])
   const vsSeekerLevelOptions = useMemo(() => {
     if (item.type !== 'vs-seeker') return []
 

@@ -7,7 +7,7 @@ import { getItemHueRotate, getItemSpriteUrl } from '@/data/items/utils'
 import type { RunGameConfig } from '@/data/games/run/types'
 import type { LocationReward, SpriteConfig } from '@/data/games/shared'
 import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { ARCADE_TICK_RATE } from '@/utilities/research/arcade-authority'
 import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, getFlapAnimationTime } from '@/utilities/research/flap-collision'
 
@@ -211,7 +211,7 @@ function getCollectibleImageSource(reward: LocationReward) {
     return getItemSpriteUrl(String(reward.targetId))
   }
   if (reward.type === 'pokemon_research_xp' && reward.targetId) {
-    return getPokemonImageUrl(String(reward.targetId), 'sprite')
+    return getBundledPokemonSpriteUrl({ formId: String(reward.targetId), family: 'gen-v' })
   }
   return null
 }

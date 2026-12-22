@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { Button } from '@/components/ui/button'
@@ -38,7 +38,7 @@ interface SurfGameProps {
 export function SurfGame({ encounter, initialState }: SurfGameProps) {
   useGameMusic(encounter)
   const router = useRouter()
-  const session = useArcadeSession('surf', encounter)
+  const session = useArcadeSession('surf', encounter, undefined, { initialState })
   const { simulation, countdown, result, timeLeft } = session
   const settings = encounter.settings
   const stageRef = useRef<HTMLDivElement>(null)

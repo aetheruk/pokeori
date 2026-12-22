@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { useRef } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
 import type { RhythmConfig } from '@/data/games/rhythm/types'
@@ -14,7 +14,7 @@ interface RhythmGameProps { encounter: RhythmConfig; initialState?: any; actions
 
 export function RhythmGame({ encounter, initialState, actions }: RhythmGameProps) {
   useGameMusic(encounter)
-  const session = useArcadeSession('rhythm', encounter, actions)
+  const session = useArcadeSession('rhythm', encounter, actions, { initialState })
   const { simulation, countdown, result, timeLeft } = session
   const gameStarted = Boolean(simulation)
   const gameEnded = Boolean(simulation && simulation.status !== 'playing')

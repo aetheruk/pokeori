@@ -129,3 +129,7 @@ Three mobile samples used 390 × 844 touch Chromium, 2× CPU slowdown, 90 ms lat
 ## Phase 11 (0.69.173)
 
 Explore uses generated card data for non-task activities and loads complete definitions for inspectors and direct actions. Rebuild both indexes with bun run generate:explore. Live event cards retain their own definitions. The region and area indexes follow the unlocked snapshot. Task completion and inventory checks reuse results only for the same immutable domain array.
+
+## Phase 12 (0.69.174)
+
+Six arcade games use the authenticated route's fresh, unplayed round once. Old, mismatched, custom and resumed sessions still call the restore action. Checkpoints, reset and settlement are unchanged. These games request the core account scope and defer the result UI. Selecting a game warms its local backdrop.
