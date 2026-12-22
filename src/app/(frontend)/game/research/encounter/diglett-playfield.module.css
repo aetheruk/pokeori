@@ -21,42 +21,18 @@
   content: ''; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(180deg, rgba(23,15,12,.87), rgba(29,19,14,.22) 30%, rgba(37,25,20,.36) 48%, rgba(23,15,12,.9) 90%);
 }
-.header { width: min(100%, 520px); align-self: center; padding: 20px 20px 0; }
-.titleRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.title { display: flex; align-items: center; gap: 8px; }
-.title img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 2px #180c08); }
-.eyebrow { display: block; font-size: 10px; font-weight: 700; letter-spacing: .19em; color: #d6ad79; }
-.title h1 { margin: 3px 0 0; font-size: clamp(20px, 6vw, 27px); line-height: 1.08; font-weight: 800; letter-spacing: -.025em; text-shadow: 0 2px 5px #160c08; }
-.timer { min-width: 58px; border: 1px solid #a17b52; border-radius: 13px; background: #281b15e5; text-align: center; padding: 6px 9px; box-shadow: 0 3px 0 #120d09; line-height: 1; }
-.timer strong { display: block; font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--gold); }
-.timer span { font-size: 9px; letter-spacing: .14em; color: #e2c8a1; }
-.timer[data-low='true'] strong { color: #ff8d7f; }
-.hud { display: flex; justify-content: space-between; gap: 18px; margin-top: 15px; padding: 13px 14px; border: 1px solid #bb905d80; border-radius: 16px; background: #261a13e8; box-shadow: 0 5px 13px #11090480; }
-.score { flex: 1; min-width: 0; }
-.caption { display: block; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #d7bd96; }
-.scoreLine { display: flex; align-items: baseline; gap: 4px; margin: 1px 0 7px; font-variant-numeric: tabular-nums; }
-.scoreLine strong { color: var(--gold); font-size: 31px; font-weight: 800; line-height: 1; }
-.scoreLine span { color: #e2c8a1; font-size: 16px; font-weight: 700; }
-.progress { height: 6px; overflow: hidden; background: #62452d; border-radius: 10px; }
-.progress i { display: block; height: 100%; background: linear-gradient(90deg,#d39b56,#ffda92); border-radius: 10px; transition: width 150ms ease-out; }
-.health { text-align: right; flex: 0 0 auto; }
-.hearts { display: flex; gap: 4px; font-size: 25px; margin-top: 5px; line-height: 1; }
-.fullHeart { color: #f17d66; text-shadow: 0 2px #a64737, 0 0 8px #f17d6640; }
-.emptyHeart { color: #62443a; text-shadow: 0 1px #110904; }
-.timeTrack { margin: 8px 4px 0; height: 3px; background: #39291c; border-radius: 2px; overflow: hidden; }
-.timeTrack i { display: block; height: 100%; background: #d3af75; transition: width 1s linear; }
-.timeTrack i[data-low='true'] { background: #f17d66; }
-.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 18px 12px; }
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 30px 12px 12px; }
 .board {
   position: relative; display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0,1fr));
   grid-template-rows: repeat(var(--rows), minmax(0,1fr));
-  gap: 3px 2px; width: min(100%, 450px, calc((100dvh - 333px) * .98));
-  aspect-ratio: .98; padding: 7px 3px 5px;
+  gap: 3px 2px; width: min(100%, 450px, calc((100dvh - 216px) * .78));
+  aspect-ratio: .78; padding: 7px 3px 5px;
   border-radius: 42% 36% 30% 32% / 20% 20% 25% 23%;
   background: radial-gradient(ellipse at 50% 55%, #93653b61 0%, #82572c31 49%, transparent 77%);
 }
 .holeButton { position: relative; display: block; min-width: 0; min-height: 0; overflow: visible; border: 0; background: transparent; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.holeButton[data-active], .holeButton[data-impacting] { z-index: 1; }
 .holeButton:focus-visible { outline: 2px solid #ffe1a1; border-radius: 12px; outline-offset: -3px; }
 .holeButton:disabled { cursor: default; }
 .hole {
@@ -80,9 +56,9 @@
   clip-path: polygon(0 9%, 9% 37%, 19% 49%, 29% 40%, 38% 60%, 48% 49%, 58% 64%, 68% 44%, 80% 50%, 90% 30%, 100% 9%, 97% 48%, 89% 73%, 76% 88%, 64% 97%, 48% 100%, 35% 93%, 21% 86%, 9% 66%, 3% 39%);
   pointer-events: none;
 }
-.spriteWindow { position: absolute; inset: -20% -4% 15%; z-index: 2; overflow: hidden; clip-path: inset(-10% -10% 0 -10% round 0 0 36% 36%); pointer-events: none; }
-.pokemon { position: absolute; left: 50%; bottom: -1%; width: 118%; height: 118%; object-fit: contain; object-position: center bottom; transform: translateX(-50%); filter: drop-shadow(0 4px 3px #1a0e08b0); animation: rise 130ms cubic-bezier(.18,.8,.25,1.12) both; }
-.hazard { width: 98%; height: 102%; }
+.spriteWindow { position: absolute; inset: 0 -4% 15%; z-index: 2; overflow: hidden; clip-path: inset(-10% -10% 0 -10% round 0 0 36% 36%); pointer-events: none; }
+.pokemon { position: absolute; left: 50%; bottom: -1%; width: 115%; height: 100%; object-fit: contain; object-position: center bottom; transform: translateX(-50%); filter: drop-shadow(0 4px 3px #1a0e08b0); animation: rise 130ms cubic-bezier(.18,.8,.25,1.12) both; }
+.hazard { width: 98%; height: 100%; }
 .struck { animation: sink 210ms ease-in both; }
 @keyframes sink { from { transform: translate(-50%, 0) scale(1); } 35% { transform: translate(-50%, 10%) scale(1.09,.72); } to { transform: translate(-50%, 110%) scale(.8); } }
 @keyframes rise { from { transform: translate(-50%, 100%) scale(.91); } to { transform: translate(-50%, 0) scale(1); } }
@@ -107,5 +83,5 @@
 .guide b { font-size: 13px; display: block; line-height: 1.2; }
 .guide small { font-size: 11px; color: #d8bf98; display: block; margin-top: 3px; }
 .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media(max-height: 690px) { .header { padding-top: 10px; } .hud { margin-top: 8px; padding: 8px 12px; } .stage { padding: 6px 10px; } .guide { padding-bottom: 8px; } .board { width: min(100%, 450px, calc((100dvh - 244px) * .98)); } }
-@media(prefers-reduced-motion: reduce) { .pokemon, .struck, .mallet, .burst, .points, .penalty, .missed { animation-duration: 1ms; } .progress i, .timeTrack i { transition: none; } }
+@media(max-height: 690px) { .stage { padding: 18px 10px 6px; } .guide { padding-bottom: 8px; } .board { width: min(100%, 450px, calc((100dvh - 171px) * .78)); } }
+@media(prefers-reduced-motion: reduce) { .pokemon, .struck, .mallet, .burst, .points, .penalty, .missed { animation-duration: 1ms; } }

@@ -1,7 +1,10 @@
 // biome-ignore-all lint/performance/noImgElement: Tiny pre-optimized local arcade sprites must reuse the exact cached URL without on-demand image resizing.
 'use client'
 
+import { Heart, Trophy } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { GameTimer } from '@/components/game/shared/game-timer'
+import { cn } from '@/lib/utils'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import type { DiglettSpawn } from '@/utilities/research/diglett-authority'
 import styles from './diglett-playfield.module.css'
@@ -35,6 +38,8 @@ export interface DiglettPlayfieldProps {
   onHoleTap: (slot: number) => void
 }
 
+const chipClass =
+  'flex min-h-8 items-center gap-1.5 rounded-full border border-game-border bg-game-surface-raised/95 px-3 py-1 text-xs font-bold text-game-ink shadow-sm'
 const mallet = '/sprites/items/rubber-mallet.avif'
 const diglett = getBundledPokemonSpriteUrl({ formId: '50', family: 'home' })
 
@@ -62,8 +67,6 @@ export function DiglettPlayfield({
     formId: hazardPokemonId,
     family: 'home',
   })
-  const percent = Math.min(100, (score / Math.max(1, targetScore)) * 100)
-  const timePercent = Math.min(100, (timeLeft / Math.max(1, totalTime)) * 100)
   const playing = phase === 'playing'
   return (
     <main
@@ -82,63 +85,35 @@ export function DiglettPlayfield({
         style={{ backgroundImage: `url("${background}")` }}
         aria-hidden="true"
       />
-      <header className={styles.header}>
-        <div className={styles.titleRow}>
-          <div className={styles.title}>
-            <img src={mallet} alt="" />
-            <div>
-              <span className={styles.eyebrow}>DIGLETT'S CAVE</span>
-              <h1>Whack-a-Diglett</h1>
-            </div>
-          </div>
-          <div
-            className={styles.timer}
-            data-low={timeLeft <= 5}
-            role="timer"
-            aria-label={`${timeLeft} seconds remaining`}
-          >
-            <strong>{String(timeLeft).padStart(2, '0')}</strong>
-            <span>SEC</span>
-          </div>
+      <header className="pointer-events-none relative z-10 flex items-start gap-2 px-4 pt-4">
+        <div
+          className={chipClass}
+          role="progressbar"
+          aria-label="Target score"
+          aria-valuemin={0}
+          aria-valuemax={targetScore}
+          aria-valuenow={Math.min(score, targetScore)}
+        >
+          <Trophy className="size-3.5 text-game-ochre" aria-hidden="true" />
+          <span aria-hidden="true">
+            {score} / {targetScore}
+          </span>
         </div>
-        <div className={styles.hud}>
-          <div className={styles.score}>
-            <span className={styles.caption}>SCORE</span>
-            <div className={styles.scoreLine}>
-              <strong>{score}</strong>
-              <span>/ {targetScore}</span>
-            </div>
-            <div
-              className={styles.progress}
-              role="progressbar"
-              aria-label="Target score"
-              aria-valuemin={0}
-              aria-valuemax={targetScore}
-              aria-valuenow={Math.min(score, targetScore)}
-            >
-              <i style={{ width: `${percent}%` }} />
-            </div>
-          </div>
-          <div className={styles.health}>
-            <span className={styles.caption}>LIVES</span>
-            <div
-              className={styles.hearts}
-              role="img"
-              aria-label={`${lives} of ${maxLives} lives`}
-            >
-              {Array.from({ length: maxLives }, (_, i) => (
-                <span
-                  className={i < lives ? styles.fullHeart : styles.emptyHeart}
-                  key={i}
-                >
-                  ♥
-                </span>
-              ))}
-            </div>
-          </div>
+        <div
+          className={cn(chipClass, lives <= 1 && 'border-game-danger/60')}
+          role="status"
+        >
+          <Heart
+            className="size-3.5 fill-current text-game-danger"
+            aria-hidden="true"
+          />
+          <span aria-hidden="true">{lives}</span>
+          <span className="sr-only">
+            {lives} of {maxLives} lives
+          </span>
         </div>
-        <div className={styles.timeTrack} aria-hidden="true">
-          <i data-low={timeLeft <= 5} style={{ width: `${timePercent}%` }} />
+        <div className="ml-auto">
+          <GameTimer timeLeft={timeLeft} totalTime={totalTime} />
         </div>
       </header>
       <div className={styles.stage}>
@@ -153,6 +128,7 @@ export function DiglettPlayfield({
                 key={slot}
                 data-slot={slot}
                 data-active={mole ? mole.kind : undefined}
+                data-impacting={effect ? true : undefined}
                 data-haptic-disabled="true"
                 disabled={!playing}
                 aria-label={
