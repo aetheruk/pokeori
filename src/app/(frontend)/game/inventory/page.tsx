@@ -1,12 +1,12 @@
 import { InventoryList } from './_components/inventory-list'
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
 
 export default function InventoryPage() {
   return (
-    <GameRouteDataBoundary scope="inventory">
+    <GameDomainGate scope="inventory" skeleton="inventory">
       <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
         <InventoryList />
       </div>
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { SWRConfig } from 'swr'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { useInventoryStore } from '@/app/(frontend)/store/inventory-store'
 
 let lastAccountId: string | undefined
@@ -15,6 +16,7 @@ function AccountCache({ accountId, children }: { accountId?: string; children: R
     if (lastAccountId !== accountId) {
       lastAccountId = accountId
       useInventoryStore.getState().setInventory({})
+      useGameAccountStore.getState().resetForAccount(accountId ?? null)
     }
   }, [accountId])
   const configuration = useMemo(() => ({ provider: () => new Map() }), [])

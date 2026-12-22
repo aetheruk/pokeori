@@ -3,25 +3,64 @@ import configPromise from '@payload-config'
 import { headers } from 'next/headers'
 import {
   GAME_DATA_SCOPES,
+  SYNCABLE_GAME_DATA_KEYS,
   type GameDataScope,
+  type PokemonPayloadTier,
+  type SyncableGameDataKey,
 } from '@/utilities/game-data-scopes'
-import { getGameRouteDataForUser } from '@/utilities/game-route-data'
+import {
+  getGameDomainsDataForUser,
+  getGameRouteDataForUser,
+} from '@/utilities/game-route-data'
 import { getClientIp, rateLimit } from '@/utilities/rate-limiter'
 import { validateQuery } from '@/utilities/validators'
 import { z } from 'zod'
 import { createRequestId, errorResponse } from '@/utilities/api-response'
 
+const SYNCABLE_KEY_SET = new Set<string>(SYNCABLE_GAME_DATA_KEYS)
+
 const SyncQuerySchema = z.object({
-  scope: z.enum(GAME_DATA_SCOPES).default('core'),
+  scope: z.enum(GAME_DATA_SCOPES).optional(),
+  domains: z
+    .string()
+    .trim()
+    .max(400)
+    .optional(),
+  pokemonPayload: z.enum(['full', 'explore', 'channeling']).optional(),
 })
+
+function parseSyncDomains(raw?: string): SyncableGameDataKey[] | null {
+  if (raw === undefined) return null
+  if (!raw.trim()) return []
+  const parts = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  if (parts.length > SYNCABLE_GAME_DATA_KEYS.length) {
+    throw new Error('Too many requested domains')
+  }
+  const unique = new Set<SyncableGameDataKey>()
+  for (const part of parts) {
+    if (!SYNCABLE_KEY_SET.has(part)) {
+      throw new Error(`Invalid sync domain: ${part}`)
+    }
+    unique.add(part as SyncableGameDataKey)
+  }
+  return Array.from(unique)
+}
 
 export async function GET(request: Request) {
   const requestId = createRequestId()
   const requestStartedAt = performance.now()
   const { searchParams } = new URL(request.url)
-  let scope: z.infer<typeof SyncQuerySchema>['scope']
+  let scope: GameDataScope
+  let domains: SyncableGameDataKey[] | null
+  let pokemonPayload: PokemonPayloadTier | undefined
   try {
-    scope = validateQuery(searchParams, SyncQuerySchema).scope
+    const parsed = validateQuery(searchParams, SyncQuerySchema)
+    scope = parsed.scope ?? 'core'
+    domains = parseSyncDomains(parsed.domains)
+    pokemonPayload = parsed.pokemonPayload
   } catch {
     return errorResponse('Invalid query parameters', 400, requestId)
   }
@@ -48,9 +87,16 @@ export async function GET(request: Request) {
       return errorResponse('Rate limit exceeded', 429, requestId)
     }
 
-    const resolvedScope = scope as GameDataScope
     const startedAt = performance.now()
-    const gameData = await getGameRouteDataForUser(resolvedScope, payload, user, readStartedAt)
+    const gameData = domains !== null
+      ? await getGameDomainsDataForUser(
+          domains,
+          payload,
+          user,
+          readStartedAt,
+          pokemonPayload ?? 'explore',
+        )
+      : await getGameRouteDataForUser(scope, payload, user, readStartedAt)
     if (!gameData) return errorResponse('Unauthorized', 401, requestId)
     const gameDataMs = performance.now() - startedAt
     const serializationStartedAt = performance.now()
@@ -63,7 +109,7 @@ export async function GET(request: Request) {
         JSON.stringify({
           event: 'game-sync',
           requestId,
-          scope: resolvedScope,
+          scope: domains !== null ? `domains:${domains.join(',')}` : scope,
           authenticationMs,
           gameDataMs,
           serializationMs,
