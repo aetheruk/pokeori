@@ -5,9 +5,9 @@ Data fetch and generation scripts for Pokeori.
 ## Data Scripts
 | Script | Command | Description |
 |--------|---------|-------------|
-| Generate Game Data | `bun run generate:game-data` | Unified pipeline for Pokemon, bundled sprites, item sprites, evolutions, TCG, booster packs, mega stones, entry scaffolds, and validation |
+| Generate Game Data | `bun run generate:game-data` | Unified pipeline for Pokemon, icon catalog, bundled sprites, item sprites, evolutions, TCG, booster packs, mega stones, entry scaffolds, and validation |
 | Fetch Pokemon | `bun run fetch:pokemon` | Fetch Pokemon data from PokeAPI |
-| Generate Pokemon | `bun run generate:pokemon` | Generate TypeScript modules from fetched data |
+| Generate Pokemon | `bun run generate:pokemon` | Generate TypeScript modules, canonical ability assignments, and the Pokémon icon catalog from fetched data |
 | Fetch TCG | `bun run fetch:tcg` | Fetch TCG card data from Pokemon TCG API |
 | Generate TCG | `bun run generate:tcg` | Generate TCG data modules |
 | Sync TCG Sprites | `bun run sync:tcg-sprites` | Cache TCG set artwork and generate set-specific booster pack and binder item sprites |
@@ -40,13 +40,13 @@ Runs the full game-data pipeline in dependency order:
 
 1. Fetch Pokemon source data.
 2. Fetch TCG source data.
-3. Sync bundled TCG set sprites and generated TCG pack/binder item sprites.
-4. Generate Pokemon modules.
-5. Sync bundled Pokemon sprites.
-6. Generate split evolution modules and the compatibility wrapper.
-7. Generate TCG modules and booster-pack items.
+3. Generate Pokémon modules, canonical ability assignments and the Pokémon icon catalog.
+4. Sync bundled Pokémon sprites and rebuild the compact availability map.
+5. Generate split evolution modules and the compatibility wrapper.
+6. Generate TCG modules and booster-pack items.
+7. Sync bundled TCG set sprites and generated TCG pack/binder item sprites.
 8. Generate mega-stone items from `MEGA_EVOLUTIONS`.
-9. Sync bundled item sprites.
+9. Sync bundled item sprites and rebuild the item sprite index.
 10. Generate blank region entry scaffolds.
 11. Run `bun run validate:data`.
 

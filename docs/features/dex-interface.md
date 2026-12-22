@@ -40,11 +40,11 @@ indexes to use the same entry geometry.
 ## MoveDex
 
 - TM’s lists owned TMs. Sketchbook lists recorded moves after Smeargle reaches research level 1.
-- Move cards use type-themed gym artwork and the Explore title ribbon.
+- Move cards use type-themed gym artwork and an Explore-style title ribbon with white text on solid black.
 
 ## AbilityDex
 
-- The list and name search show only registered abilities.
+- The list and name search show only registered abilities. Each card shows the ability name in a solid black ribbon at the top right.
 - Known records show their description, partner effects, and compatible forms
   in a responsive field-note inspector.
 - Compatible forms use Pokédex observation state. Caught forms are shown in

@@ -62,7 +62,7 @@ import {
 } from '@/components/ui/select'
 import { EvolutionBackdrop } from './evolution-backdrop'
 import { useUser } from '@/context/UserContext'
-import { ABILITIES } from '@/data/abilities'
+import { ABILITIES, resolveGenderCompatibleFormAbility } from '@/data/abilities'
 import { getLevelEvolutionCatalystForEvolution } from '@/data/evolution-catalysts'
 import { EVOLUTIONS } from '@/data/evolutions'
 import { getItemById, getItemByMoveId } from '@/data/items'
@@ -699,7 +699,7 @@ function MountedPokemonDetailsDialog({
   const [isEvolving, setIsEvolving] = useState<number | null>(null)
   const [isOpen, setIsOpen] = useState(initialOpen)
 
-  const formInfo = getPokemonForm(pokemon.formId)
+  const formInfo = getPokemonForm(pokemon.formId, pokemon.gender)
   const formLabel =
     formInfo?.form && formInfo.form !== 'base'
       ? capitalizeFirstLetter(formInfo.form.replaceAll('-', ' '))
@@ -2012,7 +2012,12 @@ function MountedPokemonDetailsDialog({
 
             {/* Ability Section */}
             {(() => {
-              const abilityId = (pokemon as any).ability
+              const abilityId =
+                resolveGenderCompatibleFormAbility(
+                  pokemon.formId,
+                  (pokemon as any).ability,
+                  pokemon.gender,
+                ) || (pokemon as any).ability
               const ability = abilityId ? ABILITIES[abilityId] : null
               if (!ability) return null
               const partnerEffects = getAbilityDexPartnerEffectLines(ability)

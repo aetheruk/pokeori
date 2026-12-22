@@ -304,7 +304,7 @@ function AbilityDexListItem({
       <h2
         className={cn(
           activityCardRibbon,
-          'relative z-10 ml-auto -mr-3 -mt-2.5 self-start bg-black sm:-mr-4',
+          'relative z-10 ml-auto -mr-3 -mt-2.5 self-start bg-[#000] sm:-mr-4',
         )}
       >
         {entry.ability.name}

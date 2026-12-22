@@ -15,6 +15,10 @@ Turn-based Pokemon battle system with advanced mechanics.
 - Data: `src/data/battles/`, `src/data/powers.ts`
 
 ## Mechanics
+### Gender-specific Pokémon data
+
+Indeedee, Basculegion, and Oinkologne use the female source record's base stats and EV yield when the owned Pokémon is female; Meowstic's base stats are the same for both genders. Mega Meowstic shares one form and one Mega Stone across genders, with separate male and female artwork. Meowstic, Indeedee, and Oinkologne also resolve their gender-specific natural abilities during capture, reward generation, battle fallback, and evolution ability transfer. Older saved Pokémon with an incompatible natural ability use the matching gender-specific ability from the same slot in battles and the details view, and retain that slot when they evolve. Ability patches respect gender-restricted assignments. The Pokédex keeps each species as one form and shows the selected gender's stats and existing gendered sprite.
+
 ### Battle log stat labels
 
 Stat-stage changes in singles, doubles, and ability effects use player-facing stat names such as **Special Attack** and **Special Defense** rather than internal camel-case keys.

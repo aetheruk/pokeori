@@ -17,14 +17,19 @@ const steps = [
     flag: '--skip-fetch',
   },
   {
-    name: 'Generate Pokemon modules',
-    command: ['bun', 'scripts/generate-pokemon-modules.mjs'],
+    name: 'Generate Pokemon modules, canonical abilities and icon catalog',
+    command: ['bun', 'run', 'generate:pokemon'],
   },
   {
     name: 'Sync bundled Pokemon sprites',
     command: ['bun', 'scripts/sync-pokemon-sprites.mjs'],
     flag: '--skip-sprites',
     passSkipFetch: true,
+  },
+  {
+    name: 'Update bundled Pokemon sprite availability',
+    command: ['bun', 'run', 'generate:compact-manifests'],
+    flag: '--skip-sprites',
   },
   {
     name: 'Generate evolution map',
@@ -47,6 +52,11 @@ const steps = [
   {
     name: 'Sync bundled item sprites',
     command: ['bun', 'scripts/sync-item-sprites.mjs'],
+    flag: '--skip-item-sprites',
+  },
+  {
+    name: 'Update item sprite index',
+    command: ['bun', 'scripts/generate-item-sprite-index.ts'],
     flag: '--skip-item-sprites',
   },
   {

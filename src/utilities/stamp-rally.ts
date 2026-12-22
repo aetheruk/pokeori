@@ -22,7 +22,7 @@ export function buildStampPool(entries: readonly SeenEntry[]): Omit<PokemonStamp
     const base = getPokemonSpecies(speciesId)
     const form = base && ids.has(base.id)
       ? base
-      : [...ids].sort().map(getPokemonForm).find((candidate) => candidate)
+      : [...ids].sort().map((id) => getPokemonForm(id)).find((candidate) => candidate)
     return form ? [{ formId: form.id, name: form.name, types: form.types.map((type) => type.toLowerCase()) }] : []
   })
 }

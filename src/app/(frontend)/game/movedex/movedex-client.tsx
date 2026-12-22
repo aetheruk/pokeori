@@ -623,7 +623,7 @@ function MoveDexListItem({
         className="size-9 shrink-0 object-contain"
       />
       <div className="min-w-0 flex-1 self-start">
-        <h3 className={cn(activityCardRibbon, 'ml-auto -mr-3 -mt-3 bg-black')}>
+        <h3 className={cn(activityCardRibbon, 'ml-auto -mr-3 -mt-3 bg-[#000]')}>
           {entry.move.name}
         </h3>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

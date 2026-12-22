@@ -1,13 +1,12 @@
 import pokemonData, {
   type PokemonData,
   type PokemonForm,
+  type PokemonGender,
   type PokemonGrowthRate,
 } from '@/data/pokemon-data'
 import { getBundledPokemonSpriteUrl } from './local-sprites'
 
-export type PokemonGender = 'male' | 'female' | 'genderless'
-
-export type { PokemonData, PokemonForm, PokemonGrowthRate } from '@/data/pokemon-data'
+export type { PokemonData, PokemonForm, PokemonGender, PokemonGrowthRate } from '@/data/pokemon-data'
 
 export type PokemonImageType = 'home' | 'sprite'
 
@@ -63,6 +62,7 @@ function flattenPokemonForm(
     types: form.types,
     stats: form.stats,
     evYield: form.evYield,
+    ...(form.genderVariants && { genderVariants: form.genderVariants }),
     capture_rate: species.capture_rate,
     gender_rate: species.gender_rate,
     has_gender_differences: species.has_gender_differences,
@@ -120,6 +120,15 @@ function getPokemonIndexes() {
   return pokemonIndexes
 }
 
+function withGender(
+  form: FlattenedPokemon | undefined,
+  gender?: PokemonGender | null,
+): FlattenedPokemon | null {
+  if (!form) return null
+  const variant = gender && gender !== 'genderless' ? form.genderVariants?.[gender] : undefined
+  return variant ? { ...form, stats: variant.stats, evYield: variant.evYield } : form
+}
+
 /**
  * Get a Pokemon species by ID, optionally filtered by form name
  * If no form name is supplied, returns the base form
@@ -128,21 +137,25 @@ function getPokemonIndexes() {
 export function getPokemonSpecies(
   id: string | number,
   formName?: string,
+  gender?: PokemonGender | null,
 ): FlattenedPokemon | null {
   const indexes = getPokemonIndexes()
   const speciesId = id.toString()
   if (formName) {
-    return indexes.bySpeciesIdAndForm.get(`${speciesId}:${formName}`) ?? null
+    return withGender(indexes.bySpeciesIdAndForm.get(`${speciesId}:${formName}`), gender)
   }
-  return indexes.baseBySpeciesId.get(speciesId) ?? null
+  return withGender(indexes.baseBySpeciesId.get(speciesId), gender)
 }
 
 /**
  * Get a Pokemon form by form ID
  * Returns flattened data structure with species properties moved to top level
  */
-export function getPokemonForm(id: string | number): FlattenedPokemon | null {
-  return getPokemonIndexes().byFormId.get(id.toString()) ?? null
+export function getPokemonForm(
+  id: string | number,
+  gender?: PokemonGender | null,
+): FlattenedPokemon | null {
+  return withGender(getPokemonIndexes().byFormId.get(id.toString()), gender)
 }
 
 /**

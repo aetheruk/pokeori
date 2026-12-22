@@ -424,6 +424,7 @@
     "chill-drive": "/sprites/items/chill-drive.avif",
     "chilling-neigh-ability-patch": "/sprites/items/ability-patch.avif",
     "chimechoite": "/sprites/items/mega/chimechoite.avif",
+    "chipped-pot": "/sprites/items/evolution/chipped-pot.avif",
     "chipped-dragon-fang": "/sprites/items/dragon-fang.avif",
     "chipped-glasses": "/sprites/items/black-glasses.avif",
     "chitin-fragment-t1": "/sprites/items/grip-claw.avif",
@@ -2883,6 +2884,7 @@
     "chesto": "/sprites/items/berries/chesto.avif",
     "chill-drive": "/sprites/items/chill-drive.avif",
     "chimechoite": "/sprites/items/mega/chimechoite.avif",
+    "chipped-pot": "/sprites/items/evolution/chipped-pot.avif",
     "cinder-shard": "/sprites/items/materials/cinder-shard.avif",
     "clear-bell": "/sprites/items/clear-bell.avif",
     "clefablite": "/sprites/items/mega/clefablite.avif",
@@ -2946,6 +2948,7 @@
     "everstone": "/sprites/items/everstone.avif",
     "evolution/auspicious-armor": "/sprites/items/evolution/auspicious-armor.avif",
     "evolution/black-augurite": "/sprites/items/evolution/black-augurite.avif",
+    "evolution/chipped-pot": "/sprites/items/evolution/chipped-pot.avif",
     "evolution/cracked-pot": "/sprites/items/evolution/cracked-pot.avif",
     "evolution/dawn-stone": "/sprites/items/evolution/dawn-stone.avif",
     "evolution/deep-sea-scale": "/sprites/items/evolution/deep-sea-scale.avif",
@@ -4209,20 +4212,5 @@
     "zinc": "/sprites/items/zinc.avif",
     "zygardeite": "/sprites/items/mega/zygardeite.avif"
   },
-  "missing": [
-    {
-      "itemId": "binder-me5",
-      "name": "TCG Binder (Pitch Black)",
-      "category": "Binder",
-      "spriteId": "binder-me5",
-      "expectedPath": "/sprites/items/tcg/binder-me5.avif"
-    },
-    {
-      "itemId": "pack-me5",
-      "name": "Pitch Black Booster Pack",
-      "category": "booster-pack",
-      "spriteId": "pack-me5",
-      "expectedPath": "/sprites/items/tcg/pack-me5.avif"
-    }
-  ]
+  "missing": []
 }
