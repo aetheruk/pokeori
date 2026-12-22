@@ -133,3 +133,7 @@ Explore uses generated card data for non-task activities and loads complete defi
 ## Phase 12 (0.69.174)
 
 Six arcade games use the authenticated route's fresh, unplayed round once. Old, mismatched, custom and resumed sessions still call the restore action. Checkpoints, reset and settlement are unchanged. These games request the core account scope and defer the result UI. Selecting a game warms its local backdrop.
+
+## Phase 13 (0.69.175)
+
+Each successful Pokémon write changes a private row revision. Negotiated Explore syncs with a warm base read a narrow ownership manifest, then read details only for new or revised rows. Releases, transfers and hidden fusion partners disappear by omission. The manifest still scales with collection size. Existing per-species ownership indexes remain in use. A missing revision base, changed ownership during the read, unsupported hooks or legacy defaults use the complete read path. Maintenance scripts writing outside Payload must update updatedAt or restart the game process to discard cached bases.
