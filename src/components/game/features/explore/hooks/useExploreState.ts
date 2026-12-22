@@ -1,3 +1,4 @@
+import { areaIndex } from '../area-index'
 import { useState, useMemo, useEffect } from 'react'
 import { usePersistentState } from '@/hooks/usePersistentState'
 import { regionCategories } from '@/data/region-map'
@@ -39,6 +40,7 @@ export function useExploreState(
   const [regionModalOpen, setRegionModalOpen] = useState(false)
   const [areaModalOpen, setAreaModalOpen] = useState(false)
 
+  const regions = areaIndex(availableItems)
   // Categories Calculation
   const categories = useMemo(() => {
     const categoriesWithAreas = Object.values(subCategoryDataMap)
@@ -71,13 +73,7 @@ export function useExploreState(
   const getSubCategoriesFor = (cat: string) => {
     if (!cat) return []
     if (!isTakeover && cat === '???') return []
-    const unlockedByItems = Array.from(
-      new Set(
-        availableItems
-          .filter((i) => i.category === cat)
-          .map((i) => i.subCategory || 'unassigned'),
-      ),
-    )
+    const unlockedByItems = Array.from(regions.get(cat)?.areas.keys() ?? [])
     const authoredForCategory = Object.entries(subCategoryDataMap)
       .filter(([, data]) => data.region === cat)
       .sort(([, a], [, b]) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER))
@@ -96,9 +92,7 @@ export function useExploreState(
     }
     const authored = subCategoryDataMap[subCategory]
     if (!authored) {
-      return !availableItems.some(
-        (item) => item.category === category && (item.subCategory || 'unassigned') === subCategory,
-      )
+      return !regions.get(category)?.areas.has(subCategory)
     }
 
     if (authored.alwaysAvailable) return false
@@ -118,11 +112,7 @@ export function useExploreState(
 
   const getSubCategoryStatusesFor = (category: string): Record<string, SubRegionStatus> => {
     const statuses: Record<string, SubRegionStatus> = {}
-    const unlockedByItems = new Set(
-      availableItems
-        .filter((i) => i.category === category)
-        .map((i) => i.subCategory || 'unassigned'),
-    )
+    const unlockedByItems = new Set(regions.get(category)?.areas.keys())
 
     getSubCategoriesFor(category).forEach((subCategory) => {
       const authored = subCategoryDataMap[subCategory]

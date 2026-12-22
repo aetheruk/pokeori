@@ -1,3 +1,4 @@
+import { activityCards } from '../activity-cards'
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -34,7 +35,6 @@ import {
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
 import type { Task } from '@/data/tasks/types'
 import { acceptEventTask } from '@/utilities/events/actions'
-import { expeditions } from '@/data/expeditions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
 import type { RequirementData } from '@/utilities/requirements'
 import type { ExploreItem } from '../types'
@@ -44,6 +44,8 @@ import { VoyageConfig } from '@/data/voyages/types'
 import {
   clearExpeditionReturn,
 } from '../expedition-return'
+
+const { expeditions } = activityCards
 
 export function useExploreActions(
   userData: RequirementData | null,
@@ -511,15 +513,16 @@ export function useExploreActions(
     resumeMusic()
     playSelectSfx()
 
-    if (item.deferredTask) {
+    if (item.deferredTask || item.originalData.deferredActivity) {
       if (loadingTask.current) return
       loadingTask.current = true
       setLoadingId(item.id)
       try {
-        const { expandTask } = await import('../expand-task')
-        item = expandTask(item)
+        item = item.deferredTask
+          ? (await import('../expand-task')).expandTask(item)
+          : (await import('../expand-activity')).expandActivity(item)
       } catch {
-        toast.error('Could not load this task. Please try again.')
+        toast.error('Could not load this activity. Please try again.')
         return
       } finally {
         loadingTask.current = false

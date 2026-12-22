@@ -1,6 +1,7 @@
 'use client'
 
 import { ShopDetailContent } from '@/components/game/shops/shop-detail-content'
+import { shops } from '@/data/shops'
 import { ShopConfig } from '@/data/shops/types'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
@@ -14,7 +15,10 @@ interface ShopModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-export function ShopModal({ shop, open, onOpenChange }: ShopModalProps) {
+export function ShopModal({ shop: selected, open, onOpenChange }: ShopModalProps) {
+  const shop = selected && 'deferredActivity' in selected
+    ? shops.find((entry) => entry.id === selected.id)
+    : selected
   const { user } = useUser()
   if (!shop) return null
 
