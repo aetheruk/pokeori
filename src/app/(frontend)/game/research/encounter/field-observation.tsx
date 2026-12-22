@@ -29,7 +29,7 @@ import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverla
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -61,7 +61,7 @@ export function FieldObservationGame({
   useGameMusic(encounter)
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { refreshUser } = useUser()
   const roundData = initialState?.roundData as
     | FieldObservationPublicRoundData

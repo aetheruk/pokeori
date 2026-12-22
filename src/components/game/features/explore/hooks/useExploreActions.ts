@@ -32,7 +32,7 @@ import {
   startVsSeekerBattle,
 } from '@/app/(frontend)/game/battles/actions'
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
-import { tasks } from '@/data/tasks'
+import { getTaskById } from '@/data/tasks'
 import type { Task } from '@/data/tasks/types'
 import { acceptEventTask } from '@/utilities/events/actions'
 import { expeditions } from '@/data/expeditions'
@@ -173,7 +173,7 @@ export function useExploreActions(
     taskId: string,
     fromExpeditionTaskStep = false,
   ): ExploreItem | null => {
-    const taskDefinition = tasks.find((task) => task.id === taskId)
+    const taskDefinition = getTaskById(taskId)
     if (!taskDefinition) {
       return null
     }
@@ -972,7 +972,7 @@ export function useExploreActions(
         return
       }
 
-      const task = tasks.find((entry) => entry.id === failedTaskId)
+      const task = getTaskById(failedTaskId)
       setLastCompletedTask(task || null)
       setCompletionResult({
         success: false,

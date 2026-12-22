@@ -1,5 +1,5 @@
 import pokemonResearchLevelRewards from '@/data/pokemon-research-level-rewards.json'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getMove } from '@/data/moves'
 import type { Reward } from '@/data/types'
 
@@ -44,7 +44,7 @@ for (const reward of authoredPokemonResearchLevelRewards) {
 }
 
 function canResearchFormUseTm(itemId: string, formId: string): boolean {
-  const item = items.find((candidate) => candidate.id === itemId)
+  const item = getItemById(itemId)
   if (item?.category !== 'tm' || !item.moveId) return false
 
   const move = getMove(item.moveId)

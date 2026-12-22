@@ -10,7 +10,7 @@ import {
   enterRockSmashCatch,
   finishRockSmash,
 } from '@/app/(frontend)/game/research/games/rock-smash'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { BaseGameConfig } from '@/data/games/shared'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
@@ -43,7 +43,7 @@ type RockSmashGameProps = {
 
 export function RockSmashGame({ encounter }: RockSmashGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>('ready')
   const [taps, setTaps] = useState(0)

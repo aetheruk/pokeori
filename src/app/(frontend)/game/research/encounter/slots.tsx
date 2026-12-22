@@ -23,7 +23,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import {
@@ -217,7 +217,7 @@ function PrizesModal({
 
 export function SlotGame({ encounter, initialState }: SlotGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { user, refreshUser } = useUser()
   const gridActivityReturn = useGridActivityReturn()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)

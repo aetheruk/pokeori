@@ -32,7 +32,7 @@ import {
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { useHaptics } from '@haptics/react'
 import type { TcgBattleGameConfig } from '@/data/games'
@@ -730,7 +730,7 @@ function getWinnerMessage(
 
 export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { trigger: triggerHaptic } = useHaptics()
   const { refreshUser } = useUser()
   const router = useRouter()

@@ -25,7 +25,7 @@ import {
 } from '@/utilities/rewards/reward-logic'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { POKEMON_EV_CAPS, getPokemonEvTotal } from '@/utilities/pokemon/evs'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { ABILITIES } from '@/data/abilities'
 import { getPokemonResearchMemoryTmIds, rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS } from '@/data/evolutions'
@@ -67,7 +67,7 @@ export const getUsableItems = cache(
     const usableItems = Object.entries(userInventory)
       .map(([itemId, quantity]) => {
         if (quantity <= 0) return null
-        const itemDef = items.find((i) => i.id === itemId)
+        const itemDef = getItemById(itemId)
         if (!itemDef) return null
 
         if (isPokemonTargetedInventoryItem(itemDef)) {
@@ -119,7 +119,7 @@ export async function getFusionPartnerOptions(
       throw new Error('Pokemon not owned by user')
     }
 
-    const itemDef = items.find((i) => i.id === itemId)
+    const itemDef = getItemById(itemId)
     const fusionConfig = itemDef?.effects?.fusePokemon
     if (!itemDef || !fusionConfig) {
       throw new Error('Item does not support Pokemon fusion.')
@@ -213,7 +213,7 @@ export async function applyItemToPokemon(
           throw new Error('Item not found in inventory')
         }
 
-        const itemDef = items.find((i) => i.id === itemId)
+        const itemDef = getItemById(itemId)
 
         if (!itemDef?.effects) {
           throw new Error('Item has no effect')

@@ -27,6 +27,14 @@ const payloadMock = {
   create: mock(async ({ data }) => data),
 }
 
+const getInventoryMapMock = mock(async () => inventoryState)
+const getPokedexMapMock = mock(async () => pokedexState)
+const getCompletedTasksMapMock = mock(async () => completedTasksState)
+const getTcgMapMock = mock(async () => tcgState)
+const getActivityStatsMapMock = mock(async () => ({
+  games: gameActivityStatsState,
+  fieldResearch: activityStatsState,
+}))
 const setInventoryMapMock = mock(
   async (_payload: unknown, _userId: string, inventory: any) => {
     inventoryState = { ...inventory }
@@ -81,14 +89,11 @@ mock.module('@/utilities/user-state', () => ({
     tcg: 'user-tcg-cards',
     shopPurchases: 'user-shop-purchases',
   },
-  getUserInventoryMap: mock(async () => inventoryState),
-  getUserPokedexMap: mock(async () => pokedexState),
-  getUserCompletedTasksMap: mock(async () => completedTasksState),
-  getUserTcgMap: mock(async () => tcgState),
-  getUserActivityStatsMap: mock(async () => ({
-    games: gameActivityStatsState,
-    fieldResearch: activityStatsState,
-  })),
+  getUserInventoryMap: getInventoryMapMock,
+  getUserPokedexMap: getPokedexMapMock,
+  getUserCompletedTasksMap: getCompletedTasksMapMock,
+  getUserTcgMap: getTcgMapMock,
+  getUserActivityStatsMap: getActivityStatsMapMock,
   setUserInventoryMap: setInventoryMapMock,
   setUserPokedexMap: setPokedexMapMock,
   setUserCompletedTasksMap: setCompletedTasksMapMock,
@@ -109,6 +114,11 @@ describe('task_complete reward cascading', () => {
     payloadMock.findByID.mockClear()
     payloadMock.update.mockClear()
     payloadMock.create.mockClear()
+    getInventoryMapMock.mockClear()
+    getPokedexMapMock.mockClear()
+    getCompletedTasksMapMock.mockClear()
+    getTcgMapMock.mockClear()
+    getActivityStatsMapMock.mockClear()
     setInventoryMapMock.mockClear()
     setPokedexMapMock.mockClear()
     setCompletedTasksMapMock.mockClear()
@@ -448,5 +458,57 @@ describe('task_complete reward cascading', () => {
         rewardedThroughRank: 3,
       },
     })
+  })
+
+  test('lazily skips unrelated DB reads when granting a simple item reward and no random-event roll matches', async () => {
+    const randomSpy = spyOn(Math, 'random').mockReturnValue(0.9999)
+    try {
+      const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+      const { summary } = await grantRewards(
+        'user-1',
+        [{ type: 'item', targetId: 'poke-ball', quantity: 2 }],
+        transactionOptions,
+      )
+
+      expect(summary.items).toContainEqual(
+        expect.objectContaining({ id: 'poke-ball', quantity: 2 }),
+      )
+      expect(getInventoryMapMock).toHaveBeenCalledTimes(1)
+      expect(payloadMock.find).not.toHaveBeenCalled()
+      expect(getPokedexMapMock).not.toHaveBeenCalled()
+      expect(getCompletedTasksMapMock).not.toHaveBeenCalled()
+      expect(getTcgMapMock).not.toHaveBeenCalled()
+      expect(getActivityStatsMapMock).not.toHaveBeenCalled()
+    } finally {
+      randomSpy.mockRestore()
+    }
+  })
+
+  test('skips all six lazy collection reads for currency/xp rewards when no random-event roll matches', async () => {
+    const randomSpy = spyOn(Math, 'random').mockReturnValue(0.9999)
+    try {
+      const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+      const { summary } = await grantRewards(
+        'user-1',
+        [
+          { type: 'currency', targetId: 'crystals', quantity: 20 },
+          { type: 'xp', targetId: 'researcher', quantity: 15 },
+        ],
+        transactionOptions,
+      )
+
+      expect(summary.currency).toContainEqual(
+        expect.objectContaining({ type: 'crystals', quantity: 20 }),
+      )
+      expect(summary.xp.researcher).toBe(15)
+      expect(payloadMock.find).not.toHaveBeenCalled()
+      expect(getInventoryMapMock).not.toHaveBeenCalled()
+      expect(getPokedexMapMock).not.toHaveBeenCalled()
+      expect(getCompletedTasksMapMock).not.toHaveBeenCalled()
+      expect(getTcgMapMock).not.toHaveBeenCalled()
+      expect(getActivityStatsMapMock).not.toHaveBeenCalled()
+    } finally {
+      randomSpy.mockRestore()
+    }
   })
 })

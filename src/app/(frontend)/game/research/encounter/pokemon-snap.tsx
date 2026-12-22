@@ -13,7 +13,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { FieldResearchShinyCatchChoice } from '@/app/(frontend)/game/field-research/shiny-catch-choice'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -82,7 +82,7 @@ export function PokemonSnapGame({
 }: PokemonSnapGameProps) {
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const targetPokemonId =

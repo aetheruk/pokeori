@@ -1,7 +1,9 @@
 import { fishingGames } from '@/data/games/fishing'
-import { locations } from '@/data/locations'
+import { getLocationById } from '@/data/locations'
 import { subCategories } from '@/data/sub-region-map'
 import type { Reward, Task } from '@/data/types'
+
+const FISHING_GAME_BY_ID = new Map(fishingGames.map((game) => [game.id, game]))
 
 export type PokemonObtainedMethod =
   | 'caught'
@@ -43,7 +45,7 @@ export function resolveAreaOrigin(source: AreaOriginSource): PokemonOriginData {
 export function resolveEncounterOrigin(locationId: string): PokemonOriginData {
   if (locationId.startsWith('fishing:')) {
     const fishingId = locationId.replace('fishing:', '')
-    const fishingGame = fishingGames.find((game) => game.id === fishingId)
+    const fishingGame = FISHING_GAME_BY_ID.get(fishingId)
     return {
       obtainedMethod: 'caught',
       ...resolveAreaOrigin({
@@ -55,7 +57,7 @@ export function resolveEncounterOrigin(locationId: string): PokemonOriginData {
     }
   }
 
-  const location = locations.find((entry) => entry.id === locationId)
+  const location = getLocationById(locationId)
   return {
     obtainedMethod: 'caught',
     ...resolveAreaOrigin({
@@ -75,10 +77,10 @@ export function resolveEncounterBackground(
 
   if (locationId.startsWith('fishing:')) {
     const fishingId = locationId.replace('fishing:', '')
-    return fishingGames.find((game) => game.id === fishingId)?.background
+    return FISHING_GAME_BY_ID.get(fishingId)?.background
   }
 
-  return locations.find((entry) => entry.id === locationId)?.background
+  return getLocationById(locationId)?.background
 }
 
 export function resolveTaskPokemonOrigin(task: Task, reward: Reward): PokemonOriginData {

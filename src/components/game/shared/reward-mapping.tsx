@@ -18,9 +18,9 @@ import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { getCurrency } from '@/data/currencies'
 import { getGuild } from '@/data/guilds'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getSkill } from '@/data/skills'
-import { tasks } from '@/data/tasks'
+import type { Task } from '@/data/tasks/types'
 import { getBanner, getIcon, getTitle } from '@/data/user'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { PokemonRaritySprite } from './PokemonRaritySprite'
@@ -56,6 +56,7 @@ export interface RewardDisplayItem {
 export interface RewardMappingContext {
   completedTasks?: string[] // IDs of completed tasks
   checkRequirements?: (requirements?: any[]) => boolean
+  getTaskDef?: (taskId: string) => Task | undefined
   contentId?: string
   victoryLabel?: { singular: string; plural: string }
   getRequirementProgress?: (requirement: any) => {
@@ -87,8 +88,8 @@ export function mapRewardToDisplayItem(
   ) {
     if (reward.secret && context.showLockedSecretReward) {
       const itemDef =
-        reward.type === 'item'
-          ? items.find((item) => item.id === reward.targetId)
+        reward.type === 'item' && typeof reward.targetId === 'string'
+          ? getItemById(reward.targetId)
           : undefined
       if (
         itemDef?.unique &&
@@ -137,7 +138,10 @@ export function mapRewardToDisplayItem(
       break
     }
     case 'item': {
-      const itemDef = items.find((i) => i.id === reward.targetId)
+      const itemDef =
+        typeof reward.targetId === 'string'
+          ? getItemById(reward.targetId)
+          : undefined
 
       // Filter unique items if owned
       if (
@@ -378,7 +382,7 @@ export function mapRewardToDisplayItem(
       // Logic: If task is completed, show name. Else "Secret to Unlock"
       // requires passing completed tasks to this function context
       const taskId = reward.targetId as string
-      const taskDef = tasks.find((t) => t.id === taskId)
+      const taskDef = context?.getTaskDef?.(taskId)
       const isCompleted = context?.completedTasks?.includes(taskId)
 
       // Determine requirements status

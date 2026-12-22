@@ -88,3 +88,12 @@ export const tasks: Task[] = [
   ...sproutTowerStoryTasks,
   ...darkCaveTasks,
 ]
+
+const TASK_BY_ID = new Map<string, Task>(
+  tasks.map((task) => [task.id, task]),
+)
+
+export function getTaskById(id: string | null | undefined): Task | undefined {
+  if (!id) return undefined
+  return TASK_BY_ID.get(id)
+}

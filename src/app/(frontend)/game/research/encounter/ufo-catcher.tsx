@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import type {
@@ -128,7 +128,7 @@ export function UfoCatcherGame({
   useGameMusic(encounter)
   const router = useRouter()
   const { user, refreshUser } = useUser()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const settings = encounter.settings
   const cost = settings.cost
   const currency = getCurrency(cost.currencyType)

@@ -36,6 +36,7 @@ import type {
 } from '@/data/games/fishing/types'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
 import { getItemById, items } from '@/data/items'
+import { getTaskById } from '@/data/tasks'
 import { isCatchEncounterSpawnItem, isEncounterSpawnItem, isRepelItemId } from '@/data/items/types'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
@@ -825,6 +826,7 @@ export function getFormattedRewards(
       ?.map((r: any) =>
         mapRewardToDisplayItem(r, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -893,6 +895,7 @@ export function getFormattedRewards(
       entry.rewards?.forEach((reward: any) => {
         const mappedReward = mapRewardToDisplayItem(reward, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -924,6 +927,7 @@ export function getFormattedRewards(
       milestone.rewards?.forEach((reward: any) => {
         const mappedReward = mapRewardToDisplayItem(reward, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -980,6 +984,7 @@ export function getFormattedRewards(
 
       const mappedReward = mapRewardToDisplayItem(reward, {
         completedTasks: completedTasks.map((t) => t.taskId),
+        getTaskDef: getTaskById,
         checkRequirements: (reqs: any) =>
           !reqs ||
           reqs.length === 0 ||
@@ -1037,6 +1042,7 @@ export function getFormattedRewards(
         },
         {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||

@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { cookies, headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { scratchCards } from '@/data/scratchcards'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import { rollRandomPoolItemRewards } from '@/utilities/rewards/random-item-pool'
@@ -14,7 +14,7 @@ import { startBattle } from '@/app/(frontend)/game/battles/actions'
 import { startEncounter } from '@/app/(frontend)/game/locations/encounter/actions'
 import { startGame } from '@/app/(frontend)/game/games/actions'
 import { startFieldResearch } from '@/app/(frontend)/game/field-research/actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import {
   getGameActivityDomain,
   getGameActivityRoute,
@@ -86,7 +86,7 @@ export async function useScratchCard(itemId: string, clientActionId: string) {
     return { success: false, error: 'Unauthorized' }
   }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.scratchCardId) {
     return { success: false, error: 'Invalid scratch card' }
   }
@@ -190,7 +190,7 @@ export async function useBoosterPack(itemId: string, clientActionId: string) {
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) return { success: false, error: 'Unauthorized' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.boosterPack) {
     return { success: false, error: 'Invalid booster pack' }
   }
@@ -269,7 +269,7 @@ export async function useAllBoosterPacks(
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) return { success: false, error: 'Unauthorized' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.boosterPack) {
     return { success: false, error: 'Invalid booster pack' }
   }
@@ -364,7 +364,7 @@ export async function useConsumable(
   if (!user) return { success: false, error: 'Unauthorized' }
   if (!clientActionId) return { success: false, error: 'Missing action identifier' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef) return { success: false, error: 'Item not found' }
   if (
     itemDef.effects?.grantRandomPokemonMaterials ||
@@ -576,7 +576,7 @@ export async function useConsumable(
           if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
           return { success: false, error: 'Failed to start research' }
         }
-        const activity = allGames.find((entry) => entry.id === researchStart.id)
+        const activity = getGameById(researchStart.id)
         if (!activity) {
           if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
           return { success: false, error: 'Game not found' }

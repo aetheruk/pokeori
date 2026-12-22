@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { DoorOpen, Loader2 } from 'lucide-react'
 import { useUser } from '@/context/UserContext'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
@@ -163,7 +163,7 @@ export function CoinPusherGame({ encounter, state }: { encounter: CoinPusherGame
   const router = useRouter()
   const gridReturn = useGridActivityReturn()
   const { user, refreshUser } = useUser()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const initial = state?.coinPusherSession as Session | undefined
   const prizeRarities = useMemo(() => new Map(encounter.settings.prizePool.map((prize) => [prize.id, prize.rarity])), [encounter.settings.prizePool])
   const denominations = encounter.settings.coinDenominations || defaultDenominations

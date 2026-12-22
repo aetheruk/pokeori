@@ -82,3 +82,12 @@ export const locations: Location[] = [
   ...darkCaveEastLocations,
   ...testLocations,
 ]
+
+const LOCATION_BY_ID = new Map(
+  locations.map((location) => [location.id, location]),
+)
+
+export function getLocationById(id: string | null | undefined) {
+  if (!id) return undefined
+  return LOCATION_BY_ID.get(id)
+}

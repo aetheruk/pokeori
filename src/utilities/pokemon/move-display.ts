@@ -1,4 +1,4 @@
-import { items } from '@/data/items'
+import { getItemByMoveId } from '@/data/items'
 import type { PokemonTypeName } from '@/data/items/types'
 import type {
   BuffConfig,
@@ -1310,7 +1310,7 @@ export function getMovePresentation(
 }
 
 export function getMoveTmItem(moveId: string) {
-  return items.find((item) => item.moveId === moveId)
+  return getItemByMoveId(moveId)
 }
 
 export function getMoveDisplayType(

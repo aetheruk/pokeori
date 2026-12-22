@@ -3,7 +3,7 @@
 import { MapIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 
 const CardDrawReveal = lazy(() =>
   import('@/components/tcg/CardDrawReveal').then((module) => ({
@@ -163,7 +163,7 @@ export function RewardResultOverlay({
   secondaryAction,
   onFollowUp,
 }: RewardResultOverlayProps) {
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const gridActivityReturn = useGridActivityReturn()
   const lastPlayedResultRef = useRef<GenericResult | null>(null)
   const dismissedResultRef = useRef<GenericResult | null>(null)

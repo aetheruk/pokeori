@@ -1,4 +1,4 @@
-import { allGames, type GameType } from '@/data/games'
+import { getGameById as getGameByIdFromCatalog, type GameType } from '@/data/games'
 import {
   completeGame,
   getGameState,
@@ -8,13 +8,12 @@ import {
 
 // Get a game config by ID
 export function getGameById(gameId: string) {
-  return allGames.find((g) => g.id === gameId)
+  return getGameByIdFromCatalog(gameId)
 }
 
 // Get the game type for a given game ID
 export function getGameType(gameId: string): GameType | undefined {
-  const game = allGames.find((g) => g.id === gameId)
-  return game?.gameType
+  return getGameByIdFromCatalog(gameId)?.gameType
 }
 
 export async function startGameEncounter(gameId: string, forceReset = false) {
