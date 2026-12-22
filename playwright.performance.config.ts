@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test'
 // Do not start a second development server or save authenticated traces.
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['production-csp.pw.ts', 'production-interactions.pw.ts'],
+  testMatch: ['production-csp.pw.ts', 'production-interactions.pw.ts', 'mobile-soak.pw.ts', 'navigation-timings.pw.ts'],
   workers: 1,
   timeout: 150_000,
   use: {

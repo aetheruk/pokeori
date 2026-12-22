@@ -141,3 +141,7 @@ Each successful Pokémon write changes a private row revision. Negotiated Explor
 ## Phase 14 (0.69.176)
 
 TCG PvP polls return an unchanged marker for matching participant, match ID and revision. Ordinary non-expired reads avoid the mutation lock. Expired matches are re-read and resolved under lock. Standard battles compare the same turn fingerprint on the server. Both games and matchmaking pause polling while hidden and reconcile on foreground. Requests are single-flight with capped backoff.
+
+## Phase 15 (0.69.177)
+
+The Box lets the browser skip painting offscreen grid cells without removing focus targets. Arcade frame callbacks stop in hidden documents. Side-scroller image reuse is bounded and failed loads can retry. Disabled audio releases effects and pending cries. PvP countdown updates stay within the clock and resume from the absolute deadline.

@@ -157,9 +157,14 @@ export function BattleTypeAtmosphere({ type }: { type: string }) {
     }
     const resize = () => {
       const bounds = parent.getBoundingClientRect()
-      width = Math.max(0, Math.round(bounds.width))
-      height = Math.max(0, Math.round(bounds.height))
+      const nextWidth = Math.max(0, Math.round(bounds.width))
+      const nextHeight = Math.max(0, Math.round(bounds.height))
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+      if (nextWidth === width && nextHeight === height &&
+          canvas.width === Math.round(width * pixelRatio) &&
+          canvas.height === Math.round(height * pixelRatio)) return
+      width = nextWidth
+      height = nextHeight
       canvas.width = material.width = Math.round(width * pixelRatio)
       canvas.height = material.height = Math.round(height * pixelRatio)
       ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
@@ -183,6 +188,7 @@ export function BattleTypeAtmosphere({ type }: { type: string }) {
     return () => {
       window.cancelAnimationFrame(frame)
       observer.disconnect()
+      material.width = material.height = 0
       media.removeEventListener('change', start)
       document.removeEventListener('visibilitychange', visibility)
     }

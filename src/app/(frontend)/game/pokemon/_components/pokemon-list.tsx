@@ -1560,7 +1560,7 @@ export function PokemonList({
                   {pokemonList.map((p) => (
                     <div
                       key={p.id}
-                      className="relative aspect-square w-full select-none touch-manipulation"
+                      className="relative aspect-square w-full select-none touch-manipulation [content-visibility:auto] focus-within:[content-visibility:visible]"
                     >
                       {renderPokemonCard(p, { showMoveResearchBadge: true })}
                     </div>

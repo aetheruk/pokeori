@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { createImageCache } from '@/utilities/games/image-cache'
 import { memo, useEffect, useRef, type RefObject } from 'react'
 import type { FlapGameConfig } from '@/data/games/flap/types'
 import { getItemHueRotate, getItemSpriteUrl } from '@/data/items/utils'
@@ -21,24 +22,16 @@ type FlapSettings = FlapGameConfig['settings']
 type SideScrollerSettings = RunSettings | FlapSettings
 type CanvasImage = HTMLImageElement
 
-const imagePromises = new Map<string, Promise<CanvasImage | null>>()
-
-function loadCanvasImage(src: string) {
+const loadCanvasImage = createImageCache<CanvasImage>((src) => {
   if (!src) return Promise.resolve(null)
-
-  const cached = imagePromises.get(src)
-  if (cached) return cached
-
-  const pending = new Promise<CanvasImage | null>((resolve) => {
+  return new Promise<CanvasImage | null>((resolve) => {
     const image = new window.Image()
     image.decoding = 'async'
     image.onload = () => resolve(image)
     image.onerror = () => resolve(null)
     image.src = src
   })
-  imagePromises.set(src, pending)
-  return pending
-}
+})
 
 function isSpriteConfig(value: string | SpriteConfig | undefined): value is SpriteConfig {
   return Boolean(value && typeof value !== 'string')
@@ -686,10 +679,18 @@ export const SideScrollerCanvas = memo(function SideScrollerCanvas({
       }
     }
 
-    animationFrame = requestAnimationFrame(draw)
+    const resume = () => {
+      cancelAnimationFrame(animationFrame)
+      if (!document.hidden) animationFrame = requestAnimationFrame(draw)
+    }
+    document.addEventListener('visibilitychange', resume)
+    resume()
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', resume)
       cancelAnimationFrame(animationFrame)
+      images.clear()
+      wallPatterns.clear()
     }
   }, [gameType, renderFrameRef, settings])
 
