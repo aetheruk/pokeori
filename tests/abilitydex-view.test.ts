@@ -38,49 +38,25 @@ describe('AbilityDex display filtering', () => {
     const result = getAbilityDexDisplayEntries({
       entries: FIXTURE_ENTRIES,
       registeredAbilityIds: registered,
-      view: 'known',
       query: '',
     })
 
-    expect(result.map(({ entry }) => entry.abilityId).sort()).toEqual(
+    expect(result.map((entry) => entry.abilityId).sort()).toEqual(
       [...registered].sort(),
     )
-    expect(result.every((ability) => ability.isKnown)).toBe(true)
-    expect(result.map(({ entry }) => entry.ability.name)).toEqual(
+    expect(result.map((entry) => entry.ability.name)).toEqual(
       result
-        .map(({ entry }) => entry.ability.name)
+        .map((entry) => entry.ability.name)
         .sort((left, right) => left.localeCompare(right)),
     )
   })
 
-  test('all view places registered records first and orders each group deterministically', () => {
-    const registered = new Set([
-      FIXTURE_ENTRIES[1]!.abilityId,
-      FIXTURE_ENTRIES[4]!.abilityId,
-    ])
-
-    const result = getAbilityDexDisplayEntries({
+  test('an empty registry shows no abilities', () => {
+    expect(getAbilityDexDisplayEntries({
       entries: FIXTURE_ENTRIES,
-      registeredAbilityIds: registered,
-      view: 'all',
+      registeredAbilityIds: new Set(),
       query: '',
-    })
-    const known = result.filter((ability) => ability.isKnown)
-    const unknown = result.filter((ability) => !ability.isKnown)
-
-    expect(
-      result.slice(0, known.length).every((ability) => ability.isKnown),
-    ).toBe(true)
-    expect(known.map(({ entry }) => entry.ability.name)).toEqual(
-      known
-        .map(({ entry }) => entry.ability.name)
-        .sort((left, right) => left.localeCompare(right)),
-    )
-    expect(unknown.map(({ entry }) => entry.abilityId)).toEqual(
-      unknown
-        .map(({ entry }) => entry.abilityId)
-        .sort((left, right) => left.localeCompare(right)),
-    )
+    })).toEqual([])
   })
 
   test('search never matches the concealed name of an unknown record', () => {
@@ -89,14 +65,12 @@ describe('AbilityDex display filtering', () => {
     const result = getAbilityDexDisplayEntries({
       entries: FIXTURE_ENTRIES,
       registeredAbilityIds: new Set([knownEntry.abilityId]),
-      view: 'all',
       query: hiddenEntry.ability.name,
     })
 
     expect(
-      result.some(({ entry }) => entry.abilityId === hiddenEntry.abilityId),
+      result.some((entry) => entry.abilityId === hiddenEntry.abilityId),
     ).toBe(false)
-    expect(result.every((ability) => ability.isKnown)).toBe(true)
   })
 
   test('search is trimmed and case-insensitive for registered records', () => {
@@ -104,11 +78,10 @@ describe('AbilityDex display filtering', () => {
     const result = getAbilityDexDisplayEntries({
       entries: FIXTURE_ENTRIES,
       registeredAbilityIds: new Set([knownEntry.abilityId]),
-      view: 'known',
       query: `  ${knownEntry.ability.name.toUpperCase()}  `,
     })
 
-    expect(result.map(({ entry }) => entry.abilityId)).toEqual([
+    expect(result.map((entry) => entry.abilityId)).toEqual([
       knownEntry.abilityId,
     ])
   })
