@@ -12,8 +12,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { DiglettTunnelTapGameConfig } from '@/data/games/diglett-tunnel-tap'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
@@ -41,8 +41,8 @@ export function DiglettTunnelTapGame({
   initialState,
 }: DiglettTunnelTapGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const { cols, rows } = encounter.settings.gridSize

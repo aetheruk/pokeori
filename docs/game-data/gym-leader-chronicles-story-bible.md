@@ -44,21 +44,21 @@ The sisters admit the burdens hidden by their familiar roles. They design indepe
 
 ### Lt. Surge: After the Thunder
 
-Surge's military transport survived a catastrophic storm because he maintained one medical circuit, but Mako was burned obeying the route. In Vermilion, Surge builds a Gym that doubles as a shelter and repeats the command structure that once saved lives. A blackout exposes the difference between trained crew and frightened civilians. Mako refuses an unsafe order, forcing Surge to ask what he can see.
+On a hospital transport, Surge sends Mako and Ellis down the flooded east stairs to restore the ward lights. Both patients make it out, but Mako burns his arm pulling Ellis clear of a fallen cable. Years later, Nurse Hana needs somewhere to take her patients when the harbour floods. Surge offers the new Gym. Their first drill clears the battle floor but leaves the keys at a door they marked as flooded.
 
-Together they rescue a Magneton caught between fields and restore the harbour without crossing the flooded bank. The revised shelter protocol requires reasons, confirmations and universal stop authority. Surge earns the licence for a Gym whose power is measured in bad weather, and his voice remains loud while finally making room for answers.
+The first storm brings Hana’s clinic patients up the hill. When the Gym’s generator fails to reach the ward, Growlithe can only stay on a portable oxygen tank so long. Mako refuses the flooded stairs outside; Niko knows the loading ramp, and his Pikachu helps Magnemite clear it. Surge draws Magneton off the panel so Mako can get the ward back on the generator. Surge puts the near miss in his report and apologises for what he left out on the ship. Hana gets her own key. The League approves the shelter and then tests Surge in battle. In the next storm, Hana opens up before Surge has even cleared the floor.
 
 ### Erika: The Unspoken Bloom
 
-Erika and greenhouse technician Sumi develop a fragrance whose difficult first note rewards patience. Erika's mother removes Sumi's name and sells it as a House Tamamushi edition. Celia asks the true author aloud at the exhibition. Seeing Sumi's livelihood and her brother's lease held inside her family's influence, Erika gives a graceful non-answer. She wins the public battle and receives praise for beautiful restraint.
+Sumi develops Formula Four in the family greenhouse, with Erika helping on the final blend. The Tamamushis also rent the warehouse to Sumi’s brother. At the exhibition Erika tries to correct the programme, but her mother restores the family branding and Sumi asks Erika not to name her in public while the lease is at risk. Celia gives Erika the chance to show the League she can battle, but comes to see that she should have asked Sumi before challenging the label publicly.
 
-Her mother offers the Gym garden and Sumi's security if Erika accepts the League appointment. Erika secures ownership terms for future staff work, but cannot recover Formula Four or speak without endangering Sumi. She becomes a skilled, protective Leader through the status that confines her. The final bottle remains privately labelled, and the ending explicitly refuses to call her free.
+Erika wants to open the garden to the public rather than just invited guests. To take the licence, she asks the Gym to hire its own greenhouse staff and protect the credit and rights for their future work. Formula Four stays in Sumi’s drawer at her request; the Saturday group gets to try her new samples.
 
 ### Koga: The Unwritten Path
 
-Master Ren teaches that a successor preserves the route. Janine marks a safer path and Koga erases it. Ren then stages a toxin theft as a succession test, buying a debtor's false confession and hiding the real case. One bottle breaks; vapour reaches the old retreat line exactly as Janine predicted. Koga counters Ren and evacuates students along her chalk route.
+Ren proposes turning his school into a League Gym to help fund the dispensary. He stages a theft to test Koga and pays off a ferry worker’s bill to recruit his son Jiro as a decoy, without telling Jiro that the debt is settled. Ren leads Koga and Janine to the hidden bottles, which have leaked toward the courtyard. Janine gets the class out over the low wall she marked earlier, then tests the route in a spar after the medics clear the yard.
 
-Ren revokes the inheritance, leaving Koga to define what remains without the authority of lineage. Koga keeps patience, observation and restraint while discarding the idea that their owner cannot be questioned. He wins a succession battle by using Janine's route. Fuchsia's first principle becomes a practical truth written nowhere permanent: the wind always changes.
+Ren takes his property out of the Gym application. Koga rents a new yard and asks Janine to test the course with the students. Koga faces Ren in the old ring, using Janine’s alternate route; the League licenses the new site with independent safety oversight.
 
 ### Sabrina: The Quiet Room
 

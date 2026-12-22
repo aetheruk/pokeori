@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import { attemptBattleCapture } from '../actions/alpha-capture'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { BattleStance, BattleState } from '@/utilities/battle/types'
 import {
   getDefaultDoublesTarget,
@@ -45,16 +45,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ResearchLevelUpModal } from '@/app/(frontend)/game/pokedex/_components/ResearchLevelUpModal'
 import { VSAnimation } from '@/components/game/battles/VSAnimation'
 import { LevelUpModal } from '@/components/game/level-up-modal'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { GameResult } from '@/components/game/ResearchResult'
 import { markExpeditionReturn } from '@/components/game/features/explore/expedition-return'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { BattleExpeditionProgressIcon } from './battle-expedition-progress-icon'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
-import { battles } from '@/data/battles'
+import { useGameActions } from '@/context/UserContext'
+import { getBattleById } from '@/data/battles'
 import { getMove } from '@/data/moves'
-import { tasks } from '@/data/tasks'
 import type { TcgCard } from '@/data/tcg/types'
 import { getIcon } from '@/data/user/icons'
 import { getTrainerBattleResultDialogue } from '@/data/battles/trainer-result-dialogue'
@@ -146,7 +146,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
   const gridPuzzleReturnTo =
     returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : null
   const isGridExploreActivity = isGridExploreReturnPath(gridPuzzleReturnTo)
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const {
     battleState,
     anim,
@@ -200,8 +200,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
   const isMountedRef = useRef(true)
   const resultBattleConfig = useMemo(
     () =>
-      battleState.dynamicBattleConfig ||
-      battles.find((battle) => battle.id === battleState.battleId),
+      battleState.dynamicBattleConfig || getBattleById(battleState.battleId),
     [battleState.battleId, battleState.dynamicBattleConfig],
   )
   const resultIcon = useMemo(() => {
@@ -228,7 +227,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
         ? trainerResultDialogue.loseMessage
         : undefined
 
-  const { playSfx, playMusic, stopMusic } = useAudio()
+  const { playSfx, playMusic, stopMusic } = useAudioActions()
   const [showAlphaIntro, setShowAlphaIntro] = useState(false)
   const isAlphaBattle = initialState.enemyTeam.some((pokemon) => pokemon.isAlpha)
 
@@ -1186,9 +1185,16 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
             }
             additionalContentFrame={false}
             onReturn={async () => {
+              const cleared = await clearBattleState()
+              if (!cleared.success) throw new Error('Could not clear battle')
               markExpeditionReturn(expeditionProgress?.expeditionId)
-              await clearBattleState()
-              refreshUser(true)
+              void refreshUser(true, deriveInvalidatedDomainsFromRewardSummary(
+                battleState.rewards, {
+                  baseDomains: ['battleResults', 'pokemon', 'inventory', 'pokedex',
+                    'completedTasks', 'rivalTrainer', 'sketchedMoves'],
+                  expeditionProgress,
+                },
+              )).catch(() => {})
               if (gridPuzzleReturnTo) {
                 const outcome = battleState.status === 'won' ? 'won' : 'lost'
                 const separator = gridPuzzleReturnTo.includes('?') ? '&' : '?'

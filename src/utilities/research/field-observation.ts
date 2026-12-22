@@ -4,7 +4,6 @@ import type {
   FieldObservationSettings,
   FieldObservationTimeRange,
 } from '@/data/games/field-observation/types'
-import { EVOLUTIONS } from '@/data/evolutions'
 import {
   calculatePokemonContentSkillXpWithModifier,
   getAveragePokemonBaseExperienceXpModifier,
@@ -13,6 +12,12 @@ import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { rollPokemonGender, type PokemonGender } from '@/utilities/pokemon/gender'
 import type { Reward } from '@/data/types'
 import type { PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
+import {
+  FIELD_OBSERVATION_ZONE_END,
+  FIELD_OBSERVATION_ZONE_START,
+  getFieldObservationSpawnPosition,
+  getFieldObservationSpawnTypes,
+} from './field-observation-visuals'
 
 type NormalizedFieldObservationPoolEntry = Required<
   Omit<FieldObservationPokemonPoolEntry, 'requirements'>
@@ -26,6 +31,7 @@ export type FieldObservationMovement =
   | 'down'
 
 export type FieldObservationSizeVariant = 'normal' | 'large' | 'small'
+export type FieldObservationQuestionMode = 'count-survey' | 'observation'
 export type FieldObservationSurveyFocus =
   | 'standard'
   | 'count-survey'
@@ -68,6 +74,7 @@ export interface FieldObservationQuestionOption {
   label: string
   speciesId?: number
   formId?: string
+  pairSpeciesIds?: [number, number]
 }
 
 export interface FieldObservationQuestion {
@@ -75,6 +82,7 @@ export interface FieldObservationQuestion {
   type: string
   prompt: string
   options: FieldObservationQuestionOption[]
+  visualClues?: true
 }
 
 export interface FieldObservationAvailablePokemon {
@@ -118,6 +126,23 @@ export interface FieldObservationRewardSubject {
   level: number
   baseExperience?: number
   pokemonResearchXp: number
+}
+
+export function rollFieldObservationVariantSubject(
+  settings: FieldObservationSettings,
+  random: RandomFn = Math.random,
+): FieldObservationRewardSubject | undefined {
+  const pool = normalizePool(settings.pokemonPool)
+  if (!pool.length) return undefined
+  const { speciesId, formId } = pickWeighted(pool, random)
+  const form = getPokemonForm(formId) || getPokemonSpecies(speciesId)
+  return {
+    speciesId,
+    formId,
+    level: rollLevel(settings.levelRange.min, settings.levelRange.max, random),
+    baseExperience: form?.base_experience,
+    pokemonResearchXp: 1,
+  }
 }
 
 export interface FieldObservationPrivateRoundData {
@@ -181,19 +206,10 @@ const MOVEMENTS: FieldObservationMovement[] = [
   'down',
 ]
 
-const evolutionNeighbors = new Map<number, Set<number>>()
-
-for (const [source, evolutions] of Object.entries(EVOLUTIONS)) {
-  const sourceId = Number(source)
-  if (!evolutionNeighbors.has(sourceId)) evolutionNeighbors.set(sourceId, new Set())
-  for (const evolution of evolutions) {
-    if (!evolutionNeighbors.has(evolution.speciesId)) {
-      evolutionNeighbors.set(evolution.speciesId, new Set())
-    }
-    evolutionNeighbors.get(sourceId)?.add(evolution.speciesId)
-    evolutionNeighbors.get(evolution.speciesId)?.add(sourceId)
-  }
-}
+const DISTINCT_ARRIVAL_MS = 300
+const DISTINCT_DURATION_MS = 500
+const DISTINCT_OVERLAP_MS = 400
+const ZONE_MARGIN = 3
 
 export function getFieldObservationSessionSeconds(settings: FieldObservationSettings): number {
   return (
@@ -210,6 +226,7 @@ export function generateFieldObservationRound(
     spawnModifiers?: FieldObservationSpawnModifiers
     spawnModifierResolver?: (surveyFocus: FieldObservationSurveyFocus) => FieldObservationSpawnModifiers
     kidModeQuestion?: boolean
+    questionMode?: FieldObservationQuestionMode
   } = {},
 ): GeneratedFieldObservationRound {
   const difficulty = clampInteger(settings.difficulty || 1, 1, 10)
@@ -218,7 +235,9 @@ export function generateFieldObservationRound(
   const answerDurationMs =
     resolveFieldObservationDurationSeconds(settings.answerTimeLimit, 15, 'roll', random) * 1000
   const pool = normalizePool(settings.pokemonPool)
-  const surveyFocus = pickSurveyFocus(random)
+  const surveyFocus = options.questionMode === 'count-survey' && !options.kidModeQuestion
+    ? 'count-survey'
+    : pickSurveyFocus(random, options.questionMode === undefined)
   const countSurveyPool =
     surveyFocus === 'count-survey'
       ? limitCountSurveyPool(pool, options.globalPokemonEvent, random)
@@ -262,6 +281,14 @@ export function generateFieldObservationRound(
       ? buildCountSurveyQuestion(spawns)
       : buildStandardQuestion(spawns, pool, random)
   const rewardSubjects = buildRewardSubjects(spawns)
+  // Shuffle once at round creation; scoring still uses the original option ID.
+  const answerOptions = [...selected.question.options]
+  for (let index = answerOptions.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1))
+    const option = answerOptions[index]
+    answerOptions[index] = answerOptions[other]
+    answerOptions[other] = option
+  }
 
   return {
     publicRoundData: {
@@ -273,7 +300,7 @@ export function generateFieldObservationRound(
       spawns,
       availablePokemon: buildAvailablePokemon(countSurveyPool, spawns),
       collectibleDrops: [],
-      question: selected.question,
+      question: { ...selected.question, options: answerOptions, visualClues: true },
     },
     privateRoundData: {
       correctOptionId: selected.correctOptionId,
@@ -569,10 +596,12 @@ function generateSpawns(
   return spawns.sort((a, b) => a.startMs - b.startMs)
 }
 
-function pickSurveyFocus(random: RandomFn): FieldObservationSurveyFocus {
-  const roll = random()
+function pickSurveyFocus(random: RandomFn, allowCountSurvey: boolean): FieldObservationSurveyFocus {
+  const slot = random() * (allowCountSurvey ? 1 : 0.88)
+  // Preserve the relative weights of the other survey focuses by skipping Count's 12% band.
+  const roll = !allowCountSurvey && slot >= 0.36 ? slot + 0.12 : slot
   if (roll < 0.36) return 'standard'
-  if (roll < 0.48) return 'count-survey'
+  if (allowCountSurvey && roll < 0.48) return 'count-survey'
   if (roll < 0.62) return 'material-survey'
   if (roll < 0.74) return 'berry-survey'
   if (roll < 0.86) return 'salvage-survey'
@@ -743,11 +772,9 @@ function buildQuestionCandidates(
   add(candidates, speciesPredicateQuestion('exactly-once', 'Which Pokemon appeared exactly once?', poolSpecies, (id) => (counts.get(id) || 0) === 1))
   add(candidates, speciesPredicateQuestion('more-than-once', 'Which Pokemon appeared more than once?', poolSpecies, (id) => (counts.get(id) || 0) > 1))
   add(candidates, speciesPredicateQuestion('did-not-appear', 'Which Pokemon did not appear?', poolSpecies, (id) => !counts.has(id)))
-  add(candidates, sameCountPairQuestion(poolSpecies, counts))
+  add(candidates, sameCountPairQuestion(appearedSpecies, counts))
   add(candidates, uniqueSpeciesByCountQuestion('most-appeared', 'Which Pokemon appeared the most?', appearedSpecies, counts, 'max'))
   add(candidates, uniqueSpeciesByCountQuestion('least-appeared', 'Which Pokemon appeared the least?', appearedSpecies, counts, 'min'))
-  add(candidates, uniqueByWeightQuestion('rarest-configured', 'Which Pokemon was the rarest possible Route survey spawn?', poolSpecies, pool))
-  add(candidates, uniqueByWeightQuestion('rarest-appeared', 'Which appeared Pokemon was the rarest Route survey spawn?', appearedSpecies, pool))
   add(candidates, rarestAppearedYesNoQuestion(pool, counts))
 
   add(candidates, speciesPredicateQuestion('shiny-species', 'Which Pokemon was shiny?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.shiny)))
@@ -756,34 +783,27 @@ function buildQuestionCandidates(
   add(candidates, speciesPredicateQuestion('large-species', 'Which Pokemon looked unusually large?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.sizeVariant === 'large')))
   add(candidates, speciesPredicateQuestion('small-species', 'Which Pokemon looked unusually small?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.sizeVariant === 'small')))
   add(candidates, speciesPredicateQuestion('alternate-form', 'Which Pokemon appeared in a different form?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.formId !== String(spawn.speciesId))))
-  add(candidates, speciesPredicateQuestion('hidden-species', 'Which Pokemon was partly hidden?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.hidden)))
+  add(candidates, speciesPredicateQuestion('hidden-species', 'Which Pokemon was obscured?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.hidden)))
 
   add(candidates, firstLastQuestion('first-appeared', 'Which Pokemon appeared first?', spawns, 'first'))
   add(candidates, firstLastQuestion('last-appeared', 'Which Pokemon appeared last?', spawns, 'last'))
   add(candidates, afterSpeciesQuestion(spawns))
-  add(candidates, speciesPredicateQuestion('twice-in-row', 'Which Pokemon appeared twice in a row?', poolSpecies, (id) => hasConsecutiveAppearance(spawns, id)))
+  if (spawns.every((spawn, index) => index === 0 || spawn.startMs - spawns[index - 1].startMs >= DISTINCT_ARRIVAL_MS)) {
+    add(candidates, speciesPredicateQuestion('twice-in-row', 'Which Pokemon appeared twice in a row?', appearedSpecies, (id) => hasConsecutiveAppearance(spawns, id)))
+  }
   add(candidates, uniqueSpeciesBySpawnMetric('longest-visible', 'Which Pokemon stayed visible the longest?', spawns, (spawn) => spawn.durationMs, 'max'))
   add(candidates, uniqueSpeciesBySpawnMetric('shortest-visible', 'Which Pokemon stayed visible the shortest time?', spawns, (spawn) => spawn.durationMs, 'min'))
 
-  add(candidates, speciesPredicateQuestion('left-side', 'Which Pokemon appeared on the left side of the frame?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.x < 33)))
-  add(candidates, speciesPredicateQuestion('top-side', 'Which Pokemon appeared near the top of the frame?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.y < 33)))
-  add(candidates, uniqueSpeciesBySpawnMetric('closest-camera', 'Which Pokemon appeared closest to the camera?', spawns, (spawn) => spawn.scale, 'max'))
-  add(candidates, movementQuestion(spawns, poolSpecies, random))
+  add(candidates, sideQuestion(spawns, appearedSpecies, 'x'))
+  add(candidates, sideQuestion(spawns, appearedSpecies, 'y'))
+  add(candidates, movementQuestion(spawns, appearedSpecies, random))
   add(candidates, regionQuestion(spawns, appearedSpecies, random))
-  add(candidates, speciesPredicateQuestion('hidden-overlay', 'Which Pokemon hid behind the foreground cover?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.hidden)))
 
   add(candidates, mostCommonTypeQuestion(spawns))
   add(candidates, typeAppearedQuestion(spawns, random))
-  add(candidates, speciesByDataMetricQuestion('heaviest-appeared', 'Which appeared Pokemon was heaviest?', appearedSpecies, (id) => getPokemonMetric(id, 'weight'), 'max'))
-  add(candidates, speciesByDataMetricQuestion('fastest-appeared', 'Which appeared Pokemon was fastest?', appearedSpecies, (id) => getPokemonMetric(id, 'speed'), 'max'))
-  add(candidates, speciesByDataMetricQuestion('lowest-capture-rate', 'Which appeared Pokemon had the lowest capture rate?', appearedSpecies, (id) => getPokemonMetric(id, 'capture_rate'), 'min'))
-  add(candidates, sameEvolutionLineQuestion(poolSpecies, appearedSpecies, random))
 
-  add(candidates, speciesPredicateQuestion('every-wave', 'Which Pokemon appeared in every wave?', poolSpecies, (id) => appearedInEveryWave(spawns, id)))
-  add(candidates, speciesPredicateQuestion('final-wave-only', 'Which Pokemon only appeared during the final wave?', poolSpecies, (id) => appearedOnlyInFinalWave(spawns, id)))
-  add(candidates, appearedTogetherQuestion(poolSpecies, spawns))
-  add(candidates, speciesPredicateQuestion('never-alone', 'Which Pokemon never appeared alone?', poolSpecies, (id) => neverAppearedAlone(spawns, id)))
-  add(candidates, speciesPredicateQuestion('after-event', 'Which Pokemon appeared after a rustle or flash?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.event !== null)))
+  add(candidates, appearedTogetherQuestion(appearedSpecies, spawns))
+  add(candidates, speciesPredicateQuestion('after-event', 'Which Pokemon appeared with a rustle or flash?', poolSpecies, (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.event !== null)))
 
   return candidates
 }
@@ -924,7 +944,7 @@ function speciesPredicateQuestion(
 
   const correctId = correct[0]
   const optionIds = unique([correctId, ...incorrect]).slice(0, 4)
-  return speciesQuestion(type, prompt, correctId, optionIds)
+  return speciesQuestion(type, prompt.replace(/^Which Pokemon/, 'Which of these Pokemon'), correctId, optionIds)
 }
 
 function speciesQuestion(
@@ -959,17 +979,18 @@ function sameCountPairQuestion(speciesIds: number[], counts: Map<number, number>
   if (correctPairs.length === 0 || incorrectPairs.length === 0) return null
   const correct = correctPairs[0]
   const options = [correct, ...incorrectPairs].slice(0, 4)
-  return pairQuestion('same-count-pair', 'Which two Pokemon appeared the same number of times?', correct, options)
+  return pairQuestion('same-count-pair', 'Which pair appeared equally often?', correct, options)
 }
 
 function appearedTogetherQuestion(speciesIds: number[], spawns: FieldObservationSpawn[]): QuestionCandidate | null {
   const pairs = getPairs(speciesIds)
-  const correctPairs = pairs.filter(([a, b]) => appearedTogether(spawns, a, b))
-  const incorrectPairs = pairs.filter(([a, b]) => !appearedTogether(spawns, a, b))
+  const overlap = pairs.map(([a, b]) => ({ pair: [a, b] as [number, number], ms: maxAppearanceOverlap(spawns, a, b) }))
+  const correctPairs = overlap.filter(({ ms }) => ms >= DISTINCT_OVERLAP_MS).map(({ pair }) => pair)
+  const incorrectPairs = overlap.filter(({ ms }) => ms <= 0).map(({ pair }) => pair)
   if (correctPairs.length === 0 || incorrectPairs.length === 0) return null
   const correct = correctPairs[0]
   const options = [correct, ...incorrectPairs].slice(0, 4)
-  return pairQuestion('appeared-together', 'Which pair appeared together?', correct, options)
+  return pairQuestion('appeared-together', 'Which pair appeared on screen together?', correct, options)
 }
 
 function pairQuestion(
@@ -981,6 +1002,7 @@ function pairQuestion(
   const options = optionPairs.map((pair) => ({
     id: `pair:${pair[0]}-${pair[1]}`,
     label: `${getSpeciesName(pair[0])} and ${getSpeciesName(pair[1])}`,
+    pairSpeciesIds: pair,
   }))
 
   return {
@@ -1012,22 +1034,6 @@ function uniqueSpeciesByCountQuestion(
   return speciesQuestion(type, prompt, winners[0].speciesId, speciesIds)
 }
 
-function uniqueByWeightQuestion(
-  type: string,
-  prompt: string,
-  speciesIds: number[],
-  pool: NormalizedFieldObservationPoolEntry[],
-): QuestionCandidate | null {
-  const scored = speciesIds.map((speciesId) => ({
-    speciesId,
-    value: getConfiguredWeight(speciesId, pool),
-  }))
-  const target = Math.min(...scored.map((entry) => entry.value))
-  const winners = scored.filter((entry) => entry.value === target)
-  if (winners.length !== 1) return null
-  return speciesQuestion(type, prompt, winners[0].speciesId, speciesIds)
-}
-
 function rarestAppearedYesNoQuestion(
   pool: NormalizedFieldObservationPoolEntry[],
   counts: Map<number, number>,
@@ -1043,7 +1049,7 @@ function rarestAppearedYesNoQuestion(
   const appeared = counts.has(rarest[0].speciesId)
   return yesNoQuestion(
     'rarest-appeared-yes-no',
-    `Did the rarest Route survey Pokemon (${getSpeciesName(rarest[0].speciesId)}) appear?`,
+    `Did you spot ${getSpeciesName(rarest[0].speciesId)}?`,
     appeared,
     [rarest[0].speciesId],
   )
@@ -1078,7 +1084,9 @@ function firstLastQuestion(
 ): QuestionCandidate | null {
   const ordered = [...spawns].sort((a, b) => a.startMs - b.startMs)
   const target = mode === 'first' ? ordered[0] : ordered[ordered.length - 1]
-  if (!target) return null
+  if (!target || ordered.some((spawn) =>
+    spawn.speciesId !== target.speciesId && Math.abs(spawn.startMs - target.startMs) < DISTINCT_ARRIVAL_MS,
+  )) return null
   return speciesQuestion(type, prompt, target.speciesId, unique(spawns.map((spawn) => spawn.speciesId)))
 }
 
@@ -1087,6 +1095,9 @@ function afterSpeciesQuestion(spawns: FieldObservationSpawn[]): QuestionCandidat
   if (ordered.length < 2) return null
   const previous = ordered[0]
   const next = ordered[1]
+  if (next.startMs - previous.startMs < DISTINCT_ARRIVAL_MS ||
+    ordered.slice(2).some((spawn) => spawn.speciesId !== next.speciesId &&
+      spawn.startMs - next.startMs < DISTINCT_ARRIVAL_MS)) return null
   return speciesQuestion(
     'after-species',
     `Which Pokemon appeared immediately after the first ${previous.name}?`,
@@ -1108,7 +1119,9 @@ function uniqueSpeciesBySpawnMetric(
   }))
   const target = mode === 'max' ? Math.max(...scored.map((entry) => entry.value)) : Math.min(...scored.map((entry) => entry.value))
   const winners = unique(scored.filter((entry) => entry.value === target).map((entry) => entry.speciesId))
-  if (winners.length !== 1) return null
+  if (winners.length !== 1 || scored.some((entry) =>
+    entry.speciesId !== winners[0] && Math.abs(entry.value - target) < DISTINCT_DURATION_MS,
+  )) return null
   return speciesQuestion(type, prompt, winners[0], unique(spawns.map((spawn) => spawn.speciesId)))
 }
 
@@ -1127,9 +1140,24 @@ function movementQuestion(
   const movement = movements[Math.floor(random() * movements.length)]
   return speciesPredicateQuestion(
     'movement-direction',
-    `Which Pokemon crossed the frame ${movement.replaceAll('-', ' ')}?`,
+    `Which Pokemon moved ${movement.replaceAll('-', ' ')}?`,
     speciesIds,
     (id) => spawns.some((spawn) => spawn.speciesId === id && spawn.movement === movement),
+  )
+}
+
+function sideQuestion(spawns: FieldObservationSpawn[], speciesIds: number[], axis: 'x' | 'y') {
+  const entries = spawns.map((spawn) => ({
+    speciesId: spawn.speciesId,
+    position: getFieldObservationSpawnPosition(spawn, 0)[axis],
+  }))
+  if (entries.some(({ position }) => Math.abs(position - FIELD_OBSERVATION_ZONE_START) < ZONE_MARGIN)) return null
+  return speciesPredicateQuestion(
+    axis === 'x' ? 'left-side' : 'top-side',
+    `Which Pokemon entered the frame in the ${axis === 'x' ? 'left' : 'top'} third?`,
+    speciesIds,
+    (id) => entries.some(({ speciesId, position }) =>
+      speciesId === id && position < FIELD_OBSERVATION_ZONE_START),
   )
 }
 
@@ -1143,7 +1171,10 @@ function regionQuestion(
   if (speciesSpawns.length === 0) return null
   const counts = new Map<string, number>()
   for (const spawn of speciesSpawns) {
-    const region = spawn.x < 33 ? 'left' : spawn.x > 66 ? 'right' : 'center'
+    const { x } = getFieldObservationSpawnPosition(spawn, 0)
+    if (Math.abs(x - FIELD_OBSERVATION_ZONE_START) < ZONE_MARGIN ||
+        Math.abs(x - FIELD_OBSERVATION_ZONE_END) < ZONE_MARGIN) return null
+    const region = x < FIELD_OBSERVATION_ZONE_START ? 'left' : x > FIELD_OBSERVATION_ZONE_END ? 'right' : 'center'
     counts.set(region, (counts.get(region) || 0) + 1)
   }
   const max = Math.max(...counts.values())
@@ -1154,7 +1185,7 @@ function regionQuestion(
     question: {
       id: 'field-species-region',
       type: 'species-region',
-      prompt: `Where did ${getSpeciesName(speciesId)} appear most often?`,
+      prompt: `Which lane did ${getSpeciesName(speciesId)} start in most often?`,
       options: [
         { id: 'region:left', label: 'Left' },
         { id: 'region:center', label: 'Center' },
@@ -1169,7 +1200,7 @@ function regionQuestion(
 function mostCommonTypeQuestion(spawns: FieldObservationSpawn[]): QuestionCandidate | null {
   const counts = new Map<string, number>()
   for (const spawn of spawns) {
-    for (const type of getPokemonTypes(spawn.speciesId)) {
+    for (const type of getFieldObservationSpawnTypes(spawn)) {
       counts.set(type, (counts.get(type) || 0) + 1)
     }
   }
@@ -1192,7 +1223,7 @@ function mostCommonTypeQuestion(spawns: FieldObservationSpawn[]): QuestionCandid
 }
 
 function typeAppearedQuestion(spawns: FieldObservationSpawn[], random: RandomFn): QuestionCandidate | null {
-  const appearedTypes = unique(spawns.flatMap((spawn) => getPokemonTypes(spawn.speciesId)))
+  const appearedTypes = unique(spawns.flatMap((spawn) => getFieldObservationSpawnTypes(spawn)))
   if (appearedTypes.length === 0) return null
   const absentTypes = TYPE_NAMES.filter((type) => !appearedTypes.includes(type))
   const askAppeared = absentTypes.length === 0 || random() < 0.5
@@ -1200,39 +1231,6 @@ function typeAppearedQuestion(spawns: FieldObservationSpawn[], random: RandomFn)
     ? appearedTypes[Math.floor(random() * appearedTypes.length)]
     : absentTypes[Math.floor(random() * absentTypes.length)]
   return yesNoQuestion('type-appeared', `Did any ${type}-type Pokemon appear?`, appearedTypes.includes(type))
-}
-
-function speciesByDataMetricQuestion(
-  type: string,
-  prompt: string,
-  speciesIds: number[],
-  metric: (speciesId: number) => number,
-  mode: 'min' | 'max',
-): QuestionCandidate | null {
-  const scored = speciesIds.map((speciesId) => ({ speciesId, value: metric(speciesId) }))
-  const target = mode === 'max' ? Math.max(...scored.map((entry) => entry.value)) : Math.min(...scored.map((entry) => entry.value))
-  const winners = scored.filter((entry) => entry.value === target)
-  if (winners.length !== 1) return null
-  return speciesQuestion(type, prompt, winners[0].speciesId, speciesIds)
-}
-
-function sameEvolutionLineQuestion(
-  poolSpecies: number[],
-  appearedSpecies: number[],
-  random: RandomFn,
-): QuestionCandidate | null {
-  const source = appearedSpecies[Math.floor(random() * appearedSpecies.length)]
-  if (!source) return null
-  const line = getEvolutionLine(source).filter((id) => id !== source)
-  const correct = poolSpecies.filter((id) => line.includes(id))
-  const incorrect = poolSpecies.filter((id) => id !== source && !line.includes(id))
-  if (correct.length === 0 || incorrect.length === 0) return null
-  return speciesQuestion(
-    'same-evolution-line',
-    `Which Pokemon belongs to the same evolution line as ${getSpeciesName(source)}?`,
-    correct[0],
-    [correct[0], ...incorrect],
-  )
 }
 
 function buildFallbackQuestion(spawns: FieldObservationSpawn[]): QuestionCandidate {
@@ -1267,68 +1265,16 @@ function countBySpecies(spawns: FieldObservationSpawn[]) {
   return counts
 }
 
-function getRarestAppearedSpecies(
-  spawns: FieldObservationSpawn[],
-  pool: NormalizedFieldObservationPoolEntry[],
-): number[] {
-  const speciesIds = unique(spawns.map((spawn) => spawn.speciesId))
-  const scored = speciesIds.map((speciesId) => ({
-    speciesId,
-    weight: getConfiguredWeight(speciesId, pool),
-  }))
-  const minWeight = Math.min(...scored.map((entry) => entry.weight))
-  return scored.filter((entry) => entry.weight === minWeight).map((entry) => entry.speciesId)
-}
-
 function getConfiguredWeight(speciesId: number, pool: NormalizedFieldObservationPoolEntry[]) {
-  return Math.min(...pool.filter((entry) => entry.speciesId === speciesId).map((entry) => entry.weight))
+  return pool.filter((entry) => entry.speciesId === speciesId).reduce((sum, entry) => sum + entry.weight, 0)
 }
 
 function getSpeciesName(speciesId: number) {
   return getPokemonSpecies(speciesId)?.name || `Pokemon #${speciesId}`
 }
 
-function getPokemonTypes(speciesId: number) {
-  return getPokemonSpecies(speciesId)?.types || []
-}
-
-function getPokemonMetric(speciesId: number, metric: 'weight' | 'speed' | 'capture_rate') {
-  const pokemon = getPokemonSpecies(speciesId)
-  if (!pokemon) return 0
-  if (metric === 'speed') return pokemon.stats.speed || 0
-  return pokemon[metric] || 0
-}
-
 function hasGenderDifferences(speciesId: number) {
   return !!getPokemonSpecies(speciesId)?.has_gender_differences
-}
-
-function getEvolutionLine(speciesId: number) {
-  const seen = new Set<number>([speciesId])
-  const queue = [speciesId]
-  while (queue.length > 0) {
-    const current = queue.shift()
-    if (!current) continue
-    for (const next of evolutionNeighbors.get(current) || []) {
-      if (!seen.has(next)) {
-        seen.add(next)
-        queue.push(next)
-      }
-    }
-  }
-  return Array.from(seen)
-}
-
-function appearedInEveryWave(spawns: FieldObservationSpawn[], speciesId: number) {
-  const allWaves = new Set(spawns.map((spawn) => spawn.wave))
-  const speciesWaves = new Set(spawns.filter((spawn) => spawn.speciesId === speciesId).map((spawn) => spawn.wave))
-  return allWaves.size > 1 && Array.from(allWaves).every((wave) => speciesWaves.has(wave))
-}
-
-function appearedOnlyInFinalWave(spawns: FieldObservationSpawn[], speciesId: number) {
-  const maxWave = Math.max(...spawns.map((spawn) => spawn.wave))
-  const speciesSpawns = spawns.filter((spawn) => spawn.speciesId === speciesId)
-  return speciesSpawns.length > 0 && speciesSpawns.every((spawn) => spawn.wave === maxWave)
 }
 
 function hasConsecutiveAppearance(spawns: FieldObservationSpawn[], speciesId: number) {
@@ -1336,32 +1282,15 @@ function hasConsecutiveAppearance(spawns: FieldObservationSpawn[], speciesId: nu
   return ordered.some((spawn, index) => index > 0 && spawn.speciesId === speciesId && ordered[index - 1].speciesId === speciesId)
 }
 
-function appearedTogether(spawns: FieldObservationSpawn[], a: number, b: number) {
-  return spawns.some(
-    (first) =>
-      first.speciesId === a &&
-      spawns.some(
-        (second) =>
-          second.speciesId === b &&
-          first.startMs < second.startMs + second.durationMs &&
-          second.startMs < first.startMs + first.durationMs,
-      ),
-  )
-}
-
-function neverAppearedAlone(spawns: FieldObservationSpawn[], speciesId: number) {
-  const speciesSpawns = spawns.filter((spawn) => spawn.speciesId === speciesId)
-  return (
-    speciesSpawns.length > 0 &&
-    speciesSpawns.every((spawn) =>
-      spawns.some(
-        (other) =>
-          other.id !== spawn.id &&
-          spawn.startMs < other.startMs + other.durationMs &&
-          other.startMs < spawn.startMs + spawn.durationMs,
-      ),
-    )
-  )
+function maxAppearanceOverlap(spawns: FieldObservationSpawn[], a: number, b: number) {
+  let max = 0
+  for (const first of spawns.filter((spawn) => spawn.speciesId === a)) {
+    for (const second of spawns.filter((spawn) => spawn.speciesId === b)) {
+      max = Math.max(max, Math.min(first.startMs + first.durationMs, second.startMs + second.durationMs) -
+        Math.max(first.startMs, second.startMs))
+    }
+  }
+  return max
 }
 
 function getPairs(speciesIds: number[]): [number, number][] {

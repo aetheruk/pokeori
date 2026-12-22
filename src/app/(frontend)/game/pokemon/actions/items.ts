@@ -2,7 +2,6 @@
 
 import { getPayload, Where } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -26,14 +25,15 @@ import {
 } from '@/utilities/rewards/reward-logic'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import { POKEMON_EV_CAPS, getPokemonEvTotal } from '@/utilities/pokemon/evs'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { ABILITIES, isGenderCompatibleFormAbility } from '@/data/abilities'
-import { rollResearchXp } from '@/utilities/research/research-levels'
+import { getPokemonResearchMemoryTmIds, rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS } from '@/data/evolutions'
 import { getUser, serializePokemon, type StatName } from './utils'
 import { cache } from 'react'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import { getPokemonLevelCap } from '@/utilities/pokemon/experience'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   getPokemonItemUnavailableReason,
   isPokemonTargetedInventoryItem,
@@ -67,7 +67,7 @@ export const getUsableItems = cache(
     const usableItems = Object.entries(userInventory)
       .map(([itemId, quantity]) => {
         if (quantity <= 0) return null
-        const itemDef = items.find((i) => i.id === itemId)
+        const itemDef = getItemById(itemId)
         if (!itemDef) return null
 
         if (isPokemonTargetedInventoryItem(itemDef)) {
@@ -75,6 +75,7 @@ export const getUsableItems = cache(
             itemDef,
             { ...pokemonTarget, levelCap: pokemonLevelCap },
             user.skills,
+            userInventory,
           )
           if (unavailableReason) return null
 
@@ -118,16 +119,20 @@ export async function getFusionPartnerOptions(
       throw new Error('Pokemon not owned by user')
     }
 
-    const itemDef = items.find((i) => i.id === itemId)
+    const itemDef = getItemById(itemId)
     const fusionConfig = itemDef?.effects?.fusePokemon
     if (!itemDef || !fusionConfig) {
       throw new Error('Item does not support Pokemon fusion.')
     }
 
+    const rarityInventory = getRestrictedPokemonRarityLabel(pokemon)
+      ? await getUserInventoryMap(payload as any, user.id)
+      : undefined
     const unavailableReason = getPokemonItemUnavailableReason(
       itemDef,
       pokemon,
       user.skills,
+      rarityInventory,
     )
     if (unavailableReason) throw new Error(unavailableReason)
 
@@ -208,7 +213,7 @@ export async function applyItemToPokemon(
           throw new Error('Item not found in inventory')
         }
 
-        const itemDef = items.find((i) => i.id === itemId)
+        const itemDef = getItemById(itemId)
 
         if (!itemDef?.effects) {
           throw new Error('Item has no effect')
@@ -229,9 +234,44 @@ export async function applyItemToPokemon(
           itemDef,
           { ...pokemon, levelCap: pokemonLevelCap },
           user.skills,
+          userInventory,
         )
         if (unavailableReason) {
           throw new Error(unavailableReason)
+        }
+
+        if (itemDef.effects.unlockResearchTmsThroughLevel) {
+          if (!pokemon.identified) {
+            throw new Error('Identify this Pokémon before using a Memory.')
+          }
+          const tmIds = getPokemonResearchMemoryTmIds(
+            pokemon.formId,
+            itemDef.effects.unlockResearchTmsThroughLevel,
+            userInventory,
+          )
+          if (!tmIds.length) {
+            throw new Error('No new Research TMs for this Pokémon at those levels.')
+          }
+
+          // Consume inside the same transaction before grantRewards reads inventory.
+          // Writing the old inventory snapshot afterward would erase the new TMs.
+          if (currentQuantity > 1) userInventory[itemId] = currentQuantity - 1
+          else delete userInventory[itemId]
+          await setUserInventoryMap(payload as any, user.id, userInventory, { req })
+          const result = await grantRewards(
+            user.id,
+            tmIds.map((targetId) => ({ type: 'item', targetId, quantity: 1 })),
+            { source: 'pokemon-item', payload: basePayload, req },
+          )
+          if (!result.success || !result.summary.items.length) {
+            throw new Error('No new Research TMs for this Pokémon at those levels.')
+          }
+          return {
+            success: true as const,
+            message: `Used ${itemDef.name} on ${pokemon.name || 'Pokémon'}`,
+            pokemon,
+            summary: result.summary,
+          }
         }
 
         let updatedPokemon: typeof pokemon | null = null
@@ -789,7 +829,6 @@ export async function applyItemToPokemon(
         }
       },
     )
-    revalidatePath('/game/pokemon')
     return result
   } catch (error) {
     logger.error('Error applying item to Pokemon:', error)

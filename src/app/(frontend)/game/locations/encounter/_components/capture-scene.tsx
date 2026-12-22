@@ -25,6 +25,7 @@ interface CaptureSceneProps {
   nextBall: () => void
   prevBall: () => void
   handleRunAway: () => void
+  earlyAim?: boolean
 }
 
 export function CaptureScene({
@@ -40,6 +41,7 @@ export function CaptureScene({
   nextBall,
   prevBall,
   handleRunAway,
+  earlyAim = false,
 }: CaptureSceneProps) {
   const prefersReducedMotion = useReducedMotion()
 
@@ -160,7 +162,7 @@ export function CaptureScene({
               No Poké Balls left
             </h3>
             <p className="text-game-muted">
-              Return after adding Poké Balls to your field pack.
+              {earlyAim ? 'Return to the encounter questions.' : 'Return after adding Poké Balls to your field pack.'}
             </p>
           </div>
           <Button
@@ -170,7 +172,7 @@ export function CaptureScene({
             className="w-full"
             onClick={handleRunAway}
           >
-            Leave encounter
+            {earlyAim ? 'Back to questions' : 'Leave encounter'}
           </Button>
         </div>
       )}

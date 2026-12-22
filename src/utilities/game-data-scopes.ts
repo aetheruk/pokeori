@@ -1,5 +1,52 @@
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 
+export const SYNCABLE_GAME_DATA_KEYS = [
+  'storyState',
+  'inventory',
+  'pokedex',
+  'tcg',
+  'abilityDex',
+  'sketchedMoves',
+  'completedTasks',
+  'battleResults',
+  'locationEncounterResults',
+  'gameResults',
+  'fieldResearchResults',
+  'expeditionResults',
+  'shopPurchases',
+  'pokemon',
+  'ordinaryEggCount',
+  'activeExpedition',
+  'rivalTrainer',
+  'weather',
+] as const satisfies readonly GameDataKeys[]
+
+export type SyncableGameDataKey = (typeof SYNCABLE_GAME_DATA_KEYS)[number]
+export type PokemonPayloadTier = 'channeling' | 'explore' | 'full'
+
+const POKEMON_PAYLOAD_RANK: Record<PokemonPayloadTier, number> = {
+  channeling: 1,
+  explore: 2,
+  full: 3,
+}
+
+export function isPokemonPayloadSufficient(
+  loaded: PokemonPayloadTier | null | undefined,
+  required: PokemonPayloadTier,
+): boolean {
+  if (!loaded) return false
+  return POKEMON_PAYLOAD_RANK[loaded] >= POKEMON_PAYLOAD_RANK[required]
+}
+
+export const MAIN_NAV_ROUTES = [
+  '/game',
+  '/game/inventory',
+  '/game/explore',
+  '/game/pokemon',
+  '/game/artisan',
+  '/game/dex',
+] as const
+
 export const GAME_DATA_SCOPES = [
   'core',
   'trainer',
@@ -42,6 +89,7 @@ export const GAME_DATA_SCOPE_KEYS: Record<GameDataScope, GameDataKeys[]> = {
   abilitydex: ['abilityDex', 'pokedex'],
   explore: [
     'pokemon',
+    'ordinaryEggCount',
     ...TRAINER_COLLECTION_KEYS,
     'shopPurchases',
     'expeditionResults',
@@ -76,9 +124,13 @@ export const EXPLORE_POKEMON_SELECT = {
   speciesId: true,
   formId: true,
   name: true,
+  namedPokemonId: true,
+  ability: true,
+  heldItemId: true,
   level: true,
   nature: true,
   ballType: true,
+  background: true,
   size: true,
   isAlpha: true,
   shiny: true,
@@ -90,6 +142,7 @@ export const EXPLORE_POKEMON_SELECT = {
   markingCircle: true,
   markingTriangle: true,
   markingDiamond: true,
+  obtainedMethod: true,
   obtainedRegion: true,
   obtainedLocation: true,
   obtainedSourceId: true,

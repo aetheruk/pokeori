@@ -29,8 +29,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useBattleManager } from '@/utilities/battle/engine/useBattleManager'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
@@ -80,7 +80,7 @@ export function BattleBetsGame({
 }) {
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [state, setState] = useState(initialState)
   const [busy, setBusy] = useState(false)
   const [selectedSide, setSelectedSide] = useState<BattleBetsSide>()
@@ -418,7 +418,7 @@ function TeamCard({
             <PokemonRaritySprite
               formId={pokemon.formId}
               view="front"
-              isShadow
+              isShadow={pokemon.isShadow}
               alt=""
               className="h-9 w-9 shrink-0"
               sizes="36px"
@@ -465,7 +465,7 @@ function BattleBetsBattle({
   const { battleState, anim, isProcessing, pushTurnResult } = useBattleManager(
     initialBattle.current,
   )
-  const { playMusic, stopMusic } = useAudio()
+  const { playMusic, stopMusic } = useAudioActions()
   const [showVsAnimation, setShowVsAnimation] = useState(
     state.phase === 'battle' && initialBattle.current.turn === 1,
   )

@@ -52,6 +52,7 @@ export function getVisibleImageBounds(
 
 export function getVisibleBoundsImageStyle(
   image: HTMLImageElement,
+  mode: 'fit' | 'height' = 'fit',
 ): CSSProperties | undefined {
   const viewWidth = image.clientWidth
   const viewHeight = image.clientHeight
@@ -67,7 +68,9 @@ export function getVisibleBoundsImageStyle(
   const contentWidth = bounds.width * imageScale
   const contentHeight = bounds.height * imageScale
   const targetSize = Math.min(viewWidth, viewHeight) * 0.92
-  const scale = targetSize / Math.max(contentWidth, contentHeight)
+  const scale = mode === 'height'
+    ? 0.92 * Math.min(viewHeight / contentHeight, viewWidth / contentWidth)
+    : targetSize / Math.max(contentWidth, contentHeight)
   const contentCenterX =
     (viewWidth - renderedWidth) / 2 +
     (bounds.left + bounds.width / 2) * imageScale

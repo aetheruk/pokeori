@@ -32,7 +32,6 @@ export const palletTownLocations: Location[] = [
     },
     background: '/backgrounds/grassy-route.avif',
     timer: 20,
-    catchRateModifier: 255,
     keyEncounter: true,
     levelRange: {
       min: 2,
@@ -64,7 +63,6 @@ export const palletTownLocations: Location[] = [
     },
     background: '/backgrounds/grassy-route.avif',
     timer: 20,
-    catchRateModifier: 30,
     levelRange: {
       min: 2,
       max: 5,

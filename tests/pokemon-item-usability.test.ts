@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { items } from '@/data/items'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import {
   getPokemonItemEffectLabel,
   getPokemonItemPickerGroup,
@@ -14,6 +15,41 @@ function item(itemId: string) {
 }
 
 describe('Pokemon item usability', () => {
+  test('blocks targeted items from Shadow Pokemon', () => {
+    expect(
+      getPokemonItemUnavailableReason(item('rare-candy-m'), {
+        isShadow: true,
+        level: 5,
+      }),
+    ).toBe('Items cannot be used on Shadow Pokemon.')
+  })
+
+  test('only Normal and Shiny Pokemon can receive targeted bag items', () => {
+    for (const rarity of POKEMON_RARITY_EFFECTS) {
+      const reason = getPokemonItemUnavailableReason(item('rare-candy-m'), {
+        rarity: rarity.id,
+        level: 30,
+      })
+      expect(reason).toBe(
+        rarity.id === 'normal' || rarity.id === 'shiny'
+          ? null
+          : `Items cannot be used on ${rarity.label} Pokemon.`,
+      )
+    }
+    expect(
+      getPokemonItemUnavailableReason(item('rare-candy-m'), {
+        isRadiant: true,
+        level: 30,
+      }),
+    ).toBe('Items cannot be used on Radiant Pokemon.')
+    expect(
+      getPokemonItemUnavailableReason(item('rare-candy-m'), {
+        shiny: true,
+        level: 30,
+      }),
+    ).toBeNull()
+  })
+
   test('only Pokemon-targeted inventory items are shown in the Pokemon item picker', () => {
     expect(isPokemonTargetedInventoryItem(item('poke-ball'))).toBe(false)
     expect(isPokemonTargetedInventoryItem(item('battle-potion'))).toBe(false)

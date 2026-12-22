@@ -70,6 +70,7 @@ import {
 import {
   applyHeldAttackBreak,
   applyHeldItemChargeOnHit,
+  healHeldItemFromDamage,
 } from '@/utilities/battle/held-items'
 import type { MoveConfig } from '@/data/moves'
 import {
@@ -84,10 +85,11 @@ import {
   applyTrainerBattleItemById,
   getTrainerItemZMoveMultiplier,
 } from '@/utilities/battle/trainer-items'
-import { processBeforeMoveSecondaryStatuses } from '@/utilities/battle/secondary-statuses'
+import { isPreDamageDefensiveSecondaryStatus, processBeforeMoveSecondaryStatuses } from '@/utilities/battle/secondary-statuses'
 import { getEffectiveBattleTypes } from '@/utilities/battle/tera'
 import type { WeatherType } from '@/data/weather'
 import { clampStatStage } from '@/utilities/battle/stats-calc'
+import { formatBattleStatName } from '@/utilities/battle/stat-labels'
 import {
   applySecondaryStatusDamageModifiers,
   applySecondaryStatusesFromMove,
@@ -189,15 +191,6 @@ function appendBattleLogLine(message: string, line: string): string {
   if (!trimmedLine) return message
   if (!message) return trimmedLine
   return `${message}${message.endsWith('\n') ? '' : '\n'}${trimmedLine}`
-}
-
-function isPreDamageDefensiveSecondaryStatus(
-  status: MoveSecondaryStatus,
-): boolean {
-  return (
-    (status.target === 'self-pokemon' || status.target === 'self-side') &&
-    status.effects.some((effect) => effect.type === 'damage-reduction')
-  )
 }
 
 function splitSecondaryStatusesForDamageTiming(move: MoveConfig): {
@@ -503,7 +496,8 @@ export async function useMove(
       return { success: true, state }
     }
 
-    const calledMoveResult = isBasicAttack
+    // PvP resolves Mirror Move from the shared turn state, not the submitting viewer's snapshot.
+    const calledMoveResult = isBasicAttack || (state.isPvp && move.id === 'mirror-move')
       ? { move, message: '', failed: '' }
       : resolveCalledMove({
           move,
@@ -874,6 +868,57 @@ export async function useMove(
     }
 
     const enemyHpAtPrimaryStart = enemyMon.currentHp
+    let enemyBattleAction = normalizeResolvedBattleAction({
+      stance: enemyStance,
+      moveChoice: enemyAiMove,
+    })
+    let enemyCanMove =
+      !enemySwapped &&
+      !enemyRechargeMsg &&
+      !trainerItemResult.skipsEnemyAction
+    let enemyStatusMsg = ''
+
+    logger.debug(
+      `Enemy Check: Status=${enemyMon.status?.id}, Counter=${enemyMon.status?.counter}`,
+    )
+    if (enemyCanMove) {
+      const enemyStatusCheck = resolveBeforeMoveStatus(enemyMon)
+      const enemyAbilityCheck = enemyStatusCheck.canMove
+        ? resolveBattleAbilityBeforeMove(enemyMon, state.turn)
+        : { canMove: true, message: '' }
+      const enemySecondaryStatusCheck =
+        enemyStatusCheck.canMove && enemyAbilityCheck.canMove
+          ? processBeforeMoveSecondaryStatuses({
+              state,
+              pokemon: enemyMon,
+              side: 'enemy',
+              move: enemyBattleAction.move,
+              attackType: enemyBattleAction.attackType,
+            })
+          : { canMove: true, message: '' }
+      const enemyMoveCheck = !enemyStatusCheck.canMove
+        ? enemyStatusCheck
+        : !enemyAbilityCheck.canMove
+          ? enemyAbilityCheck
+          : enemySecondaryStatusCheck
+      if (!enemyMoveCheck.canMove) {
+        enemyCanMove = false
+        enemyStatusMsg = `\n${enemyMoveCheck.message}`
+      } else if (enemyStatusCheck.message) {
+        enemyStatusMsg = `\n${enemyStatusCheck.message}`
+      } else if (enemyAbilityCheck.message) {
+        enemyStatusMsg = `\n${enemyAbilityCheck.message}`
+      } else if (enemySecondaryStatusCheck.message) {
+        enemyStatusMsg = `\n${enemySecondaryStatusCheck.message}`
+      }
+    }
+
+    if (!enemyCanMove && enemyAiMove) {
+      enemyAiMove = undefined
+      enemyBattleAction = normalizeResolvedBattleAction({
+        stance: enemyStance,
+      })
+    }
 
     const resolution = resolveStance(resolvedMoveStance, enemyStance)
     const contest = resolveMoveContest({
@@ -929,10 +974,6 @@ export async function useMove(
         !enemyRechargeMsg &&
         !trainerItemResult.skipsEnemyAction,
     )
-    let enemyBattleAction = normalizeResolvedBattleAction({
-      stance: enemyStance,
-      moveChoice: enemyAiMove,
-    })
     let moveFailed =
       Boolean(calledMoveFailedMessage || battleConditionFailedMessage) ||
       contest.failMove ||
@@ -1096,7 +1137,7 @@ export async function useMove(
           }
         }
         const direction = buff.stages >= 0 ? 'rose' : 'fell'
-        message += `${targetMon.name}'s ${statKey} ${direction}! `
+        message += `${targetMon.name}'s ${formatBattleStatName(statKey)} ${direction}! `
         if (buff.stages > 0) {
           const copyMessages = applyBattleAbilityOpponentStatStageBoostCopy({
             pokemon: opposingMon,
@@ -1139,6 +1180,8 @@ export async function useMove(
     })
     let moveMissed = false
     let playerDamage = 0
+    let playerAttackReflected = false
+    let playerAttackBlockedByHeldItem = false
     let playerAttackTypeForLog: string | undefined
     let playerSuperEffective = false
 
@@ -1398,6 +1441,8 @@ export async function useMove(
             criticalHit: result.isCrit,
           })
           playerDamage = playerRepeatedHitResult.damage
+          playerAttackReflected = playerRepeatedHitResult.reflected === true
+          playerAttackBlockedByHeldItem = playerRepeatedHitResult.blockedByHeldItem === true
           if (playerRepeatedHitResult.messages.length) {
             message += `\n${playerRepeatedHitResult.messages.join('\n')}`
           }
@@ -1483,7 +1528,9 @@ export async function useMove(
             move.absorb,
           )
           if (absorbResult.applied) message += `\n${absorbResult.message}`
-          if (enemyMon.currentHp > 0) {
+          const bell = healHeldItemFromDamage(playerMon, Math.min(playerDamage, playerRepeatedHitResult.previousHp))
+          if (bell) message += `\n${bell.message}`
+          if (!playerAttackReflected && !playerAttackBlockedByHeldItem && enemyMon.currentHp > 0) {
             const heldStatusResult = attemptHeldAttackStatus(
               playerMon,
               enemyMon,
@@ -1499,7 +1546,7 @@ export async function useMove(
           if (heldBreakResult.applied) message += `\n${heldBreakResult.message}`
         }
 
-        typeEffectivenessMsg = formatTypeEffectivenessMessage(result)
+        typeEffectivenessMsg = playerAttackReflected || playerAttackBlockedByHeldItem ? '' : formatTypeEffectivenessMessage(result)
 
         const moveType = moveAttackType
           ? moveAttackType.toLowerCase()
@@ -1536,7 +1583,7 @@ export async function useMove(
       if (secondaryEffectBlockMessage)
         message += ` ${secondaryEffectBlockMessage}`
       const skipTargetAddedEffects = Boolean(
-        secondaryEffectBlockMessage || suppressesAddedEffects,
+        playerAttackReflected || playerAttackBlockedByHeldItem || secondaryEffectBlockMessage || suppressesAddedEffects,
       )
 
       if (!moveFailed && move.debuffs) {
@@ -1612,7 +1659,7 @@ export async function useMove(
             }
           }
           const direction = debuff.stages >= 0 ? 'rose' : 'fell'
-          message += ` ${targetMon.name}'s ${statKey} ${direction}!`
+          message += ` ${targetMon.name}'s ${formatBattleStatName(statKey)} ${direction}!`
           if (debuff.stages > 0) {
             const copyMessages = applyBattleAbilityOpponentStatStageBoostCopy({
               pokemon: opposingMon,
@@ -1795,7 +1842,7 @@ export async function useMove(
         }
       }
 
-      if (!moveFailed) {
+      if (!moveFailed && !playerAttackReflected) {
         const runtimeEffects = applyMoveRuntimeEffects({
           move,
           state,
@@ -1827,7 +1874,7 @@ export async function useMove(
       playerMon.status = undefined
       message += `\n${playerMon.name} resurfaced!`
     }
-    if (!moveFailed) {
+    if (!moveFailed && !playerAttackReflected) {
       const rarityMessages = processBattleRarityAttackAttempt({
         attacker: playerMon,
         defender: enemyMon,
@@ -1848,15 +1895,12 @@ export async function useMove(
     const preventEnemyCounter =
       !moveMissed &&
       !moveFailed &&
+      !playerAttackReflected &&
       !suppressesBattleCounterPreventionByAbility(playerMon) &&
       (contest.preventCounter ||
         (move.preventCounterOnStanceWin && resolution.result === 'win'))
-    let enemyCanMove =
-      !preventEnemyCounter &&
-      !enemySwapped &&
-      !enemyRechargeMsg &&
-      !trainerItemResult.skipsEnemyAction
-    let enemyStatusMsg = ''
+    enemyCanMove = enemyCanMove && !preventEnemyCounter &&
+      !(playerAttackReflected && playerMon.currentHp <= 0)
 
     if (preventEnemyCounter && !enemySwapped && !trainerItemResult.used) {
       const enemyStanceOutcome =
@@ -1866,41 +1910,6 @@ export async function useMove(
             ? 'win'
             : 'tie'
       recordPokemonStanceResult(state, enemyMon, enemyStanceOutcome)
-    }
-
-    logger.debug(
-      `Enemy Check: Status=${enemyMon.status?.id}, Counter=${enemyMon.status?.counter}`,
-    )
-    if (enemyCanMove) {
-      const enemyStatusCheck = resolveBeforeMoveStatus(enemyMon)
-      const enemyAbilityCheck = enemyStatusCheck.canMove
-        ? resolveBattleAbilityBeforeMove(enemyMon, state.turn)
-        : { canMove: true, message: '' }
-      const enemySecondaryStatusCheck =
-        enemyStatusCheck.canMove && enemyAbilityCheck.canMove
-          ? processBeforeMoveSecondaryStatuses({
-              state,
-              pokemon: enemyMon,
-              side: 'enemy',
-              move: enemyBattleAction.move,
-              attackType: enemyBattleAction.attackType,
-            })
-          : { canMove: true, message: '' }
-      const enemyMoveCheck = !enemyStatusCheck.canMove
-        ? enemyStatusCheck
-        : !enemyAbilityCheck.canMove
-          ? enemyAbilityCheck
-          : enemySecondaryStatusCheck
-      if (!enemyMoveCheck.canMove) {
-        enemyCanMove = false
-        enemyStatusMsg = `\n${enemyMoveCheck.message}`
-      } else if (enemyStatusCheck.message) {
-        enemyStatusMsg = `\n${enemyStatusCheck.message}`
-      } else if (enemyAbilityCheck.message) {
-        enemyStatusMsg = `\n${enemyAbilityCheck.message}`
-      } else if (enemySecondaryStatusCheck.message) {
-        enemyStatusMsg = `\n${enemySecondaryStatusCheck.message}`
-      }
     }
 
     if (
@@ -2216,6 +2225,8 @@ export async function useMove(
               previousHp: playerMon.currentHp,
               firstHitDamage: 0,
               attemptedHits: 0,
+              reflected: false,
+              blockedByHeldItem: false,
             }
           : applyRepeatedHitDamage({
               state,
@@ -2316,6 +2327,8 @@ export async function useMove(
         if (faintBondMessages.length)
           message += `\n${faintBondMessages.join('\n')}`
       }
+      const bell = healHeldItemFromDamage(enemyMon, Math.min(enemyDamage, enemyRepeatedHitResult.previousHp))
+      if (bell) message += `\n${bell.message}`
       if (
         !enemyBattleAction.isBasicAttack &&
         !enemyMoveInterrupted &&
@@ -2331,6 +2344,7 @@ export async function useMove(
           weather: state.weather?.weather,
           skipPreDamageDefensiveEffects: true,
           skipPrimaryHealing: enemyPrimaryHealing > 0,
+          reflected: enemyRepeatedHitResult.reflected || enemyRepeatedHitResult.blockedByHeldItem,
         })
         if (enemyPrimaryHealing > 0) {
           enemyAiEffectMessages.unshift(
@@ -2344,7 +2358,7 @@ export async function useMove(
         !enemyMoveFailed &&
         !enemyBattleAction.effectOnly
       ) {
-        if (playerMon.currentHp > 0) {
+        if (!enemyRepeatedHitResult.reflected && !enemyRepeatedHitResult.blockedByHeldItem && playerMon.currentHp > 0) {
           const heldStatusResult = attemptHeldAttackStatus(
             enemyMon,
             playerMon,
@@ -2359,7 +2373,7 @@ export async function useMove(
         )
         if (heldBreakResult.applied) message += `\n${heldBreakResult.message}`
       }
-      if (!enemyMoveInterrupted && !enemyMoveFailed) {
+      if (!enemyMoveInterrupted && !enemyMoveFailed && !enemyRepeatedHitResult.reflected) {
         const rarityMessages = processBattleRarityAttackAttempt({
           attacker: enemyMon,
           defender: playerMon,
@@ -2407,7 +2421,7 @@ export async function useMove(
           message += `\n${enemyMon.name}'s aura burns bright.`
         if (enemyDamageResult.weatherMessage)
           message += `\n${enemyDamageResult.weatherMessage}`
-        message += formatTypeEffectivenessMessage(enemyDamageResult)
+        if (!enemyRepeatedHitResult.reflected && !enemyRepeatedHitResult.blockedByHeldItem) message += formatTypeEffectivenessMessage(enemyDamageResult)
         if (enemyAiEffectMessages.length) {
           message += `\n${enemyAiEffectMessages.join('\n')}`
         }

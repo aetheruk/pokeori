@@ -1,8 +1,13 @@
 import { Item } from '../types'
 import { DEED_POLL_ITEM_ID, FUJI_GLASSES_ITEM_ID } from '../special-item-ids'
+import { STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
+import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
+import { getDenseRarityCrystalId } from '@/utilities/pokemon/dense-rarity-crystals'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   FISHER_SECRET_BOOKS,
+  FORTUNE_CHANNELING_CONTENT,
   SPIRIT_CHANNELING_INCENSE_ITEMS,
 } from '@/data/spirit-channeling-public'
 
@@ -161,6 +166,15 @@ const spiritChannelingItems: Item[] = [
     unique: true,
     consume: false,
   })),
+  ...FORTUNE_CHANNELING_CONTENT.map((ritual) => ({
+    id: ritual.bookItemId,
+    name: ritual.bookName,
+    description: ritual.bookDescription,
+    category: 'books' as const,
+    spriteId: 'guide-book',
+    unique: true,
+    consume: false,
+  })),
   {
     id: BOOK_OF_CHANNELING_ITEM_ID,
     name: 'Book of Channeling',
@@ -297,6 +311,26 @@ const reinsOfUnity: Item = {
 
 export const keyItems: Item[] = [
   ...spiritChannelingItems,
+  ...POKEMON_RARITY_EFFECTS.map(
+    ({ id, label }): Item => ({
+      id: getDenseRarityCrystalId(id),
+      name: `Dense ${label} Crystal`,
+      description: `A Crystal positively packed with ${id} energy. By keeping this close you can influence the Pokémon energy in everyday items.`,
+      category: 'key',
+      spriteId: 'max-revive',
+      unique: true,
+      consume: false,
+    }),
+  ),
+  {
+    id: STAMP_CARD_ITEM_ID,
+    name: 'Stamp Card',
+    description: 'A New Bark Pokémon Center card. Collect five Pokémon stamps to earn PokéMiles.',
+    category: 'key',
+    spriteId: 'certificate',
+    unique: true,
+    consume: false,
+  },
   {
     id: DEED_POLL_ITEM_ID,
     name: 'Deed Poll',
@@ -322,75 +356,11 @@ export const keyItems: Item[] = [
     category: 'key',
     spriteId: 'forest-photo',
   },
-  // Badge Cases
+  // Keep the original starting reward ID so existing inventories still work.
   {
     id: 'kanto-badge-case',
-    name: 'Kanto Badge Case',
-    description: 'A sturdy case for collecting and displaying Kanto Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'johto-badge-case',
-    name: 'Johto Badge Case',
-    description: 'A sturdy case for collecting and displaying Johto Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'hoenn-badge-case',
-    name: 'Hoenn Badge Case',
-    description: 'A sturdy case for collecting and displaying Hoenn Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'sinnoh-badge-case',
-    name: 'Sinnoh Badge Case',
-    description: 'A sturdy case for collecting and displaying Sinnoh Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'unova-badge-case',
-    name: 'Unova Badge Case',
-    description: 'A sturdy case for collecting and displaying Unova Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'kalos-badge-case',
-    name: 'Kalos Badge Case',
-    description: 'A sturdy case for collecting and displaying Kalos Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'galar-badge-case',
-    name: 'Galar Badge Case',
-    description: 'A sturdy case for collecting and displaying Galar Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'sv-badge-case',
-    name: 'Paldea Badge Case',
-    description: 'A sturdy case for collecting and displaying Paldea Gym Badges.',
-    category: 'key',
-    spriteId: 'case',
-    unique: true,
-  },
-  {
-    id: 'orange-badge-case',
-    name: 'Orange Islands Badge Case',
-    description: 'A sturdy case for collecting and displaying Orange Islands Gym Badges.',
+    name: 'Badge Case',
+    description: 'A sturdy case for collecting and displaying Gym Badges from every region.',
     category: 'key',
     spriteId: 'case',
     unique: true,
@@ -517,7 +487,7 @@ export const keyItems: Item[] = [
   },
   {
     id: 'ev-scanner',
-    name: 'EV Module',
+    name: 'EV Scanner',
     description: 'A Pokedex Upgrade that displays the Effort Values (EVs) of your Pokémon.',
     category: 'key',
     spriteId: 'key/scanner',
@@ -870,6 +840,24 @@ export const keyItems: Item[] = [
     description: 'A piece of amber that contains the genetic material of an ancient Pokémon.',
     category: 'key',
     spriteId: 'old-amber',
+  },
+  {
+    id: GOLDEN_APRICORN_ID,
+    name: 'Golden Apricorn',
+    description: 'A remarkably rare Apricorn with a golden sheen, found by headbutting a tree.',
+    category: 'key',
+    spriteId: 'materials/nut-yellow',
+    spriteFilter: 'saturate(1.15) brightness(1.08)',
+    unique: true,
+  },
+  {
+    id: SILVER_APRICORN_ID,
+    name: 'Silver Apricorn',
+    description: 'A remarkably rare Apricorn with a silvery sheen, found by headbutting a tree.',
+    category: 'key',
+    spriteId: 'materials/nut-white',
+    spriteFilter: 'grayscale(1) contrast(1.12) brightness(1.08)',
+    unique: true,
   },
   // Scales
 

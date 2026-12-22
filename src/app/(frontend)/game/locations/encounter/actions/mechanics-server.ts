@@ -49,11 +49,10 @@ import {
 import { rollAbility, getUser } from './utils'
 import { runAway } from './escape'
 import {
-  applyCorrectAnswerToShield,
-  applyIncorrectAnswerToShield,
-  refreshEncounterShield,
-  serializeEncounterShield,
-} from './shield'
+  applyCorrectAnswerToBarrier,
+  applyIncorrectAnswerToBarrier,
+  serializeEncounterBarrier,
+} from './barrier'
 import { getAnswerResultKey } from './answer-idempotency'
 import { getEncounterItemResultKey } from './item-idempotency'
 import {
@@ -97,7 +96,7 @@ async function rollNextQtePromptIfReady({
     (state.specialEncounter && !state.specialEncounter.hasRequiredItem) ||
     !shouldRollEncounterQte({
       normalQuestionsSinceLastQte: state.normalQuestionsSinceLastQte || 0,
-      shieldActive: !!state.shield?.active,
+      barrierActive: !!state.barrier?.active,
     })
   ) {
     return undefined
@@ -209,8 +208,8 @@ export async function applyEncounterPromptResult({
   if (isCorrect) {
     state.totalCorrectAnswers = (state.totalCorrectAnswers || 0) + 1
     state.consecutiveCorrectAnswers = (state.consecutiveCorrectAnswers || 0) + 1
-    const shieldResult = applyCorrectAnswerToShield(state, now)
-    if (!shieldResult.wasShielded) {
+    const barrierResult = applyCorrectAnswerToBarrier(state)
+    if (!barrierResult.wasBarriered || barrierResult.brokeBarrier) {
       const defaultIncrease = answerAbilityResult.skipDefault
         ? 0
         : changeAmount * rateMultiplier
@@ -234,8 +233,8 @@ export async function applyEncounterPromptResult({
       success: true,
       correct: true,
       newCatchRate: state.currentCatchRate,
-      shield: serializeEncounterShield(state) ?? null,
-      shieldBroken: shieldResult.brokeShield,
+      barrier: serializeEncounterBarrier(state) ?? null,
+      barrierBroken: barrierResult.brokeBarrier,
       abilityMessage: answerAbilityResult.message,
       qte: qte ?? null,
       newExpiry: state.expiry,
@@ -260,7 +259,7 @@ export async function applyEncounterPromptResult({
     }
   }
 
-  const wasShielded = applyIncorrectAnswerToShield(state)
+  const wasBarriered = applyIncorrectAnswerToBarrier(state)
   state.lastAnswerWasWrong = true
   if (state.fleeRate && Math.random() < state.fleeRate / 100) {
     const expeditionProgress = await failEncounter(user, state)
@@ -275,7 +274,7 @@ export async function applyEncounterPromptResult({
     }
   }
 
-  if (!wasShielded) {
+  if (!wasBarriered) {
     if (!answerAbilityResult.skipDefault) {
       state.currentCatchRate = Math.max(
         0,
@@ -302,7 +301,7 @@ export async function applyEncounterPromptResult({
     success: true,
     correct: false,
     newCatchRate: state.currentCatchRate,
-    shield: serializeEncounterShield(state) ?? null,
+    barrier: serializeEncounterBarrier(state) ?? null,
     qte: qte ?? null,
     newExpiry: state.expiry,
   }
@@ -360,8 +359,6 @@ export async function submitAnswer(
         return { success: false, error: 'Time is up!', enterCapture: true }
       }
       const now = Date.now()
-      refreshEncounterShield(state, now)
-
       const resultKey = getAnswerResultKey({
         userId: user.id,
         locationId: state.locationId,
@@ -492,6 +489,12 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
         }
         return { success: false, error: 'Encounter expired or invalid' }
       }
+      if (state.barrier) {
+        return {
+          success: false,
+          error: 'Items cannot be used on Pokémon protected by a barrier.',
+        }
+      }
       if (state.encounterMode === 'safari') {
         return {
           success: false,
@@ -511,8 +514,6 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
       }
 
       return await runCaptureSettlement(user.id, clientActionId, state, async ({ payload, req, user, state, redis, setIdempotentResult }) => {
-
-      refreshEncounterShield(state)
 
       const itemUseLimit = getExplorerEncounterItemLimit(
         getSkillLevel(user.skills, 'catching'),
@@ -587,15 +588,11 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
         const stageValue = Math.min(10, baseRate / 6)
         const lureMultiplier = getTypeLureAnswerEquivalent(itemId)
 
-        if (state.shield?.active) {
-          message = `Used ${itemDef.name}, but the shield blocked the catch-rate boost!`
-        } else {
-          newRate = Math.min(
-            255,
-            state.currentCatchRate + lureMultiplier * stageValue,
-          )
-          message = `Used ${itemDef.name}! Catch rate increased!`
-        }
+        newRate = Math.min(
+          255,
+          state.currentCatchRate + lureMultiplier * stageValue,
+        )
+        message = `Used ${itemDef.name}! Catch rate increased!`
       }
       // 4. Second Chance support items
       else if (secondChanceModifier > 0) {
@@ -610,13 +607,8 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
         const stageValue = Math.min(10, baseRate / 6)
 
         if (Math.random() < 0.5) {
-          if (state.shield?.active) {
-            message =
-              'The Chaos Stone surged, but the shield blocked the catch-rate boost!'
-          } else {
-            newRate = Math.min(255, state.currentCatchRate + 3 * stageValue)
-            message = 'Chaos Stone increased catch rate by three stages!'
-          }
+          newRate = Math.min(255, state.currentCatchRate + 3 * stageValue)
+          message = 'Chaos Stone increased catch rate by three stages!'
         } else {
           newRate = Math.max(0, state.currentCatchRate - 3 * stageValue)
           message = 'Chaos Stone reduced catch rate by three stages!'
@@ -662,7 +654,7 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
         fled: false,
         message,
         newCatchRate: newRate,
-        shield: serializeEncounterShield(state) ?? null,
+        barrier: serializeEncounterBarrier(state) ?? null,
       }
       await setIdempotentResult(resultKey, response, 120)
       await setIdempotentResult(`encounter:item:last:${user.id}`, response, 120)

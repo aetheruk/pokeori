@@ -10,8 +10,8 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { items } from '@/data/items'
 import pokemonData from '@/data/pokemon-data'
@@ -40,8 +40,8 @@ export function QuickIdentifyGame({
   initialState,
 }: QuickIdentifyGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const winRateNum =
     typeof encounter.settings.winRate === 'number'

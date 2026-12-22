@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 import { checkRequirement } from '@/utilities/requirements'
+import type { GameDataKeys } from '@/utilities/requirements/analysis'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import {
   completeTask,
   type CompleteTaskResult,
@@ -28,12 +31,14 @@ import {
   startBattle,
   startVsSeekerBattle,
 } from '@/app/(frontend)/game/battles/actions'
-import { tasks } from '@/data/tasks'
+import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
+import type { Task } from '@/data/tasks/types'
 import { acceptEventTask } from '@/utilities/events/actions'
 import { expeditions } from '@/data/expeditions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
 import type { RequirementData } from '@/utilities/requirements'
 import type { ExploreItem } from '../types'
+import { usesDirectChatExit } from '../task-result-flow'
 import { ShopConfig } from '@/data/shops/types'
 import { VoyageConfig } from '@/data/voyages/types'
 import {
@@ -42,12 +47,19 @@ import {
 
 export function useExploreActions(
   userData: RequirementData | null,
-  refreshUser: () => Promise<RequirementData | undefined>,
+  refreshUser: (
+    force?: boolean,
+    invalidates?: GameDataKeys[],
+  ) => Promise<RequirementData | undefined>,
 ) {
   const router = useRouter()
-  const { playSfx, resumeMusic } = useAudio()
+  const { playSfx, resumeMusic } = useAudioActions()
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [taskCutscene, setTaskCutscene] = useState<Task | null>(null)
+  const cutsceneCompletion = useRef<{ taskId: string; requestId: string } | null>(null)
+  const submittingCutscene = useRef(false)
 
   // Modal States managed here to keep main component clean
   const [selectedItem, setSelectedItem] = useState<ExploreItem | null>(null)
@@ -126,7 +138,13 @@ export function useExploreActions(
     try {
       const result = await completeVoyage(voyageId, crypto.randomUUID())
       if (result.success) {
-        refreshUser()
+        refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(
+            (result as any).rewards || (result as any).summary,
+            { baseDomains: ['inventory', 'completedTasks'] },
+          ),
+        )
         setSelectedItem(null)
         setVoyageRewardResult({ ...result, voyageId })
       } else {
@@ -150,11 +168,12 @@ export function useExploreActions(
     return (userData as any)?.activeExpedition || null
   }
 
-  const buildTaskExploreItem = (
+  const buildTaskExploreItem = async (
     taskId: string,
     fromExpeditionTaskStep = false,
-  ): ExploreItem | null => {
-    const taskDefinition = tasks.find((task) => task.id === taskId)
+  ): Promise<ExploreItem | null> => {
+    const { getTaskById } = await import('@/data/tasks')
+    const taskDefinition = getTaskById(taskId)
     if (!taskDefinition) {
       return null
     }
@@ -167,38 +186,44 @@ export function useExploreActions(
     } as ExploreItem
   }
 
-  const reopenExpeditionPanel = async (expeditionId?: string | null) => {
-    const targetExpeditionId =
-      expeditionId || getActiveExpeditionRun()?.expeditionId
-    const expedition = targetExpeditionId
-      ? expeditions.find((entry) => entry.id === targetExpeditionId)
-      : undefined
+  const reopenExpeditionPanel = useCallback(
+    async (expeditionId?: string | null) => {
+      const targetExpeditionId =
+        expeditionId || (userData as any)?.activeExpedition?.expeditionId
+      const expedition = targetExpeditionId
+        ? expeditions.find((entry) => entry.id === targetExpeditionId)
+        : undefined
 
-    if (!expedition) {
+      if (!expedition) {
+        clearExpeditionReturn()
+        setSelectedItem(null)
+        return
+      }
+
       clearExpeditionReturn()
-      setSelectedItem(null)
-      return
-    }
+      setSelectedPokemonIds([])
+      setSelectedEncounterItemId(null)
+      setSelectedItem({
+        ...expedition,
+        type: 'expedition',
+        originalData: expedition,
+      } as ExploreItem)
+      setLoadingId(targetExpeditionId)
 
-    try {
-      await refreshUser()
-    } catch (error) {
-      console.error('Failed to refresh expedition progress', error)
-      clearExpeditionReturn()
-      setSelectedItem(null)
-      toast.error(
-        'Progress was saved, but Explore could not refresh. Reopen the expedition to continue.',
-      )
-      return
-    }
-
-    clearExpeditionReturn()
-    setSelectedItem({
-      ...expedition,
-      type: 'expedition',
-      originalData: expedition,
-    } as ExploreItem)
-  }
+      try {
+        await refreshUser()
+      } catch (error) {
+        console.error('Failed to refresh expedition progress', error)
+        setSelectedItem(null)
+        toast.error(
+          'Progress was saved, but Explore could not refresh. Reopen the expedition to continue.',
+        )
+      } finally {
+        setLoadingId(null)
+      }
+    },
+    [refreshUser, userData],
+  )
 
   const handleStartExpedition = async (expeditionId: string) => {
     const expeditionLabel = getExpeditionLabel(expeditionId)
@@ -212,7 +237,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition', 'inventory'])
     } catch (error) {
       toast.error(`Failed to start ${expeditionLabel.toLowerCase()}`)
     } finally {
@@ -233,12 +258,18 @@ export function useExploreActions(
         return
       }
 
+      const rewards = (result as any).rewards || (result as any).summary
       setExpeditionRewardResult({
         ...result,
-        rewards: (result as any).rewards || (result as any).summary,
+        rewards,
         expeditionId,
       })
-      refreshUser()
+      refreshUser(
+        true,
+        deriveInvalidatedDomainsFromRewardSummary(rewards, {
+          baseDomains: ['activeExpedition', 'expeditionResults'],
+        }),
+      )
     } catch (error) {
       toast.error(`Failed to claim ${expeditionLabel.toLowerCase()} rewards`)
     } finally {
@@ -266,7 +297,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition', 'expeditionResults', 'inventory'])
       setIsAbandonExpeditionConfirmOpen(false)
       setSelectedItem(null)
     } catch (error) {
@@ -387,7 +418,7 @@ export function useExploreActions(
       }
 
       if (currentStep.activityType === 'task') {
-        const taskExploreItem = buildTaskExploreItem(
+        const taskExploreItem = await buildTaskExploreItem(
           currentStep.activityId,
           true,
         )
@@ -429,7 +460,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition'])
     } catch (error) {
       toast.error('Failed to choose branch')
     } finally {
@@ -437,11 +468,64 @@ export function useExploreActions(
     }
   }
 
+  const completeTaskCutscene = async () => {
+    if (!taskCutscene || submittingCutscene.current) return
+    const { id } = taskCutscene
+    if (cutsceneCompletion.current?.taskId !== id) {
+      cutsceneCompletion.current = { taskId: id, requestId: crypto.randomUUID() }
+    }
+
+    submittingCutscene.current = true
+    setTaskCutscene(null)
+    try {
+      const result = await completeTask(id, undefined, cutsceneCompletion.current.requestId)
+      if (result.success) {
+        await refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+            baseDomains: ['completedTasks', 'storyState'],
+            criteria: taskCutscene.criteria,
+            expeditionProgress: result.expeditionProgress,
+          }),
+        )
+        cutsceneCompletion.current = null
+        setSelectedItem(null)
+      } else {
+        cutsceneCompletion.current = null
+        toast.error(result.message || 'Could not complete the task. Try again.')
+        await refreshUser(true, ['completedTasks', 'storyState'])
+      }
+    } catch {
+      // A lost response can be retried with the same server-side idempotency key.
+      toast.error('Could not save your progress. Try again.')
+    } finally {
+      submittingCutscene.current = false
+      setCompletingTaskId(null)
+    }
+  }
+
+  const loadingTask = useRef(false)
   const handleAction = async (item: any) => {
     if (!userData?.user) return
 
     resumeMusic()
     playSelectSfx()
+
+    if (item.deferredTask) {
+      if (loadingTask.current) return
+      loadingTask.current = true
+      setLoadingId(item.id)
+      try {
+        const { expandTask } = await import('../expand-task')
+        item = expandTask(item)
+      } catch {
+        toast.error('Could not load this task. Please try again.')
+        return
+      } finally {
+        loadingTask.current = false
+        setLoadingId(null)
+      }
+    }
 
     // Task Logic
     if (item.type === 'task') {
@@ -502,7 +586,7 @@ export function useExploreActions(
         return
       }
 
-      if (task.chat && task.exitModal && !isDoneForModalFlow) {
+      if (usesDirectChatExit(task) && !isDoneForModalFlow) {
         if (isExpeditionTaskFlow) {
           setCompletingTaskId(task.id)
           try {
@@ -513,7 +597,14 @@ export function useExploreActions(
               setSelectedItem(null)
               setCompletionResult(result)
               setLastCompletedTask(task)
-              await refreshUser()
+              await refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+                  baseDomains: ['completedTasks', 'storyState', 'activeExpedition'],
+                  criteria: task.criteria,
+                  expeditionProgress: result.expeditionProgress,
+                }),
+              )
             } else {
               toast.error(result.message || 'Failed to complete task')
             }
@@ -536,7 +627,14 @@ export function useExploreActions(
             setExitModalData(task.exitModal)
             setIsChatExitBackdropOpen(true)
             setIsExitModalOpen(true)
-            await refreshUser()
+            await refreshUser(
+              true,
+              deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+                baseDomains: ['completedTasks', 'storyState'],
+                criteria: task.criteria,
+                expeditionProgress: result.expeditionProgress,
+              }),
+            )
           } else toast.error(result.message || 'Failed to complete task')
         } catch (e) {
           toast.error('Error completing task')
@@ -584,6 +682,13 @@ export function useExploreActions(
         return
       }
 
+      if (task.cutscene === JOHTO_SHADOW_EGG_CUTSCENE.id && !isExpeditionTaskFlow) {
+        if (isDone || completingTaskId || submittingCutscene.current) return
+        setCompletingTaskId(task.id)
+        setTaskCutscene(task)
+        return
+      }
+
       setCompletingTaskId(task.id)
       try {
         const result = isCompletedExpeditionReplay
@@ -595,7 +700,7 @@ export function useExploreActions(
           } else {
             setSelectedItem(null)
           }
-          if (!isExpeditionTaskFlow && task.chat && task.exitModal) {
+          if (!isExpeditionTaskFlow && usesDirectChatExit(task)) {
             setExitModalData(task.exitModal)
             setIsChatExitBackdropOpen(true)
             setIsExitModalOpen(true)
@@ -603,7 +708,16 @@ export function useExploreActions(
             setCompletionResult(result)
             setLastCompletedTask(task) // Store task object
           }
-          await refreshUser()
+          await refreshUser(
+            true,
+            deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+              baseDomains: isExpeditionTaskFlow
+                ? ['completedTasks', 'storyState', 'activeExpedition']
+                : ['completedTasks', 'storyState'],
+              criteria: task.criteria,
+              expeditionProgress: result.expeditionProgress,
+            }),
+          )
         } else {
           toast.error(result.message || 'Failed to complete task')
         }
@@ -738,7 +852,7 @@ export function useExploreActions(
               : undefined,
           )
           if (result.success) {
-            router.push(`/game/locations/encounter`)
+            router.push(result.roamingSnap ? getGameActivityRouteForId(result.roamingSnap) || '/game/explore' : '/game/locations/encounter')
           } else {
             toast.error('Failed to start encounter')
             setLoadingId(null)
@@ -875,7 +989,8 @@ export function useExploreActions(
         return
       }
 
-      const task = tasks.find((entry) => entry.id === failedTaskId)
+      const { getTaskById } = await import('@/data/tasks')
+      const task = getTaskById(failedTaskId)
       setLastCompletedTask(task || null)
       setCompletionResult({
         success: false,
@@ -885,7 +1000,7 @@ export function useExploreActions(
             : `${expeditionLabel} step failed.`,
         expeditionProgress: result.expedition,
       })
-      await refreshUser()
+      await refreshUser(true, ['activeExpedition', 'expeditionResults'])
     } catch (error) {
       toast.error(`Failed to record ${expeditionLabelLower} step failure`)
     } finally {
@@ -926,9 +1041,16 @@ export function useExploreActions(
   const handleConfirmTaskWithSelection = async (
     task: any,
     totalRequired: number,
+    confirmed = false,
   ) => {
     if (selectedPokemonIds.length !== totalRequired) {
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
+      return
+    }
+    if (!confirmed) {
+      confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
+        void handleConfirmTaskWithSelection(task, totalRequired, true)
+      })
       return
     }
 
@@ -943,7 +1065,7 @@ export function useExploreActions(
         } else {
           setSelectedItem(null)
         }
-        if (task.chat && task.exitModal && !shouldClearExpeditionContext) {
+        if (!shouldClearExpeditionContext && usesDirectChatExit(task)) {
           setExitModalData(task.exitModal)
           setIsChatExitBackdropOpen(true)
           setIsExitModalOpen(true)
@@ -953,7 +1075,16 @@ export function useExploreActions(
         }
         setSelectedTaskForCompletion(null)
         setIsSelectionModalOpen(false)
-        await refreshUser()
+        await refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+            baseDomains: shouldClearExpeditionContext
+              ? ['completedTasks', 'storyState', 'pokemon', 'activeExpedition']
+              : ['completedTasks', 'storyState', 'pokemon'],
+            criteria: task.criteria,
+            expeditionProgress: result.expeditionProgress,
+          }),
+        )
         setSelectedPokemonIds([])
       } else {
         toast.error(result.message || 'Failed to complete task')
@@ -972,9 +1103,16 @@ export function useExploreActions(
     encounter: any,
     totalRequired: number,
     type?: string,
+    confirmed = false,
   ) => {
     if (selectedPokemonIds.length !== totalRequired) {
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
+      return
+    }
+    if (!confirmed) {
+      confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
+        void handleConfirmEncounterWithSelection(encounter, totalRequired, type, true)
+      })
       return
     }
 
@@ -991,7 +1129,9 @@ export function useExploreActions(
             ? { encounterItemId: encounter.selectedEncounterItemId }
             : undefined,
         )
-        redirectPath = `/game/locations/encounter`
+        redirectPath = result.roamingSnap
+          ? getGameActivityRouteForId(result.roamingSnap) || '/game/explore'
+          : '/game/locations/encounter'
       } else if (type === 'battle') {
         result = await startBattle(
           encounter.id,
@@ -1002,7 +1142,7 @@ export function useExploreActions(
         )
         redirectPath = '/game/battles/encounter'
       } else if (type === 'field-research') {
-        result = await startFieldResearch(encounter.id, false)
+        result = await startFieldResearch(encounter.id, false, undefined, selectedPokemonIds)
         redirectPath = '/game/field-research'
       } else {
         result = await startGame(encounter.id, false, selectedPokemonIds)
@@ -1041,6 +1181,7 @@ export function useExploreActions(
   }
 
   return {
+    rarePokemonLossWarning,
     loadingId,
     setLoadingId,
     selectedItem,
@@ -1090,6 +1231,8 @@ export function useExploreActions(
     setIsChatExitBackdropOpen,
     completingTaskId,
     setCompletingTaskId,
+    taskCutscene,
+    completeTaskCutscene,
     enterModalTask,
     setEnterModalTask,
     isEnterModalOpen,

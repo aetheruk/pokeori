@@ -1,27 +1,70 @@
+import { encodeCollection } from '@/utilities/pokemon/collection-revisions'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
 import {
   GAME_DATA_SCOPES,
+  SYNCABLE_GAME_DATA_KEYS,
   type GameDataScope,
+  type PokemonPayloadTier,
+  type SyncableGameDataKey,
 } from '@/utilities/game-data-scopes'
-import { getGameRouteDataForUser } from '@/utilities/game-route-data'
+import {
+  getGameDomainsDataForUser,
+  getGameRouteDataForUser,
+} from '@/utilities/game-route-data'
 import { getClientIp, rateLimit } from '@/utilities/rate-limiter'
 import { validateQuery } from '@/utilities/validators'
 import { z } from 'zod'
 import { createRequestId, errorResponse } from '@/utilities/api-response'
 
+const SYNCABLE_KEY_SET = new Set<string>(SYNCABLE_GAME_DATA_KEYS)
+
 const SyncQuerySchema = z.object({
-  scope: z.enum(GAME_DATA_SCOPES).default('core'),
+  scope: z.enum(GAME_DATA_SCOPES).optional(),
+  domains: z
+    .string()
+    .trim()
+    .max(400)
+    .optional(),
+  pokemonBase: z.union([z.literal('initial'), z.uuid()]).optional(),
+  pokemonPayload: z.enum(['full', 'explore', 'channeling']).optional(),
 })
+
+function parseSyncDomains(raw?: string): SyncableGameDataKey[] | null {
+  if (raw === undefined) return null
+  if (!raw.trim()) return []
+  const parts = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  if (parts.length > SYNCABLE_GAME_DATA_KEYS.length) {
+    throw new Error('Too many requested domains')
+  }
+  const unique = new Set<SyncableGameDataKey>()
+  for (const part of parts) {
+    if (!SYNCABLE_KEY_SET.has(part)) {
+      throw new Error(`Invalid sync domain: ${part}`)
+    }
+    unique.add(part as SyncableGameDataKey)
+  }
+  return Array.from(unique)
+}
 
 export async function GET(request: Request) {
   const requestId = createRequestId()
   const requestStartedAt = performance.now()
   const { searchParams } = new URL(request.url)
-  let scope: z.infer<typeof SyncQuerySchema>['scope']
+  let scope: GameDataScope
+  let domains: SyncableGameDataKey[] | null
+  let pokemonBase: string | undefined
+  let pokemonPayload: PokemonPayloadTier | undefined
   try {
-    scope = validateQuery(searchParams, SyncQuerySchema).scope
+    const parsed = validateQuery(searchParams, SyncQuerySchema)
+    scope = parsed.scope ?? 'core'
+    domains = parseSyncDomains(parsed.domains)
+    pokemonPayload = parsed.pokemonPayload
+    pokemonBase = parsed.pokemonBase
   } catch {
     return errorResponse('Invalid query parameters', 400, requestId)
   }
@@ -35,6 +78,7 @@ export async function GET(request: Request) {
 
     const authStartedAt = performance.now()
     const payload = await getPayload({ config: configPromise })
+    const readStartedAt = new Date().toISOString()
     const { user } = await payload.auth({ headers: requestHeaders })
     const authenticationMs = performance.now() - authStartedAt
 
@@ -47,27 +91,41 @@ export async function GET(request: Request) {
       return errorResponse('Rate limit exceeded', 429, requestId)
     }
 
-    const resolvedScope = scope as GameDataScope
     const startedAt = performance.now()
-    const gameData = await getGameRouteDataForUser(resolvedScope, payload, user)
+    const gameData = domains !== null
+      ? await getGameDomainsDataForUser(
+          domains,
+          payload,
+          user,
+          readStartedAt,
+          pokemonPayload ?? 'explore',
+        )
+      : await getGameRouteDataForUser(scope, payload, user, readStartedAt)
     if (!gameData) return errorResponse('Unauthorized', 401, requestId)
     const gameDataMs = performance.now() - startedAt
     const serializationStartedAt = performance.now()
-    const body = JSON.stringify(gameData)
+    let wire: typeof gameData | Omit<typeof gameData, 'pokemon'> = gameData
+    if (pokemonBase && domains?.includes('pokemon') && pokemonPayload === 'explore' &&
+        Array.isArray(gameData.pokemon)) {
+      const { pokemon, ...rest } = gameData
+      wire = { ...rest, ...encodeCollection(user.id, pokemon, pokemonBase) }
+    }
+    const body = JSON.stringify(wire)
     const serializationMs = performance.now() - serializationStartedAt
     const totalMs = performance.now() - requestStartedAt
-    const responseBytes = new TextEncoder().encode(body).byteLength
     if (process.env.GAME_PERFORMANCE_LOGS === 'true') {
       console.info(
         JSON.stringify({
           event: 'game-sync',
           requestId,
-          scope: resolvedScope,
+          scope: domains !== null ? `domains:${domains.join(',')}` : scope,
           authenticationMs,
           gameDataMs,
           serializationMs,
           totalMs,
-          responseBytes,
+          responseBytes: Buffer.byteLength(body),
+          pokemonRows: gameData.pokemon?.length,
+          pokemonDelta: 'pokemonDelta' in wire,
         }),
       )
     }

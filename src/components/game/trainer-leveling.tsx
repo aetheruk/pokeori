@@ -454,10 +454,8 @@ function getSkillUnlockCategoryLabel(category: SkillGuideUnlock['category']) {
 
 export function TrainerLeveling({
   saveCustomization = updateUserCustomization,
-  deferImageChecks = true,
 }: {
   saveCustomization?: typeof updateUserCustomization
-  deferImageChecks?: boolean
 } = {}) {
   const { user, refreshUser, updateUserContext } = useUser()
   const scrollClickGuard = useScrollClickGuard()
@@ -564,6 +562,7 @@ export function TrainerLeveling({
                 <button
                   type="button"
                   key={skill.id}
+                  data-haptic-disabled="true"
                   aria-label={`View ${skill.name} skill details`}
                   {...scrollClickGuard}
                   onClick={() => {
@@ -663,7 +662,7 @@ export function TrainerLeveling({
           <SectionDivider variant="chip">Gym Badges</SectionDivider>
           <BadgeShowcase />
         </div>
-        <TrainerSettings deferImageChecks={deferImageChecks} />
+        <TrainerSettings />
       </div>
 
       <GameInfoModal
@@ -831,7 +830,7 @@ export function TrainerLeveling({
                 const result = await saveCustomization(changes)
                 if (result.success) {
                   updateUserContext(changes)
-                  void refreshUser(true)
+                  void refreshUser(true, ['storyState'])
                   setIsCustomizeModalOpen(false)
                   toast.success('Trainer card updated')
                 } else {

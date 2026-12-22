@@ -1,5 +1,10 @@
 import { items } from '@/data/items'
 import { artisanRecipes } from '@/data/artisan'
+import {
+  RESEARCHERS_LENS_ARTISAN_LEVEL,
+  RESEARCHERS_LENS_ID,
+  RESEARCHERS_LENS_NAME,
+} from '@/data/researchers-lens'
 import type { TaskIcon } from '@/data/tasks/types'
 import {
   BATTLE_POWER_UNLOCK_LEVELS,
@@ -18,7 +23,7 @@ import {
   type CoreSkillId,
 } from '@/utilities/skills/unlocks'
 import { FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS } from '@/utilities/research/research-levels'
-import { FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS } from '@/utilities/artisan/material-drops'
+import { FIELD_OBSERVATION_DROP_TIERS, FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL } from '@/data/games/field-observation/rewards'
 import {
   FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL,
   FIELD_OBSERVATION_EV_BERRY_UNLOCKS,
@@ -125,12 +130,12 @@ const fieldObservationResearchUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_RE
   }
 })
 
-const fieldObservationMaterialUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_PRIMARY_MATERIAL_LIMIT_UNLOCKS.slice(1).map((unlock) => ({
+const fieldObservationMaterialUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_DROP_TIERS.slice(1).map((unlock) => ({
   skillId: 'researching',
   level: unlock.level,
   category: 'encounter',
-  label: `Study Material Cap ${unlock.limit}`,
-  description: `Field Observation can roll ${unlock.limit} primary materials.`,
+  label: `Study Material Rolls: ${unlock.materialRolls}`,
+  description: `Field Research spawns ${unlock.materialRolls} material finds and up to ${unlock.globalRollMax} global drops when the minigame has collectible bubbles.`,
   source: 'authored',
   icon: itemIcon('soft-fluff-t1'),
 }))
@@ -143,12 +148,14 @@ const nutUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_NUT_UNLOCKS.map((unlock
     category: 'items',
     label:
       unlock.itemId === 'nut-red'
-        ? 'Dye Nuts'
+        ? 'Apricorns'
         : nut?.name || unlock.itemId,
     description:
       unlock.itemId === 'nut-red'
-        ? 'Find dye nuts in Field Observation.'
-        : `Adds ${nut?.name || 'this nut'} to nut drops.`,
+        ? 'Find one Apricorn in bubble-based Field Research.'
+        : unlock.itemId === 'razz-berry'
+          ? 'Adds Razz Berries to the shared global drop table in Field Research.'
+        : `Adds ${nut?.name || 'this Apricorn'} to Apricorn drops.`,
     source: 'authored',
     itemId: unlock.itemId,
     icon: itemIcon(unlock.itemId),
@@ -167,7 +174,7 @@ const healingBerryUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_HEALING_BERRY_
         : berry?.name || unlock.itemId,
     description:
       unlock.itemId === 'oran-berry'
-        ? 'Find 0-1 healing berries in Field Observation.'
+        ? 'Find one berry in bubble-based Field Research.'
         : `Adds ${berry?.name || 'this berry'} to healing berry drops.`,
     source: 'authored',
     itemId: unlock.itemId,
@@ -179,11 +186,23 @@ const additionalNutDropUnlock: SkillGuideUnlock = {
   skillId: 'researching',
   level: FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL,
   category: 'items',
-  label: 'Additional Nut Drops',
-  description: 'Field Observation rolls the dye nut drop table a second time.',
+  label: 'Additional Apricorn Drops',
+  description: 'Bubble-based Field Research spawns two Apricorns instead of one.',
   source: 'authored',
   itemId: 'nut-red',
   icon: itemIcon('nut-red'),
+}
+
+const nutPouchUnlock: SkillGuideUnlock = {
+  skillId: 'researching',
+  level: FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL,
+  category: 'items',
+  label: 'Pouch of Apricorns',
+  description:
+    'Adds the Pouch of Apricorns to the shared global drop table in Field Research. Opening it grants 3–5 Apricorns in unlocked colours; colours may repeat.',
+  source: 'authored',
+  itemId: 'pouch-of-nuts',
+  icon: itemIcon('pouch-of-nuts'),
 }
 
 const evBerryUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_EV_BERRY_UNLOCKS.map((unlock) => {
@@ -198,8 +217,8 @@ const evBerryUnlocks: SkillGuideUnlock[] = FIELD_OBSERVATION_EV_BERRY_UNLOCKS.ma
         : berry?.name || unlock.itemId,
     description:
       unlock.itemId === 'pomeg-berry'
-        ? 'Find 0-1 EV-reducing berries from a separate Field Observation drop roll.'
-        : `Adds ${berry?.name || 'this berry'} to EV-reducing berry drops.`,
+        ? 'Find two berries instead of one. EV-reducing berries enter the shared berry pool.'
+        : `Adds ${berry?.name || 'this berry'} to the shared Field Research berry pool.`,
     source: 'authored',
     itemId: unlock.itemId,
     icon: itemIcon(unlock.itemId),
@@ -449,10 +468,28 @@ export const authoredSkillGuideUnlocks: SkillGuideUnlock[] = [
     itemId: 'neutral-stone',
     icon: itemIcon('neutral-stone'),
   },
+  {
+    skillId: 'artisan',
+    level: RESEARCHERS_LENS_ARTISAN_LEVEL,
+    category: 'items',
+    label: RESEARCHERS_LENS_NAME,
+    description: 'Craft a battle recorder after completing Scraps for Science! at Elm’s Lab.',
+    source: 'authored',
+    itemId: RESEARCHERS_LENS_ID,
+    icon: itemIcon(RESEARCHERS_LENS_ID),
+  },
   ...fieldObservationResearchUnlocks,
   ...fieldObservationMaterialUnlocks,
   ...nutUnlocks,
   additionalNutDropUnlock,
+  nutPouchUnlock,
+  {
+    ...nutPouchUnlock,
+    label: 'Pouch of Materials',
+    description: 'Adds the Pouch of Materials to the shared global drop table in Field Research. Its existing Catch source is unchanged.',
+    itemId: 'pouch-of-materials',
+    icon: itemIcon('pouch-of-materials'),
+  },
   ...healingBerryUnlocks,
   ...evBerryUnlocks,
   ...researcherMoveSlotUnlocks,

@@ -1,3 +1,4 @@
+import { RESEARCHERS_LENS_ID, RESEARCHERS_LENS_NAME } from '@/data/researchers-lens'
 import type { Item, PokemonTypeName } from '../types'
 
 const TYPE_HELD_ITEM_FAMILIES: Array<{
@@ -465,6 +466,34 @@ const specialHeldItems: Item[] = [
 export const battleItems: Item[] = [
   ...specialHeldItems,
   {
+    id: 'shell-bell',
+    name: 'Shell Bell',
+    description: 'Restores HP equal to one eighth of the damage the holder deals with a direct attack.',
+    category: 'battle',
+    spriteId: 'shell-bell',
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      consumeOnUse: false,
+      effect: { type: 'damage-dealt-heal', damageHealFraction: 1 / 8 },
+    },
+  },
+  {
+    id: 'air-balloon',
+    name: 'Air Balloon',
+    description: 'Makes the holder immune to Ground attacks. It pops after taking two damaging hits.',
+    category: 'battle',
+    spriteId: 'air-balloon',
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      consumeOnUse: true,
+      effect: {
+        type: 'type-immunity-until-hit',
+        attackType: 'ground',
+        hitsToBreak: 2,
+      },
+    },
+  },
+  {
     id: 'health-band',
     name: 'Health Band',
     description: 'A Training Band that restricts their HP in order to grow stronger.',
@@ -707,6 +736,21 @@ export const battleItems: Item[] = [
     },
     enemyBattleUse: {
       chance: 0,
+    },
+  },
+  {
+    id: RESEARCHERS_LENS_ID,
+    name: RESEARCHERS_LENS_NAME,
+    description: 'A wearable battle recorder. Adds 1 Pokémon Research XP for the holder on wins. Has a 3% chance to break after each battle it takes part in.',
+    category: 'battle',
+    spriteId: 'scope-lens',
+    hueRotate: 120,
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      effect: { type: 'pokemon-research-xp-bonus', rewardBonus: 1 },
+      consumeOnUse: true,
+      consumeTrigger: 'battle-end',
+      consumeChance: 3,
     },
   },
   // Tera Shards (one for each type)

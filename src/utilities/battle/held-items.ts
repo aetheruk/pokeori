@@ -1,5 +1,6 @@
 import type { BattlePokemon, BattleState } from './types'
-import { items } from '@/data/items'
+import { NATURES } from '@/data/natures'
+import { getItemById } from '@/data/items'
 import type { HeldItemConfig } from '@/data/items'
 import { applyBattleItemEffect } from './item-effects'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
@@ -8,9 +9,15 @@ import {
   getBattleConsumedBerryRestoreChance,
   getBattleBerryEffectMultiplier,
   getBattleBerryTriggerThresholdPercent,
+  blocksBattleStatusByAbility,
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
 import type { WeatherType } from '@/data/weather'
+import {
+  VIOLET_GYM_WAVE_BATTLE_IDS,
+  violetGymTypeExceptionAbilityId,
+  violetGymTypeExceptionItemId,
+} from '@/data/johto-violet-gym'
 
 export type HeldItemTriggerContext = 'hp' | 'status'
 
@@ -45,6 +52,19 @@ function getHeldItemId(pokemon: BattlePokemon): string | null {
     ((pokemon as any).heldItemId as string | undefined) ||
     null
   )
+}
+
+export function healHeldItemFromDamage(pokemon: BattlePokemon, damage: number) {
+  const item = getHeldItemDefinition(getHeldItemId(pokemon))
+  const fraction = item?.heldConfig.effect.damageHealFraction
+  if (item?.heldConfig.effect.type !== 'damage-dealt-heal' || !fraction ||
+      !Number.isFinite(damage) || damage <= 0 || pokemon.currentHp <= 0 ||
+      pokemon.currentHp >= pokemon.maxHp || suppressesBattleHeldItemEffectsByAbility(pokemon) ||
+      (pokemon.pokemonResearchLevel !== undefined && pokemon.pokemonResearchLevel < 1)) return undefined
+
+  const healing = Math.min(pokemon.maxHp - pokemon.currentHp, Math.max(1, Math.floor(damage * fraction)))
+  pokemon.currentHp += healing
+  return { healing, message: `${pokemon.name}'s ${item.name} restored HP! [icon:heal:${healing}]` }
 }
 
 function shouldConsumeHeldItem(
@@ -89,6 +109,60 @@ function attackTypeMatches(
   if (!configuredType) return true
   if (!attackType) return false
   return attackType.toLowerCase() === configuredType.toLowerCase()
+}
+
+function getTypeImmunityItem(pokemon: BattlePokemon) {
+  const item = getHeldItemDefinition(getHeldItemId(pokemon))
+  if (
+    item?.heldConfig.effect.type !== 'type-immunity-until-hit' ||
+    suppressesBattleHeldItemEffectsByAbility(pokemon) ||
+    (pokemon.pokemonResearchLevel !== undefined && pokemon.pokemonResearchLevel < 1)
+  ) return undefined
+  return item
+}
+
+export function getHeldAttackImmunityMessage(
+  pokemon: BattlePokemon, attackType: string | undefined, damage: number,
+): string | undefined {
+  if (damage <= 0 || pokemon.currentHp <= 0) return
+  const item = getTypeImmunityItem(pokemon)
+  if (!item?.heldConfig.effect.attackType ||
+      !attackTypeMatches(attackType, item.heldConfig.effect.attackType)) return
+  return `${pokemon.name}'s ${item.name} kept it out of reach of the attack!`
+}
+
+export function applyHeldItemDurabilityOnHit(params: {
+  pokemon: BattlePokemon
+  damage: number
+  state?: BattleState
+  defenderSide?: 'player' | 'enemy'
+}): { message?: string; disqualificationDamage: number } {
+  const { pokemon, damage, state, defenderSide } = params
+  const item = getTypeImmunityItem(pokemon)
+  if (!item || damage <= 0) return { disqualificationDamage: 0 }
+
+  // Reuse existing persisted held-item charge for the number of direct hits.
+  pokemon.itemCharge = Math.max(0, pokemon.itemCharge ?? 0) + 1
+  if (pokemon.itemCharge < (item.heldConfig.effect.hitsToBreak ?? 1)) {
+    return { message: `${pokemon.name}'s ${item.name} is starting to deflate!`, disqualificationDamage: 0 }
+  }
+
+  // The equipped copy is already reserved out of the Bag. Don't consume a spare.
+  markHeldItemConsumed(pokemon, item, { forceClear: true })
+  clearRuntimeHeldItem(pokemon)
+  const pop = `${pokemon.name}'s ${item.name} popped!`
+  if (
+    item.id === violetGymTypeExceptionItemId && state && !state.isPvp &&
+    defenderSide === 'player' && VIOLET_GYM_WAVE_BATTLE_IDS.includes(state.battleId) &&
+    !pokemon.types.some((type) => type.toLowerCase() === 'flying') &&
+    pokemon.ability?.toLowerCase() !== violetGymTypeExceptionAbilityId
+  ) {
+    const disqualificationDamage = pokemon.currentHp
+    pokemon.currentHp = 0
+    pokemon.disqualifiedByGymRule = true
+    return { message: `${pop} ${pokemon.name} touched the floor and was disqualified!`, disqualificationDamage }
+  }
+  return { message: pop, disqualificationDamage: 0 }
 }
 
 export function createRuntimeHeldItem(itemId: string | null | undefined):
@@ -146,21 +220,50 @@ function applyBerryEffectMultiplier(
   item: NonNullable<ReturnType<typeof getHeldItemDefinition>>,
 ): HeldItemConfig['effect'] {
   const effect = item.heldConfig.effect
-  if (
-    item.category !== 'berry' ||
-    effect.type !== 'heal' ||
-    !effect.healAmount
-  ) {
+  if (item.category !== 'berry' || effect.type !== 'heal') {
     return effect
   }
 
+  const baseHealAmount =
+    effect.healAmount ??
+    (effect.healPercent !== undefined
+      ? Math.max(1, Math.floor((pokemon.maxHp * effect.healPercent) / 100))
+      : undefined)
+  if (baseHealAmount === undefined) return effect
+
   const multiplier = getBattleBerryEffectMultiplier(pokemon)
-  if (multiplier === 1) return effect
+  if (multiplier === 1 && effect.healAmount !== undefined) return effect
 
   return {
     ...effect,
-    healAmount: Math.max(1, Math.floor(effect.healAmount * multiplier)),
+    healAmount: Math.max(1, Math.floor(baseHealAmount * multiplier)),
+    healPercent: undefined,
   }
+}
+
+function applyBerryTasteConfusion(
+  pokemon: BattlePokemon,
+  item: NonNullable<ReturnType<typeof getHeldItemDefinition>>,
+  random: () => number,
+): string {
+  const natureName = pokemon.nature?.toLowerCase() as
+    | keyof typeof NATURES
+    | undefined
+  if (
+    item.heldConfig.confuseIfNatureDislikes !== 'dry' ||
+    !natureName ||
+    NATURES[natureName]?.decreased !== 'specialAttack' ||
+    pokemon.status ||
+    blocksBattleStatusByAbility(pokemon, 'confusion')
+  ) {
+    return ''
+  }
+
+  pokemon.status = {
+    id: 'confusion',
+    counter: Math.floor(random() * 4) + 2,
+  }
+  return `${pokemon.name} became confused from the dry taste of its ${item.name}! [icon:status:confusion]`
 }
 
 export function applyHeldItemIfTriggered(
@@ -182,6 +285,8 @@ export function applyHeldItemIfTriggered(
     return { applied: false, message: '' }
   }
 
+  const tasteMessage = applyBerryTasteConfusion(pokemon, item, random)
+
   if (item.heldConfig.consumeOnUse) {
     if (shouldConsumeHeldItem(item.heldConfig, random)) {
       markHeldItemConsumed(pokemon, item)
@@ -200,6 +305,7 @@ export function applyHeldItemIfTriggered(
     message: [
       `${pokemon.name} used its ${item.name}!`,
       effectResult.message,
+      tasteMessage,
       ...abilityMessages,
     ]
       .filter(Boolean)
@@ -513,7 +619,7 @@ export function applyHeldItemChargeOnHit(params: {
   }
 
   const reward =
-    items.find((entry) => entry.id === rewardItemId)?.name ||
+    (rewardItemId ? getItemById(rewardItemId)?.name : undefined) ||
     rewardItemId ||
     'item'
   return {

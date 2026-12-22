@@ -211,6 +211,7 @@ function scopeReferences(value: any, ids: Map<string, string>): any {
           'task_complete',
           'battle_result',
           'location_encounter_result',
+          'location_catch_streak',
           'field_research_result',
           'game_result',
         ].includes(value.type)) ||
@@ -229,7 +230,9 @@ export function resolveEventCatalog<K extends EventKind>(
   now = Date.now(),
 ): EffectiveConfig<K>[] {
   const active = events.filter((event) => eventPhase(event, now) === 'active')
-  const configs: EffectiveConfig<K>[] = structuredClone(base)
+  // applyModifiers clones each config before writing. Only the outer
+  // array needs a copy here so event entries can be appended.
+  const configs: EffectiveConfig<K>[] = [...base]
   for (const event of active) {
     const ids = new Map(
       event.content.map((entry) => [

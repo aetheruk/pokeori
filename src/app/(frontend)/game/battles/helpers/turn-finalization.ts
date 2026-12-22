@@ -258,24 +258,28 @@ export async function finalizeTurn(
     if (state.status === 'lost') {
       state.pendingSketchedMoves = undefined
     }
-    const battleConfig = getBattleConfigForState(state)
-    const payload = await timer.time('getPayload:replayEligibility', () =>
-      getPayload({ config: configPromise }),
-    )
-    const replayUser = (await timer.time('loadReplayUser', () =>
-      payload.findByID({
-        collection: 'users',
-        id: user.id,
-      }),
-    )) as User
     const eventBattle = Boolean((state.dynamicBattleConfig as any)?.eventContexts?.length)
-    const replayConfig = eventBattle ? await (await import('@/utilities/events/server')).getEffectiveContent('battle', state.battleId, replayUser) : battleConfig
-    state.isEligibleForReplay =
-      replayConfig && (!state.dynamicBattleConfig || eventBattle) && !state.chronicle
+    const canCheckReplay = (!state.dynamicBattleConfig || eventBattle) && !state.chronicle
+    if (!canCheckReplay) {
+      state.isEligibleForReplay = false
+    } else {
+      const battleConfig = getBattleConfigForState(state)
+      const payload = await timer.time('getPayload:replayEligibility', () =>
+        getPayload({ config: configPromise }),
+      )
+      const replayUser = (await timer.time('loadReplayUser', () =>
+        payload.findByID({
+          collection: 'users',
+          id: user.id,
+        }),
+      )) as User
+      const replayConfig = eventBattle ? await (await import('@/utilities/events/server')).getEffectiveContent('battle', state.battleId, replayUser) : battleConfig
+      state.isEligibleForReplay = replayConfig
         ? await timer.time('isActivityEligibleForReplay', () =>
             isActivityEligibleForReplay(replayUser, replayConfig, 'battle'),
           )
         : false
+    }
   }
   await timer.time('persistConsumedHeldItems', () => persistConsumedHeldItems(state))
   finalizeBattlePresentation(state)

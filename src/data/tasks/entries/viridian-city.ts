@@ -350,7 +350,7 @@ export const viridianCityTasks: Task[] = [
         id: 3,
         title: 'Viridian Local',
         message:
-          'It truly is. Giovanni was his name. I say “was” because nobody’s heard from him in quite a few years now. I wonder if he’s doing all right.',
+          'It truly is. Giovanni was his name. I say “was” because nobody’s heard from him in a couple of years now. I wonder if he’s doing all right.',
         buttons: [{ text: 'I hope so.', type: 'success' }],
         background: '/backgrounds/town.avif',
         icon: { type: 'trainer', id: 'expert-f' },

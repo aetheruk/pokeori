@@ -4,7 +4,9 @@ import type { PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 export type TaskRequirementType =
   | 'user_level'
   | 'item_owned'
+  | 'egg_owned'
   | 'currency_owned'
+  | 'mom_bank_balance'
   | 'pokemon_owned'
   | 'card_collected_total'
   | 'card_collected_set'
@@ -19,6 +21,7 @@ export type TaskRequirementType =
   | 'date_range'
   | 'battle_result'
   | 'location_encounter_result'
+  | 'location_catch_streak'
   | 'game_result'
   | 'field_research_result'
   | 'expedition_result'
@@ -60,6 +63,7 @@ export interface StatRequirements {
 export interface PokemonCriteria {
   type?: string
   speciesId?: number
+  namedPokemonId?: string
   region?: string | string[]
   location?: string | string[]
   locationId?: string | string[]
@@ -82,6 +86,7 @@ export interface PokemonCriteria {
   isRadiant?: boolean
   identified?: boolean
   partner?: boolean
+  firstPartner?: boolean
   form?: string
   formId?: string
   stats?: StatRequirements
@@ -90,10 +95,13 @@ export interface PokemonCriteria {
 }
 
 export interface BattleTeamCheck {
-  position: number | 'any' // 1-6 or 'any'
+  position: number | 'any' | 'all' // 1-6, any slot, or every team member
   speciesId?: number
   formId?: string
   type?: string
+  /** Alternative to the type requirement, not to any of the other filters. */
+  typeExceptionAbilityId?: string
+  typeExceptionItemId?: string
   region?: string | string[]
   location?: string | string[]
   locationId?: string | string[]
@@ -135,7 +143,9 @@ export interface DailyTaskMetadata {
 
 export interface TaskCondition {
   type: TaskRequirementType
+  /** location_catch_streak uses one catch activity/location ID. */
   targetId?: string | number | string[]
+  /** Progress target; for `daily_not_completed`, this is the maximum attempts allowed per UTC day (defaults to one). */
   count?: number
   progress?: number // Used for explicit progress tracking (like dailies)
   consume?: boolean
@@ -172,6 +182,7 @@ export interface TaskCardRewardParams {
   bonusThreshold?: number
   allowedRarities?: string[]
   guaranteed?: boolean
+  missingOnly?: boolean
 }
 
 // Backwards compatibility alias - use Reward from ../types for all reward configurations
@@ -191,6 +202,8 @@ export interface TaskExitModal {
   message: string
   closeButtonText: string
   background?: string
+  /** Lines shown after completion, before the final exit text. */
+  prelude?: Array<{ title: string; message: string; buttonText: string }>
 }
 
 // Enter Modal Types (multi-step dialog before task completion)
@@ -227,8 +240,13 @@ export interface Task {
   rewards: TaskReward[]
   exitModal?: TaskExitModal
   enterModal?: TaskEnterModalStep[]
+  /** Allow reading the dialogue before criteria are met; show this message at its blocked confirmation. */
+  enterModalUnmetCriteriaText?: string
+  cutscene?: 'shadow-dedenne-hatch'
   completeButtonText?: string
   chat?: boolean
+  /** Keep the chat card, but show the standard results after exit dialogue. */
+  showCompletionResults?: boolean
   rivalSelection?: boolean
   hide?: string
   background?: string

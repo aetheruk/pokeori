@@ -1,7 +1,19 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
+import * as crypto from 'node:crypto'
+
+let forceRoamingRoll = false
+const realRandomInt = crypto.randomInt
+mock.module('node:crypto', () => ({
+  ...crypto,
+  randomInt: (min: number, max?: number) =>
+    min === 1 && max === 1_000_001
+      ? (forceRoamingRoll ? 1 : 1_000_000)
+      : max === undefined ? realRandomInt(min) : realRandomInt(min, max),
+}))
 
 mock.module('server-only', () => ({}))
+mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@payload-config', () => ({ default: {} }))
 const user = { id: 'owner', skills: {}, maxPokemon: 50 }
 const store = new Map<string, any>()
@@ -11,10 +23,18 @@ let ownedPokemon: any
 let creates = 0
 let abilityRolls = 0
 const grantedRewards: any[][] = []
+let emperorWins = 0
+let dailyBattleProgress = 0
 let inventory: Record<string, number> = { 'master-ball': 2 }
 const payload = {
   auth: async () => ({ user }),
-  find: async () => ({ docs: [], totalDocs: 0 }),
+  find: async ({ collection, where }: any) => {
+    const docs = collection === 'user-inventory-items'
+      ? (where?.itemId?.in ?? []).filter((id: string) => inventory[id] > 0)
+        .map((itemId: string) => ({ itemId, quantity: inventory[itemId] }))
+      : []
+    return { docs, totalDocs: docs.length }
+  },
   findByID: async () => user,
   create: async ({ collection, data }: any) => {
     assert.equal(collection, 'pokemon')
@@ -94,8 +114,14 @@ mock.module('@/utilities/user-state', () => ({
   },
   // Research level 4 would normally reroll IVs. It must not change an Alpha.
   getUserPokedexMap: async () => ({ '19': { '19': { researchLevel: 4 } } }),
+  getUserSketchedMoveIds: async () => [],
   setUserPokedexMap: async () => {},
-  incrementUserActivityResult: async () => {},
+  incrementUserActivityResult: async (_payload: any, _id: string, domain: string, activityId: string, result: any, options: any) => {
+    if (domain !== 'battleResults' || activityId !== 'new-bark-the-emperor') return
+    assert.ok(options?.req)
+    emperorWins += result.wins || 0
+    return { wins: emperorWins }
+  },
   getUserCompletedTasksMap: async () => ({}),
   getUserActivityStatsMap: async () => ({}),
 }))
@@ -107,16 +133,21 @@ mock.module('@/utilities/expeditions/server', () => ({
 }))
 mock.module('@/utilities/tasks/daily-progress', () => ({
   recordDailyActivityProgress: async () => {},
-  incrementDailyTaskProgress: async () => {},
+  incrementDailyTaskProgress: async () => { dailyBattleProgress++ },
 }))
 mock.module('@/utilities/rewards/reward-logic', () => ({
   grantRewards: async (_userId: string, rewards: any[]) => {
     grantedRewards.push(structuredClone(rewards))
-    return { summary: {} }
+    return { summary: { items: [] } }
   },
 }))
 mock.module('@/utilities/day-care/eggs', () => ({
   getActiveEggCount: async () => 0,
+}))
+mock.module('@/utilities/pokemon/catch-streak-server', () => ({
+  registerCatchStreakEncounter: async () => 0,
+  settleCatchStreak: async () => undefined,
+  interruptCatchStreak: async () => {},
 }))
 const actualAbilityDex = await import('@/utilities/pokemon/abilitydex')
 mock.module('@/utilities/pokemon/abilitydex', () => ({
@@ -207,6 +238,7 @@ function assertFishingExplorerXpBonus(level: number, pokemonCount: number) {
   assert.equal(bonus?.quantity, Math.floor(level + 1.1 * pokemonCount))
 }
 assertExplorerXp(alpha.level, 5)
+assert.equal(ownedPokemon.nameLocked, false)
 for (const field of [
   'level',
   'gender',
@@ -351,20 +383,78 @@ try {
 
   // Event encounters remain normal even when the random roll would be Alpha.
   location.isRandomEvent = true
+  location.levelRange = { min: 60, max: 60 }
   const eventStarted = await startEncounter(location.id)
   assert.equal(eventStarted.isAlpha, false)
   assert.equal(eventStarted.duration, 60)
-  assert.equal(store.get('encounter:owner').baseCatchRate, 255)
+  const ordinaryRouteCatch = store.get('encounter:owner')
+  assert.equal(ordinaryRouteCatch.level, 60)
+  assert.equal(ordinaryRouteCatch.baseCatchRate, Math.floor(getPokemonForm('19')!.capture_rate / 2) / 2)
   assert.equal(abilityRolls, 2)
   inventory = { 'master-ball': 1 }
-  assert.equal(
-    (await attemptCapture('master-ball', undefined, 'ordinary-catch')).caught,
-    true,
+  const ordinaryCatch = await attemptCapture('master-ball', undefined, 'ordinary-catch')
+  assert.equal(ordinaryCatch.caught, true)
+  assert.ok('confirmedResources' in ordinaryCatch)
+  assert.equal(ordinaryCatch.confirmedResources?.inventory?.['master-ball'], 0)
+  assert.deepEqual(
+    (await attemptCapture('master-ball', undefined, 'ordinary-catch')),
+    ordinaryCatch,
   )
   assert.equal(creates, 4)
   assert.equal(ownedPokemon.isAlpha, false)
   assert.equal(abilityRolls, 3)
-  assertExplorerXp(4, 1)
+  assert.equal(ownedPokemon.level, 60)
+  assertExplorerXp(60, 1)
+
+  // Play Again carries only the chosen entry item and consumes at most one.
+  const { startEncounterReplay } = await import('@/utilities/games/encounter-replay')
+  const originalSkills = user.skills
+  user.skills = { catching: { level: 75, exp: 0 } }
+  location.isRandomEvent = false
+  location.allowAlpha = false
+  location.levelRange = { min: 20, max: 25 }
+  inventory = { 'max-repel': 2, 'fire-lure': 1 }
+  const noRock = async () => { throw new Error('Not a Rock Smash replay') }
+  await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' })
+  const first = store.get('encounter:owner')
+  assert.equal(first.encounterItemId, 'max-repel')
+  assert.equal(first.level, 35)
+  assert.equal(inventory['max-repel'], 1)
+  first.itemsUsed.push('fire-lure') // an item used later is not part of the replay
+  store.delete('encounter:owner')
+  assert.equal(await startEncounterReplay(first, startEncounter, noRock), 'location')
+  assert.equal(inventory['max-repel'], 0)
+  assert.equal(inventory['fire-lure'], 1)
+  const second = store.get('encounter:owner')
+  assert.equal(second.level, 35)
+  assert.deepEqual(second.itemsUsed, ['max-repel'])
+  await startEncounterReplay(first, startEncounter, noRock)
+  assert.equal(store.get('encounter:owner').startTime, second.startTime)
+  assert.equal(inventory['max-repel'], 0)
+  store.delete('encounter:owner')
+  assert.equal(await startEncounterReplay(second, startEncounter, noRock), 'location')
+  const third = store.get('encounter:owner')
+  assert.equal(third.encounterItemId, undefined)
+  assert.deepEqual(third.itemsUsed, [])
+  assert.equal(third.level, 20)
+  store.delete('encounter:owner')
+  await assert.rejects(
+    () => startEncounter(location.id, undefined, { encounterItemId: 'max-repel' }),
+    /Not enough items: max-repel/,
+  )
+  assert.equal(store.has('encounter:owner'), false)
+
+  // The last copy is reserved for the mandatory entry cost, not used twice.
+  inventory = { 'max-repel': 1 }
+  location.criteria = [{ type: 'item_owned', targetId: 'max-repel', count: 1, consume: true }]
+  assert.equal(await startEncounterReplay(second, startEncounter, noRock), 'location')
+  assert.equal(store.get('encounter:owner').encounterItemId, undefined)
+  assert.equal(inventory['max-repel'], 0)
+  store.delete('encounter:owner')
+  delete location.criteria
+
+  inventory = {}
+  user.skills = originalSkills
 } finally {
   Math.random = originalRandom
 }
@@ -397,11 +487,25 @@ mock.module('@/data/games/fishing', () => ({
   ...actualFishingData,
   fishingGames: [fishingConfig],
 }))
+let roamingGameStarts = 0
 mock.module('@/app/(frontend)/game/_shared/activity-actions', () => ({
   getUser: async () => user,
+  getGameActivityStateForUser: async () => store.get('game:owner'),
+  applyGridAdventureRollSnapshot: (data: unknown) => data,
+  getGridAdventureActivityTargetForUser: async () => undefined,
+  startGameActivity: async (domain: string, id: string, _reset: boolean, _items: unknown, _grid: unknown, context: unknown) => {
+    assert.equal(domain, 'game')
+    assert.deepEqual(context, { userId: 'owner', category: 'Johto' })
+    assert.match(id, /^(entei|raikou|suicune)-shadow-snap$/)
+    roamingGameStarts++
+    const startTime = Date.now()
+    store.set('game:owner', { encounterId: id, startTime, expiry: startTime + 180_000 })
+    return { success: true, startTime }
+  },
 }))
+let namedRequirementsData: any = { completedTasks: [] }
 mock.module('@/utilities/game-data', () => ({
-  getGameUserData: async () => ({}),
+  getGameUserData: async () => namedRequirementsData,
 }))
 const {
   attemptHook,
@@ -828,7 +932,7 @@ try {
   assert.equal(ordinaryFish.isAlpha, false)
   assert.equal(ordinaryFish.duration, 60)
   assert.equal(ordinaryFish.level, 4)
-  assert.equal(store.get('encounter:owner').baseCatchRate, 255)
+  assert.equal(store.get('encounter:owner').baseCatchRate, Math.floor(getPokemonForm('19')!.capture_rate / 2))
 
   const fishingKeepNet = [
     {
@@ -899,6 +1003,201 @@ try {
   assert.equal(expiredSessionCast.recoverToExplore, true)
   assert.equal(store.has('fishing:owner'), false)
   assert.equal(store.has('fishing:keep-net:owner'), false)
+} finally {
+  Math.random = originalRandom
+}
+
+const { handleWin } = await import('@/app/(frontend)/game/battles/helpers/win-handler')
+const { battles } = await import('@/data/battles')
+const emperor = battles.find((battle) => battle.id === 'new-bark-the-emperor')!
+const emperorPokemon = {
+  ...alpha, speciesId: 164, formId: '164', name: 'The Emperor', level: 60,
+  gender: 'female', rarity: 'shiny', isAlpha: true,
+  nameLocked: emperor.enemyTeam[0].nameLocked,
+} as const
+const emperorBattle = (id: string) => makePveBattleState({
+  battleId: emperor.id,
+  status: 'won',
+  isWildBattle: true,
+  economyActionId: id,
+  playerTeam: [],
+  alphaCapturePokemon: emperorPokemon,
+  enemyTeam: [makeBattlePokemon({ ...emperorPokemon, currentHp: 0 })],
+})
+const initialGrants = grantedRewards.length
+const initialDaily = dailyBattleProgress
+const firstWin = emperorBattle('emperor-first-win')
+await handleWin(firstWin, user as any, emperor)
+assert.equal(grantedRewards.length, initialGrants + 1)
+assert.ok(grantedRewards.at(-1)?.some((reward) => reward.type === 'xp'))
+await handleWin(emperorBattle('emperor-first-win'), user as any, emperor)
+assert.equal(emperorWins, 1)
+const repeatWin = emperorBattle('emperor-repeat-win')
+await handleWin(repeatWin, user as any, emperor)
+assert.equal(emperorWins, 2)
+assert.equal(grantedRewards.length, initialGrants + 1)
+assert.equal(dailyBattleProgress, initialDaily + 1)
+assert.equal(repeatWin.rewards, undefined)
+const { buildBattleCaptureEncounter } = await import('@/app/(frontend)/game/battles/helpers/alpha-capture')
+const emperorEncounter = buildBattleCaptureEncounter(repeatWin, emperor, user.id, Date.now())!
+assert.deepEqual(emperorEncounter.locationSnapshot?.rewards, emperor.captureRewards)
+inventory['master-ball'] = 1
+store.set('encounter:owner', emperorEncounter)
+assert.equal((await attemptCapture('master-ball', undefined, 'emperor-name-lock')).caught, true)
+assert.equal(ownedPokemon.name, 'The Emperor')
+assert.equal(ownedPokemon.nameLocked, true)
+
+// Named encounters use the same start and capture actions as a regular wild catch.
+const { JOHTO_IT_HATCHED_TASK_ID } = await import('@/data/johto-crystal-investigation')
+Object.assign(location, {
+  id: 'route-31-catch', isRandomEvent: false, category: 'Johto', subCategory: 'Violet City',
+  timer: 20, levelRange: { min: 32, max: 32 },
+  encounters: [{ speciesId: 69, formId: '69', chance: 100, rarity: 'normal' }],
+})
+try {
+  Math.random = () => 0.01
+  store.delete('encounter:owner')
+  await startEncounter(location.id)
+  assert.equal(store.get('encounter:owner').namedPokemon, undefined)
+  store.delete('encounter:owner')
+  namedRequirementsData = {
+    completedTasks: [{ taskId: JOHTO_IT_HATCHED_TASK_ID, count: 1, completedAt: '2026-12-12T00:00:00Z' }],
+  }
+  await startEncounter(location.id)
+  const jimEncounter = store.get('encounter:owner')
+  assert.equal(jimEncounter.namedPokemon.name, 'Rapid Jim')
+  assert.equal(jimEncounter.alphaPokemon, undefined)
+  assert.equal(jimEncounter.rarity, 'normal')
+  inventory = { 'master-ball': 1 }
+  const namedCatch = await attemptCapture('master-ball', undefined, 'named-direct-catch')
+  assert.equal(namedCatch.caught, true)
+  assert.equal(namedCatch.pokemonName, 'Rapid Jim')
+  assert.equal(ownedPokemon.name, 'Rapid Jim')
+  assert.equal(ownedPokemon.namedPokemonId, 'rapid-jim')
+  assert.equal(ownedPokemon.ivs.speed, 31)
+  assert.equal(ownedPokemon.evs.speed, 252)
+  assert.equal(ownedPokemon.nature, 'hasty')
+  assert.equal(ownedPokemon.nameLocked, true)
+  assert.equal(ownedPokemon.releaseLocked, true)
+  assert.equal(grantedRewards.at(-1)?.find((r) => r.type === 'pokemon_research_xp' && r.targetId === '69')?.quantity, 3)
+
+  const jim = makeBattlePokemon({
+    ...ownedPokemon, ivs: { ...ownedPokemon.ivs, attack: 17 }, namedPokemonId: 'rapid-jim', currentHp: 0,
+  })
+  const routeBattle = battles.find(({ id }) => id === 'route-31-battle')!
+  const won = makePveBattleState({
+    battleId: routeBattle.id, status: 'won', isWildBattle: true,
+    battleCapturePokemon: { ...ownedPokemon, ivs: jim.ivs, namedPokemonId: jim.namedPokemonId },
+    enemyTeam: [jim],
+  })
+  const followUp = buildBattleCaptureEncounter(won, routeBattle, user.id, Date.now())!
+  store.set('encounter:owner', followUp)
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-after-battle')).caught, true)
+  assert.equal(ownedPokemon.ivs.attack, 17)
+  assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+
+  Object.assign(location, {
+    id: 'exp-rock-tunnel-1f-ne', category: 'Kanto', subCategory: 'Rock Tunnel',
+    levelRange: { min: 17, max: 17 },
+    encounters: [{ speciesId: 95, formId: '95', chance: 100, rarity: 'normal' }],
+  })
+  await startEncounter(location.id)
+  const ron = store.get('encounter:owner').alphaPokemon
+  assert.equal(ron.name, 'Oligarch Ron')
+  assert.equal(ron.size, 'XXXL')
+  assert.equal(ron.level, 22)
+  assert.equal(ron.isAlpha, true)
+  assert.equal(ron.nature, 'relaxed')
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-ron-catch')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'oligarch-ron')
+  assert.equal(ownedPokemon.isAlpha, true)
+  assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+  assert.equal(ownedPokemon.evs.defense, 252)
+} finally {
+  Math.random = originalRandom
+}
+
+/* Force the fresh rarity roll through the normal Catch action, never a direct Snap start. */
+forceRoamingRoll = true
+Object.assign(location, {
+  id: 'route-31-catch', category: 'Johto', subCategory: 'Violet City',
+  encounters: [{ speciesId: 69, formId: '69', chance: 100 }],
+})
+store.delete('encounter:owner')
+inventory = {}
+assert.equal((await startEncounter(location.id)).roamingSnap, undefined, 'Clear Bell still gates the replacement')
+store.delete('encounter:owner')
+idempotentResults.clear()
+inventory = { 'clear-bell': 1, 'max-repel': 1 }
+user.skills = { catching: { level: 75, exp: 0 } }
+const roamStart = await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' })
+assert.match(roamStart.roamingSnap, /^(entei|raikou|suicune)-shadow-snap$/)
+assert.equal(inventory['max-repel'], 1, 'a Snap never spends a catch item')
+assert.equal(store.has('encounter:owner'), false)
+assert.deepEqual(await startEncounter(location.id, undefined, { encounterItemId: 'max-repel' }), roamStart)
+assert.equal(roamingGameStarts, 1, 'a duplicate launch resumes the same Snap')
+
+const ordinaryBattle = {
+  ...battles.find(({ id }) => id === 'route-31-battle')!,
+  requirements: [],
+  enemyTeam: [{ speciesId: 69, level: 30 }],
+}
+const partyPokemon = { ...ownedPokemon, id: 'party-1', battleTeamPosition: 1 }
+payload.find = async () => ({ docs: [partyPokemon], totalDocs: 1 })
+mock.module('@/utilities/events/server', () => ({
+  getEffectiveContent: async (domain: string, id: string) =>
+    domain === 'battle' ? (id === ordinaryBattle.id ? ordinaryBattle : battles.find(x => x.id === id)) : location,
+}))
+const { startBattle } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+assert.equal((await startBattle('legendary-beast-entei')).success, false, 'direct roaming battle starts are blocked')
+store.delete('battle:owner')
+inventory = { 'clear-bell': 1 }
+namedRequirementsData = {
+  user,
+  inventory: [{ itemId: 'clear-bell', quantity: 1 }],
+  battleResults: [
+    { battleId: 'legendary-beast-raikou', wins: 1, losses: 0 },
+    { battleId: 'legendary-beast-suicune', wins: 1, losses: 0 },
+  ],
+}
+const roamingBattle = await startBattle(ordinaryBattle.id)
+assert.equal(roamingBattle.success, true, roamingBattle.error || 'Roaming battle did not start')
+assert.equal(roamingBattle.state?.battleId, 'legendary-beast-entei')
+assert.equal(roamingBattle.state?.enemyTeam[0].speciesId, 244)
+assert.equal(store.get('battle:owner')?.battleId, 'legendary-beast-entei')
+
+// Catch Herbs use the real entry-item inventory path and freeze the nature.
+payload.find = async () => ({ docs: [], totalDocs: 0 })
+forceRoamingRoll = false
+Object.assign(location, {
+  id: 'nature-herb-test-route', allowAlpha: false,
+  encounters: [{ speciesId: 19, formId: '19', chance: 100 }],
+})
+store.delete('encounter:owner')
+inventory = { 'adamant-herb': 2, 'master-ball': 1 }
+try {
+  Math.random = () => 0.1
+  await startEncounter(location.id, undefined, { encounterItemId: 'adamant-herb' })
+  const herbEncounter = store.get('encounter:owner')
+  assert.equal(herbEncounter.herbNature, 'adamant')
+  assert.equal(herbEncounter.encounterItemId, 'adamant-herb')
+  assert.equal(inventory['adamant-herb'], 1)
+  Math.random = () => 0.99
+  await startEncounter(location.id, undefined, { encounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, 'adamant')
+  assert.equal(inventory['adamant-herb'], 1)
+  assert.equal((await attemptCapture('master-ball', undefined, 'herb-catch')).caught, true)
+  assert.equal(ownedPokemon.nature, 'adamant')
+
+  await startEncounter(location.id, undefined, { replayEncounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, 'serious')
+  assert.equal(inventory['adamant-herb'], 0)
+  store.delete('encounter:owner')
+  await startEncounter(location.id, undefined, { replayEncounterItemId: 'adamant-herb' })
+  assert.equal(store.get('encounter:owner').herbNature, undefined)
+  assert.equal(store.get('encounter:owner').encounterItemId, undefined)
 } finally {
   Math.random = originalRandom
 }

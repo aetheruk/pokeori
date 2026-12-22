@@ -1,12 +1,12 @@
 'use server'
 
+import type { ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { shops } from '@/data/shops'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { grantRewards, type Reward, type RewardSummary } from '@/utilities/rewards/reward-logic'
-import { revalidatePath } from 'next/cache'
 import { getGameUserData } from '@/utilities/game-data'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import {
@@ -14,7 +14,11 @@ import {
   isOutOfStock,
   type ShopPurchaseData,
 } from '@/utilities/shops/stock'
-import { checkShopItemRequirements, checkShopRequirements } from '@/utilities/shops/requirements'
+import {
+  checkShopItemRequirements,
+  checkShopRequirements,
+  getShopItemRequirements,
+} from '@/utilities/shops/requirements'
 import {
   getUserInventoryMap,
   getUserShopPurchasesRecord,
@@ -32,6 +36,13 @@ export interface PurchaseItemResult {
   message?: string
   rewards?: RewardSummary
   purchaseData?: ShopPurchaseData
+  confirmedResources?: ConfirmedGameResources
+}
+
+class ShopEggCapacityError extends Error {
+  constructor() {
+    super('There’s no room for another Egg. Make room in your Pokémon Box or hatch an Egg first.')
+  }
 }
 
 export async function purchaseShopItem(
@@ -54,7 +65,7 @@ export async function purchaseShopItem(
         requestId: clientActionId,
         payload,
       },
-      async ({ req }) => {
+      async ({ payload: transactionalPayload, req }) => {
         const shop = await getEffectiveContent('shop', shopId, user)
         if (!shop) return { success: false, message: 'Shop is no longer available' }
         const item = shop.items.find(entry => entry.id === itemId)
@@ -62,7 +73,7 @@ export async function purchaseShopItem(
         if (expectedCost && JSON.stringify(expectedCost) !== JSON.stringify(item.cost)) return { success: false, message: 'This offer changed. Reopen the shop to see its current price.' }
         const requirements = [
           ...(shop.requirements || []),
-          ...(item.requirements || []),
+          ...getShopItemRequirements(shop, item),
         ]
         const requiredKeys = analyzeRequirements(requirements)
         if (!requiredKeys.includes('currency')) requiredKeys.push('currency')
@@ -158,11 +169,23 @@ export async function purchaseShopItem(
           ...reward,
           dropChance: 100,
         }))
+        let expectedEggs = 0
+        for (const reward of rewardsToGrant) {
+          if (reward.type !== 'egg') continue
+          const quantity = reward.quantity ?? 1
+          if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1) {
+            throw new Error(`Invalid egg quantity for shop offer ${shop.id}:${item.id}`)
+          }
+          expectedEggs += quantity
+        }
         const { summary } = await grantRewards(user.id, rewardsToGrant, {
           skipDropChance: true,
-          payload,
+          payload: transactionalPayload,
           req,
         })
+
+        // Egg rewards can be skipped at capacity. Abort instead of charging for an ungranted egg.
+        if ((summary.eggs?.length ?? 0) < expectedEggs) throw new ShopEggCapacityError()
 
         await recordDailyActivityProgress(
           user.id,
@@ -173,20 +196,40 @@ export async function purchaseShopItem(
           { payload, req },
         )
 
+        // Read back only balances that this purchase can affect, within the receipt transaction.
+        const changedItems = new Set([
+          ...item.cost.filter((cost) => cost.type === 'item').map((cost) => cost.id),
+          ...(summary.items ?? []).map((reward) => reward.id),
+        ])
+        const changesWallet = item.cost.some((cost) => cost.type === 'currency') || (summary.currency?.length ?? 0) > 0
+        const updatedInventory = changedItems.size
+          ? await getUserInventoryMap(payload, user.id, { req })
+          : undefined
+        const updatedWallet = changesWallet
+          ? await payload.findByID({ collection: 'users', id: user.id, depth: 0, req, select: { currency: true } })
+          : undefined
+
         return {
           success: true,
           rewards: summary,
           purchaseData: nextPurchaseData,
+          confirmedResources: {
+            userId: user.id,
+            confirmedAt: new Date().toISOString(),
+            currency: updatedWallet?.currency ?? undefined,
+            inventory: updatedInventory
+              ? Object.fromEntries([...changedItems].map((id) => [id, updatedInventory[id] ?? 0]))
+              : undefined,
+          },
         }
       },
     )
 
-    if (result.success) {
-      revalidatePath('/game')
-      revalidatePath('/game/shops')
-    }
+    // The client applies this receipt and refreshes the affected scopes. Avoid
+    // expiring all previously visited routes just to show the purchase result.
     return result
   } catch (error) {
+    if (error instanceof ShopEggCapacityError) return { success: false, message: error.message }
     console.error('Shop purchase transaction failed', error)
     return { success: false, message: getEconomyActionErrorMessage(error) }
   }

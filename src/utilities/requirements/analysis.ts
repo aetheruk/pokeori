@@ -2,6 +2,7 @@ import type { TaskCondition } from '@/data/tasks'
 
 export type GameDataKeys =
   | 'inventory'
+  | 'ordinaryEggCount'
   | 'pokemon'
   | 'tcg'
   | 'abilityDex'
@@ -30,6 +31,10 @@ export function analyzeRequirements(
   for (const condition of conditions) {
     if (!condition) continue
     switch (condition.type) {
+      case 'egg_owned':
+        keys.add('ordinaryEggCount')
+        break
+
       case 'item_owned':
       case 'currency_owned':
       case 'power_usage':
@@ -78,6 +83,7 @@ export function analyzeRequirements(
         break
 
       case 'location_encounter_result':
+      case 'location_catch_streak':
         keys.add('locationEncounterResults')
         break
 

@@ -29,6 +29,11 @@ describe('inventory placement', () => {
       group: 'training',
       subCategory: 'trainer',
     })
+
+    const nutPouch = item('pouch-of-nuts')
+    expect(getInventoryDisplayPlacement(nutPouch)).toEqual(
+      getInventoryDisplayPlacement(pouch),
+    )
   })
 
   test('inventory top-level groups and labels match the current navigation', () => {
@@ -89,7 +94,7 @@ describe('inventory placement', () => {
     }
   })
 
-  test('dye nuts are crafting materials without sell value', () => {
+  test('Apricorns are crafting materials without sell value', () => {
     for (const itemId of [
       'nut-red',
       'nut-purple',

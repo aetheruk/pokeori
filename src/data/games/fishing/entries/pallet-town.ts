@@ -34,7 +34,6 @@ export const palletTownFishing: FishingGameConfig[] = [
       rods: {
         old: {
           levelRange: { min: 5, max: 10 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [
@@ -51,7 +50,6 @@ export const palletTownFishing: FishingGameConfig[] = [
         },
         good: {
           levelRange: { min: 5, max: 15 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [
@@ -84,7 +82,6 @@ export const palletTownFishing: FishingGameConfig[] = [
         },
         super: {
           levelRange: { min: 15, max: 35 },
-          catchRateModifier: 0,
           timer: 30,
           encounters: {
             entries: [

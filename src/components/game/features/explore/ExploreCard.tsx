@@ -1,3 +1,4 @@
+import { ActivityCardBackdrop, activityCardFrame, activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
@@ -15,6 +16,8 @@ import { getSkill } from '@/data/skills/definitions'
 import { getCurrency } from '@/data/currencies'
 import type { TaskIcon } from '@/data/tasks/types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
+import { STAMP_RALLY_ACTIVITY_ID, STAMP_RALLY_ICON } from '@/data/stamp-rally'
+import { HEADBUTT_ICON } from '@/data/headbutt'
 
 interface ExploreCardProps {
   entry: ExploreDisplayItem
@@ -27,6 +30,9 @@ interface ExploreCardProps {
   setActiveShop: (shop: any) => void // Type this properly if possible
   setSelectedItem: (item: ExploreItem) => void
   centered?: boolean
+  visibleActions?: ExploreItem[]
+  actionsDisabled?: boolean
+  launchActionsDirectly?: boolean
 }
 
 const getActivityTone = (modeItem: ExploreItem) => {
@@ -40,7 +46,9 @@ const getActivityTone = (modeItem: ExploreItem) => {
 
   if (modeItem.type === 'game' && gameType === 'fishing') {
     return {
-      iconText: 'text-game-stance-blue-strong',
+      iconText: (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? 'text-game-moss-strong'
+        : 'text-game-stance-blue-strong',
     }
   }
 
@@ -75,6 +83,7 @@ const getSkillActionIcon = (
 })
 
 const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
+  if (modeItem.id === STAMP_RALLY_ACTIVITY_ID) return STAMP_RALLY_ICON
   if (modeItem.type === 'voyage') {
     return getSkillActionIcon('catching')
   }
@@ -103,6 +112,12 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
     }
   }
   if (modeItem.type === 'game') {
+    if (modeItem.originalData.gameType === 'rock-smash') return modeItem.icon
+    if (modeItem.originalData.gameType === 'fishing') {
+      return (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? HEADBUTT_ICON
+        : { type: 'item', id: 'super-rod' }
+    }
     return {
       type: 'item' as const,
       id:
@@ -110,9 +125,7 @@ const getActionIcon = (modeItem: ExploreItem): TaskIcon => {
           ? 'empty-foil-pack'
           : modeItem.originalData.gameType === 'tcg-battle'
             ? 'deck-box'
-            : modeItem.originalData.gameType === 'fishing'
-              ? 'super-rod'
-              : 'rotom-light-bulb-manual',
+            : 'rotom-light-bulb-manual',
     }
   }
 
@@ -159,6 +172,9 @@ function ExploreCardComponent({
   setActiveShop,
   setSelectedItem,
   centered = false,
+  visibleActions,
+  actionsDisabled = false,
+  launchActionsDirectly = false,
 }: ExploreCardProps) {
   const item = entry.kind === 'single' ? entry.item : entry.group.items[0]!
   const groupedItems = entry.kind === 'group' ? entry.group.items : []
@@ -184,7 +200,7 @@ function ExploreCardComponent({
   const cardBackground = getExploreItemBackground(item, userData)
   const isEventCard = item.type === 'events'
   const isGrouped = groupedItems.length > 0
-  const actionItems = isGrouped ? groupedItems : [item]
+  const actionItems = visibleActions ?? (isGrouped ? groupedItems : [item])
   const isActiveVoyage =
     item.type === 'voyage' && activeVoyages.some((v) => v.voyageId === item.id)
   const isActiveExpedition =
@@ -197,6 +213,7 @@ function ExploreCardComponent({
   const isRepeatableTask =
     item.type === 'task' && Boolean((item.originalData as any).repeatable)
   const getModeLabel = (modeItem: ExploreItem) => {
+    if (modeItem.id === STAMP_RALLY_ACTIVITY_ID) return 'Open Stamp Rally'
     if (modeItem.type === 'events') return 'View events'
     if (modeItem.type === 'shop') return 'Browse shop'
     if (modeItem.type === 'voyage') return 'View voyage'
@@ -214,11 +231,14 @@ function ExploreCardComponent({
       return 'Study'
     }
     if (modeItem.type === 'expedition') return 'Expedition'
+    if (modeItem.type === 'game' && modeItem.originalData.gameType === 'rock-smash') return 'Rock Smash'
     if (
       modeItem.type === 'game' &&
       (modeItem.originalData as any).gameType === 'fishing'
     ) {
-      return 'Fish'
+      return (modeItem.originalData as any).settings?.gatheringMode === 'headbutt'
+        ? 'Headbutt'
+        : 'Fish'
     }
     if (isGrouped && modeItem.type === 'game') {
       return /\s+EX$/i.test(modeItem.name) ? 'EX' : 'Normal'
@@ -246,34 +266,19 @@ function ExploreCardComponent({
 
   return (
     <Card
+      data-scroll-anchor={entry.kind === 'group' ? entry.group.id : item.id}
       className={cn(
-        'relative flex flex-row items-center gap-4 overflow-hidden rounded-md rounded-tr-none border p-4',
+        activityCardFrame,
+        'flex flex-row items-center gap-4 p-4',
         isEventCard
           ? 'border-game-ochre/60 bg-game-surface-raised'
           : isHighlighted
             ? 'border-game-ochre/45 bg-game-surface-raised'
-            : 'border-game-card-border bg-game-surface',
+            : null,
         centered && 'justify-center',
       )}
     >
-      {cardBackground && (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-70"
-            style={{ backgroundImage: `url(${cardBackground})` }}
-          />
-          <div
-            aria-hidden="true"
-            className={cn(
-              'pointer-events-none absolute inset-0 bg-gradient-to-r',
-              isEventCard
-                ? 'from-game-surface-raised/78 via-game-surface/58 to-game-ochre/10'
-                : 'from-game-surface-raised/76 via-game-surface/56 to-game-surface/10',
-            )}
-          />
-        </>
-      )}
+      {cardBackground && <ActivityCardBackdrop background={cardBackground} event={isEventCard} />}
 
       {!centered && (
         <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center">
@@ -295,7 +300,7 @@ function ExploreCardComponent({
             : 'items-end text-right',
         )}
       >
-        <h3 className="-mr-4 -mt-4 line-clamp-2 w-fit max-w-full rounded-md rounded-tl-none rounded-tr-none rounded-br-none bg-game-charcoal px-2 py-1 text-right text-xs font-bold leading-tight tracking-[0.12em] text-white">
+        <h3 className={cn(activityCardRibbon, '-mr-4 -mt-4')}>
           {parseText(displayName, trainerName)}
           {activeExpeditionProgress && (
             <span className="ml-1 text-game-battle-orange">
@@ -347,13 +352,14 @@ function ExploreCardComponent({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  disabled={actionsDisabled}
                   title={getModeLabel(groupedItem)}
                   className={cn(
                     'relative z-20 size-11 rounded-md border border-game-charcoal/15 bg-game-surface-raised/50 p-0 shadow-none backdrop-blur-[2px] hover:border-game-charcoal/30 hover:bg-game-surface-raised/75 active:bg-game-surface-raised/90',
                     activeVoyageData && 'h-11 w-auto min-w-28 px-2',
                     isActive && 'border-game-ochre/60',
                   )}
-                  onClick={() => selectItem(groupedItem)}
+                  onClick={() => launchActionsDirectly ? onAction(groupedItem) : selectItem(groupedItem)}
                 >
                   <span className="sr-only">
                     {activeVoyageData
@@ -416,5 +422,9 @@ export const ExploreCard = memo(
     prev.trainerName === next.trainerName &&
     prev.userData === next.userData &&
     prev.activeVoyages === next.activeVoyages &&
-    prev.activeExpedition === next.activeExpedition,
+    prev.activeExpedition === next.activeExpedition &&
+    prev.visibleActions === next.visibleActions &&
+    prev.actionsDisabled === next.actionsDisabled &&
+    prev.launchActionsDirectly === next.launchActionsDirectly &&
+    (!next.launchActionsDirectly || prev.onAction === next.onAction),
 )

@@ -2,6 +2,7 @@ import { Heart, MapIcon } from 'lucide-react'
 import nextDynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { GameResult } from '@/components/game/ResearchResult'
 import { markExpeditionReturn } from '@/components/game/features/explore/expedition-return'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
@@ -12,6 +13,9 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import type { TaskExitModal, TaskIcon } from '@/data/tasks'
 import type { TcgCard } from '@/data/tcg/types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
+import { getGameActivityRoute } from '@/utilities/games/activity-domain'
+import { startGame } from '@/utilities/games/client-action-recovery'
+import { startEncounterReplay } from '@/utilities/games/encounter-replay'
 import { isGridExploreReturnPath } from '@/utilities/games/grid-explore-return'
 import { startEncounter } from '../actions'
 
@@ -71,7 +75,7 @@ interface EncounterResultsProps {
   encounter: any
   locationName: string
   background?: string
-  refreshUser: () => void
+  refreshUser: ReturnType<typeof import('@/context/UserContext').useUser>['refreshUser']
   taskExitModalData?: TaskExitModal | null
   showTaskExitModal: boolean
   setShowTaskExitModal: (show: boolean) => void
@@ -312,7 +316,13 @@ export function EncounterResults({
         returnText="Continue"
         onReturn={() => {
           markExpeditionReturn(expeditionProgress?.expeditionId)
-          refreshUser()
+          void refreshUser(true, deriveInvalidatedDomainsFromRewardSummary(
+            captureResult.rewards, {
+              baseDomains: ['locationEncounterResults', 'inventory', 'pokedex',
+                'completedTasks', ...(captureResult.caught ? ['pokemon', 'abilityDex'] as const : [])],
+              expeditionProgress,
+            },
+          )).catch(() => {})
           if (returnPath && !encounter.locationId?.startsWith('fishing:')) {
             const separator = returnPath.includes('?') ? '&' : '?'
             const outcome =
@@ -336,8 +346,12 @@ export function EncounterResults({
                 setReplayLoading(true)
                 onReplayStart()
                 try {
-                  const res = await startEncounter(encounter.locationId)
-                  if (res?.success) {
+                  const target = await startEncounterReplay(encounter, startEncounter, startGame)
+                  if (target === 'rock-smash') {
+                    router.push(getGameActivityRoute('rock-smash'))
+                  } else if (target === 'roaming-snap') {
+                    router.push(getGameActivityRoute('snap'))
+                  } else if (target === 'location') {
                     onReplay()
                   } else {
                     setReplayLoading(false)

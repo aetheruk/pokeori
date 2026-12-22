@@ -327,7 +327,7 @@ describe('static data references', () => {
                   ? ids.allExplore
                   : condition.type === 'battle_result'
                     ? ids.battle
-                    : condition.type === 'location_encounter_result'
+                    : condition.type === 'location_encounter_result' || condition.type === 'location_catch_streak'
                       ? ids.location
                       : condition.type === 'game_result'
                         ? ids.game
@@ -1622,31 +1622,6 @@ describe('static data references', () => {
     })
   })
 
-  test('MoveDex unknown TM clues point to authored unlock sources', () => {
-    const clueByItemId = new Map(
-      ALL_MOVE_DEX_ENTRIES.map((entry) => [entry.itemId, entry.unlockClue]),
-    )
-
-    expect(clueByItemId.get('tm-water-gun')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-vine-whip')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-ember')).toBe(
-      'You can develop this TM by researching a first partner Pokemon.',
-    )
-    expect(clueByItemId.get('tm-leek-spin')).toBe(
-      'You can develop this TM by researching a Farfetch’d.',
-    )
-    expect(clueByItemId.get('tm-sing')).toBe(
-      'You can develop this TM by researching a Jigglypuff.',
-    )
-    expect(clueByItemId.get('tm-quick-attack')).toBe(
-      'You can develop this TM by researching a Pidgey.',
-    )
-  })
-
   test('ordinary pre-Brock battles use dynamic caps while gym battles keep overrides', () => {
     const ordinaryIds = [
       'rival-pallet-town',
@@ -1779,17 +1754,14 @@ describe('static data references', () => {
         ?.filter((item) => !starterIconItemIds.includes(item.id))
         .map((item) => [item.id, item.name, item.stock, item.daily || false]),
     ).toEqual([
-      ['trainer-gb-red', 'Red (Red)', 1, false],
-      ['trainer-gb-blue', 'Blue (Red)', 1, false],
-      ['trainer-gb-red-2', 'Red (Blue)', 1, false],
-      ['trainer-gb-blue-2', 'Blue (Blue)', 1, false],
+      ['trainer-gb-red-versions', 'Red', 1, false],
+      ['trainer-gb-blue-versions', 'Blue', 1, false],
       ['icon-nugget', 'Icon: Nugget', 1, false],
-      ['icon-rocket-m', 'Icon: Rocket Grunt (M)', 1, false],
-      ['icon-rocket-f', 'Icon: Rocket Grunt (F)', 1, false],
+      ['icon-rocket-grunts', 'Icon: Rocket Grunt', 1, false],
     ])
   })
 
-  test("Prof's Scrip Shop starter cosmetics use one-time 500-scrip purchases", () => {
+  test("Prof's Scrip Shop starter icons cost 350 Scrip and starter titles cost 200", () => {
     const scripShop = shops.find((shop) => shop.id === 'retro-trainer-cards')
     const starterTasks = tasks.filter((task) => task.id.startsWith('starter-'))
     const starterIconItems = scripShop?.items.filter(
@@ -1826,7 +1798,7 @@ describe('static data references', () => {
       )
 
       expect(item?.cost).toEqual([
-        { type: 'currency', id: 'prof-scrip', amount: 500 },
+        { type: 'currency', id: 'prof-scrip', amount: 350 },
       ])
       expect(item?.stock).toBe(1)
       expect(item?.daily || false).toBe(false)
@@ -1849,7 +1821,7 @@ describe('static data references', () => {
       )
 
       expect(item?.cost).toEqual([
-        { type: 'currency', id: 'prof-scrip', amount: 500 },
+        { type: 'currency', id: 'prof-scrip', amount: 200 },
       ])
       expect(item?.stock).toBe(1)
       expect(item?.daily || false).toBe(false)
@@ -1862,21 +1834,43 @@ describe('static data references', () => {
   test("Prof's Scrip Shop prices and missed Nugget Bridge choice items are configured correctly", () => {
     const scripShop = shops.find((shop) => shop.id === 'retro-trainer-cards')
 
-    // GB icons are 1000 Prof Scrips each
-    const gbIcons = ['trainer-gb-red', 'trainer-gb-blue', 'trainer-gb-red-2', 'trainer-gb-blue-2']
+    // Each Red/Blue offer grants both game-version icons for 1500 Prof Scrips.
+    const gbIcons = ['trainer-gb-red-versions', 'trainer-gb-blue-versions']
     for (const id of gbIcons) {
       const item = scripShop?.items.find((i) => i.id === id)
-      expect(item?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 1000 }])
+      expect(item?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 1500 }])
     }
 
-    // Missed choice items are 500 Prof Scrips each with mutually exclusive requirements
+    expect(
+      scripShop?.items.find((item) => item.id === 'trainer-gb-red-versions')?.rewards,
+    ).toEqual([
+      { type: 'icon', targetId: 'trainer-gb-red', quantity: 1, dropChance: 100 },
+      { type: 'icon', targetId: 'trainer-gb-red-2', quantity: 1, dropChance: 100 },
+    ])
+    expect(
+      scripShop?.items.find((item) => item.id === 'trainer-gb-blue-versions')?.rewards,
+    ).toEqual([
+      { type: 'icon', targetId: 'trainer-gb-blue', quantity: 1, dropChance: 100 },
+      { type: 'icon', targetId: 'trainer-gb-blue-2', quantity: 1, dropChance: 100 },
+    ])
+    expect(
+      scripShop?.items.some((item) =>
+        [
+          'trainer-gb-red',
+          'trainer-gb-blue',
+          'trainer-gb-red-2',
+          'trainer-gb-blue-2',
+        ].includes(item.id),
+      ),
+    ).toBe(false)
+
+    // Missed Nugget Bridge rewards keep their branch requirements; title prices are 200 Scrip.
     const goldenChildTitle = scripShop?.items.find((i) => i.id === 'title-golden-child')
     const nuggetIcon = scripShop?.items.find((i) => i.id === 'icon-nugget')
     const rocketTitle = scripShop?.items.find((i) => i.id === 'title-team-rocket-grunt')
-    const rocketMIcon = scripShop?.items.find((i) => i.id === 'icon-rocket-m')
-    const rocketFIcon = scripShop?.items.find((i) => i.id === 'icon-rocket-f')
+    const rocketIcons = scripShop?.items.find((i) => i.id === 'icon-rocket-grunts')
 
-    expect(goldenChildTitle?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 500 }])
+    expect(goldenChildTitle?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 200 }])
     expect(goldenChildTitle?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-join' }])
     expect(goldenChildTitle?.rewards).toEqual([{ type: 'title', targetId: 'golden-child', dropChance: 100 }])
 
@@ -1884,17 +1878,16 @@ describe('static data references', () => {
     expect(nuggetIcon?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-join' }])
     expect(nuggetIcon?.rewards).toEqual([{ type: 'icon', targetId: 'nugget', quantity: 1, dropChance: 100 }])
 
-    expect(rocketTitle?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 500 }])
+    expect(rocketTitle?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 200 }])
     expect(rocketTitle?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-refuse' }])
     expect(rocketTitle?.rewards).toEqual([{ type: 'title', targetId: 'team-rocket-grunt', dropChance: 100 }])
 
-    expect(rocketMIcon?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 500 }])
-    expect(rocketMIcon?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-refuse' }])
-    expect(rocketMIcon?.rewards).toEqual([{ type: 'icon', targetId: 'rocket-m', quantity: 1, dropChance: 100 }])
-
-    expect(rocketFIcon?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 500 }])
-    expect(rocketFIcon?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-refuse' }])
-    expect(rocketFIcon?.rewards).toEqual([{ type: 'icon', targetId: 'rocket-f', quantity: 1, dropChance: 100 }])
+    expect(rocketIcons?.cost).toEqual([{ type: 'currency', id: 'prof-scrip', amount: 500 }])
+    expect(rocketIcons?.requirements).toEqual([{ type: 'task_completed', targetId: 'nugget-bridge-refuse' }])
+    expect(rocketIcons?.rewards).toEqual([
+      { type: 'icon', targetId: 'rocket-m', quantity: 1, dropChance: 100 },
+      { type: 'icon', targetId: 'rocket-f', quantity: 1, dropChance: 100 },
+    ])
   })
 
   test("Captain's Credit profile rewards use award sprites without changing icon unlocks", () => {
@@ -2027,7 +2020,7 @@ describe('static data references', () => {
     ])
   })
 
-  test('League Tickets are awarded and exchanged through authored Kanto progression', () => {
+  test('League Tickets are awarded through authored Kanto progression and not sold in Prof\'s Scrip Shop', () => {
     const hasLeagueTicketReward = (
       rewards:
         | Array<{ type?: string; targetId?: unknown; quantity?: unknown }>
@@ -2045,9 +2038,6 @@ describe('static data references', () => {
     const profScripShop = shops.find(
       (shop) => shop.id === 'retro-trainer-cards',
     )
-    const exchange = profScripShop?.items.find(
-      (item) => item.id === 'league-ticket-exchange',
-    )
     const gymBattleIds = ['pewter-gym-brock', 'cerulean-gym-misty']
     const gymDailyIds = ['brock-daily-stones', 'misty-daily-scales']
     const surgeGym = expeditions.find(
@@ -2058,10 +2048,9 @@ describe('static data references', () => {
     )
 
     expect(hasLeagueTicketReward(starterTask?.rewards, 10)).toBe(true)
-    expect(exchange?.cost).toEqual([
-      { type: 'currency', id: 'prof-scrip', amount: 5 },
-    ])
-    expect(hasLeagueTicketReward(exchange?.rewards, 1)).toBe(true)
+    expect(
+      profScripShop?.items.some((item) => item.id === 'league-ticket-exchange'),
+    ).toBe(false)
     expect(
       gymBattleIds.every((id) =>
         hasLeagueTicketReward(
@@ -2521,7 +2510,7 @@ describe('static data references', () => {
     ])
   })
 
-  test('Cerulean Berry Trade sells openable ball bags and material pouches', () => {
+  test('Cerulean Berry Trade sells openable ball bags and material and Apricorn pouches', () => {
     const shop = shops.find((entry) => entry.id === 'cerulean-berry-shop')
     const bundle = shop?.items.find((item) => item.id === 'poke-ball-bundle-bp')
 
@@ -2539,6 +2528,13 @@ describe('static data references', () => {
     const pouch = shop?.items.find((entry) => entry.id === 'pouch-of-materials-bp')
     expect(pouch?.cost).toEqual([{ type: 'currency', id: 'berry-powder', amount: 75 }])
     expect(pouch?.rewards).toEqual([{ type: 'item', targetId: 'pouch-of-materials', quantity: 1, dropChance: 100 }])
+
+    const nutPouch = shop?.items.find((entry) => entry.id === 'pouch-of-nuts-bp')
+    expect(nutPouch?.cost).toEqual([{ type: 'currency', id: 'berry-powder', amount: 75 }])
+    expect(nutPouch?.icon).toEqual({ type: 'item', id: 'pouch-of-nuts' })
+    expect(nutPouch?.rewards).toEqual([
+      { type: 'item', targetId: 'pouch-of-nuts', quantity: 1, dropChance: 100 },
+    ])
 
     const journalIds = [
       'researchers-journal',
@@ -2594,6 +2590,7 @@ describe('static data references', () => {
         'burn-heal',
         'awakening',
         'paralyze-heal',
+        'pack-gym1',
       ]),
     )
     expect(availableRewardIds('vermilion-city-mart')).toEqual(
@@ -2696,47 +2693,6 @@ describe('static data references', () => {
       cost: [{ type: 'currency', id: 'pokedollars', amount: 2500 }],
       rewards: [{ type: 'item', targetId: 'revive', quantity: 3, dropChance: 100 }],
     })
-  })
-
-  test('Fuchsia Chansey Wheel awards X items and a rare Big Mushroom', () => {
-    const wheel = allGames.find((game) => game.id === 'chansey-wheel-fuchsia')
-    const slots =
-      wheel?.gameType === 'prize-wheel'
-        ? (wheel.settings as PrizeWheelGameConfig['settings']).slots
-        : []
-    const xItemIds = ['x-attack', 'x-defense', 'x-sp-atk', 'x-sp-def', 'x-speed', 'dire-hit']
-    const mushroomSlot = slots.find((slot) => slot.id === 'big-mushroom')
-
-    expect(wheel?.requirements).toContainEqual({
-      type: 'task_completed',
-      targetId: 'explore-fuchsia-city',
-    })
-    expect(slots.map((slot) => slot.id)).toEqual([...xItemIds, 'big-mushroom'])
-    expect(
-      wheel?.gameType === 'prize-wheel'
-        ? wheel.settings.showSlotLabels
-        : undefined,
-    ).toBe(false)
-    expect(slots.map((slot) => slot.color)).toEqual([
-      '#F1AEC6',
-      '#E8F3E2',
-      '#F1AEC6',
-      '#E8F3E2',
-      '#F1AEC6',
-      '#E8F3E2',
-      '#f7cf05',
-    ])
-    expect(mushroomSlot?.percentage).toBe(5)
-    expect(mushroomSlot?.requirements).toBeUndefined()
-    expect(mushroomSlot?.rewards).toEqual([
-      {
-        type: 'item',
-        targetId: 'big-mushroom',
-        quantity: 1,
-        dropChance: 100,
-      },
-    ])
-    expect(slots.reduce((total, slot) => total + slot.percentage, 0)).toBe(100)
   })
 
   test("Diglett's Cave unlocks from the sailor warning", () => {
@@ -3354,11 +3310,10 @@ describe('static data references', () => {
       count: 3,
     })
     expect(shortcutDen).toMatchObject({
-      name: "Charmander's Den",
+      name: '(Not) Cerulean Cave',
       description:
         'Growlithe has made the trip enough times to know the way by heart. No sticks needed.',
       overrides: 'charmander-den',
-      encounters: originalDen?.encounters,
       levelRange: originalDen?.levelRange,
     })
     expect(shortcutDen?.rewards).toContainEqual({
@@ -3432,7 +3387,6 @@ describe('static data references', () => {
 
     expect(openSecretGarden).toMatchObject({
       overrides: 'viridian-secret-garden',
-      encounters: secretGarden?.encounters,
       levelRange: secretGarden?.levelRange,
       criteria: [],
     })
@@ -3448,7 +3402,6 @@ describe('static data references', () => {
 
     expect(openSquirtleCove).toMatchObject({
       overrides: 'vermilion-squirtle-cove',
-      encounters: squirtleCove?.encounters,
       levelRange: squirtleCove?.levelRange,
       criteria: [],
     })
@@ -4126,7 +4079,10 @@ describe('static data references', () => {
     expect(plantStoreRoom?.background).toBe('/backgrounds/power-plant.avif')
     expect(plantStoreRoom?.levelRange).toEqual({ min: 12, max: 18 })
     expect(plantStoreRoom?.encounters).toEqual([
-      { speciesId: 239, formId: '239', chance: 100 },
+      { speciesId: 239, formId: '239', chance: 35 },
+      { speciesId: 100, formId: '100', chance: 30 },
+      { speciesId: 25, formId: '25', chance: 30 },
+      { speciesId: 81, formId: '81', chance: 5 },
     ])
     expect(plantStoreRoom?.rewards).toEqual([])
     expect(weakMagnetRecipeTask?.secret).toBe(false)
@@ -4162,50 +4118,6 @@ describe('static data references', () => {
     ).toEqual(route10StudySpecies)
     expect(route10Location?.levelRange).toEqual({ min: 14, max: 18 })
     expect(route10Study?.settings.levelRange).toEqual({ min: 14, max: 18 })
-  })
-
-  test('Grid Adventure Test offers five Route 1 battles with a three-win clear', () => {
-    const game = allGames.find(
-      (entry) => entry.id === 'grid-adventure-test',
-    )
-    const screens = game?.settings.screens || []
-
-    expect(game?.gameType).toBe('grid-puzzle')
-    expect(game?.settings.startScreen).toBe('entry')
-    expect(screens.map((screen) => screen.id).sort()).toEqual([
-      'entry',
-      'meadow',
-      'woodland',
-    ])
-    expect(screens.flatMap((screen) => screen.holes || [])).toHaveLength(0)
-    expect(screens.flatMap((screen) => screen.boulders || [])).toHaveLength(0)
-    expect(screens.flatMap((screen) => screen.objects || [])).toHaveLength(5)
-    expect(
-      screens.flatMap((screen) => screen.objects || []).every(
-        (object) =>
-          object.interaction?.type === 'battle' &&
-          object.interaction.targetId === 'route-1-battle',
-      ),
-    ).toBe(true)
-    expect(game?.settings.winCondition).toEqual({
-      type: 'activity-successes',
-      count: 3,
-    })
-    expect(game?.settings.lives).toBe(3)
-    expect(game?.settings.maxMoves).toBeUndefined()
-    expect(
-      screens
-        .flatMap((screen) => screen.teleporters || [])
-        .some((teleporter) => teleporter.oneWay),
-    ).toBe(true)
-    expect(
-      screens
-        .flatMap((screen) => screen.teleporters || [])
-        .some(
-          (teleporter) =>
-            teleporter.target.screen && teleporter.target.screen !== 'entry',
-        ),
-    ).toBe(true)
   })
 
   test("Joey's Rattata Run uses score-scaled materials instead of ball milestone drops", () => {
@@ -4687,6 +4599,8 @@ describe('static data references', () => {
     const mythsTask = tasks.find(
       (entry) => entry.id === 'pallet-kanto-myths-mystery-of-the-branches',
     )
+    expect(mythsTask?.name).toBe('Kanto Legends: Elemental Branches')
+    expect(mythsTask?.completeButtonText).toBe('Hear the Legend')
     expect(mythsTask?.subCategory).toBe('Pallet Town')
     expect(mythsTask?.requirements).toEqual([])
     expect(mythsTask?.criteria).toEqual([
@@ -4733,7 +4647,7 @@ describe('static data references', () => {
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-neutral-stone',
       itemId: 'neutral-stone',
-      dropChance: 100 / 16,
+      weight: 4,
       guaranteed: true,
       requirements: [
         { type: 'skill_level', targetId: 'researching', count: 25 },
@@ -4744,13 +4658,13 @@ describe('static data references', () => {
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-escape-rope',
       itemId: 'escape-rope',
-      dropChance: 5,
+      weight: 5,
     })
     expect(ids.item.has('escape-rope')).toBe(true)
     expect(fieldObservationGlobalItemEvents).toContainEqual({
       id: 'global-field-observation-repel',
       itemId: 'repel',
-      dropChance: 5,
+      weight: 5,
       requirements: [{ type: 'skill_level', targetId: 'catching', count: 20 }],
     })
     expect(ids.item.has('repel')).toBe(true)
@@ -4758,25 +4672,25 @@ describe('static data references', () => {
       {
         id: 'global-field-observation-researchers-journal-page',
         itemId: 'researchers-journal-page',
-        dropChance: 33,
+        weight: 18,
         xp: 75,
       },
       {
         id: 'global-field-observation-researchers-journal-volume',
         itemId: 'researchers-journal-volume',
-        dropChance: 10,
+        weight: 6,
         xp: 400,
       },
       {
         id: 'global-field-observation-researchers-journal-archive',
         itemId: 'researchers-journal-archive',
-        dropChance: 1.3,
+        weight: 0.5,
         xp: 1000,
       },
       {
         id: 'global-field-observation-researchers-journal-compendium',
         itemId: 'researchers-journal-compendium',
-        dropChance: 0.4,
+        weight: 0.2,
         xp: 2500,
       },
     ]
@@ -4784,7 +4698,7 @@ describe('static data references', () => {
       expect(fieldObservationGlobalItemEvents).toContainEqual({
         id: journal.id,
         itemId: journal.itemId,
-        dropChance: journal.dropChance,
+        weight: journal.weight,
       })
       const item = items.find((entry) => entry.id === journal.itemId)
       expect(item?.effects?.grantSkillXp).toEqual({
@@ -4961,7 +4875,21 @@ describe('static data references', () => {
           pokemonCriteria: { speciesId: 133 },
         },
       ],
-      rewards: [{ type: 'currency', targetId: 'pokedollars', quantity: 1500 }],
+      rewards: expect.arrayContaining([
+        { type: 'currency', targetId: 'pokedollars', quantity: 1500 },
+        {
+          type: 'icon',
+          targetId: 'pokemon-133',
+          dropChance: 100,
+          requirements: [
+            {
+              type: 'task_completed',
+              targetId: 'celadon-socialite-eevee-trade',
+              count: 24,
+            },
+          ],
+        },
+      ]),
     })
   })
 
@@ -5299,10 +5227,13 @@ describe('static data references', () => {
 
     expect(regularDailyItems.length).toBeGreaterThan(0)
     for (const item of regularDailyItems) {
-      expect((item as any).requirements).toContainEqual({
-        type: 'daily_not_completed',
-        targetId: item.id,
-      })
+      expect(
+        (item as any).requirements.some(
+          (requirement: { type: string; targetId?: string }) =>
+            requirement.type === 'daily_not_completed' &&
+            requirement.targetId === item.id,
+        ),
+      ).toBe(true)
     }
   })
 
@@ -5840,6 +5771,7 @@ describe('static data references', () => {
         itemId: totemId,
         dropChance: 4,
         secret: true,
+        requirements: [{ type: 'item_owned', targetId: totemId, inverse: true }],
       })
       expect(rumble?.requirements).toContainEqual({
         type: 'item_owned',
@@ -6400,21 +6332,18 @@ describe('static data references', () => {
     }
   })
 
-  test('catch encounter shield and flee configs stay bounded', () => {
-    const shieldedMewtwoTests = [
-      'test-mewtwo-consecutive-shield',
-      'test-mewtwo-total-shield',
-      'test-mewtwo-regenerating-shield',
-    ]
+  test('catch encounter barrier and flee configs stay bounded', () => {
+    const barrierMewtwoTest = locations.find(
+      (entry) => entry.id === 'test-mewtwo-barrier',
+    )
 
     for (const location of locations) {
-      if (location.shield) {
-        expect(['consecutive', 'total']).toContain(location.shield.type)
-        expect(location.shield.requiredCorrectAnswers).toBeGreaterThan(0)
-        expect(location.shield.requiredCorrectAnswers).toBeLessThanOrEqual(100)
-        if (location.shield.regenSeconds !== undefined) {
-          expect(location.shield.regenSeconds).toBeGreaterThan(0)
-          expect(location.shield.regenSeconds).toBeLessThanOrEqual(600)
+      if (location.barrier) {
+        expect(location.barrier.strength).toBeGreaterThan(0)
+        expect(location.barrier.strength).toBeLessThanOrEqual(100)
+        if (location.barrier.regeneration !== undefined) {
+          expect(location.barrier.regeneration).toBeGreaterThan(0)
+          expect(location.barrier.regeneration).toBeLessThanOrEqual(100)
         }
       }
 
@@ -6424,14 +6353,15 @@ describe('static data references', () => {
       }
     }
 
-    for (const locationId of shieldedMewtwoTests) {
-      const location = locations.find((entry) => entry.id === locationId)
-      expect(location?.subCategory).toBe('Test')
-      expect(location?.encounters).toEqual([
-        { speciesId: 150, formId: '150', chance: 100 },
-      ])
-      expect(location?.shield).toBeDefined()
-    }
+    expect(locations.filter((location) => location.barrier)).toHaveLength(1)
+    expect(barrierMewtwoTest?.subCategory).toBe('Test')
+    expect(barrierMewtwoTest?.encounters).toEqual([
+      { speciesId: 150, formId: '150', chance: 100 },
+    ])
+    expect(barrierMewtwoTest?.barrier).toEqual({
+      strength: 5,
+      regeneration: 1,
+    })
   })
 
   test('Route 8 unlocks after the Fuji debrief and gates its encounters and trainers', () => {

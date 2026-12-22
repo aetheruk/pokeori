@@ -77,6 +77,7 @@ const eventRewardSchema = rewardSchema.extend({
     .optional(),
   pokemonData: z
     .object({
+      releaseLocked: z.boolean().optional(),
       level: level.optional(),
       formId: id.optional(),
       ability: id.optional(),
@@ -155,6 +156,7 @@ const enemy = z
     formId: id.optional(),
     level: z.union([level, range]),
     name: text.optional(),
+    nameLocked: z.boolean().optional(),
     requirements: conditions.optional(),
     rarity: rarity.optional(),
     rarityChances: rarityChancesSchema.optional(),
@@ -274,12 +276,10 @@ export const eventLocationSchema = z
       })
       .strict()
       .optional(),
-    shield: z
+    barrier: z
       .object({
-        type: z.enum(['consecutive', 'total']),
-        requiredCorrectAnswers: z.number().int().positive(),
-        regenSeconds: positive.optional(),
-        bubbleColor: text.optional(),
+        strength: z.number().int().positive(),
+        regeneration: z.number().int().positive().optional(),
       })
       .strict()
       .optional(),

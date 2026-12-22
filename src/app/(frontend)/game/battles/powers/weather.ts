@@ -6,6 +6,7 @@ import { WEATHER_LABELS, type WeatherType } from '@/data/weather'
 import { POWER_KEY_ITEMS, createInitialPowersState } from '@/data/powers'
 import type { BattleState, BattleStance } from '@/utilities/battle/types'
 import { validateSelectedPokemonPower } from '@/utilities/pokemon/pokemon-powers'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { getSkillLevel, validateBattlePowerSkillRequirement } from '@/utilities/skills/unlocks'
 import { needsPlayerReplacement } from '@/utilities/battle/switching'
 import { getUserInventoryMap } from '@/utilities/user-state'
@@ -62,7 +63,9 @@ export async function useWeatherPower(battleId: string, clientActionId?: string)
     const enemyMon = state.enemyTeam[state.activeEnemyIndex]
     if (!playerMon || playerMon.currentHp <= 0) return { success: false, error: 'Active Pokemon is fainted' }
     if (!enemyMon || enemyMon.currentHp <= 0) return { success: false, error: 'No active enemy Pokemon' }
-    if (playerMon.isShadow) return { success: false, error: 'Shadow Pokemon cannot use Powers!' }
+    const restrictedRarity = getBattleRestrictedPokemonRarityLabel(playerMon)
+    if (restrictedRarity)
+      return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
 
     const selectedPowerError = validateSelectedPokemonPower({ selectedPokemonPower: playerMon.selectedPokemonPower, requiredPower: 'weather', pokemonName: playerMon.name })
     if (selectedPowerError) return { success: false, error: selectedPowerError }

@@ -32,8 +32,8 @@ export const gymLeaderChronicleEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
   },
   {
     id: 'chronicle-v2-sabrina-enter-the-quiet-room',
-    name: 'Enter the Quiet Room',
-    description: 'Avoid the memory rifts and reach the gold doorway in the back wall—the exit Sabrina mapped before anyone gave her a proper room to work in.',
+    name: 'Find the Near Terminal',
+    description: 'Keep the gold doorway in view and find a way across the broken signal.',
     category: 'Secret', subCategory: 'Sabrina Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-sabrina' },
     background: '/backgrounds/chronicle-sabrina-quiet-mindscape.avif',
@@ -43,8 +43,8 @@ export const gymLeaderChronicleEchoMapEntries: RockTunnelEchoMapGameConfig[] = [
   },
   {
     id: 'chronicle-v2-blaine-evacuate-the-lab',
-    name: 'Evacuate the Laboratory',
-    description: 'Follow the floor plan from memory and get everyone out before the smoke fills the corridor.',
+    name: 'Find the Clear Passage',
+    description: 'Find a route to the exit that Blaine, Fuji and Magmar can still use.',
     category: 'Secret', subCategory: 'Blaine Chronicle',
     icon: { type: 'item', id: 'burn-heal' },
     background: '/backgrounds/chronicle-blaine-cinnabar-lab.avif',

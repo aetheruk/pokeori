@@ -1,19 +1,15 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
+import { TrainerLeveling } from '@/components/game/trainer-leveling'
 const EventStudio = lazy(() =>
   import('@/components/game/events/event-studio').then((module) => ({
     default: module.EventStudio,
   })),
 )
 
-const TrainerLeveling = lazy(() =>
-  import('@/components/game/trainer-leveling').then((module) => ({
-    default: module.TrainerLeveling,
-  })),
-)
 const TrainerSearch = lazy(() =>
   import('@/components/game/trainer/trainer-search').then((module) => ({
     default: module.TrainerSearch,
@@ -57,41 +53,35 @@ import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { useUser } from '@/context/UserContext'
 import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
-import { tcgSetSummaries } from '@/data/tcg/summaries'
 import { cn } from '@/lib/utils'
-import { getTcgSeriesInReleaseOrder } from '@/utilities/tcg/set-order'
 import {
   getTrainerSectionHref,
   resolveTrainerSection,
+  TRAINER_SECTIONS,
   type TrainerSection,
 } from './trainer-sections'
 
-type DeckFormat = 'baby' | 'champions' | 'masters'
-
-export function TrainerDashboard({
-  initialSection = 'profile',
-}: {
-  initialSection?: string
-}) {
+export function TrainerDashboard() {
   const { user, gameData } = useUser()
-  const router = useRouter()
-  const inventory = Object.fromEntries(
-    (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
+  const requestedSection = useSearchParams().get('section')
+  const inventory = useMemo(
+    () =>
+      Object.fromEntries(
+        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
+      ),
+    [gameData?.inventory],
   )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
   const isKidMode = user?.kidMode === true
-  const normalizedInitialSection = resolveTrainerSection(initialSection, {
+  const [pendingSection, setPendingSection] = useState<TrainerSection | null>(null)
+  const activeTab = resolveTrainerSection(pendingSection ?? requestedSection ?? undefined, {
     isAdmin: user?.isAdmin === true,
     hasDeckBox,
     isKidMode,
   })
-  const [activeTab, setActiveTab] = useState<TrainerSection>(
-    normalizedInitialSection,
-  )
   const [sectionDrawerOpen, setSectionDrawerOpen] = useState(false)
-  const deckGenerations = getTcgSeriesInReleaseOrder(tcgSetSummaries)
-  const [deckGeneration, setDeckGeneration] = useState(deckGenerations[0] || '')
-  const [deckFormat, setDeckFormat] = useState<DeckFormat>('baby')
+  const [deckGenerations, setDeckGenerations] = useState<string[]>([])
+  const [deckGeneration, setDeckGeneration] = useState('')
   const trainerBanner =
     getBanner(user?.banner || 'lab')?.imagePath || '/backgrounds/lab.avif'
   const trainerIcon = getIcon(user?.icon || 'ditto')?.icon || {
@@ -166,10 +156,9 @@ export function TrainerDashboard({
             component: (
               <LazyWrapper>
                 <TcgDecksPanel
-                  deckFormat={deckFormat}
-                  setDeckFormat={setDeckFormat}
                   selectedGeneration={deckGeneration}
                   setSelectedGeneration={setDeckGeneration}
+                  setAvailableGenerations={setDeckGenerations}
                 />
               </LazyWrapper>
             ),
@@ -224,28 +213,38 @@ export function TrainerDashboard({
   const activeComponent =
     TABS.find((tab) => tab.id === activeTab)?.component || TABS[0].component
   const selectSection = (section: TrainerSection) => {
-    setActiveTab(section)
-    router.push(getTrainerSectionHref(section), { scroll: false })
+    const href = getTrainerSectionHref(section)
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      setPendingSection(section)
+      window.history.pushState(null, '', href)
+    }
   }
 
   useEffect(() => {
-    setActiveTab(normalizedInitialSection)
-    if (initialSection && normalizedInitialSection !== initialSection) {
-      router.replace('/game', { scroll: false })
-    }
-  }, [initialSection, normalizedInitialSection, router])
+    const onPopState = () => setPendingSection(null)
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   useEffect(() => {
-    const availableSection = resolveTrainerSection(activeTab, {
-      isAdmin: user?.isAdmin === true,
-      hasDeckBox,
-      isKidMode,
-    })
-    if (availableSection !== activeTab) {
-      setActiveTab(availableSection)
-      router.replace('/game', { scroll: false })
+    if (!pendingSection) return
+    if (pendingSection === (requestedSection ?? 'profile') ||
+      `${window.location.pathname}${window.location.search}` !== getTrainerSectionHref(pendingSection)) {
+      setPendingSection(null)
     }
-  }, [activeTab, hasDeckBox, isKidMode, router, user?.isAdmin])
+  }, [pendingSection, requestedSection])
+
+  useEffect(() => {
+    // A cached snapshot may not yet contain a newly acquired gate item.
+    // Hide unavailable sections, but preserve valid deep links on refresh.
+    if (
+      window.location.pathname === '/game' &&
+      requestedSection !== null &&
+      !TRAINER_SECTIONS.has(requestedSection as TrainerSection)
+    ) {
+      window.history.replaceState(null, '', getTrainerSectionHref('profile'))
+    }
+  }, [requestedSection])
 
   return (
     <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
@@ -285,24 +284,6 @@ export function TrainerDashboard({
                   }))}
                 />
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(['baby', 'champions', 'masters'] as const).map((format) => (
-                  <button
-                    key={format}
-                    type="button"
-                    aria-pressed={deckFormat === format}
-                    onClick={() => setDeckFormat(format)}
-                    className={cn(
-                      'game-focus-ring min-h-10 rounded-md border text-[11px] font-bold capitalize',
-                      deckFormat === format
-                        ? 'border-game-charcoal/45 bg-game-charcoal/8 text-game-charcoal-strong'
-                        : 'border-game-border bg-game-surface text-game-muted',
-                    )}
-                  >
-                    {format}
-                  </button>
-                ))}
-              </div>
             </div>
           )}
         </aside>
@@ -313,6 +294,17 @@ export function TrainerDashboard({
 
       <SecondaryControlBar className="lg:hidden">
         <div className="space-y-3">
+          {activeTab === 'decks' && (
+            <PremiumSelect
+              label="Deck generation"
+              value={deckGeneration}
+              onValueChange={setDeckGeneration}
+              options={deckGenerations.map((generation) => ({
+                id: generation,
+                label: generation.replace('&', 'and'),
+              }))}
+            />
+          )}
           <ScenicChoiceCard
             background={trainerBanner}
             title={user?.trainerName || 'Trainer'}
@@ -330,38 +322,6 @@ export function TrainerDashboard({
             onClick={() => setSectionDrawerOpen(true)}
             className="min-h-20"
           />
-
-          {activeTab === 'decks' && (
-            <PremiumSelect
-              label="Deck generation"
-              value={deckGeneration}
-              onValueChange={setDeckGeneration}
-              options={deckGenerations.map((generation) => ({
-                id: generation,
-                label: generation.replace('&', 'and'),
-              }))}
-            />
-          )}
-          {activeTab === 'decks' && (
-            <div className="grid grid-cols-3 gap-2">
-              {(['baby', 'champions', 'masters'] as const).map((format) => (
-                <button
-                  key={format}
-                  type="button"
-                  aria-pressed={deckFormat === format}
-                  onClick={() => setDeckFormat(format)}
-                  className={cn(
-                    'game-focus-ring h-10 rounded-md border text-xs font-bold capitalize transition-colors',
-                    deckFormat === format
-                      ? 'border-game-charcoal/45 bg-game-charcoal/8 text-game-charcoal-strong'
-                      : 'border-game-border bg-game-surface text-game-muted',
-                  )}
-                >
-                  {format}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </SecondaryControlBar>
 

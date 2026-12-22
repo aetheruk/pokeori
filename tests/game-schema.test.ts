@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  type ArtAcademyGameConfig,
   allGames,
   type BrickBreakerGameConfig,
   type MagnemiteCircuitGameConfig,
@@ -451,21 +450,6 @@ describe('generated game data schemas', () => {
     expect(validateGameItem(invalidFrequency).success).toBe(false)
   })
 
-  test('Wooden Boat Surf is an 800-point finite Kanto Test course', () => {
-    const game = allGames.find((entry) => entry.id === 'wooden-boat-surf-test')
-
-    expect(game?.gameType).toBe('surf')
-    expect(game?.subCategory).toBe('Test')
-    expect(game?.icon).toEqual({ type: 'item', id: 'old-rod' })
-    expect(game?.settings.sprite).toBe(
-      '/games/surf/sprites/wooden-motorboat.png',
-    )
-    expect(game?.settings.winScore).toBe(800)
-    expect(game?.settings.timeLimit).toBe(120)
-    expect(game?.settings.endless).toBeUndefined()
-    expect(game?.settings.obstacles).toHaveLength(3)
-  })
-
   test('Surf Catch Test is an obstacle-free weighted encounter course', () => {
     const game = allGames.find(
       (entry) => entry.id === 'kanto-surf-catch-test',
@@ -609,31 +593,6 @@ describe('generated game data schemas', () => {
       finiteWithTarget.settings.winScore = 100
     }
     expect(validateGameItem(finiteWithTarget).success).toBe(true)
-  })
-
-  test('Art Academy has a configurable Test study entry', () => {
-    const game = allGames.find((entry) => entry.id === 'art-academy-test')
-    const settings = game?.settings as
-      | ArtAcademyGameConfig['settings']
-      | undefined
-
-    expect(game?.gameType).toBe('art-academy')
-    expect(game?.subCategory).toBe('Test')
-    expect(game?.icon).toEqual({ type: 'pokemon', id: '25' })
-    expect(settings).toEqual({
-      formId: '25',
-      timeLimit: 180,
-      successThreshold: 50,
-      paletteSize: 8,
-    })
-
-    const invalidThreshold = JSON.parse(JSON.stringify(game))
-    invalidThreshold.settings.successThreshold = 29
-    expect(validateGameItem(invalidThreshold).success).toBe(false)
-
-    const invalidPalette = JSON.parse(JSON.stringify(game))
-    invalidPalette.settings.paletteSize = 17
-    expect(validateGameItem(invalidPalette).success).toBe(false)
   })
 
   test('Art Academy scoring considers only reference sprite pixels', () => {
@@ -1355,128 +1314,60 @@ describe('generated game data schemas', () => {
     )
   })
 
-  test('Pewter, Cerulean, and Lavender Chansey wheels keep their local material reward mixes', () => {
-    const expectedSlots = {
-      'chansey-wheel-pewter': {
-        'battle-potion': 35,
-        'broken-ball-t1': 25,
-        'rock-gem': 20,
-        'small-stone-t1': 19,
-        'moon-stone': 1,
-      },
-      'chansey-wheel-cerulean': {
-        'battle-potion': 35,
-        'broken-ball-t1': 25,
-        'water-gem': 20,
-        'aqua-solvent-t1': 19,
-        nugget: 1,
-      },
-      'chansey-wheel-lavender': {
-        'psychic-gem': 23,
-        'ghost-gem': 5,
-        'mind-thread-t1': 24,
-        'spirit-wisp-t1': 24,
-      },
-    }
+  test('the Pokemon Center Wheel is the only Chansey wheel and has the new prize rules', () => {
+    const chanseyWheels = allGames.filter(
+      (entry) => entry.gameType === 'prize-wheel' && entry.id.startsWith('chansey-wheel-'),
+    ) as PrizeWheelGameConfig[]
+    expect(chanseyWheels).toHaveLength(1)
 
-    for (const [gameId, expected] of Object.entries(expectedSlots)) {
-      const game = allGames.find((entry) => entry.id === gameId) as
-        | PrizeWheelGameConfig
-        | undefined
-      expect(game).toBeDefined()
+    const wheel = chanseyWheels[0]!
+    expect(wheel.id).toBe('chansey-wheel-viridian')
+    expect(wheel.name).toBe('Pokemon Center Wheel')
+    expect(wheel.daily).toBeUndefined()
+    expect(wheel.settings.cost).toEqual({
+      amount: 3,
+      currencyType: 'league-ticket',
+    })
+    expect(
+      wheel.requirements.some(
+        (requirement) => requirement.type === 'daily_not_completed',
+      ),
+    ).toBe(false)
 
-      const actual = Object.fromEntries(
-        game!.settings.slots.map((slot) => {
-          const reward = slot.rewards[0]
-          if (reward?.type !== 'item' && reward?.type !== 'task_complete') {
-            throw new Error(
-              `${gameId}:${slot.id} must reward an item or task completion`,
-            )
-          }
-
-          return [reward.targetId, slot.percentage]
-        }),
-      )
-
-      expect(actual).toEqual(expected)
-      expect(
-        game!.settings.slots.reduce(
-          (total, slot) => total + slot.percentage,
-          0,
-        ),
-      ).toBe(100)
-
-      if (gameId === 'chansey-wheel-lavender') {
-        const materialQuantities = Object.fromEntries(
-          game!.settings.slots.flatMap((slot) =>
-            slot.rewards
-              .filter((reward) => reward.type === 'item')
-              .map((reward) => [reward.targetId, reward.quantity]),
-          ),
-        )
-        const slotPercentages = game!.settings.slots.reduce<
-          Record<string, number>
-        >((totals, slot) => {
-          for (const reward of slot.rewards) {
-            if (reward.type !== 'item') continue
-            const targetId = reward.targetId
-            if (!targetId) continue
-            totals[targetId] = (totals[targetId] || 0) + slot.percentage
-          }
-          return totals
-        }, {})
-        expect(materialQuantities).toEqual({
-          'psychic-gem': 6,
-          'ghost-gem': 6,
-          'mind-thread-t1': 6,
-          'spirit-wisp-t1': 6,
-        })
-        expect(slotPercentages).toEqual({
-          'psychic-gem': 23,
-          'ghost-gem': 29,
-          'mind-thread-t1': 24,
-          'spirit-wisp-t1': 24,
-        })
-        expect(
-          game!.settings.slots.some((slot) =>
-            slot.rewards.some(
-              (reward) => reward.targetId === 'spell-tag-recipe',
-            ),
-          ),
-        ).toBe(false)
-      }
-    }
-  })
-
-  test('Chansey wheels are daily and spend League Tickets at authored progression costs', () => {
-    const expectedCosts = {
-      'chansey-wheel-viridian': 2,
-      'chansey-wheel-pewter': 2,
-      'chansey-wheel-cerulean': 2,
-      'chansey-wheel-vermilion': 5,
-      'chansey-wheel-lavender': 2,
-      'chansey-wheel-fuchsia': 2,
-    }
-
-    for (const [gameId, amount] of Object.entries(expectedCosts)) {
-      const game = allGames.find((entry) => entry.id === gameId) as
-        | PrizeWheelGameConfig
-        | undefined
-
-      expect(game).toBeDefined()
-      expect(game!.settings.cost).toEqual({
-        amount,
-        currencyType: 'league-ticket',
-      })
-      expect(game!.daily).toBe(true)
-      expect(
-        game!.requirements.some(
-          (requirement) =>
-            requirement.type === 'daily_not_completed' &&
-            requirement.targetId === gameId,
-        ),
-      ).toBe(true)
-    }
+    const leafStone = wheel.settings.slots.find((slot) =>
+      slot.rewards.some(
+        (reward) => reward.type === 'item' && reward.targetId === 'leaf-stone',
+      ),
+    )
+    expect(leafStone).toMatchObject({ percentage: 0.5, fixedPercentage: 0.5 })
+    expect(leafStone?.requirements).toContainEqual({
+      type: 'item_owned',
+      targetId: 'badge-kanto-rainbow',
+    })
+    expect(
+      wheel.settings.slots.filter((slot) => slot.id.startsWith('materials-')),
+    ).toHaveLength(4)
+    expect(
+      wheel.settings.slots.find((slot) => slot.id === 'materials-base')?.rewards,
+    ).toHaveLength(18)
+    expect(
+      wheel.settings.slots.find((slot) => slot.id === 'materials-viridian')?.rewards,
+    ).toHaveLength(18)
+    expect(
+      wheel.settings.slots.find((slot) => slot.id === 'materials-viridian')?.rewards[0],
+    ).toMatchObject({ quantity: 6 })
+    expect(wheel.settings.slots.filter((slot) => slot.id.startsWith('nuts-'))).toHaveLength(6)
+    expect(
+      wheel.settings.slots.filter((slot) => slot.id.startsWith('premium-')),
+    ).toHaveLength(8)
+    expect(wheel.settings.slots.find((slot) => slot.id === 'egg')).toMatchObject({
+      percentage: 2,
+      fixedPercentage: 2,
+    })
+    expect(wheel.settings.slots.find((slot) => slot.id === 'shiny-egg')).toMatchObject({
+      percentage: 0.05,
+      fixedPercentage: 0.05,
+    })
   })
 
   test('Chansey wheels use icon-only faces without changing Rocket wheels', () => {
@@ -1485,7 +1376,7 @@ describe('generated game data schemas', () => {
         entry.gameType === 'prize-wheel' &&
         entry.id.startsWith('chansey-wheel-'),
     )
-    expect(chanseyWheels).toHaveLength(6)
+    expect(chanseyWheels).toHaveLength(1)
     expect(
       chanseyWheels.every((entry) => entry.settings.showSlotLabels === false),
     ).toBe(true)

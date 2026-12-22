@@ -85,7 +85,7 @@ const pokePowderItems: Item[] = [
   },
 ]
 
-const dyeNutItems: Item[] = [
+const apricornItems: Item[] = [
   ['red', 'red'],
   ['blue', 'blue'],
   ['yellow', 'yellow'],
@@ -95,8 +95,8 @@ const dyeNutItems: Item[] = [
   ['black', 'dark'],
 ].map(([color, descriptor]) => ({
   id: `nut-${color}`,
-  name: `${color[0].toUpperCase()}${color.slice(1)} Nut`,
-  description: `A ${descriptor} nut crushed into crafting dye.`,
+  name: `${color[0].toUpperCase()}${color.slice(1)} Apricorn`,
+  description: `A ${descriptor} Apricorn used to make crafting dye.`,
   category: 'misc' as const,
   spriteId: `materials/nut-${color}`,
   hueRotate: 0,
@@ -629,7 +629,7 @@ export const artisanItems: Item[] = [
     hueRotate: 0,
     sellValue: 10,
   },
-  ...dyeNutItems,
+  ...apricornItems,
   ...driedDyeItems,
   ...pokePowderItems,
 ]

@@ -21291,16 +21291,22 @@
     "10314": {
       "home": {
         "normal": "/sprites/pokemon/home/normal/10314.avif",
-        "shiny": "/sprites/pokemon/home/shiny/10314.avif"
+        "shiny": "/sprites/pokemon/home/shiny/10314.avif",
+        "female": "/sprites/pokemon/home/female/10314.avif",
+        "shinyFemale": "/sprites/pokemon/home/shiny-female/10314.avif"
       },
       "genV": {
         "front": {
           "normal": "/sprites/pokemon/gen-v/front/normal/10314.avif",
-          "shiny": "/sprites/pokemon/gen-v/front/shiny/10314.avif"
+          "shiny": "/sprites/pokemon/gen-v/front/shiny/10314.avif",
+          "female": "/sprites/pokemon/gen-v/front/female/10314.avif",
+          "shinyFemale": "/sprites/pokemon/gen-v/front/shiny-female/10314.avif"
         },
         "back": {
           "normal": "/sprites/pokemon/gen-v/back/normal/10314.avif",
-          "shiny": "/sprites/pokemon/gen-v/back/shiny/10314.avif"
+          "shiny": "/sprites/pokemon/gen-v/back/shiny/10314.avif",
+          "female": "/sprites/pokemon/gen-v/back/female/10314.avif",
+          "shinyFemale": "/sprites/pokemon/gen-v/back/shiny-female/10314.avif"
         }
       }
     },
@@ -21477,22 +21483,6 @@
         "back": {
           "normal": "/sprites/pokemon/gen-v/back/normal/10325.avif",
           "shiny": "/sprites/pokemon/gen-v/back/shiny/10325.avif"
-        }
-      }
-    },
-    "10326": {
-      "home": {
-        "normal": "/sprites/pokemon/home/normal/10326.avif",
-        "shiny": "/sprites/pokemon/home/shiny/10326.avif"
-      },
-      "genV": {
-        "front": {
-          "normal": "/sprites/pokemon/gen-v/front/normal/10326.avif",
-          "shiny": "/sprites/pokemon/gen-v/front/shiny/10326.avif"
-        },
-        "back": {
-          "normal": "/sprites/pokemon/gen-v/back/normal/10326.avif",
-          "shiny": "/sprites/pokemon/gen-v/back/shiny/10326.avif"
         }
       }
     },

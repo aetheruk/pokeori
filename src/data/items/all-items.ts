@@ -19,6 +19,7 @@ import { abilityPatchItems } from './entries/ability-patches'
 import { researchItems } from './entries/research'
 import { boosterPackItems } from './entries/booster-packs'
 import { artisanItems } from './entries/artisan'
+import { natureHerbItems } from './entries/nature-herbs'
 
 export const items: Item[] = [
   ...keyItems,
@@ -31,6 +32,7 @@ export const items: Item[] = [
   ...badgeItems,
   ...binderItems,
   ...encounterItems,
+  ...natureHerbItems,
   ...megaStones,
   ...valuableItems,
   ...evolutionItems,
@@ -43,3 +45,24 @@ export const items: Item[] = [
   ...boosterPackItems,
   ...artisanItems,
 ]
+
+export const itemsById: ReadonlyMap<string, Item> = new Map(
+  items.map((item) => [item.id, item]),
+)
+
+export const itemsByMoveId: ReadonlyMap<string, Item> = new Map(
+  items
+    .filter((item): item is Item & { moveId: string } => Boolean(item.moveId))
+    .map((item) => [item.moveId, item]),
+)
+
+export function getItemById(itemId: string): Item | undefined {
+  return itemsById.get(itemId)
+}
+
+export function getItemByMoveId(
+  moveId: string | null | undefined,
+): Item | undefined {
+  if (!moveId) return undefined
+  return itemsByMoveId.get(moveId)
+}

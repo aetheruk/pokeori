@@ -6,6 +6,7 @@ import { pewterCityBattles } from './entries/pewter-city'
 import { mtMoonBattles } from './entries/mt-moon'
 import { ceruleanCityBattles } from './entries/cerulean-city'
 import { vermilionCityBattles } from './entries/vermilion-city'
+import { kantoStarterHabitatBattles } from './entries/kanto-starter-habitats'
 import { ssAnneBattles } from './entries/ss-anne'
 import { diglettsCaveBattles } from './entries/digletts-cave'
 import { route10Battles } from './entries/route-10'
@@ -33,11 +34,21 @@ import { pokemonMansionBattles } from './entries/pokemon-mansion'
 import { victoryRoadBattles } from './entries/victory-road'
 import { indigoPlateauBattles } from './entries/indigo-plateau'
 import { ceruleanCaveBattles } from './entries/cerulean-cave'
+import { route29Battles } from './entries/route-29'
+import { route30Battles } from './entries/route-30'
+import { route31Battles } from './entries/route-31'
+import { route32Battles } from './entries/route-32'
+import { ruinsOfAlphBattles } from './entries/ruins-of-alph'
+import { newRootsBattles } from '../new-roots-challenge'
+import { violetGymBattles } from './entries/violet-gym'
+import { sproutTowerBattles } from './entries/sprout-tower'
+import { darkCaveWestBattles } from './entries/dark-cave-west'
+import { darkCaveEastBattles } from './entries/dark-cave-east'
+import { newBarkTownBattles } from './entries/new-bark-town'
 import { pvpBattles } from './entries/pvp'
 import { secretBattles } from './entries/secret'
 import { specialEventBattles } from './entries/special-events'
 import { gymLeaderChronicleBattles } from './entries/gym-leader-chronicles'
-import { testBattles } from './entries/test'
 import { BATTLE_LEVEL_CAP_OVERRIDES } from './level-cap-overrides'
 
 export * from '../types'
@@ -50,6 +61,7 @@ const authoredBattles: BattleConfig[] = [
   ...mtMoonBattles,
   ...ceruleanCityBattles,
   ...vermilionCityBattles,
+  ...kantoStarterHabitatBattles,
   ...ssAnneBattles,
   ...diglettsCaveBattles,
   ...route10Battles,
@@ -75,11 +87,21 @@ const authoredBattles: BattleConfig[] = [
   ...victoryRoadBattles,
   ...indigoPlateauBattles,
   ...ceruleanCaveBattles,
+  ...route29Battles,
+  ...route30Battles,
+  ...route31Battles,
+  ...route32Battles,
+  ...ruinsOfAlphBattles,
+  ...sproutTowerBattles,
+  ...violetGymBattles,
+  ...newRootsBattles,
+  ...darkCaveWestBattles,
+  ...darkCaveEastBattles,
+  ...newBarkTownBattles,
   ...pvpBattles,
   ...secretBattles,
   ...specialEventBattles,
   ...gymLeaderChronicleBattles,
-  ...testBattles,
 ]
 
 /**
@@ -91,3 +113,14 @@ export const battles: BattleConfig[] = authoredBattles.map((battle) => {
   const levelCap = BATTLE_LEVEL_CAP_OVERRIDES[battle.id]
   return typeof levelCap === 'number' ? { ...battle, levelCap } : battle
 })
+
+const BATTLE_BY_ID = new Map<string, BattleConfig>(
+  battles.map((battle) => [battle.id, battle]),
+)
+
+export function getBattleById(
+  id: string | null | undefined,
+): BattleConfig | undefined {
+  if (!id) return undefined
+  return BATTLE_BY_ID.get(id)
+}

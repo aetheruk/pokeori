@@ -48,6 +48,7 @@ const pokemonCriteriaSchema = z
     isRadiant: z.boolean().optional(),
     identified: z.boolean().optional(),
     partner: z.boolean().optional(),
+    firstPartner: z.boolean().optional(),
     form: z.string().optional(),
     formId: z.string().optional(),
     stats: statRequirementsSchema.optional(),
@@ -58,10 +59,12 @@ const pokemonCriteriaSchema = z
 
 const battleTeamCheckSchema = z
   .object({
-    position: z.union([z.number().int().min(1).max(6), z.literal('any')]),
+    position: z.union([z.number().int().min(1).max(6), z.literal('any'), z.literal('all')]),
     speciesId: z.number().int().positive().optional(),
     formId: z.string().optional(),
     type: z.string().optional(),
+    typeExceptionAbilityId: z.string().min(1).optional(),
+    typeExceptionItemId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),
@@ -76,7 +79,9 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       type: z.enum([
         'user_level',
         'item_owned',
+        'egg_owned',
         'currency_owned',
+        'mom_bank_balance',
         'pokemon_owned',
         'card_collected_total',
         'card_collected_set',
@@ -91,6 +96,7 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
         'date_range',
         'battle_result',
         'location_encounter_result',
+        'location_catch_streak',
         'game_result',
         'field_research_result',
         'expedition_result',
@@ -158,7 +164,18 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       label: z.string().optional(),
       conditions: z.array(taskConditionSchema).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((condition) => condition.type !== 'location_catch_streak' || (
+      typeof condition.targetId === 'string' &&
+      condition.targetId.trim().length > 0 &&
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0
+    ), 'A catch streak requires one catch location ID and a positive integer count')
+    .refine((condition) => condition.type !== 'mom_bank_balance' || (
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0 &&
+      !condition.consume
+    ), 'A savings requirement needs a positive whole-number minimum and does not deduct funds'),
 )
 
 export const rewardSchema = z
@@ -179,6 +196,7 @@ export const rewardSchema = z
       'pokemon_experience',
       'guild_membership',
       'guild_xp',
+      'egg',
     ]),
     targetId: z.union([z.string(), z.number()]).optional(),
     skill: z.string().optional(),
@@ -192,6 +210,16 @@ export const rewardSchema = z
     label: z.string().optional(),
     icon: taskIconSchema.optional(),
     pokemonData: z.record(z.string(), z.unknown()).optional(),
+    eggData: z
+      .object({
+        rarity: z.string().refine(isPokemonRarityId, 'Invalid Pokemon rarity').optional(),
+        sourceResearchId: z.string().optional(),
+        sourceBackground: z.string().optional(),
+        sourceRegion: z.string().optional(),
+        sourceLocation: z.string().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
 
@@ -305,6 +333,7 @@ const rockPushPrizeSchema = rockPushPositionSchema
     itemId: z.string().min(1),
     quantity: z.number().int().positive().optional(),
     reward: rewardSchema.optional(),
+    bonusRewards: z.array(rewardSchema).optional(),
     requirements: z.array(taskConditionSchema).optional(),
   })
   .strict()
@@ -654,6 +683,8 @@ const gridPuzzleSettingsSchema = z.union([
       timeLimit: z.number().positive().optional(),
       maxMoves: z.number().int().positive().optional(),
       lives: z.number().int().min(1).max(20).optional(),
+      orderedBattleWaves: z.boolean().optional(),
+      orderedBattleCashOut: z.boolean().optional(),
       winCondition: z.object({
         type: z.literal('activity-successes'),
         count: z.number().int().min(1).max(20),
@@ -663,11 +694,29 @@ const gridPuzzleSettingsSchema = z.union([
     })
     .passthrough()
     .superRefine((settings, ctx) => {
-      if (!settings.winCondition) return
-      const availableActivities = [
+      const activityObjects = [
         ...(settings.objects || []),
         ...(settings.screens || []).flatMap((screen) => screen.objects || []),
-      ].filter((object) => object.interaction).length
+      ].filter((object) => object.interaction)
+      if (settings.orderedBattleCashOut && (!settings.orderedBattleWaves || settings.winCondition || !settings.screens?.some((screen) => screen.winTiles?.length))) {
+        ctx.addIssue({ code: 'custom', path: ['orderedBattleCashOut'], message: 'Cash-out waves require ordered battles and an exit tile instead of an automatic win' })
+      }
+      if (settings.orderedBattleWaves) {
+        const uniqueBattles = new Set(activityObjects.flatMap(({ interaction }) =>
+          interaction?.type === 'battle' && interaction.victory === 'clear' ? [interaction.targetId] : [],
+        ))
+        if (!activityObjects.length || settings.lives !== 1 ||
+          uniqueBattles.size !== activityObjects.length ||
+          (!settings.orderedBattleCashOut && settings.winCondition?.count !== activityObjects.length)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['orderedBattleWaves'],
+            message: 'Ordered battle waves require one life and a distinct battle for every required activity',
+          })
+        }
+      }
+      if (!settings.winCondition) return
+      const availableActivities = activityObjects.length
       if (settings.winCondition.count > availableActivities) {
         ctx.addIssue({
           code: 'custom',
@@ -765,6 +814,7 @@ const gridPuzzleSettingsSchema = z.union([
       timeLimit: z.number().positive().optional(),
       maxMoves: z.number().int().positive().optional(),
       revealDurationMs: z.number().int().min(250).max(10000).optional(),
+      light: z.boolean().optional(),
       winRate: z.number().positive().optional(),
       themeColour: z.string().min(1).optional(),
       background: z.string().optional(),
@@ -1359,16 +1409,27 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .passthrough(),
   'tcg-battle': z
     .object({
-      deckFormat: z.enum(['baby', 'champions', 'masters']),
       requiredSeries: z.string().min(1),
       battleMode: z.enum(['pve', 'pvp']).optional(),
       matchmakingModes: z.array(z.enum(['friendly', 'quick'])).min(1).optional(),
       opponentDeckCardIds: z.array(z.string().min(1)).length(15).optional(),
       opponentEnergyType: z.string().min(1).optional(),
       themeColour: z.string().min(1).optional(),
+      opponentTrainerIcon: z.string().min(1).optional(),
+      cost: z
+        .object({ amount: z.number().positive(), currencyType: z.literal('crystals') })
+        .strict()
+        .optional(),
     })
     .superRefine((settings, context) => {
       if (settings.battleMode === 'pvp') {
+        if (settings.cost !== undefined) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['cost'],
+            message: 'PVP TCG battles cannot charge an entry fee.',
+          })
+        }
         if (!settings.matchmakingModes?.length) {
           context.addIssue({
             code: z.ZodIssueCode.custom,
@@ -1530,6 +1591,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       paletteSize: z.number().int().min(2).max(16).optional(),
     })
     .strict(),
+  'rock-smash': z.object({}).strict(),
   'procedure-order': z
     .object({
       cards: z

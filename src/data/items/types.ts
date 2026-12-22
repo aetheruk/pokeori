@@ -41,6 +41,8 @@ export interface BattleEffect {
     | 'reveal-stance'
     | 'z-move'
     | 'damage-block'
+    | 'damage-dealt-heal'
+    | 'type-immunity-until-hit'
     | 'ev-training'
     | 'held-stat-multiplier'
     | 'type-damage-boost'
@@ -48,8 +50,11 @@ export interface BattleEffect {
     | 'attack-status-chance'
     | 'crit-chance-multiplier'
     | 'reward-multiplier'
+    | 'pokemon-research-xp-bonus'
     | 'item-charge'
   healAmount?: number // For potions - flat HP restore
+  healPercent?: number // Percentage of the holder's max HP restored by a held effect
+  damageHealFraction?: number // Share of direct HP damage restored to the holder
   reviveHpPercent?: number // For Revive-style items used on a fainted Pokemon
   healFull?: boolean // For Max Potion - restore to full
   buffStat?: BattleStatType | 'crit' // Which stat to buff
@@ -59,6 +64,7 @@ export interface BattleEffect {
   zMoveStance?: 'power' | 'speed' | 'tech' // Legacy stance-specific Z-Move item data
   clearStatus?: string | string[] | 'all' // Status ID to clear, array of IDs, or 'all'
   blockAmount?: number // For held items that prevent a fixed amount of incoming damage
+  hitsToBreak?: number // Positive direct hits needed to break a type-immunity held item
   trainingStat?: PokemonStatType // For held training bands
   statPenaltyPercent?: number // Battle stat reduction while held
   evAmount?: number // EVs granted on battle success
@@ -76,6 +82,7 @@ export interface BattleEffect {
   inactiveWhenTransformed?: boolean // Suppresses the effect after the holder transforms
   rewardType?: 'wild-battle-candy' // Reward category affected by a held multiplier
   rewardMultiplier?: number // Multiplier applied to the configured reward category
+  rewardBonus?: number // Flat Pokémon research XP added on eligible battle wins
   rewardChance?: number // Chance for a configured reward multiplier to activate
   chargeOn?: 'hit-by-type' | 'damage-during-time' // How a held charge item gains charge
   chargeAmount?: number // Percent charge gained per matching trigger
@@ -110,7 +117,8 @@ export interface HeldItemConfig {
   trigger: HeldItemTrigger
   consumeOnUse: boolean
   consumeChance?: number
-  consumeTrigger?: 'activation' | 'battle-win' | 'attack'
+  consumeTrigger?: 'activation' | 'battle-win' | 'battle-end' | 'attack'
+  confuseIfNatureDislikes?: 'dry'
   effect: BattleEffect
 }
 
@@ -164,6 +172,8 @@ export interface Item {
     maxLevel?: number // Item can only be used if pokemon level is less than or equal to this (actually, usually it's "less than", but let's define it as "up to this level")
     minLevel?: number
     changeNature?: NatureName
+    /** Bonus nature roll when starting a standard catch encounter. */
+    encounterNature?: NatureName
     changeForm?: {
       transitions: {
         fromFormId: string
@@ -206,6 +216,7 @@ export interface Item {
       id: string
       minLevel?: number
     }
+    unlockResearchTmsThroughLevel?: 3 | 4 | 5
     grantPokemonResearchXp?: {
       formId?: string
       amount: number | { min: number; max: number }
@@ -218,6 +229,15 @@ export interface Item {
     grantRandomGems?: {
       min: number
       max: number
+    }
+    grantRandomDyeNuts?: {
+      min: number
+      max: number
+    }
+    grantRandomPoolItems?: {
+      min: number
+      max: number
+      itemIds: readonly string[]
     }
   }
   battleEffect?: BattleEffect // New: for battle-usable items
@@ -466,6 +486,12 @@ export function isEncounterSpawnItem(
   return isRepelItemId(item.id) || isTypeLureItem(item)
 }
 
+export function isCatchEncounterSpawnItem(
+  item: Pick<Item, 'id' | 'category' | 'effects'>,
+): boolean {
+  return isEncounterSpawnItem(item) || Boolean(item.effects?.encounterNature)
+}
+
 export function isMidEncounterUsableItem(
   item: Pick<Item, 'id' | 'category' | 'effects'>,
 ): boolean {
@@ -478,6 +504,7 @@ export function isEncounterUtilityItem(
   item: Pick<Item, 'id' | 'category' | 'effects'>,
 ): boolean {
   if (isSecondChanceEncounterItem(item)) return true
+  if (item.effects?.encounterNature) return true
   if (ENCOUNTER_UTILITY_ITEMS.has(item.id)) return true
   return item.category === 'misc' && isTypeLureItem(item)
 }
@@ -505,7 +532,10 @@ export function getInventoryDisplayPlacement(item: Item): {
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||
+    item.effects?.unlockResearchTmsThroughLevel ||
     item.effects?.grantRandomPokemonMaterials ||
+    item.effects?.grantRandomDyeNuts ||
+    item.effects?.grantRandomPoolItems ||
     item.effects?.openRewards
   ) {
     return { group: 'training', subCategory: 'trainer' }

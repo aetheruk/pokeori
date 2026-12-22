@@ -2,17 +2,18 @@
 
 import { BookOpen, Compass, Hammer, PackageOpen, User } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { TbPokeball } from 'react-icons/tb'
 import { BrandLockup } from '@/components/game/shared/BrandLockup'
 import { NavigationPending } from '@/components/game/navigation-pending'
 import { GridPlayerSprite } from '@/components/game/shared/grid-player-sprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useNavigationTrainer } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import { getIcon } from '@/data/user'
+import { prefetchRouteIntent } from '@/app/(frontend)/store/game-account-store'
 import { cn } from '@/lib/utils'
 import { scheduleBodyPointerEventsRestore } from '@/utilities/ui/pointer-events'
 
@@ -59,14 +60,24 @@ const navItems: NavItem[] = [
 
 export function GameNavigation() {
   const pathname = usePathname()
-  const { playSfx } = useAudio()
-  const { user } = useUser()
+  const router = useRouter()
+  const { playSfx } = useAudioActions()
+  const user = useNavigationTrainer()
   const [tapPulse, setTapPulse] = useState<{
     href: string
     id: number
   } | null>(null)
+  const [prefetchIntent, setPrefetchIntent] = useState<string | null>(null)
+  const [latestMobileNavigation, setLatestMobileNavigation] = useState<string | null>(null)
   const tapPulseId = useRef(0)
   const tapPulseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const warmNavigationTarget = (href: string) => {
+    setPrefetchIntent(href)
+    if (pathname !== href) {
+      prefetchRouteIntent(href)
+    }
+  }
 
   useEffect(() => {
     return scheduleBodyPointerEventsRestore()
@@ -116,7 +127,9 @@ export function GameNavigation() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={true}
+                prefetch={prefetchIntent === item.href}
+                onPointerEnter={() => warmNavigationTarget(item.href)}
+                onFocus={() => warmNavigationTarget(item.href)}
                 onClick={playSelectSfx}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
@@ -149,7 +162,9 @@ export function GameNavigation() {
           </div>
           <Link
             href="/game"
-            prefetch={true}
+            prefetch={prefetchIntent === '/game'}
+            onPointerEnter={() => warmNavigationTarget('/game')}
+            onFocus={() => warmNavigationTarget('/game')}
             className="game-focus-ring relative flex items-center justify-center gap-3 overflow-hidden rounded-md px-2 py-2 transition-colors hover:bg-game-surface lg:justify-start"
           >
             <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
@@ -194,10 +209,21 @@ export function GameNavigation() {
             <Link
               key={item.href}
               href={item.href}
-              prefetch={true}
+              // Keep startup light, then warm only the section the player is
+              // about to open. On touch, pointer enter/down fire before click.
+              prefetch={prefetchIntent === item.href}
               onClick={() => handleMobileNavClick(item.href)}
+              onNavigate={() => setLatestMobileNavigation(item.href)}
+              onPointerEnter={() => warmNavigationTarget(item.href)}
+              onFocus={() => warmNavigationTarget(item.href)}
               onPointerDownCapture={(event) => {
                 event.currentTarget.setAttribute('data-pointer-focus', 'true')
+                // Touch has no useful hover lead time, so start the route
+                // request directly before the link's click navigation runs.
+                if (event.pointerType === 'touch') {
+                  router.prefetch(item.href)
+                }
+                warmNavigationTarget(item.href)
               }}
               onBlur={(event) => {
                 event.currentTarget.removeAttribute('data-pointer-focus')
@@ -244,7 +270,7 @@ export function GameNavigation() {
                   <item.icon className="h-8 w-8" />
                 )}
               </span>
-              <NavigationPending />
+              <NavigationPending mobile showPending={latestMobileNavigation === item.href} />
             </Link>
           )
         })}

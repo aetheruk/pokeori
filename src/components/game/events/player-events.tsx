@@ -1,73 +1,70 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import useSWR from 'swr'
+import { Button } from '@/components/ui/button'
+import { ApiResponseError, getApiErrorStatus } from '@/utilities/auth/session-policy'
 import { ExploreCard } from '@/components/game/features/explore/ExploreCard'
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { getPlayerEvents } from '@/utilities/events/actions'
+import type { getPlayerEvents } from '@/utilities/events/actions'
 import type { RequirementData } from '@/utilities/requirements'
 
 export type PlayerEventsSnapshot = Awaited<ReturnType<typeof getPlayerEvents>>
 
-export function usePlayerEvents(initialData: PlayerEventsSnapshot | null = null) {
-  const [data, setData] = useState<Awaited<
-    ReturnType<typeof getPlayerEvents>
-  > | null>(initialData)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let disposed = false
-    let timer: ReturnType<typeof setTimeout>
-    const refresh = async () => {
-      clearTimeout(timer)
-      try {
-        const next = await getPlayerEvents()
-        if (disposed) return
-        setData(next)
-        setError('')
-        const boundaries = next.announcements
-          .flatMap((event) => [
-            Date.parse(event.startAt),
-            Date.parse(event.endAt),
-          ])
-          .filter((time) => time > Date.now())
-        const delay = Math.max(
-          1000,
-          Math.min(30000, ...boundaries.map((time) => time - Date.now() + 50)),
-        )
-        timer = setTimeout(() => void refresh(), delay)
-      } catch {
-        if (!disposed) {
-          setError(
-            'Event updates are unavailable. Actions will recheck availability.',
-          )
-          timer = setTimeout(() => void refresh(), 30000)
-        }
-      }
-    }
-    const onRefresh = () => {
-      if (!document.hidden) void refresh()
-    }
-    void refresh()
-    window.addEventListener('focus', onRefresh)
-    window.addEventListener('game-events-refresh', onRefresh)
-    return () => {
-      disposed = true
-      clearTimeout(timer)
-      window.removeEventListener('focus', onRefresh)
-      window.removeEventListener('game-events-refresh', onRefresh)
-    }
-  }, [])
-  return { data, error }
+const EVENT_FEED_URL = '/api/game/events'
+const EVENT_FEED_ERROR = 'Event updates are unavailable. Actions will recheck availability.'
+
+async function fetchPlayerEvents(): Promise<PlayerEventsSnapshot> {
+  const response = await fetch(EVENT_FEED_URL, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new ApiResponseError(EVENT_FEED_ERROR, response.status)
+  return response.json()
 }
+
+function nextEventRefresh(data?: PlayerEventsSnapshot) {
+  const now = Date.now()
+  const boundaries = (data?.announcements ?? [])
+    .flatMap((event) => [Date.parse(event.startAt), Date.parse(event.endAt)])
+    .filter((time) => time > now)
+  return Math.max(1000, Math.min(30000, ...boundaries.map((time) => time - now + 50)))
+}
+
+export function usePlayerEvents(userId: string) {
+  // Keep the last successful feed on tab revisits, never across players.
+  // A separate HTTP read cannot queue in front of gameplay Server Actions.
+  const { data, error, mutate } = useSWR<PlayerEventsSnapshot>(
+    [EVENT_FEED_URL, userId],
+    fetchPlayerEvents,
+    {
+      dedupingInterval: 5000,
+      refreshInterval: nextEventRefresh,
+      shouldRetryOnError: (failure) => getApiErrorStatus(failure) !== 401,
+      errorRetryCount: 2,
+      errorRetryInterval: 30000,
+    },
+  )
+  const retry = useCallback(() => { void mutate().catch(() => {}) }, [mutate])
+  useEffect(() => {
+    window.addEventListener('game-events-refresh', retry)
+    return () => window.removeEventListener('game-events-refresh', retry)
+  }, [retry])
+  return { data, error: error ? EVENT_FEED_ERROR : '', retry }
+}
+
 export function PlayerEventsCard({
   data,
   error,
+  retry,
   userData,
   trainerName,
   playSelectSfx,
-}: ReturnType<typeof usePlayerEvents> & {
+}: Pick<ReturnType<typeof usePlayerEvents>, 'data' | 'error'> & {
+  retry?: () => void
   userData: RequirementData
   trainerName: string
   playSelectSfx: () => void
@@ -153,9 +150,10 @@ export function PlayerEventsCard({
       >
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-8 md:p-6">
           {error && (
-            <p role="status" className="text-sm text-game-muted">
-              {error}
-            </p>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-game-muted">
+              <p role="status">{error}</p>
+              {retry && <Button type="button" variant="outline" onClick={retry}>Retry events</Button>}
+            </div>
           )}
           {data?.announcements.map((event) => (
             <article

@@ -3,8 +3,8 @@ import type { RhythmConfig } from '../types'
 export const gymLeaderChronicleRhythmEntries: RhythmConfig[] = [
   {
     id: 'chronicle-v2-misty-finale-rehearsal',
-    name: 'Stay With the Routine',
-    description: "Keep Misty in step with her sisters' water-show choreography without turning every cue into a battle command.",
+    name: 'From the Top',
+    description: 'Follow Daisy’s count so Starmie takes the turn after Lily has cleared the water.',
     category: 'Secret',
     subCategory: 'Misty Chronicle',
     icon: { type: 'pokemon', id: '121' },

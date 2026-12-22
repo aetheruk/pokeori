@@ -88,9 +88,16 @@ const nextConfig = {
         hostname: 'images.scrydex.com',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'assets.tcgdex.net',
+        pathname: '/**',
+      },
     ],
     // Optimize images with modern formats
     formats: ['image/avif', 'image/webp'],
+    // Keep the persistent runtime optimizer cache bounded to 1 GiB.
+    maximumDiskCacheSize: 1024 * 1024 * 1024,
     // Device sizes for responsive images
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
@@ -115,6 +122,9 @@ const nextConfig = {
   },
   serverExternalPackages: [
     'payload',
+    // Bundle the Next integration so Turbopack can process Payload UI SCSS.
+    // Loading it as a runtime external breaks the standalone admin routes.
+    '@payloadcms/graphql',
     '@payloadcms/db-mongodb',
     '@payloadcms/email-resend',
     'graphql',

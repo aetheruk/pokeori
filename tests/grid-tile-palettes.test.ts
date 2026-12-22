@@ -563,37 +563,6 @@ describe('shared grid sprite sets', () => {
             'wooden-interior',
         ),
     ).toBe(true)
-    const course = spatialGames.find((game) => game.id === 'grid-adventure-test')
-    expect(course?.subCategory).toBe('Test')
-    expect(course?.requirements).toEqual([])
-    expect(
-      spatialGames
-        .filter((game) => game.subCategory === 'Test')
-        .map((game) => game.id),
-    ).toEqual([
-      'grid-adventure-test',
-      'grid-adventure-celadon-game-corner-test',
-    ])
-  })
-
-  test('combined grid course references five Route 1 battles and its success threshold', () => {
-    const course = allGames.find((game) => game.id === 'grid-adventure-test')
-    const objects = course?.settings.screens?.flatMap((screen) => screen.objects || []) || []
-    expect(objects).toHaveLength(5)
-    expect(objects.map((object) => object.interaction?.type)).toEqual(
-      Array(5).fill('battle'),
-    )
-    expect(new Set(objects.map((object) => object.interaction?.targetId))).toEqual(
-      new Set(['route-1-battle']),
-    )
-    expect(course?.settings.winCondition).toEqual({
-      type: 'activity-successes',
-      count: 3,
-    })
-    for (const object of objects) {
-      expect(object.interaction?.victory).toBe('clear')
-      expect(battles.some((battle) => battle.id === object.interaction?.targetId)).toBe(true)
-    }
   })
 
   test('Rocket Slots becomes a two-room adventure after High Stakes unlocks', () => {

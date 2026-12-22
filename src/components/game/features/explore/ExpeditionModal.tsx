@@ -26,11 +26,11 @@ import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { battles } from '@/data/battles'
-import { allGames } from '@/data/games'
-import { items } from '@/data/items'
-import { locations } from '@/data/locations'
-import { type TaskIcon, tasks } from '@/data/tasks'
+import { getBattleById } from '@/data/battles'
+import { getGameById } from '@/data/games'
+import { getItemById } from '@/data/items'
+import { getLocationById } from '@/data/locations'
+import { getTaskById, type TaskIcon } from '@/data/tasks'
 import { cn } from '@/lib/utils'
 import {
   getPokemonForm,
@@ -104,7 +104,7 @@ function getActivityMeta(
   activityId: string,
 ): { name?: string; description?: string; icon?: TaskIcon } {
   if (activityType === 'battle') {
-    const entry = battles.find((battle) => battle.id === activityId)
+    const entry = getBattleById(activityId)
     return {
       name: entry?.name,
       description: entry?.description,
@@ -113,7 +113,7 @@ function getActivityMeta(
   }
 
   if (activityType === 'location') {
-    const entry = locations.find((location) => location.id === activityId)
+    const entry = getLocationById(activityId)
     return {
       name: entry?.name,
       description: entry?.description,
@@ -122,7 +122,7 @@ function getActivityMeta(
   }
 
   if (activityType === 'game' || activityType === 'field-research') {
-    const entry = allGames.find((game) => game.id === activityId)
+    const entry = getGameById(activityId)
     return {
       name: entry?.name,
       description: entry?.description,
@@ -131,7 +131,7 @@ function getActivityMeta(
   }
 
   if (activityType === 'task') {
-    const entry = tasks.find((task) => task.id === activityId)
+    const entry = getTaskById(activityId)
     return {
       name: entry?.name,
       description: entry?.description,
@@ -243,7 +243,7 @@ function getStepActivityDetails(
   }
 
   if (activityType === 'battle') {
-    const entry = battles.find((battle) => battle.id === activityId)
+    const entry = getBattleById(activityId)
     if (!entry?.enemyTeam?.length) {
       return null
     }
@@ -259,7 +259,7 @@ function getStepActivityDetails(
   }
 
   if (activityType === 'location') {
-    const entry = locations.find((location) => location.id === activityId)
+    const entry = getLocationById(activityId)
     if (!entry?.encounters?.length) {
       return null
     }
@@ -336,7 +336,9 @@ function ExpeditionModalContent({
   const maxLosses = activeRun?.maxLosses ?? expedition?.maxLosses ?? 0
   const livesLeft = Math.max(0, maxLosses - losses)
   const canFail = expedition?.canFail !== false
-  const mapItem = items.find((entry) => entry.id === expedition?.mapItemId)
+  const mapItem = expedition?.mapItemId
+    ? getItemById(expedition.mapItemId)
+    : undefined
   const hasExpeditionStats = !!expeditionResult
   const canAbandonExpedition =
     !!activeRun &&

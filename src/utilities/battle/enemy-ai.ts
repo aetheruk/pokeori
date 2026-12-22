@@ -9,7 +9,7 @@ import {
 } from '@/data/moves'
 import type { MoveConfig } from '@/data/moves'
 import type { BattleAiProfileId } from '@/data/types'
-import { items, type Item } from '@/data/items'
+import { getItemById, type Item } from '@/data/items'
 import type { WeatherType } from '@/data/weather'
 import type { BattlePokemon, BattleStance, BattleState } from './types'
 import {
@@ -18,6 +18,7 @@ import {
 } from './weather-effects'
 import { applyStanceDisable, getDisabledStanceMessage } from './stance-disable'
 import { getEffectiveBattleTypes } from './tera'
+import { getSameTypeMoveMultiplier } from './stab'
 import {
   DEFAULT_STAT_STAGES,
   clampStatStage,
@@ -37,6 +38,7 @@ import {
   getSecondaryStatusStatusPreventionMessage,
   getSecondaryStatusSwitchPreventionMessage,
 } from './secondary-statuses'
+import { isPreDamageDefensiveSecondaryStatus } from './secondary-statuses'
 import { resolveMoveContest, shouldFailMoveFromStance } from './move-contest'
 import { resolveStance } from './turn-resolution'
 import { resolveHiddenPower } from './hidden-power'
@@ -375,11 +377,13 @@ function getBestAttackTypeForDamage(params: {
 } {
   const { move, attacker, defender, weather } = params
   const effectiveAttackerTypes = getEffectiveBattleTypes(attacker)
-  const attackTypes = move
-    ? getMoveAttackTypes(move, attacker, weather)
-    : effectiveAttackerTypes.length
-      ? effectiveAttackerTypes.map((type) => type.toLowerCase())
-      : ['normal']
+  const attackTypes = attacker.teraTypeOverride
+    ? [attacker.teraTypeOverride]
+    : move
+      ? getMoveAttackTypes(move, attacker, weather)
+      : effectiveAttackerTypes.length
+        ? effectiveAttackerTypes.map((type) => type.toLowerCase())
+        : ['normal']
 
   let best = {
     attackType: attackTypes[0] || 'normal',
@@ -396,8 +400,10 @@ function getBestAttackTypeForDamage(params: {
       weather,
     })
     const weatherMultiplier = getWeatherAttackMultiplier(attackType, weather)
-    const score = typeEffectiveness * weatherMultiplier
-    const bestScore = best.typeEffectiveness * best.weatherMultiplier
+    const score = typeEffectiveness * weatherMultiplier *
+      getSameTypeMoveMultiplier(attacker, attackType, move?.id)
+    const bestScore = best.typeEffectiveness * best.weatherMultiplier *
+      getSameTypeMoveMultiplier(attacker, best.attackType, move?.id)
     if (score > bestScore) {
       best = { attackType, typeEffectiveness, weatherMultiplier }
     }
@@ -667,17 +673,18 @@ function estimateDamageScore(params: {
 
   const attackStat = Math.max(1, statForStance(attacker, stance, true))
   const defenseStat = Math.max(1, statForStance(defender, stance, false))
-  const typeInfo = attackType
+  const resolvedAttackType = attacker.teraTypeOverride || attackType
+  const typeInfo = resolvedAttackType
     ? {
-        attackType,
+        attackType: resolvedAttackType,
         typeEffectiveness: getAiTypeEffectiveness({
           attacker,
           defender,
-          attackType,
+          attackType: resolvedAttackType,
           move,
           weather,
         }),
-        weatherMultiplier: getWeatherAttackMultiplier(attackType, weather),
+        weatherMultiplier: getWeatherAttackMultiplier(resolvedAttackType, weather),
       }
     : getBestAttackTypeForDamage({ move, attacker, defender, weather })
 
@@ -695,13 +702,7 @@ function estimateDamageScore(params: {
     typeInfo.typeEffectiveness *
     typeInfo.weatherMultiplier
 
-  const effectiveAttackerTypes = getEffectiveBattleTypes(attacker).map((type) =>
-    type.toLowerCase(),
-  )
-  const usedType = attackType || typeInfo.attackType
-  if (usedType && !effectiveAttackerTypes.includes(usedType.toLowerCase())) {
-    score *= 0.85
-  }
+  score *= getSameTypeMoveMultiplier(attacker, typeInfo.attackType, move?.id)
 
   if (attacker.status?.id === 'burn' && stance === 'power') score *= 0.5
   if (attacker.status?.id === 'frostbite' && stance === 'tech') score *= 0.5
@@ -754,11 +755,7 @@ function estimateIncomingPlayerDamage(params: {
 
 function isDefensiveProtectionMove(move: MoveConfig): boolean {
   return Boolean(
-    move.secondaryStatuses?.some(
-      (status) =>
-        (status.target === 'self-pokemon' || status.target === 'self-side') &&
-        status.effects.some((effect) => effect.type === 'damage-reduction'),
-    ),
+    move.secondaryStatuses?.some(isPreDamageDefensiveSecondaryStatus),
   )
 }
 
@@ -1199,6 +1196,13 @@ function scoreMove(params: {
   }
   if (move.nextDamageModifier)
     score += Math.max(-20, move.nextDamageModifier.percent) * 0.3
+  if (move.nextAccuracyBypass) score += 10
+  if (move.statStageEffect) {
+    const targetHasPositiveStages = Object.values(opponent.statStages ?? {}).some(
+      (stages) => stages > 0,
+    )
+    score += targetHasPositiveStages ? 18 : 4
+  }
   if (move.statusCure && self.status) score += 18
   if (move.partyRevive) score += 30
   if (move.switchEffect) score += 14
@@ -1314,11 +1318,15 @@ function scoreMoveForNeutralLoadout(params: {
     ) ||
     Boolean(move.interruptEnemyMove) ||
     Boolean(move.disableStance) ||
+    Boolean(move.statStageEffect) ||
     Boolean(move.secondaryStatuses?.length)
   const hasSelfEffect =
     Boolean(move.heal) ||
     Boolean(move.buffs?.some((buff) => (buff.target ?? 'self') === 'self')) ||
-    (Boolean(move.status) && (move.status?.target ?? move.target) === 'self')
+    (Boolean(move.status) && (move.status?.target ?? move.target) === 'self') ||
+    Boolean(move.nextDamageModifier) ||
+    Boolean(move.nextAccuracyBypass) ||
+    Boolean(move.statusCure)
 
   let score = hasDamage ? Math.max(24, move.damage * 40) : 0
   if (move.damageRange)
@@ -1429,11 +1437,17 @@ function isUncuratedOpponentStatusMove(move: MoveConfig): boolean {
   const debuffTargetsOpponent = move.debuffs?.some(
     (debuff) => (debuff.target ?? 'enemy') === 'enemy',
   )
+  const statStageEffectTargetsOpponent = Boolean(
+    move.statStageEffect &&
+      (move.target === 'enemy' ||
+        ('target' in move.statStageEffect && move.statStageEffect.target === 'enemy')),
+  )
 
   return Boolean(
     statusTargetsOpponent ||
       additionalStatusTargetsOpponent ||
-      debuffTargetsOpponent,
+      debuffTargetsOpponent ||
+      statStageEffectTargetsOpponent,
   )
 }
 
@@ -1537,6 +1551,7 @@ export function canEnemyPokemonUseAiMove(
       Boolean(move.itemUseEffect) ||
       Boolean(move.heldItemEffect) ||
       Boolean(move.nextDamageModifier) ||
+      Boolean(move.statStageEffect) ||
       Boolean(move.statusCure) ||
       Boolean(move.partyRevive) ||
       Boolean(move.switchEffect) ||
@@ -1547,6 +1562,7 @@ export function canEnemyPokemonUseAiMove(
       Boolean(move.itemUseEffect) ||
       Boolean(move.heldItemEffect) ||
       Boolean(move.nextDamageModifier) ||
+      Boolean(move.statStageEffect) ||
       Boolean(move.statusCure) ||
       Boolean(move.partyRevive) ||
       Boolean(move.switchEffect) ||
@@ -1569,6 +1585,8 @@ export function canEnemyPokemonUseAiMove(
       additionalStatusTargetsSelf ||
       debuffTargetsSelf ||
       Boolean(move.secondaryStatuses?.length) ||
+      Boolean(move.nextDamageModifier) ||
+      Boolean(move.nextAccuracyBypass) ||
       Boolean(move.selfDamage))
 
   if (!hasEnemyEffect && !hasSelfEffect) return false
@@ -2094,7 +2112,7 @@ function chooseEnemyItemAction(params: {
 
   for (const entry of state.trainerItems) {
     if (!entry.quantity || entry.quantity <= 0) continue
-    const item = items.find((candidate) => candidate.id === entry.itemId)
+    const item = getItemById(entry.itemId)
     if (!item?.battleEffect) continue
 
     const score = randomizeScore(
@@ -2415,6 +2433,7 @@ export function applyEnemyAiMoveEffects(params: {
   random?: () => number
   skipPreDamageDefensiveEffects?: boolean
   skipPrimaryHealing?: boolean
+  reflected?: boolean
 }): string[] {
   const { move, self, opponent, weather } = params
   const random = params.random ?? Math.random
@@ -2434,6 +2453,7 @@ export function applyEnemyAiMoveEffects(params: {
       if (random() * 100 >= chance) continue
 
       const target = (buff.target ?? 'self') === 'self' ? self : opponent
+      if (params.reflected && target === opponent) continue
       const targetSide = (buff.target ?? 'self') === 'self' ? 'enemy' : 'player'
       const opposingPokemon = target === self ? opponent : self
       const opposingSide = target === self ? 'player' : 'enemy'
@@ -2536,7 +2556,7 @@ export function applyEnemyAiMoveEffects(params: {
     move,
   )
   const skipTargetAddedEffects = Boolean(
-    secondaryEffectBlockMessage || suppressesAddedEffects,
+    params.reflected || secondaryEffectBlockMessage || suppressesAddedEffects,
   )
   const secondaryEffectChanceMultiplier =
     getBattleAbilitySecondaryEffectChance(self, move, 100) / 100
@@ -2789,12 +2809,7 @@ export function applyEnemyAiMoveEffects(params: {
 
   const secondaryStatuses = params.skipPreDamageDefensiveEffects
     ? move.secondaryStatuses?.filter(
-        (status) =>
-          !(
-            (status.target === 'self-pokemon' ||
-              status.target === 'self-side') &&
-            status.effects.some((effect) => effect.type === 'damage-reduction')
-          ),
+        (status) => !isPreDamageDefensiveSecondaryStatus(status),
       )
     : move.secondaryStatuses
 
@@ -2812,7 +2827,7 @@ export function applyEnemyAiMoveEffects(params: {
     )
   }
 
-  if (params.state) {
+  if (params.state && !params.reflected) {
     const runtimeEffects = applyMoveRuntimeEffects({
       move,
       state: params.state,
@@ -2835,11 +2850,7 @@ export function applyEnemyAiPreDamageDefensiveEffects(params: {
   state?: BattleState
   random?: () => number
 }): string[] {
-  const defensiveStatuses = (params.move.secondaryStatuses || []).filter(
-    (status) =>
-      (status.target === 'self-pokemon' || status.target === 'self-side') &&
-      status.effects.some((effect) => effect.type === 'damage-reduction'),
-  )
+  const defensiveStatuses = (params.move.secondaryStatuses || []).filter(isPreDamageDefensiveSecondaryStatus)
 
   if (!defensiveStatuses.length) return []
 

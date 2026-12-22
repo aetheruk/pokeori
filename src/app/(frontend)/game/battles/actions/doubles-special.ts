@@ -8,8 +8,8 @@ import { getDoublesPokemon, getDoublesSlots, processDoublesEntry, processDoubles
 import { parseBattlePowerCommand, validateCommonPowerRequirements } from '@/utilities/battle/action-validation'
 import { getSkillLevel, getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import { getUserInventoryMap, setUserInventoryMap } from '@/utilities/user-state'
-import { items } from '@/data/items'
-import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
+import { getItemById, type Item } from '@/data/items'
+import { applyBattleItemEffect, getBattleItemRarityRestriction } from '@/utilities/battle/item-effects'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
 import { activateMegaEvolution } from '../powers/mega'
 import { activateTera } from '../powers/tera'
@@ -184,14 +184,21 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
   const payload = itemActions.length || powerActions.length ? await getPayload({config:configPromise}) : null
   const inventory = payload ? await getUserInventoryMap(payload as any,user.id) : {}
   const itemCounts: Record<string,number> = {}
-  const itemDefinitions = new Map<string,(typeof items)[number]>()
+  const itemDefinitions = new Map<string, Item>()
   if (itemActions.length > 0) {
     if (state.isPvp) return {error:'Trainer items are not available in PvP.',callback:()=>'',commit:async()=>{}}
     if (state.itemsUsedThisBattle.length + itemActions.length > getBattleItemUseLimit(state,'player')) return {error:'Battle item use limit reached.',callback:()=>'',commit:async()=>{}}
     for (const action of itemActions) {
-      const item = items.find(candidate=>candidate.id===action.itemId)
+      const item = getItemById(action.itemId)
       if (!item?.battleEffect || ['tera','z-move'].includes(item.battleEffect.type)) return {error:'Choose a usable battle item.',callback:()=>'',commit:async()=>{}}
       if (state.config?.allowedItems?.length && !state.config.allowedItems.includes(action.itemId)) return {error:'This item is not allowed in this battle.',callback:()=>'',commit:async()=>{}}
+      if (item.battleEffect.type !== 'reveal-stance') {
+        const targetIndex = action.targetPokemonIndex ?? state.activePlayerSlots?.[action.slot] ?? state.activePlayerIndex
+        const target = state.playerTeam[targetIndex]
+        if (!target) return {error:'Choose an item target.',callback:()=>'',commit:async()=>{}}
+        const rarityRestriction = getBattleItemRarityRestriction(target, item.battleEffect.type)
+        if (rarityRestriction) return {error:rarityRestriction,callback:()=>'',commit:async()=>{}}
+      }
       const skillError = state.chronicle ? null : getItemSkillLockReason(item,user.skills)
       if (skillError) return {error:skillError,callback:()=>'',commit:async()=>{}}
       itemCounts[action.itemId]=(itemCounts[action.itemId]??0)+1

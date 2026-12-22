@@ -1,5 +1,12 @@
+import { newRootsBattles } from '@/data/new-roots-challenge'
+import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import { getPayload } from 'payload'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
+import { getRoamingRegion, isRoamingLegendaryActivity, ROAMING_ROLL_MAX } from '@/data/roaming-legendaries'
+import { chooseRoamingLegendary, getRoamingCandidates, getRoamingGateConditions } from '@/utilities/pokemon/roaming-legendaries'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
 import { revalidatePath } from 'next/cache'
@@ -19,7 +26,7 @@ import {
 } from '@/utilities/battle/battle-logic'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { getGameUserData } from '@/utilities/game-data'
-import { checkRequirement, isPokemonEligible } from '@/utilities/requirements'
+import { checkRequirement, isPokemonEligible, matchesPokemonTypeOrAbility } from '@/utilities/requirements'
 import type { BattleState } from '@/utilities/battle/types'
 import { processDoublesEntry } from '@/utilities/battle/doubles'
 import type { User, Pokemon } from '@/payload-types'
@@ -38,6 +45,8 @@ import {
   resolveEnemyBattleIvs,
 } from '@/utilities/battle/enemy-stat-rolls'
 import { generatePokemonStats } from '@/utilities/pokemon/pokemon-mechanics'
+import { generateNamedPokemonStats, isNaturalNamedPokemonSource, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
+import { resolveNamedPokemonEncounter } from '@/utilities/pokemon/named-pokemon-server'
 import { getObservedPreferredStance } from '@/utilities/battle/pokedex-observation'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import { getActiveChronicleContext } from '@/utilities/chronicles'
@@ -111,7 +120,8 @@ import {
 import {
   canRollAlpha,
   rollAlpha,
-  generateAlphaStats,
+  generateBattleAlphaStats,
+  resolveBattleAlphaLevel,
 } from '@/utilities/pokemon/alpha'
 import type { PokemonIVs } from '@/utilities/pokemon/pokemon-mechanics'
 
@@ -123,12 +133,36 @@ export async function startBattle(
   const user = await getUser({ fresh: true })
   if (!user) return { success: false, error: 'Not authenticated' }
 
-  const battleConfig = await getEffectiveContent('battle', battleId, user)
+  if (!newRootsBattles.some((battle) => battle.id === battleId)) {
+    return startResolvedBattle(user, battleId, consumedPokemonIds, options)
+  }
+  const lock = await acquireActionLock(`lock:grid-adventure:settle:${user.id}`, 60)
+  if (!lock.acquired) return { success: false, error: 'Tournament action already in progress.' }
+  try {
+    const existingBattle = await redis.get<BattleState>(`battle:${user.id}`)
+    if (existingBattle?.status === 'ongoing') return { success: false, error: 'Finish the active battle first.' }
+    return await startResolvedBattle(user, battleId, consumedPokemonIds, options)
+  } finally {
+    await releaseActionLock(lock)
+  }
+}
+
+async function startResolvedBattle(
+  user: User,
+  battleId: string,
+  consumedPokemonIds?: string[],
+  options?: { encounterItemId?: string; gridAdventureObjectKey?: string },
+): Promise<{ success: boolean; error?: string; state?: BattleState }> {
+  let battleConfig = await getEffectiveContent('battle', battleId, user)
   if (!battleConfig) return { success: false, error: 'Battle not found' }
+  if (isRoamingLegendaryActivity(battleId)) {
+    return { success: false, error: 'This Pokémon can only be found while exploring.' }
+  }
 
   let gridAdventurePlacement: import('@/data/games/grid-tiles/types').GridObjectPlacement | undefined
   let gridAdventureContext: BattleState['gridAdventureContext']
   let gridAdventureRollSnapshot: number | undefined
+  let generatedGridBattle = false
   if (battleConfig.gridAdventureOnly && !options?.gridAdventureObjectKey) {
     return {
       success: false,
@@ -147,6 +181,11 @@ export async function startBattle(
         success: false,
         error: 'This battle is not part of the active Grid Adventure.',
       }
+    }
+    if (newRootsBattles.some((battle) => battle.id === battleId)) {
+      if (!authoredTarget.generatedBattle) return { success: false, error: 'The tournament opponents could not be restored.' }
+      battleConfig = authoredTarget.generatedBattle
+      generatedGridBattle = true
     }
     gridAdventurePlacement = authoredTarget.placement
     gridAdventureContext = authoredTarget.context
@@ -253,6 +292,33 @@ export async function startBattle(
     ...battleCriteria,
   ]
 
+  if (
+    battleConfig.isWildBattle && getRoamingRegion(battleConfig.category) &&
+    !battleConfig.isRandomEvent && battleConfig.allowAlpha !== false && !battleConfig.firstWinRewardsOnly &&
+    !isRivalBattleConfig(battleConfig) &&
+    !gridAdventureContext && !isExpeditionActivityContent &&
+    !allReqsAndCriteria.some(({ consume }) => consume)
+  ) {
+    const candidates = getRoamingCandidates('battle', battleConfig.category, randomInt(1, ROAMING_ROLL_MAX + 1))
+    if (candidates.length) {
+      const key = analyzeRequirements(candidates.flatMap(getRoamingGateConditions))
+      const roaming = chooseRoamingLegendary(
+        candidates, await getGameUserData(user as User, key), (length) => randomInt(length),
+      )
+      if (roaming) {
+        const activeRun = await getActiveExpeditionForUser(user.id)
+        const step = activeRun?.status === 'active' ? activeRun.steps[activeRun.currentStepIndex] : undefined
+        const scriptedStep = step?.activityType === 'battle' && step.activityId === battleConfig.id
+        const inventory = encounterItemId ? await getUserInventoryMap(payload, user.id) : undefined
+        if (!scriptedStep && (!encounterItemId || (inventory?.[encounterItemId] || 0) > 0) &&
+            (await getEligibleBattleEnemies(user as User, battleConfig)).length) {
+          // Keep the original legendary battle ID, settings and rewards. No lure/repel is spent.
+          return startBattleFromConfig(user as User, roaming)
+        }
+      }
+    }
+  }
+
   // Handle Pokemon Consumption
   const pokemonCriteria = allReqsAndCriteria.filter(
     (req) => req.type === 'pokemon_owned' && req.consume,
@@ -274,6 +340,12 @@ export async function startBattle(
 
     if (userPokemon.length !== consumedPokemonIds.length) {
       return { success: false, error: 'Invalid Pokemon selection' }
+    }
+    if (userPokemon.some(isFirstPartnerPokemon)) {
+      return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
+    }
+    if (userPokemon.some(isPokemonReleaseLocked)) {
+      return { success: false, error: POKEMON_RELEASE_LOCKED_MESSAGE }
     }
 
     for (const req of pokemonCriteria) {
@@ -379,7 +451,7 @@ export async function startBattle(
     : battleConfig
 
   return startBattleFromConfig(user as User, resolvedBattleConfig, {
-    dynamic: isRivalBattleConfig(battleConfig),
+    dynamic: generatedGridBattle || isRivalBattleConfig(battleConfig),
     encounterItemId,
     gridAdventureContext,
   })
@@ -537,18 +609,19 @@ export async function startBattleFromConfig(
 
   if (battleConfig.allowedPlayerTypes?.length) {
     const allowedTypes = battleConfig.allowedPlayerTypes
-    const invalidPokemon = battleTeamDocs.find((pokemon) => {
-      const types = getPokemonForm(pokemon.formId)?.types || []
-      return !types.some((type) =>
-        allowedTypes.includes(type.toLowerCase() as (typeof allowedTypes)[number]),
-      )
-    })
+    const invalidPokemon = battleTeamDocs.find((pokemon) =>
+      !matchesPokemonTypeOrAbility(
+        pokemon, allowedTypes, battleConfig.allowedPlayerTypeExceptionAbilityId,
+        battleConfig.allowedPlayerTypeExceptionItemId,
+      ),
+    )
     if (invalidPokemon) {
       const labels = allowedTypes.map((type) => `${type[0].toUpperCase()}${type.slice(1)}`)
       const name = invalidPokemon.name || getPokemonForm(invalidPokemon.formId)?.name || 'A participating Pokemon'
+      const item = battleConfig.allowedPlayerTypeExceptionItemId === 'air-balloon' ? ' or Pokémon holding an Air Balloon' : ''
       return {
         success: false,
-        error: `${battleConfig.name} allows only ${labels.join(' or ')}-type Pokemon. ${name} does not qualify.`,
+        error: `${battleConfig.name} allows only ${labels.join(' or ')}-type Pokémon${item}. ${name} does not qualify.`,
       }
     }
   }
@@ -618,7 +691,7 @@ export async function startBattleFromConfig(
     : await Promise.all(
         enemyTeamConfig.map(async (enemy) => {
           const formData = getPokemonForm(enemy.formId || enemy.speciesId)
-          const name = enemy.name || formData?.name || 'Unknown'
+          const formId = enemy.formId || String(enemy.speciesId)
           const fixedWildPokemon =
             options.fixedWildPokemon?.speciesId === enemy.speciesId &&
             options.fixedWildPokemon.formId ===
@@ -643,7 +716,7 @@ export async function startBattleFromConfig(
                 return Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel
               })()
 
-          const isAlpha =
+          const naturallyAlpha =
             fixedWildPokemon
               ? fixedWildPokemon.isAlpha
               : typeof enemy.isAlpha === 'boolean'
@@ -659,14 +732,6 @@ export async function startBattleFromConfig(
                       ),
                     ),
                   )
-          const level =
-            fixedWildPokemon
-              ? fixedWildPokemon.level
-              : naturalLevel + (isAlpha ? 5 : 0)
-          const alphaStats = isAlpha
-            ? generateAlphaStats(formData?.height || 0, formData?.weight || 0)
-            : undefined
-
           const rarity =
             fixedWildPokemon
               ? fixedWildPokemon.rarity
@@ -679,21 +744,41 @@ export async function startBattleFromConfig(
                   ),
                 )
           const rarityLegacyFields = getPokemonRarityLegacyFields(rarity)
+          const named = battleConfig.isWildBattle &&
+            isNaturalNamedPokemonSource(battleConfig, !!(
+              options.dynamic || options.gridAdventureContext || options.fixedWildPokemon ||
+              chronicleContext || expeditionContext || isExpeditionActivityContent ||
+              battleConfig.pvp || battleConfig.disableRewards || battleConfig.format === 'double' ||
+              enemy.name || enemy.ivs || enemy.evs || enemy.nature
+            ))
+            ? await resolveNamedPokemonEncounter(user, {
+                locationId: battleConfig.id, speciesId: enemy.speciesId, formId, rarity, isAlpha: naturallyAlpha,
+              }, { category: battleConfig.category, subCategory: battleConfig.subCategory, weather: weatherSnapshot.weather })
+            : undefined
+          const isAlpha = named?.isAlpha === true || naturallyAlpha
+          const level = fixedWildPokemon?.level ?? resolveBattleAlphaLevel(naturalLevel, isAlpha, enemy)
+          const generatedStats = named
+            ? generateNamedPokemonStats(named, formData?.height || 0, formData?.weight || 0)
+            : isAlpha
+              ? generateBattleAlphaStats(enemy, formData?.height || 0, formData?.weight || 0)
+              : undefined
           const mockPokemon = {
             speciesId: enemy.speciesId,
-            formId: enemy.formId || enemy.speciesId.toString(),
+            formId,
             level,
-            name: name,
+            name: named?.name || enemy.name || formData?.name || 'Unknown',
+            nameLocked: enemy.nameLocked,
+            ...(named ? NAMED_POKEMON_LOCKS : {}),
             gender: enemy.gender || rollPokemonGender(enemy.speciesId),
             stats: null,
             isAlpha,
-            nature: alphaStats?.nature,
-            height: alphaStats?.height,
-            weight: alphaStats?.weight,
-            size: alphaStats?.size,
+            nature: generatedStats?.nature ?? enemy.nature,
+            height: generatedStats?.height,
+            weight: generatedStats?.weight,
+            size: generatedStats?.size,
             background: battleConfig.background,
             ivs:
-              alphaStats?.ivs ??
+              generatedStats?.ivs ??
               resolveEnemyBattleIvs({
                 enemy,
                 level,
@@ -701,12 +786,13 @@ export async function startBattleFromConfig(
                 difficulty: battleConfig.enemyDifficulty,
               }),
             evs:
-              alphaStats?.evs ??
+              generatedStats?.evs ??
               resolveEnemyBattleEvs({
                 enemy,
                 level,
                 isWildBattle: battleConfig.isWildBattle,
                 difficulty: battleConfig.enemyDifficulty,
+                baseStats: formData?.stats,
               }),
             rarity,
             ...rarityLegacyFields,
@@ -714,7 +800,16 @@ export async function startBattleFromConfig(
             aiMoves: enemy.aiMoves,
           } as unknown as Pokemon
 
-          const initialized = initializeBattlePokemon(mockPokemon)
+          const initialized = initializeBattlePokemon(
+            mockPokemon,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            { applyAuthoredNature: !!named || Boolean(enemy.nature && !isAlpha) },
+          )
+          if (named) initialized.namedPokemonId = named.id
           initialized.aiMoves = enemy.aiMoves
           if (rarityLegacyFields.isShadow) {
             initialized.isShadow = true
@@ -741,17 +836,21 @@ export async function startBattleFromConfig(
   const variantPokemon = battleConfig.allowVariantCatches
     ? enemyTeam.find((pokemon) => resolvePokemonRarity(pokemon) !== 'normal')
     : undefined
-  const battleCaptureTarget = alphaPokemon || variantPokemon
+  const namedTarget = enemyTeam.find((pokemon) => pokemon.namedPokemonId)
+  const battleCaptureTarget = alphaPokemon || namedTarget || variantPokemon
   const battleCapturePokemon = battleCaptureTarget
     ? (() => {
         const form = getPokemonForm(battleCaptureTarget.formId)
-        const variantStats = battleCaptureTarget.isAlpha
+        const variantStats = battleCaptureTarget.isAlpha || battleCaptureTarget.namedPokemonId
           ? undefined
           : generatePokemonStats(form?.height || 0, form?.weight || 0)
         return {
           speciesId: battleCaptureTarget.speciesId,
           formId: battleCaptureTarget.formId,
           name: battleCaptureTarget.name,
+          nameLocked: battleCaptureTarget.nameLocked,
+          releaseLocked: battleCaptureTarget.releaseLocked,
+          namedPokemonId: battleCaptureTarget.namedPokemonId,
           level: battleCaptureTarget.level,
           gender: battleCaptureTarget.gender,
           rarity: battleCaptureTarget.rarity,
@@ -762,10 +861,10 @@ export async function startBattleFromConfig(
           ability: battleCaptureTarget.ability,
           ivs: structuredClone(battleCaptureTarget.ivs) as PokemonIVs,
           evs: structuredClone(battleCaptureTarget.evs) as PokemonIVs,
-          nature: battleCaptureTarget.nature || variantStats!.nature,
-          height: battleCaptureTarget.height ?? variantStats!.height,
-          weight: battleCaptureTarget.weight ?? variantStats!.weight,
-          size: battleCaptureTarget.size || variantStats!.size,
+          nature: battleCaptureTarget.nature || variantStats?.nature || 'hardy',
+          height: battleCaptureTarget.height ?? variantStats?.height ?? 0,
+          weight: battleCaptureTarget.weight ?? variantStats?.weight ?? 0,
+          size: battleCaptureTarget.size || variantStats?.size || null,
           background: battleConfig.background,
         }
       })()
@@ -803,6 +902,7 @@ export async function startBattleFromConfig(
         playerTrainerLevel,
         getPokemonResearchLevel(pokedex as any, p.speciesId, p.formId),
         user.kidMode === true ? KID_MODE_PVE_STAT_MULTIPLIER : undefined,
+        { ownerInventory: chronicleContext ? undefined : playerInventory },
       ),
     ),
     moveUseLimit,
@@ -1044,6 +1144,7 @@ export async function startBattleFromConfig(
     if (normalizeChronicleBattleBudgets(existingState, battleConfig)) {
       await redis.set(`battle:${user.id}`, existingState, { ex: BATTLE_TTL })
     }
+    await interruptCatchStreak(payload, user.id)
     return { success: true, state: existingState }
   }
 
@@ -1056,6 +1157,7 @@ export async function startBattleFromConfig(
     await setUserInventoryMap(payload as any, user.id, playerInventory)
   }
 
+  await interruptCatchStreak(payload, user.id)
   await redis.del(`battle:${user.id}`)
   await redis.set(`battle:${user.id}`, initialState, { ex: BATTLE_TTL })
   revalidatePath('/game/battles/encounter')

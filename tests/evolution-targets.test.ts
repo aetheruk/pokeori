@@ -58,7 +58,33 @@ if (!alolanRattataToRaticate) {
   throw new Error('Missing Alolan Rattata to Alolan Raticate evolution')
 }
 
+const dunsparceToDudunsparce = EVOLUTIONS[206]?.find(
+  (evolution) => evolution.speciesId === 982,
+)
+
+if (!dunsparceToDudunsparce) {
+  throw new Error('Missing Dunsparce to Dudunsparce evolution')
+}
+
 describe('evolution target form resolution', () => {
+  test('rolls 1% Three-Segment Dudunsparce from the standard Hyper Drill evolution', () => {
+    const dunsparce = { speciesId: 206, obtainedRegion: null, obtainedLocation: null }
+    const resolve = (roll: number) =>
+      resolveEvolutionTargetForm(dunsparce, dunsparceToDudunsparce, () => roll)
+
+    expect(dunsparceToDudunsparce.conditions.knownMoveId).toBe('hyper-drill')
+    expect(resolve(0)).toBe('10255')
+    expect(resolve(0.009999)).toBe('10255')
+    expect(resolve(0.01)).toBe('base')
+    expect(resolve(0.999999)).toBe('base')
+    expect((pokemonData as PokemonData).find(({ id }) => id === 982)?.forms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: '982', form: 'base' }),
+        expect.objectContaining({ id: '10255', form: 'Three-Segment Form' }),
+      ]),
+    )
+  })
+
   test('deduplicates Pikachu Thunder Stone evolution options', () => {
     expect(EVOLUTIONS[25]).toHaveLength(1)
   })

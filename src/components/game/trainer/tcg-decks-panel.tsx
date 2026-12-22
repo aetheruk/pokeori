@@ -9,45 +9,34 @@ import {
 } from '@/app/(frontend)/game/tcg/actions'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { Button } from '@/components/ui/button'
-import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
 import { tcgSetSummaries } from '@/data/tcg/summaries'
 import type { TcgCard } from '@/data/tcg/types'
 import { APP_VERSION } from '@/utilities/app-version'
-import { getTcgSeriesInReleaseOrder } from '@/utilities/tcg/set-order'
 import {
   calculateTcgBattleCardCost,
   type TcgBattleEnergyType,
 } from '@/utilities/tcg/tcg-battle'
 
-export type DeckFormat = 'baby' | 'champions' | 'masters'
 type DeckEntry = { cards: string[]; energy?: TcgBattleEnergyType }
 
 type DeckValidation = { valid: boolean; errors: string[]; totalCost: number }
 
-const DECK_FORMATS: { id: DeckFormat; label: string; cap: number }[] = [
-  { id: 'baby', label: 'Baby', cap: 30 },
-  { id: 'champions', label: 'Champions', cap: 55 },
-  { id: 'masters', label: 'Masters', cap: 85 },
-]
-
 export function TcgDecksPanel({
-  deckFormat,
-  setDeckFormat,
   selectedGeneration,
   setSelectedGeneration,
+  setAvailableGenerations,
 }: {
-  deckFormat: DeckFormat
-  setDeckFormat: (format: DeckFormat) => void
   selectedGeneration: string
   setSelectedGeneration: (generation: string) => void
+  setAvailableGenerations: (generations: string[]) => void
 }) {
   const { gameData } = useUser()
   const [generationDecks, setGenerationDecks] = useState<
-    Record<string, Partial<Record<DeckFormat, DeckEntry>>>
+    Record<string, DeckEntry>
   >({})
   const [deckValidation, setDeckValidation] = useState<
-    Record<string, Record<DeckFormat, DeckValidation>>
+    Record<string, DeckValidation>
   >({})
   const [deckMessage, setDeckMessage] = useState('')
   const [deckBusy, setDeckBusy] = useState(false)
@@ -67,16 +56,20 @@ export function TcgDecksPanel({
   )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
 
-  const generationOptions = useMemo(() => {
-    const series = getTcgSeriesInReleaseOrder(tcgSetSummaries)
-    return series.map((entry) => ({
+  const [availableGenerations, setLocalAvailableGenerations] = useState<string[]>([])
+  const generationOptions = useMemo(
+    () => availableGenerations.map((entry) => ({
       id: entry,
       label: entry.replace('&', 'and'),
-    }))
-  }, [])
+    })),
+    [availableGenerations],
+  )
 
   useEffect(() => {
-    if (!selectedGeneration && generationOptions.length > 0) {
+    if (
+      generationOptions.length > 0 &&
+      !generationOptions.some((option) => option.id === selectedGeneration)
+    ) {
       setSelectedGeneration(generationOptions[0].id)
     }
   }, [selectedGeneration, generationOptions])
@@ -91,31 +84,27 @@ export function TcgDecksPanel({
         return
       }
       setGenerationDecks(result.generationDecks || {})
-      setDeckValidation(
-        (result.validation || {}) as Record<
-          string,
-          Record<DeckFormat, DeckValidation>
-        >,
-      )
-      if (
-        !selectedGeneration &&
-        result.generations &&
-        result.generations.length > 0
-      ) {
-        setSelectedGeneration(result.generations[0])
+      setDeckValidation(result.validation || {})
+      const ownedGenerations = result.ownedGenerations || []
+      setLocalAvailableGenerations(ownedGenerations)
+      setAvailableGenerations(ownedGenerations)
+      if (result.resetLegacyDecks) {
+        setDeckMessage('Old decks cleared. Build one new 15-card deck for each series.')
+      }
+      if (!selectedGeneration && ownedGenerations.length > 0) {
+        setSelectedGeneration(ownedGenerations[0])
       }
     })
     return () => {
       mounted = false
     }
-  }, [gameData, hasDeckBox, selectedGeneration])
+  }, [gameData, hasDeckBox, selectedGeneration, setAvailableGenerations])
 
-  const activeDecks = generationDecks[selectedGeneration] || {}
-  const activeDeckEntry = activeDecks[deckFormat]
+  const activeDeckEntry = generationDecks[selectedGeneration]
   const activeDeck = activeDeckEntry?.cards || []
   const activeDeckKey = activeDeck.join(',')
   const activeEnergy = activeDeckEntry?.energy || ''
-  const activeValidation = deckValidation[selectedGeneration]?.[deckFormat]
+  const activeValidation = deckValidation[selectedGeneration]
   useEffect(() => {
     if (activeDeck.length === 0) {
       setCardsById(new Map())
@@ -156,7 +145,8 @@ export function TcgDecksPanel({
     }
     return activeValidation?.totalCost || 0
   }, [activeDeck, activeValidation?.totalCost, cardsById])
-  const activeFormat = DECK_FORMATS.find((format) => format.id === deckFormat)
+  const costLimit = 60
+  const seriesSet = tcgSetSummaries.find((set) => set.series === selectedGeneration)
   const energyOptions = useMemo(
     () =>
       [
@@ -181,7 +171,6 @@ export function TcgDecksPanel({
     setDeckMessage('')
     const result = await saveTcgDeck(
       selectedGeneration,
-      deckFormat,
       activeDeck,
       activeEnergy || null,
     )
@@ -198,7 +187,7 @@ export function TcgDecksPanel({
     if (!selectedGeneration) return
     setDeckBusy(true)
     setDeckMessage('')
-    const result = await autoBuildTcgDeck(selectedGeneration, deckFormat)
+    const result = await autoBuildTcgDeck(selectedGeneration)
     setDeckBusy(false)
     if (result.ok) {
       setGenerationDecks(result.generationDecks || {})
@@ -215,12 +204,7 @@ export function TcgDecksPanel({
       ...current,
       [selectedGeneration]: {
         ...(current[selectedGeneration] || {}),
-        [deckFormat]: {
-          cards: (
-            current[selectedGeneration]?.[deckFormat]?.cards || []
-          ).filter((id) => id !== cardId),
-          energy: current[selectedGeneration]?.[deckFormat]?.energy,
-        },
+        cards: (current[selectedGeneration]?.cards || []).filter((id) => id !== cardId),
       },
     }))
   }
@@ -229,51 +213,54 @@ export function TcgDecksPanel({
 
   return (
     <div className="h-full overflow-y-auto p-4 md:p-6">
-      <div className="game-paper-background space-y-4 rounded-xl border border-game-border bg-game-surface p-4 shadow-sm">
-        <SectionDivider className="mb-1" variant="chip">
-          TCG Generation Decks
-        </SectionDivider>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-game-border bg-game-surface-raised px-3 py-2">
-          <span className="text-sm font-semibold text-game-ink">
-            {activeFormat?.label} Deck
-          </span>
-          <span className="text-xs font-bold uppercase tracking-[0.12em] text-game-muted">
-            Deck cost{' '}
+      <div className="game-paper-background min-h-full space-y-5 bg-game-surface/75 p-4 md:p-6">
+        <header className="relative isolate flex min-h-32 items-end overflow-hidden rounded-2xl bg-gradient-to-br from-game-moss/90 via-game-moss/70 to-game-ink px-5 py-4 text-game-cream shadow-md md:min-h-40 md:px-8">
+          {seriesSet?.images.logo && (
+            <Image
+              src={seriesSet.images.logo}
+              alt=""
+              fill
+              unoptimized
+              sizes="(max-width: 768px) 100vw, 70vw"
+              className="z-0 object-contain object-right p-4 opacity-45"
+            />
+          )}
+          <div className="relative z-10">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-game-cream/75">Trading Card Game</p>
+            <h2 className="mt-1 text-2xl font-black tracking-tight md:text-3xl">{selectedGeneration || 'Choose a series'}</h2>
+          </div>
+          <span className="relative z-10 ml-auto text-right text-xs font-bold uppercase tracking-[0.12em] text-game-cream/90">
+            {activeDeck.length}/15 cards · Cost{' '}
             <span
               className={
-                activeCost > (activeFormat?.cap || 0)
+                activeCost > costLimit
                   ? 'text-game-danger'
                   : 'text-game-moss-strong'
               }
             >
-              {activeCost}/{activeFormat?.cap}
+              {activeCost}/{costLimit}
             </span>
           </span>
-        </div>
+        </header>
         <PremiumSelect
-          label="Battle Energy Card (Activates Turn 15)"
+          label="Turn 15 Energy Type"
           value={activeEnergy}
           onValueChange={(value) =>
             setGenerationDecks((current) => ({
               ...current,
               [selectedGeneration]: {
                 ...(current[selectedGeneration] || {}),
-                [deckFormat]: {
-                  cards: current[selectedGeneration]?.[deckFormat]?.cards || [],
-                  energy: (value || undefined) as
-                    | TcgBattleEnergyType
-                    | undefined,
-                },
+                cards: current[selectedGeneration]?.cards || [],
+                energy: (value || undefined) as TcgBattleEnergyType | undefined,
               },
             }))
           }
           options={energyOptions}
         />
-
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-8">
           {activeDeck.length === 0 ? (
-            <span className="col-span-full rounded-md border border-dashed border-game-border bg-game-surface-raised px-3 py-2 text-sm text-game-muted">
-              No cards selected. Use Auto fill to draft a legal starting deck.
+            <span className="col-span-full px-2 py-5 text-sm text-game-muted">
+              No cards yet. Add cards from the CardDex or use Auto Fill.
             </span>
           ) : (
             activeDeck.map((cardId, index) => {
@@ -283,6 +270,7 @@ export function TcgDecksPanel({
                 <button
                   type="button"
                   key={cardId}
+                  data-haptic-disabled="true"
                   aria-label={`Remove ${card?.name || cardId} from deck`}
                   className="game-focus-ring group min-w-0 text-left"
                   onClick={() => removeCardFromDeck(cardId)}
@@ -361,7 +349,7 @@ export function TcgDecksPanel({
             onClick={saveActiveDeck}
             className="min-h-11"
           >
-            Save {DECK_FORMATS.find((f) => f.id === deckFormat)?.label} Deck
+            Save deck
           </Button>
           {deckMessage && (
             <span

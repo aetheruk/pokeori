@@ -1,0 +1,32 @@
+name: Native runtime smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'scripts/prepare-native-image-cache.ts'
+      - 'package.json'
+      - 'bun.lock'
+      - '.bun-version'
+      - 'next.config.mjs'
+      - '.github/workflows/native-runtime-smoke.yml'
+      - 'scripts/ci/smoke-native-container.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-runtime-smoke-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  native-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the native Alpine image
+        run: bash scripts/ci/smoke-native-container.sh

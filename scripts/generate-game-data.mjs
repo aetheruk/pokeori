@@ -17,13 +17,7 @@ const steps = [
     flag: '--skip-fetch',
   },
   {
-    name: 'Sync bundled TCG set sprites',
-    command: ['bun', 'scripts/sync-tcg-set-sprites.mjs'],
-    flag: '--skip-tcg-sprites',
-    passSkipFetch: true,
-  },
-  {
-    name: 'Generate Pokemon modules and icon catalog',
+    name: 'Generate Pokemon modules, canonical abilities and icon catalog',
     command: ['bun', 'run', 'generate:pokemon'],
   },
   {
@@ -31,6 +25,11 @@ const steps = [
     command: ['bun', 'scripts/sync-pokemon-sprites.mjs'],
     flag: '--skip-sprites',
     passSkipFetch: true,
+  },
+  {
+    name: 'Update bundled Pokemon sprite availability',
+    command: ['bun', 'run', 'generate:compact-manifests'],
+    flag: '--skip-sprites',
   },
   {
     name: 'Generate evolution map',
@@ -41,12 +40,23 @@ const steps = [
     command: ['bun', 'scripts/generate-tcg-modules.mjs'],
   },
   {
+    name: 'Sync bundled TCG set sprites',
+    command: ['bun', 'scripts/sync-tcg-set-sprites.mjs'],
+    flag: '--skip-tcg-sprites',
+    passSkipFetch: true,
+  },
+  {
     name: 'Generate mega stone items',
     command: ['bun', 'scripts/generate-mega-stones.mjs'],
   },
   {
     name: 'Sync bundled item sprites',
     command: ['bun', 'scripts/sync-item-sprites.mjs'],
+    flag: '--skip-item-sprites',
+  },
+  {
+    name: 'Update item sprite index',
+    command: ['bun', 'scripts/generate-item-sprite-index.ts'],
     flag: '--skip-item-sprites',
   },
   {

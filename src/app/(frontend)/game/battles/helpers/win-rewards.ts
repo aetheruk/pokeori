@@ -1,3 +1,4 @@
+import { newRootsBattles } from '@/data/new-roots-challenge'
 import type { User } from '@/payload-types'
 import type { BattleState } from '@/utilities/battle/types'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
@@ -6,6 +7,7 @@ import {
   buildArtisanMaterialRewards,
   buildBrokenBallRewards,
 } from '@/utilities/artisan/material-drops'
+import { getResearchObserver } from '@/utilities/battle/research-observer'
 import { getInvolvedPlayerPokemon } from '@/utilities/battle/participants'
 import {
   calculatePokemonContentSkillXp,
@@ -17,10 +19,15 @@ import { getPokemonBattleExperience } from '@/utilities/pokemon/experience'
 import { getPersistentPokemonId } from '@/utilities/battle/pokemon-metrics'
 import { ALPHA_RESEARCH_XP } from '@/utilities/pokemon/alpha'
 import { items } from '@/data/items'
+import { rollNamedPokemonBattleRewards } from '@/utilities/pokemon/named-pokemon'
 
-export const BATTLE_PARTICIPANT_RESEARCH_XP = 1
-export const BATTLE_WILD_TARGET_RESEARCH_XP = 1
 const SS_ANNE_EVENING_CRUISE_PAYOUT_MULTIPLIER = 0.2
+
+function battleResearchXp(opponentLevel: number): number {
+  if (opponentLevel >= 60) return 3
+  if (opponentLevel >= 30) return 2
+  return 1
+}
 
 function scalePokedollarRewardQuantity(
   quantity: unknown,
@@ -101,6 +108,14 @@ export function buildBattleWinRewards(
 
   const involvedPlayerPokemon = getInvolvedPlayerPokemon(state)
   const isPlayerVersusPlayer = state.isPvp === true || battleConfig.pvp === true
+  const enemyLevels = state.enemyTeam.map((enemy) =>
+    typeof enemy.level === 'number' ? enemy.level : 1,
+  )
+  const highestEnemyLevel = Math.max(1, ...enemyLevels)
+  // Participants earn one award per win, not one per opposing team slot.
+  const participantResearchXp = isPlayerVersusPlayer || state.chronicle
+    ? 1
+    : battleResearchXp(highestEnemyLevel)
   if (!isPlayerVersusPlayer && !state.chronicle) {
     const participantIndexes = new Set(state.playerParticipantIndexes || [])
     const involvedIds = new Set(
@@ -164,10 +179,13 @@ export function buildBattleWinRewards(
       pokemon.battleAbilityState?.originalTransform?.formId ||
       pokemon.formId
     if (!researchFormId) continue
+    const observer = isPlayerVersusPlayer || state.chronicle || battleConfig.disableRewards
+      ? null
+      : getResearchObserver(pokemon)
     rewardsToGrant.push({
       type: 'pokemon_research_xp',
       targetId: researchFormId,
-      quantity: BATTLE_PARTICIPANT_RESEARCH_XP,
+      quantity: participantResearchXp + (observer?.heldConfig.effect.rewardBonus ?? 0),
       dropChance: 100,
     })
   }
@@ -190,18 +208,13 @@ export function buildBattleWinRewards(
         rewardsToGrant.push({
           type: 'pokemon_research_xp',
           targetId: enemy.formId,
-          quantity: enemy.isAlpha ? ALPHA_RESEARCH_XP : BATTLE_WILD_TARGET_RESEARCH_XP,
+          quantity: enemy.isAlpha ? ALPHA_RESEARCH_XP : battleResearchXp(enemy.level),
           dropChance: 100,
         })
       }
     }
 
     if (state.enemyTeam.length > 0) {
-      const highestEnemyLevel = Math.max(
-        ...state.enemyTeam.map((enemy) =>
-          typeof enemy.level === 'number' ? enemy.level : 1,
-        ),
-      )
       const effectiveBrokenBallLevel =
         typeof battleConfig.levelCap === 'number'
           ? Math.min(highestEnemyLevel, battleConfig.levelCap)
@@ -231,9 +244,6 @@ export function buildBattleWinRewards(
     }
   }
 
-  const enemyLevels = state.enemyTeam.map((e) =>
-    typeof e.level === 'number' ? e.level : 1,
-  )
   const candyRewards = calculateCandyRewards(
     battleConfig,
     enemyLevels,
@@ -242,6 +252,18 @@ export function buildBattleWinRewards(
       : 1,
   )
   rewardsToGrant.push(...candyRewards)
+
+  if (newRootsBattles.some((battle) => battle.id === battleConfig.id)) {
+    return rewardsToGrant.filter(({ type }) =>
+      type === 'xp' || type === 'pokemon_research_xp' || type === 'pokemon_experience')
+  }
+
+  if (
+    battleConfig.isWildBattle === true && !isPlayerVersusPlayer && !state.chronicle &&
+    state.enemyTeam.some((enemy) => enemy.namedPokemonId && enemy.currentHp <= 0)
+  ) {
+    return rollNamedPokemonBattleRewards(rewardsToGrant)
+  }
 
   const defeatedAlpha =
     battleConfig.isWildBattle === true &&

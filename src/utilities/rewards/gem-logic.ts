@@ -1,7 +1,5 @@
 import type { LocationReward } from '@/data/types'
 
-export const FIELD_OBSERVATION_GEM_DROP_CHANCE = 35
-
 // Map Pokemon type to Gem IDs
 const TypeToGemMap: Record<string, { base: string; shining: string; pristine: string }> = {
   normal: {

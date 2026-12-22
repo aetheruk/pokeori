@@ -12,7 +12,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -75,16 +75,16 @@ function areSlotsComplete(slots: string[], targetName: string) {
   )
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 
 export function WhosThatPokemonGame({
   encounter,
   initialState,
 }: WhosThatPokemonGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const winRateNum =
     typeof encounter.settings.winRate === 'number'

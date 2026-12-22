@@ -4,7 +4,7 @@ export const gymLeaderChronicleRockPushEntries: RockPushGameConfig[] = [
   {
     id: 'chronicle-v2-brock-bring-home-the-stone',
     name: 'Bring Home the Stone',
-    description: 'Guide replacement stone through the quarry without cracking it against the old barriers.',
+    description: 'Push the replacement block around the quarry barriers and into the loading bay.',
     category: 'Secret', subCategory: 'Brock Chronicle',
     icon: { type: 'item', id: 'hard-stone' },
     background: '/backgrounds/chronicle-brock-quarry.avif',

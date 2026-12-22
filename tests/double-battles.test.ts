@@ -26,11 +26,11 @@ const hit=(slot:0|1,target:0|1):DoublesAction=>({slot,kind:'basic',stance:'power
 const enemy=[hit(0,0),hit(1,1)]
 
 describe('double battles',()=>{
-  test('authored entry points keep singles unchanged and expose friendly, ranked and Kanto Test doubles',()=>{
+  test('authored entry points keep singles unchanged and expose friendly and ranked doubles',()=>{
     expect(battles.find(b=>b.id==='pvp_friendly_test')?.format).toBeUndefined()
     expect(battles.find(b=>b.id==='pvp_friendly_doubles')?.format).toBe('double')
     expect(battles.find(b=>b.id==='pvp_ranked_doubles')?.pvp_type).toBe('ranked')
-    expect(battles.find(b=>b.id==='kanto-test-double-battle')?.enemyTeam.length).toBeGreaterThanOrEqual(4)
+    expect(battles.find(b=>b.id==='pokemon-tower-channeler-angelica')?.format).toBe('double')
   })
   test('requires one action per healthy active Pokemon and rejects duplicate slots',()=>{
     const battle=state()
@@ -63,6 +63,83 @@ describe('double battles',()=>{
     expect(next.enemyTeam[1].currentHp).toBeLessThan(999)
     expect(next.turn).toBe(2)
     expect(next.presentation?.events.filter(event=>event.type==='attack'&&event.actorSide==='player')).toHaveLength(2)
+  })
+  test('Mirror Wing protects its doubles user and presents reflected damage on the attacker', () => {
+    const battle = state()
+    const bird = battle.playerTeam[0]
+    bird.speciesId = 16
+    bird.formId = '16'
+    bird.types = ['normal', 'flying']
+    bird.stats.speed = 120
+    bird.battleMoveIds = ['mirror-wing']
+    battle.enemyTeam[0].types = ['electric']
+    const electric: DoublesAction = {
+      slot: 0, kind: 'basic', stance: 'power', attackType: 'electric',
+      target: { side: 'opponent', slot: 0 },
+    }
+    const next = resolveDoublesTurn(
+      battle, [{ slot: 0, kind: 'move', moveId: 'mirror-wing' }, hit(1, 1)],
+      [electric, hit(1, 1)], () => 0.1,
+    )
+    expect(bird.currentHp).toBe(999)
+    expect(bird.secondaryStatuses?.[0]).toMatchObject({ id: 'mirror-wing', remainingTurns: 2 })
+    expect(next.enemyTeam[0].currentHp).toBeLessThan(999)
+    expect(next.presentation?.events).toContainEqual(expect.objectContaining({
+      type: 'hp-change', side: 'enemy', pokemonIndex: 0, kind: 'damage',
+      hpAfter: next.enemyTeam[0].currentHp,
+    }))
+  })
+  for (const pvp of [false, true]) {
+    test(`Mirror Move copies the selected opponent in ${pvp ? 'PvP' : 'PvE'} doubles`, async () => {
+      const battle = state(pvp)
+      const bird = battle.playerTeam[0]
+      bird.stats.speed = 120
+      bird.battleMoveIds = ['mirror-move']
+      battle.enemyTeam[0].battleMoveIds = ['flamethrower']
+      battle.enemyTeam[1].battleMoveIds = ['calm-mind']
+      const run = async (players: DoublesAction[], enemies: DoublesAction[]) => pvp
+        ? resolvePvpTurn(battle, { stance: 'tech', actions: players }, { stance: 'tech', actions: enemies }, { persist: false, random: () => 0.1 })
+        : resolveDoublesTurn(battle, players, enemies, () => 0.1)
+      const moves: DoublesAction[] = [
+        { slot: 0, kind: 'move', moveId: 'flamethrower', target: { side: 'opponent', slot: 0 } },
+        { slot: 1, kind: 'move', moveId: 'calm-mind' },
+      ]
+      await run([hit(0, 0), hit(1, 1)], moves)
+      expect(battle.moveHistory?.doublesLastSuccessful?.enemy).toMatchObject({
+        E0: { moveId: 'flamethrower' }, E1: { moveId: 'calm-mind' },
+      })
+
+      const mirror: DoublesAction = {
+        slot: 0, kind: 'move', moveId: 'mirror-move', target: { side: 'opponent', slot: 0 },
+      }
+      const before = battle.enemyTeam[0].currentHp
+      await run([mirror, hit(1, 1)], enemy)
+      expect(battle.history.slice(0, 2).map(({ message }) => message).join('\n')).toContain('Mirror Move called Flamethrower')
+      expect(battle.enemyTeam[0].currentHp).toBeLessThan(before)
+      expect(battle.presentation?.events).toContainEqual(expect.objectContaining({
+        type: 'attack', actorSide: 'player', actorIndex: 0, targetIndex: 0, attackType: 'fire',
+      }))
+      expect(bird.moveUsesRemaining).toBe(2)
+
+      const after = battle.enemyTeam[0].currentHp
+      await run([mirror, hit(1, 1)], enemy)
+      expect(battle.history.slice(0, 2).map(({ message }) => message).join('\n')).toContain('Mirror Move failed')
+      expect(battle.enemyTeam[0].currentHp).toBe(after)
+    })
+  }
+  test('doubles move logs use player-facing names for stat changes',()=>{
+    const battle=state()
+    battle.playerTeam[0].battleMoveIds=['calm-mind']
+    const next=resolveDoublesTurn(
+      battle,
+      [{slot:0,kind:'move',moveId:'calm-mind'},hit(1,1)],
+      enemy,
+      ()=>0.1,
+    )
+    const log=next.history.map((entry)=>entry.message).join('\n')
+    expect(log).toContain("P0's Special Attack changed!")
+    expect(log).not.toContain('specialAttack')
+    expect(next.playerTeam[0].statStages?.specialAttack).toBe(1)
   })
   test('Shadow Pokemon keep their doubles actions and take end-of-turn pain damage',()=>{
     const shadowBattle=state()

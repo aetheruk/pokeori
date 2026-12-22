@@ -4,11 +4,22 @@ import {
   resetBattleStatStages,
 } from '@/utilities/battle/stats-calc'
 import type { BattleEffect } from '@/data/items'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { formatBattleStatName } from './stat-labels'
 
 export interface BattleItemEffectResult {
   applied: boolean
   message: string
+}
+
+export function getBattleItemRarityRestriction(
+  pokemon: BattlePokemon,
+  effectType: BattleEffect['type'],
+): string | null {
+  const restrictedRarity = getBattleRestrictedPokemonRarityLabel(pokemon)
+  return restrictedRarity && effectType !== 'reveal-stance'
+    ? `Battle items have no effect on ${restrictedRarity} Pokemon.`
+    : null
 }
 
 function formatMessages(messages: string[]): string {
@@ -44,10 +55,16 @@ export function applyBattleItemEffect(params: {
   battleEffect: BattleEffect
 }): BattleItemEffectResult {
   const { pokemon, battleEffect } = params
+  if (battleEffect.type === 'revive' && pokemon.disqualifiedByGymRule) {
+    return { applied: false, message: `${pokemon.name} was disqualified and can't rejoin this battle.` }
+  }
+  const rarityRestriction = getBattleItemRarityRestriction(pokemon, battleEffect.type)
+  if (rarityRestriction) return { applied: false, message: rarityRestriction }
+
   const messages: string[] = []
   let applied = false
 
-  if (pokemon.status?.id === 'vanished') {
+  if (pokemon.status?.id === 'vanished' && !getBattleRestrictedPokemonRarityLabel(pokemon)) {
     pokemon.status = undefined
     messages.push(`${pokemon.name} returned to the battle!`)
     applied = true
@@ -80,15 +97,21 @@ export function applyBattleItemEffect(params: {
       }
     }
 
-    if (battleEffect.healAmount) {
-      const actualHeal = Math.min(
-        battleEffect.healAmount,
-        pokemon.maxHp - pokemon.currentHp,
-      )
+    const healAmount =
+      battleEffect.healAmount ??
+      (battleEffect.healPercent !== undefined
+        ? Math.max(
+            1,
+            Math.floor((pokemon.maxHp * battleEffect.healPercent) / 100),
+          )
+        : undefined)
+
+    if (healAmount !== undefined && healAmount > 0) {
+      const actualHeal = Math.min(healAmount, pokemon.maxHp - pokemon.currentHp)
       if (actualHeal > 0) {
         pokemon.currentHp = Math.min(
           pokemon.maxHp,
-          pokemon.currentHp + battleEffect.healAmount,
+          pokemon.currentHp + healAmount,
         )
         messages.push(`${pokemon.name} was healed for ${actualHeal} HP!`)
         applied = true
@@ -110,7 +133,11 @@ export function applyBattleItemEffect(params: {
 
     if (applied) return { applied: true, message: formatMessages(messages) }
 
-    if (battleEffect.healFull || battleEffect.healAmount) {
+    if (
+      battleEffect.healFull ||
+      battleEffect.healAmount ||
+      battleEffect.healPercent !== undefined
+    ) {
       return {
         applied: false,
         message: `${pokemon.name} is already at full HP.`,

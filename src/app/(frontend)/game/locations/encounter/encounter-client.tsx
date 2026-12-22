@@ -15,7 +15,7 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { AbilityConfig } from '@/data/abilities'
 import { items } from '@/data/items'
@@ -27,8 +27,9 @@ import {
   isMidEncounterUsableItem,
 } from '@/data/items/types'
 import { cn } from '@/lib/utils'
+import type { ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import { recoverGameAction } from '@/utilities/games/action-recovery'
-import { getCaptureRingScale } from '@/utilities/pokemon/capture-timing'
+import { canBeginEarlyCapture, getCaptureRingScale } from '@/utilities/pokemon/capture-timing'
 import { resolveEncounterMusic } from '@/utilities/pokemon/encounter-music'
 import { beginCaptureAim } from './actions/capture-aim'
 import {
@@ -68,9 +69,8 @@ const CardDrawReveal = nextDynamic(
 import type { CaptureAnimationStatus } from '@/components/CaptureAnimation'
 import { CaptureAnimation } from '@/components/CaptureAnimation'
 import { MOON_STONE_EVOLVERS, ULTRA_BEASTS } from '@/data/lists/special-pokemon'
-import { locations } from '@/data/locations'
-import type { TaskExitModal } from '@/data/tasks'
-import { tasks } from '@/data/tasks'
+import { getLocationById } from '@/data/locations'
+import type { TaskExitModal } from '@/data/tasks/types'
 import type { TcgCard } from '@/data/tcg/types'
 import type { ThrowQuality } from '@/utilities/pokemon/catch-balance'
 import {
@@ -114,6 +114,7 @@ const LevelUpModal = nextDynamic(
   },
 )
 
+import { isCatchStreakMilestone } from '@/utilities/pokemon/catch-streak'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
@@ -147,18 +148,13 @@ interface EncounterData {
   duration: number
   currentCatchRate: number
   questionsAnsweredCount: number
-  shield?: {
-    type: 'consecutive' | 'total'
-    requiredCorrectAnswers: number
-    regenSeconds?: number
-    bubbleColor?: string
+  captureAttempts?: number
+  catchStreak?: number
+  barrier?: {
+    strength: number
+    regeneration?: number
     active: boolean
-    correctAnswers: number
-    consecutiveCorrectAnswers: number
     progress: number
-    brokenCount: number
-    brokenAt?: number
-    nextRegenAt?: number
   }
   fleeRate?: number
   inventory: { itemId: string; quantity: number }[]
@@ -167,6 +163,7 @@ interface EncounterData {
   encounterLevel?: number
   kidMode?: boolean
   itemsUsed?: string[]
+  encounterItemId?: string
   hasCaughtEncounterSpecies?: boolean
   activeAbility?: AbilityConfig
   abilityEscapeAttempted?: boolean
@@ -175,6 +172,7 @@ interface EncounterData {
   companionLevel?: number
   formResearchLevel?: number
   isEligibleForReplay?: boolean
+  rockSmashGameId?: string
   specialEncounter?: {
     type: 'silph-scope-ghost'
     requiredItemId: string
@@ -221,6 +219,7 @@ function getBallAdjustedCatchRate(
   activeAbility?: AbilityConfig,
   sourceFormId?: string,
   extraQuestionBonus = 0,
+  captureAttempt = 0,
 ): number {
   const hour = new Date().getHours()
   const baseRate = species?.capture_rate || 100
@@ -238,6 +237,7 @@ function getBallAdjustedCatchRate(
     ballId: effectiveBallId,
     species,
     turnCount,
+    captureAttempt,
     targetLevel,
     userActiveLevel,
     isCaughtBefore: hasCaughtEncounterSpecies,
@@ -582,7 +582,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     returnPathParam?.startsWith('/') && !returnPathParam.startsWith('//')
       ? returnPathParam
       : null
-  const { user, refreshUser } = useUser()
+  const { user, refreshUser, applyConfirmedResources } = useUser()
   const [encounter, setEncounter] = useState<EncounterData | null>(null)
   const returnPath =
     (encounter?.gridAdventureContext
@@ -593,9 +593,14 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const [phase, setPhase] = useState<'quiz' | 'safari' | 'capture' | 'result'>(
     'quiz',
   )
+  // An early aim is just a view of the existing quiz phase, not a free escape.
+  const [earlyAimOpen, setEarlyAimOpen] = useState(false)
+  const earlyAimActive = phase === 'quiz' && earlyAimOpen
+  const captureView = phase === 'capture' || earlyAimActive
+  const earlyAimOpenedRef = useRef(false)
   const [catchRate, setCatchRate] = useState(0)
   const [currentLocation, setCurrentLocation] = useState<
-    (typeof locations)[0] | null
+    NonNullable<ReturnType<typeof getLocationById>> | null
   >(null)
 
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
@@ -746,7 +751,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const [selectedBallIndex, setSelectedBallIndex] = useState(0)
 
   // Audio from context
-  const { playSfx, playMusic, stopMusic } = useAudio()
+  const { playSfx, playMusic, stopMusic } = useAudioActions()
   const startLocationMusic = useCallback(() => {
     if (!currentLocation) return
     playMusic(resolveEncounterMusic(currentLocation, encounter?.isAlpha === true), {
@@ -833,8 +838,11 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
   useEffect(() => {
     if (!isCapturing) captureInFlightRef.current = false
+    const isCaptureAimPhase =
+      captureView ||
+      (phase === 'safari' && encounter?.encounterMode === 'safari')
     if (
-      phase !== 'capture' ||
+      !isCaptureAimPhase ||
       showCaptureAnimation ||
       isCapturing
     ) {
@@ -854,14 +862,34 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       frame = window.requestAnimationFrame(tick)
     }
     void (async () => {
-      const response = await recoverGameAction(() => beginCaptureAim(), 'Unable to prepare this throw. Retry to aim.', (value) => value.success ? undefined : value.error || 'Unable to prepare this throw.')
+      const response = await recoverGameAction(
+        () => beginCaptureAim(earlyAimActive ? 'early' : undefined),
+        'Unable to prepare this throw. Retry to aim.',
+        // A timer expiry can legitimately prevent early aiming; the natural
+        // capture view will prepare its own challenge without a restart prompt.
+        (value) => value.success || earlyAimActive ? undefined : value.error || 'Unable to prepare this throw.',
+      )
+      if (!disposed && earlyAimActive && !response.success) {
+        setEarlyAimOpen(false)
+        return
+      }
       if (disposed || !response.success || !response.timing) return
       captureTimingRef.current = { id: response.timing.id, age: response.timing.serverNow - response.timing.startedAt, receivedAt: performance.now() }
       setCaptureAimReady(true)
       frame = window.requestAnimationFrame(tick)
     })()
     return () => { disposed = true; window.cancelAnimationFrame(frame) }
-  }, [hasAttemptedCapture, isCapturing, phase, showCaptureAnimation])
+  }, [
+    encounter?.currentCatchRate,
+    encounter?.encounterMode,
+    encounter?.safari?.actions,
+    captureView,
+    earlyAimActive,
+    hasAttemptedCapture,
+    isCapturing,
+    phase,
+    showCaptureAnimation,
+  ])
 
   useEffect(() => {
     const init = async () => {
@@ -871,7 +899,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         return
       }
       setEncounter(data)
-      const location = data.locationSnapshot || locations.find((loc) => loc.id === data.locationId)
+      const location = data.locationSnapshot || getLocationById(data.locationId)
       setCurrentLocation(location || null)
       setCatchRate(data.currentCatchRate)
       setActiveQte(data.qte || null)
@@ -1072,10 +1100,10 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               ...prev,
               currentCatchRate: result.newCatchRate ?? prev.currentCatchRate,
               questionsAnsweredCount: (prev.questionsAnsweredCount || 0) + 1,
-              shield:
-                result.shield !== undefined
-                  ? result.shield || undefined
-                  : prev.shield,
+              barrier:
+                result.barrier !== undefined
+                  ? result.barrier || undefined
+                  : prev.barrier,
               expiry: result.newExpiry ?? prev.expiry,
               duration: result.newExpiry
                 ? Math.floor((result.newExpiry - prev.startTime) / 1000)
@@ -1104,7 +1132,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           expeditionProgress: result.expeditionProgress,
         })
         if (result.abilityLost) {
-          void refreshUser()
+          void refreshUser(true, ['pokemon', 'abilityDex']).catch(() => {})
         }
         setPhase('result')
         return false
@@ -1242,9 +1270,11 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             messages?: string[]
             failMessage?: string
             secondChance?: boolean
+            catchStreak?: number
             keepNetLost?: boolean
             throwQuality?: ThrowQuality
             throwStageBonus?: number
+            confirmedResources?: ConfirmedGameResources
             expeditionProgress?: {
               expeditionId: string
               expeditionName: string
@@ -1257,6 +1287,16 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               status: 'active' | 'ready_to_claim' | 'failed'
               progressed: boolean
             }
+          }
+          if (captureData.confirmedResources) {
+            void applyConfirmedResources(captureData.confirmedResources).catch(console.error)
+          }
+          if (captureData.secondChance) {
+            setEncounter((current) => current ? {
+              ...current,
+              captureAttempts: (current.captureAttempts || 0) + 1,
+              catchStreak: captureData.catchStreak ?? current.catchStreak,
+            } : current)
           }
           setCaptureAnimationData((current) => ({
             ballId: current?.ballId || ball.id,
@@ -1277,7 +1317,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             throwFrom: current?.throwFrom ?? throwInput.visual.from,
             throwTarget: current?.throwTarget ?? throwInput.visual.target,
           }))
-          // refreshUser() - Deferred to result screen exit
+          // The confirmed bag balance is visible now; other data refreshes on return.
 
           // Check for card rewards
           const rewards = captureData.rewards
@@ -1337,7 +1377,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         )
       }
     },
-    [isCapturing, balls, selectedBallIndex, exitExpiredEncounter],
+    [isCapturing, balls, selectedBallIndex, exitExpiredEncounter, applyConfirmedResources],
   )
 
   const handleQteComplete = useCallback(
@@ -1467,18 +1507,22 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           setShowTaskExitModal(true)
         }
       } else if (rewards?.tasksCompleted && rewards.tasksCompleted.length > 0) {
-        // Find the first task with an exit modal
-        for (const completedTask of rewards.tasksCompleted) {
-          const task = tasks.find((t) => t.id === completedTask.id)
-          if (task?.exitModal) {
-            setTaskExitModalData(task.exitModal)
-            // Show modal after card reveal completes, or immediately if no cards
-            if (cardsToReveal.length === 0) {
-              setShowTaskExitModal(true)
+        const completedIds = rewards.tasksCompleted.map((entry: any) =>
+          String(entry.id),
+        )
+        const shouldOpenImmediately = cardsToReveal.length === 0
+        void import('@/data/tasks').then(({ getTaskById }) => {
+          for (const taskId of completedIds) {
+            const task = getTaskById(taskId)
+            if (task?.exitModal) {
+              setTaskExitModalData(task.exitModal)
+              if (shouldOpenImmediately) {
+                setShowTaskExitModal(true)
+              }
+              break
             }
-            break // Only show one task exit modal
           }
-        }
+        })
       }
 
       if (
@@ -1570,8 +1614,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             updatedEncounter.currentCatchRate = result.newCatchRate
             setCatchRate(result.newCatchRate)
           }
-          if ((result as any).shield !== undefined) {
-            updatedEncounter.shield = (result as any).shield || undefined
+          if ((result as any).barrier !== undefined) {
+            updatedEncounter.barrier = (result as any).barrier || undefined
           }
 
           // Add to itemsUsed
@@ -1689,31 +1733,43 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
     encounter.rarity ?? (encounter.isShiny ? 'shiny' : 'normal')
   const encounterRarityLabel = getPokemonRarityEffect(encounterRarity).label
   const isSafariEncounter = encounter.encounterMode === 'safari'
+  const now = Date.now()
+  const showEarlyAimToggle = phase === 'quiz' && now < encounter.expiry && (
+    earlyAimActive || (
+      balls.length > 0 &&
+      canBeginEarlyCapture({ ...encounter, currentCatchRate: catchRate, qte: activeQte }, now)
+    )
+  )
+  const toggleEarlyAim = () => {
+    if (Date.now() >= encounter.expiry) return
+    if (!earlyAimActive && !earlyAimOpenedRef.current) {
+      earlyAimOpenedRef.current = true
+      if (!encounter.questionsAnsweredCount && !encounter.captureAttempts) {
+        const quickBallIndex = balls.findIndex(({ id }) => id === 'quick-ball')
+        if (quickBallIndex >= 0) setSelectedBallIndex(quickBallIndex)
+      }
+    }
+    setCaptureAimReady(false)
+    captureTimingRef.current = null
+    setEarlyAimOpen(!earlyAimActive)
+  }
   const selectedBall =
     (isSafariEncounter && balls[0]) ||
-    (phase === 'capture' && balls[selectedBallIndex]
+    (captureView && balls[selectedBallIndex]
       ? balls[selectedBallIndex]
       : null)
   const targetLevel =
     currentLocation?.levelRange?.min ?? encounter?.encounterLevel ?? 1
   const levelBallTargetLevel =
     currentLocation?.levelRange?.max ?? encounter?.encounterLevel ?? targetLevel
-  const shieldHasRegenerated =
-    !!encounter?.shield &&
-    !encounter.shield.active &&
-    !!encounter.shield.nextRegenAt &&
-    Date.now() >= encounter.shield.nextRegenAt
-  const shieldActive =
-    !!encounter?.shield && (encounter.shield.active || shieldHasRegenerated)
-  const shieldBubbleColor = encounter?.shield?.bubbleColor || '#67e8f9'
-  const visibleCatchRate = shieldActive ? 0 : catchRate
+  const barrierActive = encounter?.barrier?.active === true
+  const visibleCatchRate = catchRate
   const throwDisplayStageBonus =
-    phase === 'capture' && throwFeedback
+    (captureView || (phase === 'safari' && isSafariEncounter)) &&
+    throwFeedback
       ? getThrowStageBonus(throwFeedback.quality)
       : 0
-  const adjustedCatchRate = shieldActive
-    ? 0
-    : selectedBall
+  const adjustedCatchRate = selectedBall
       ? getBallAdjustedCatchRate(
           selectedBall.id,
           species,
@@ -1729,6 +1785,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           encounter?.activeAbility,
           encounter?.companionFormId,
           throwDisplayStageBonus,
+          encounter.captureAttempts || 0,
         )
       : applyCatchAbilityModifier(visibleCatchRate, {
           activeAbility: encounter?.activeAbility,
@@ -1764,7 +1821,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
   // Show full-screen result screen
   if (phase === 'result' && captureResult) {
-    const location = encounter.locationSnapshot || locations.find((l) => l.id === encounter.locationId)
+    const location = encounter.locationSnapshot || getLocationById(encounter.locationId)
     return (
       <EncounterResults
         captureResult={captureResult as any}
@@ -1869,6 +1926,18 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           </div>
         )}
 
+        {typeof encounter.catchStreak === 'number' && (
+          <div
+            role="status"
+            aria-label={`Catch streak: ${encounter.catchStreak}`}
+            className={cn(
+              'pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-game-night-border bg-game-night-surface/90 px-2.5 py-1 text-xs font-semibold text-game-night-ink',
+              isCatchStreakMilestone(encounter.catchStreak + 1) && 'border-game-ochre text-game-ochre',
+            )}
+          >
+            Streak {encounter.catchStreak}
+          </div>
+        )}
         {/* Catch Rate Arc Ring - Top Left */}
         {!isSilphScopeGhostLocked && !isSafariEncounter && (
           <div className="absolute top-3 left-3 z-10">
@@ -1877,6 +1946,41 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         )}
 
         {/* Answer feedback flash overlay on sprite area */}
+        {showEarlyAimToggle && (
+          <button
+            type="button"
+            aria-label={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
+            aria-pressed={earlyAimActive}
+            title={earlyAimActive ? 'Back to questions' : 'Aim a Poké Ball'}
+            disabled={isCapturing || showCaptureAnimation || submittingAnswer || submittingQte || usingItem || showItemsModal || questionLoading || answerStatus !== null}
+            onClick={toggleEarlyAim}
+            className="absolute bottom-3 right-3 z-40 grid size-11 place-items-center rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
+          >
+            {earlyAimActive ? (
+              <Image
+                src={getPokemonImageUrl(
+                  encounter.formId,
+                  'sprite',
+                  getPokemonRarityEffect(encounterRarity).sourcePalette === 'shiny',
+                  encounter.gender,
+                )}
+                alt=""
+                width={36}
+                height={36}
+                className="pointer-events-none size-9 object-contain pixelated drop-shadow-md"
+              />
+            ) : (
+              <ItemSprite
+                itemId="poke-ball"
+                alt=""
+                width={32}
+                height={32}
+                className="pointer-events-none size-8 object-contain pixelated drop-shadow-md"
+              />
+            )}
+          </button>
+        )}
+
         <AnimatePresence>
           {answerStatus && (
             <motion.div
@@ -1916,8 +2020,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             {encounter.isAlpha && !isSilphScopeGhostLocked && (
               <AlphaParticles className="-inset-x-5 -inset-y-8 z-0" />
             )}
-            {phase === 'capture' &&
-              !isSafariEncounter &&
+            {(captureView ||
+              (phase === 'safari' && isSafariEncounter)) &&
               !showCaptureAnimation &&
               !isCapturing &&
               !hasAttemptedCapture &&
@@ -1949,32 +2053,34 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                 </>
               )}
             <AnimatePresence>
-              {throwFeedback && phase === 'capture' && (
-                <motion.div
-                  key={throwFeedback.id}
-                  className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full border border-game-charcoal/35 bg-game-surface-raised/95 px-3 py-1 text-xs font-black uppercase tracking-wider text-game-charcoal-strong shadow-lg"
-                  initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                  animate={{ opacity: 1, y: -10, scale: 1 }}
-                  exit={{ opacity: 0, y: -22, scale: 0.94 }}
-                  transition={{ duration: 0.22 }}
-                >
-                  {throwFeedback.quality}
-                  {throwDisplayStageBonus !== 0 && (
-                    <span className="ml-1 text-game-charcoal-strong">
-                      {throwDisplayStageBonus > 0 ? '+' : ''}
-                      {throwDisplayStageBonus}
-                    </span>
-                  )}
-                </motion.div>
-              )}
+              {throwFeedback &&
+                (captureView ||
+                  (phase === 'safari' && isSafariEncounter)) && (
+                  <motion.div
+                    key={throwFeedback.id}
+                    className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full border border-game-charcoal/35 bg-game-surface-raised/95 px-3 py-1 text-xs font-black uppercase tracking-wider text-game-charcoal-strong shadow-lg"
+                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                    animate={{ opacity: 1, y: -10, scale: 1 }}
+                    exit={{ opacity: 0, y: -22, scale: 0.94 }}
+                    transition={{ duration: 0.22 }}
+                  >
+                    {throwFeedback.quality}
+                    {throwDisplayStageBonus !== 0 && (
+                      <span className="ml-1 text-game-charcoal-strong">
+                        {throwDisplayStageBonus > 0 ? '+' : ''}
+                        {throwDisplayStageBonus}
+                      </span>
+                    )}
+                  </motion.div>
+                )}
             </AnimatePresence>
-            {shieldActive && !isSilphScopeGhostLocked && (
+            {barrierActive && !isSilphScopeGhostLocked && (
               <motion.div
                 className="absolute -inset-2 z-10 rounded-full border-4 pointer-events-none"
                 style={{
-                  borderColor: `color-mix(in srgb, ${shieldBubbleColor} 78%, white)`,
-                  backgroundColor: `color-mix(in srgb, ${shieldBubbleColor} 16%, transparent)`,
-                  boxShadow: `0 0 34px color-mix(in srgb, ${shieldBubbleColor} 52%, transparent), inset 0 0 28px color-mix(in srgb, ${shieldBubbleColor} 30%, transparent)`,
+                  borderColor: 'color-mix(in srgb, #67e8f9 78%, white)',
+                  backgroundColor: 'color-mix(in srgb, #67e8f9 16%, transparent)',
+                  boxShadow: '0 0 34px color-mix(in srgb, #67e8f9 52%, transparent), inset 0 0 28px color-mix(in srgb, #67e8f9 30%, transparent)',
                 }}
                 initial={{ scale: 0.86, opacity: 0 }}
                 animate={{
@@ -1989,7 +2095,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                 <div
                   className="absolute inset-3 rounded-full border"
                   style={{
-                    borderColor: `color-mix(in srgb, ${shieldBubbleColor} 34%, white)`,
+                    borderColor: 'color-mix(in srgb, #67e8f9 34%, white)',
                   }}
                 />
               </motion.div>
@@ -2059,13 +2165,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       <div
         className={cn(
           'game-paper-background relative flex flex-1 flex-col justify-center border-t border-game-border bg-game-canvas p-4 text-game-ink xl:col-start-2 xl:row-start-1 xl:row-span-2 xl:min-h-0 xl:border-l xl:border-t-0 xl:p-5',
-          phase === 'capture'
+          captureView
             ? 'overflow-visible z-20 lg:overflow-y-auto'
             : 'overflow-hidden lg:overflow-y-auto',
         )}
       >
         <AnimatePresence mode="wait">
-          {phase === 'quiz' &&
+          {phase === 'quiz' && !earlyAimActive &&
             (isSilphScopeGhostLocked ? null : activeQte ? (
               <EncounterQte
                 qte={activeQte}
@@ -2116,6 +2222,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
                       ball={balls[0]}
                       quantity={encounter.safari?.ballsRemaining || 0}
                       targetRef={pokemonTargetRef}
+                      ringScale={captureRingScale}
+                      aimReady={captureAimReady}
                       disabled={
                         submittingSafariAction ||
                         isCapturing ||
@@ -2157,7 +2265,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           </motion.div>
         )}
 
-        {phase === 'capture' && (
+        {captureView && (
           <CaptureScene
             balls={balls}
             selectedBallIndex={selectedBallIndex}
@@ -2172,7 +2280,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
             handleCapture={handleCapture}
             nextBall={nextBall}
             prevBall={prevBall}
-            handleRunAway={handleRunAway}
+            handleRunAway={earlyAimActive ? toggleEarlyAim : handleRunAway}
+            earlyAim={earlyAimActive}
           />
         )}
       </div>
@@ -2187,11 +2296,19 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
               variant="outline"
               className={cn(
                 'h-12 flex-1 gap-2 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/35 hover:bg-game-canvas',
-                encounterItemsRemaining <= 0 && 'opacity-50',
+                (encounter?.barrier || encounterItemsRemaining <= 0) &&
+                  'cursor-not-allowed opacity-50 grayscale hover:border-game-border hover:bg-game-surface-raised hover:text-game-muted',
               )}
               onClick={() => setShowItemsModal(true)}
-              disabled={isCapturing || encounterItemsRemaining <= 0}
+              disabled={
+                isCapturing || !!encounter?.barrier || encounterItemsRemaining <= 0
+              }
               aria-busy={isCapturing}
+              title={
+                encounter?.barrier
+                  ? 'Items are unavailable while the barrier holds.'
+                  : 'Items'
+              }
             >
               <Backpack className="h-5 w-5 text-game-moss-strong" />
               <span className="text-xs font-bold uppercase tracking-wider">
@@ -2333,7 +2450,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       )}
 
       <ResponsivePanel
-        open={showItemsModal}
+        open={showItemsModal && !encounter?.barrier}
         onOpenChange={setShowItemsModal}
         title="Use Item"
         description="Choose a field tool for this encounter."

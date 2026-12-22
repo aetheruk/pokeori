@@ -7,7 +7,7 @@ import type { RequirementData } from '@/utilities/requirements'
 
 const data = {
   user: { id: 'bag-test', trainerName: 'Trainer', skills: {}, currency: {} },
-  inventory: [{ itemId: 'ball-bag', quantity: 1 }, { itemId: 'pouch-of-materials', quantity: 1 }],
+  inventory: [{ itemId: 'ball-bag', quantity: 1 }, { itemId: 'pouch-of-materials', quantity: 1 }, { itemId: 'tm-rollout', quantity: 1 }],
   pokemon: [], pokedex: [], completedTasks: [], currency: {},
 } as unknown as RequirementData
 

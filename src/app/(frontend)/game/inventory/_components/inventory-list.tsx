@@ -14,22 +14,23 @@ import {
   useState,
 } from 'react'
 import { toast } from 'sonner'
-import { MoveFieldNote } from '@/components/game/moves'
-import { MoveLearnerList } from '@/components/game/moves/move-learner-list'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
+import { StampCardInventoryModal } from '@/components/game/stamp-rally/stamp-rally-frame'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
+import { useGameActions, useCollectionData } from '@/context/UserContext'
+import { inventoryIndex } from '@/utilities/inventory-index'
 import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { currencies } from '@/data/currencies'
-import { items } from '@/data/items'
+import { getItemById, items } from '@/data/items'
 import {
   getInventoryDisplayPlacement,
   getInventorySubCategoryLabel,
@@ -39,8 +40,7 @@ import {
   type InventoryDisplayGroup,
   type InventoryDisplaySubCategory,
 } from '@/data/items/types'
-import { getMove } from '@/data/moves'
-import type { MoveConfig } from '@/data/moves/types'
+import { getStampRallyState, POKE_MILES_ID, STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
 import {
   BOOK_OF_CHANNELING_ITEM_ID,
   getSpiritChannelingActivityIdForMemento,
@@ -49,7 +49,6 @@ import {
 import { TaskIcon } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { isPokemonTargetedInventoryItem } from '@/utilities/pokemon/item-usability'
-import { getMovePresentation } from '@/utilities/pokemon/move-display'
 import { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import {
@@ -66,6 +65,8 @@ const CardDrawReveal = lazy(() =>
   })),
 )
 
+const TmMoveDetails = lazy(() => import('./tm-move-details'))
+
 import type { TcgCard } from '@/data/tcg/types'
 
 type InventoryListItem = {
@@ -81,14 +82,6 @@ type InventoryListItem = {
 type InventoryCurrencyBalance = (typeof currencies)[number] & {
   amount: number
 }
-
-type PokedexProgressByForm = Record<
-  string,
-  {
-    seen?: boolean | null
-    caught?: boolean | null
-  }
->
 
 const INVENTORY_GROUP_ICON_PREFERENCES: Partial<
   Record<InventoryDisplayGroup, string[]>
@@ -215,13 +208,19 @@ function getItemActionLabel(
   canChannel = false,
 ): string | null {
   if (canChannel) return 'Channel'
-  if (item.effects?.grantRandomPokemonMaterials || item.effects?.openRewards) return 'Open'
+  if (
+    item.effects?.grantRandomPokemonMaterials ||
+    item.effects?.grantRandomDyeNuts ||
+    item.effects?.grantRandomPoolItems ||
+    item.effects?.openRewards
+  ) return 'Open'
   if (isArtisanIngredientItem(item)) return 'Craft'
   if (item.category === 'booster-pack') return 'Open'
   if (item.category === 'scratch-card') return 'Scratch'
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||
+    item.effects?.unlockResearchTmsThroughLevel ||
     item.effects?.grantRandomPokemonMaterials ||
     item.effects?.startBattle ||
     item.effects?.startEncounter ||
@@ -249,7 +248,18 @@ function getItemActionLabel(
 }
 
 function isArtisanIngredientItem(item: (typeof items)[number]) {
-  return getInventoryDisplayPlacement(item).group === 'crafting'
+  return (
+    !isSpiritChannelingMementoItem(item.id) &&
+    getInventoryDisplayPlacement(item).group === 'crafting'
+  )
+}
+
+function getInventoryItemPlacement(item: (typeof items)[number]) {
+  if (item.category === 'valuable' && isSpiritChannelingMementoItem(item.id)) {
+    return { group: 'key-items' as const, subCategory: 'key-items' as const }
+  }
+
+  return getInventoryDisplayPlacement(item)
 }
 
 function canChannelItem(
@@ -357,14 +367,35 @@ function getInventoryDisplayLabel(
 export function InventoryList() {
   const { trigger: triggerHaptic } = useHaptics()
   const scrollClickGuard = useScrollClickGuard()
-  const { user, gameData, refreshUser } = useUser()
+  const { user, gameData } = useCollectionData()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
-  const [activeGroup, setActiveGroup] = useState<InventoryDisplayGroup | null>(
-    null,
+  const [activeGroup, setActiveGroupState] =
+    useState<InventoryDisplayGroup | null>(
+      () => useGameAccountStore.getState().tabUi.inventory.activeGroup,
+    )
+  const [activeSubCategory, setActiveSubCategoryState] =
+    useState<InventoryDisplaySubCategory | null>(
+      () => useGameAccountStore.getState().tabUi.inventory.activeSubCategory,
+    )
+  const [searchQuery, setSearchQueryState] = useState(
+    () => useGameAccountStore.getState().tabUi.inventory.searchQuery,
   )
-  const [activeSubCategory, setActiveSubCategory] =
-    useState<InventoryDisplaySubCategory | null>(null)
-  const [searchQuery, setSearchQuery] = useState('')
+  const setActiveGroup = useCallback((next: InventoryDisplayGroup | null) => {
+    setActiveGroupState(next)
+    useGameAccountStore.getState().setInventoryUi({ activeGroup: next })
+  }, [])
+  const setActiveSubCategory = useCallback(
+    (next: InventoryDisplaySubCategory | null) => {
+      setActiveSubCategoryState(next)
+      useGameAccountStore.getState().setInventoryUi({ activeSubCategory: next })
+    },
+    [],
+  )
+  const setSearchQuery = useCallback((next: string) => {
+    setSearchQueryState(next)
+    useGameAccountStore.getState().setInventoryUi({ searchQuery: next })
+  }, [])
   const [selectedItem, setSelectedItem] = useState<
     (typeof items)[number] | null
   >(null)
@@ -388,21 +419,7 @@ export function InventoryList() {
     skipReveal?: boolean
   } | null>(null)
 
-  const inventoryMap = useMemo(
-    () =>
-      Object.fromEntries(
-        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
-      ),
-    [gameData?.inventory],
-  )
-  const pokedexByForm = useMemo<PokedexProgressByForm>(() => {
-    return Object.fromEntries(
-      (gameData?.pokedex || []).map(({ formId, seen, caught }) => [
-        String(formId),
-        { seen, caught },
-      ]),
-    )
-  }, [gameData?.pokedex])
+  const inventoryMap = inventoryIndex(gameData?.inventory)
   const currencyBalances = useMemo<InventoryCurrencyBalance[]>(() => {
     const userCurrency = (user?.currency || {}) as Record<string, number>
 
@@ -428,12 +445,12 @@ export function InventoryList() {
     () =>
       inventory
         .map((invItem) => {
-          const itemDetails = items.find((i) => i.id === invItem.itemId)
+          const itemDetails = getItemById(invItem.itemId)
           if (!itemDetails) {
             return null
           }
 
-          const placement = getInventoryDisplayPlacement(itemDetails)
+          const placement = getInventoryItemPlacement(itemDetails)
 
           return {
             ...invItem,
@@ -656,7 +673,7 @@ export function InventoryList() {
   }, [activeGroup, activeSubCategory, currencyBalances, searchQuery])
 
   const selectedItemDisplayPlacement = useMemo(
-    () => (selectedItem ? getInventoryDisplayPlacement(selectedItem) : null),
+    () => (selectedItem ? getInventoryItemPlacement(selectedItem) : null),
     [selectedItem],
   )
   const isTmOrHmItem = useMemo(
@@ -667,10 +684,6 @@ export function InventoryList() {
         selectedItemDisplayPlacement.subCategory === 'tms'
       ),
     [selectedItemDisplayPlacement],
-  )
-  const selectedMove = useMemo(
-    () => (selectedItem?.moveId ? getMove(selectedItem.moveId) : undefined),
-    [selectedItem],
   )
 
   const activeDisplayLabel = getInventoryDisplayLabel(
@@ -689,6 +702,7 @@ export function InventoryList() {
     : false
   const hasChannelingBook = (inventoryMap[BOOK_OF_CHANNELING_ITEM_ID] || 0) > 0
   const selectedItemIsBook = selectedItem?.category === 'books'
+  const selectedStampCard = selectedItem?.id === STAMP_CARD_ITEM_ID
   const selectedItemDescription = getInventoryItemDescription(
     selectedItem,
     hasChannelingBook,
@@ -729,7 +743,7 @@ export function InventoryList() {
           const result = await applyBoosterPack(item.id, crypto.randomUUID())
           if (result.success && result.cards && item.boosterPack) {
             setSelectedItem(null)
-            refreshUser()
+            refreshUser(true, ['inventory', 'tcg'])
             setPackData({
               cards: result.cards,
               skipReveal: false,
@@ -749,7 +763,7 @@ export function InventoryList() {
             result.rewards
           ) {
             setSelectedItem(null)
-            refreshUser()
+            refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
             setScratchData({
               open: true,
               background: result.background,
@@ -767,6 +781,8 @@ export function InventoryList() {
           item.effects?.grantSkillXp ||
           item.effects?.openRewards ||
           item.effects?.grantRandomPokemonMaterials ||
+          item.effects?.grantRandomDyeNuts ||
+          item.effects?.grantRandomPoolItems ||
           item.effects?.grantPokemonResearchXp?.formId ||
           item.effects?.startBattle ||
           item.effects?.startEncounter ||
@@ -775,7 +791,7 @@ export function InventoryList() {
         ) {
           const result = await applyConsumable(item.id, crypto.randomUUID())
           if (result.success && result.summary) {
-            refreshUser()
+            refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon', 'gameResults'])
             setRewardResult({
               open: true,
               summary: result.summary,
@@ -814,7 +830,7 @@ export function InventoryList() {
         const result = await applyAllBoosterPacks(item.id, crypto.randomUUID())
         if (result.success && result.cards) {
           setSelectedItem(null)
-          refreshUser()
+          refreshUser(true, ['inventory', 'tcg'])
           setPackData({
             cards: result.cards,
             skipReveal: true,
@@ -982,8 +998,15 @@ export function InventoryList() {
         )}
       </div>
 
+      {selectedStampCard && (
+        <StampCardInventoryModal
+          card={getStampRallyState(user?.stampRally)?.card ?? null}
+          balance={user?.currency?.[POKE_MILES_ID] ?? 0}
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
       <GameInfoModal
-        open={!!selectedItem}
+        open={!!selectedItem && !selectedStampCard}
         onOpenChange={(open) => !open && setSelectedItem(null)}
         title={selectedItem?.name || ''}
         description={
@@ -1122,6 +1145,8 @@ export function InventoryList() {
           ) : selectedItem?.effects?.grantSkillXp ||
             selectedItem?.effects?.openRewards ||
             selectedItem?.effects?.grantRandomPokemonMaterials ||
+            selectedItem?.effects?.grantRandomDyeNuts ||
+            selectedItem?.effects?.grantRandomPoolItems ||
             selectedItem?.effects?.grantPokemonResearchXp?.formId ||
             selectedItem?.effects?.startBattle ||
             selectedItem?.effects?.startEncounter ||
@@ -1137,12 +1162,15 @@ export function InventoryList() {
                 : selectedItem.effects?.openRewards
                   ? 'Open Bag'
                   : selectedItem.effects?.grantRandomPokemonMaterials
+                    || selectedItem.effects?.grantRandomDyeNuts
+                    || selectedItem.effects?.grantRandomPoolItems
                     ? 'Open Pouch'
                     : 'Use Item'}
             </Button>
           ) : selectedItem?.category === 'ability-patch' ||
             selectedItem?.category === 'vitamin' ||
             selectedItem?.category === 'candy' ||
+            selectedItem?.effects?.unlockResearchTmsThroughLevel ||
             (selectedItem?.effects?.grantPokemonResearchXp &&
               !selectedItem?.effects?.grantPokemonResearchXp.formId) ? (
             <Button
@@ -1155,12 +1183,10 @@ export function InventoryList() {
           ) : undefined
         }
       >
-        {selectedItem?.moveId && selectedMove && (
-          <TmMoveDetails
-            item={selectedItem}
-            move={selectedMove}
-            pokedexByForm={pokedexByForm}
-          />
+        {selectedItem?.moveId && (
+          <Suspense fallback={<p className="text-sm text-game-muted" role="status">Loading move details…</p>}>
+            <TmMoveDetails itemName={selectedItem.name} moveId={selectedItem.moveId} />
+          </Suspense>
         )}
       </GameInfoModal>
       <ScratchCardModal
@@ -1172,7 +1198,7 @@ export function InventoryList() {
         summary={scratchData?.summary}
         onClose={() => {
           setScratchData(null)
-          refreshUser()
+          refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
         }}
       />
 
@@ -1208,37 +1234,12 @@ export function InventoryList() {
             skipReveal={packData.skipReveal}
             onComplete={() => {
               setPackData(null)
-              refreshUser()
+              refreshUser(true, ['inventory', 'tcg'])
             }}
           />
         </Suspense>
       )}
     </div>
-  )
-}
-
-function TmMoveDetails({
-  item,
-  move,
-  pokedexByForm,
-}: {
-  item: (typeof items)[number]
-  move: MoveConfig
-  pokedexByForm: PokedexProgressByForm
-}) {
-  const sourceKind = item.name.startsWith('HM') ? 'hm' : 'tm'
-  const presentation = useMemo(
-    () =>
-      getMovePresentation(move, {
-        source: { kind: sourceKind, label: item.name },
-      }),
-    [item.name, move, sourceKind],
-  )
-
-  return (
-    <MoveFieldNote presentation={presentation}>
-      <MoveLearnerList move={move} progressByForm={pokedexByForm} />
-    </MoveFieldNote>
   )
 }
 

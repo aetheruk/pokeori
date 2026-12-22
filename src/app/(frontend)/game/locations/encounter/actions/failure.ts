@@ -2,6 +2,7 @@ import configPromise from '@payload-config'
 import type { User } from '@/payload-types'
 import { getPayload } from 'payload'
 import { recordExpeditionActivityResult } from '@/utilities/expeditions/server'
+import { settleCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
 import { incrementUserActivityResult } from '@/utilities/user-state'
 import { getEncounterActivityReference, type EncounterState } from './types'
@@ -23,6 +24,7 @@ export async function failEncounter(
   }
   const payload = transaction?.payload || await getPayload({ config: configPromise })
   const encounterId = `encounter:${user.id}`
+  await settleCatchStreak(payload, transaction.req, user, state, 'miss')
 
   await (transaction?.redis || redis).del(encounterId)
   if (state.locationId.startsWith('fishing:')) {

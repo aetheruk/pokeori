@@ -3,8 +3,8 @@ import type { MagnemiteCircuitGameConfig } from '../types'
 export const gymLeaderChronicleCircuitEntries: MagnemiteCircuitGameConfig[] = [
   {
     id: 'chronicle-v2-surge-restore-the-east-grid',
-    name: 'Restore the East Grid',
-    description: 'Reconnect the storm-damaged grid and bring the eastern shelter lights back online.',
+    name: 'Light the Way to the Gym',
+    description: 'Help Mako light the uphill route so the clinic can bring its patients to the Gym.',
     category: 'Secret', subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '81' },
     background: '/backgrounds/chronicle-surge-blackout-streets.avif',

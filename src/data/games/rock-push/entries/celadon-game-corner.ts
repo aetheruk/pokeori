@@ -22,10 +22,6 @@ function createSlotMachinePlacements(
   )
 }
 
-const testSlotMachinePlacements = createSlotMachinePlacements(
-  'celadon-game-corner-test-slots',
-)
-
 const lowStakesSlotMachinePlacements = createSlotMachinePlacements(
   'celadon-rocket-slots',
   { columns: [1, 2, 4, 5], rows: [1, 3, 5] },
@@ -213,31 +209,6 @@ function createGamePlazaPlacements(includeHighStakes: boolean): GridObjectPlacem
 }
 
 export const celadonGameCornerbasicEntries: RockPushGameConfig[] = [
-  {
-    id: 'grid-adventure-celadon-game-corner-test',
-    name: 'Celadon Game Corner Grid Test',
-    description:
-      'Explore a Celadon Game Corner floor lined with twelve slot machines, each with its own win odds, and reach the large doorway in the back wall.',
-    category: 'Kanto',
-    subCategory: 'Test',
-    icon: { type: 'local', id: '/games/grid-objects/celadon-slot-machine.png' },
-    background: '/backgrounds/celadon-game-corner-arcade.avif',
-    requirements: [],
-    rewards: [],
-    settings: {
-      variant: 'rock-push',
-      tilePaletteId: 'celadon-game-corner',
-      timeLimit: 1800,
-      grid_size: 9,
-      playerStart: { x: 4, y: 7 },
-      startScreen: 'arcade-floor',
-      screens: [{
-        id: 'arcade-floor',
-        objects: testSlotMachinePlacements,
-        winTiles: [{ x: 4, y: 0 }],
-      }],
-    },
-  },
   createGameCornerAdventure({
     id: 'grid-adventure-celadon-game-corner',
     name: 'Rocket Slots',

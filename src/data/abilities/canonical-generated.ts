@@ -2688,7 +2688,6 @@ export const CANONICAL_ABILITIES: AbilityConfig[] = [
       "282",
       "10037",
       "10314",
-      "10326",
     ],
     naturalAssignments: [
       {
@@ -2703,7 +2702,6 @@ export const CANONICAL_ABILITIES: AbilityConfig[] = [
         forms: [
           "10037",
           "10314",
-          "10326",
         ],
         chance: 100,
         slot: 1,

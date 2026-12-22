@@ -34,6 +34,13 @@ import { ceruleanCaveTasks } from './entries/cerulean-cave'
 import { specialEventTasks } from './entries/special-events'
 import { recipeManualTasks } from './entries/recipe-manuals'
 import { gymLeaderChronicleTasks } from './entries/gym-leader-chronicles'
+import { fortuneExchangeTasks } from './entries/fortune-exchange'
+import { newBarkTownTasks } from './entries/new-bark-town'
+import { cherrygroveCityTasks } from './entries/cherrygrove-city'
+import { violetCityTasks } from './entries/violet-city'
+import { ruinsOfAlphTasks } from './entries/ruins-of-alph'
+import { sproutTowerStoryTasks } from './entries/sprout-tower'
+import { darkCaveTasks } from './entries/dark-cave'
 
 export * from '../types'
 export * from '../tasks/types'
@@ -73,4 +80,20 @@ export const tasks: Task[] = [
   ...specialEventTasks,
   ...recipeManualTasks,
   ...gymLeaderChronicleTasks,
+  ...fortuneExchangeTasks,
+  ...newBarkTownTasks,
+  ...cherrygroveCityTasks,
+  ...violetCityTasks,
+  ...ruinsOfAlphTasks,
+  ...sproutTowerStoryTasks,
+  ...darkCaveTasks,
 ]
+
+const TASK_BY_ID = new Map<string, Task>(
+  tasks.map((task) => [task.id, task]),
+)
+
+export function getTaskById(id: string | null | undefined): Task | undefined {
+  if (!id) return undefined
+  return TASK_BY_ID.get(id)
+}

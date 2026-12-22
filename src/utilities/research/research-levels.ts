@@ -1,5 +1,5 @@
 import pokemonResearchLevelRewards from '@/data/pokemon-research-level-rewards.json'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getMove } from '@/data/moves'
 import type { Reward } from '@/data/types'
 
@@ -34,8 +34,17 @@ export type PokemonResearchLevelItemRewardConfig = {
 const authoredPokemonResearchLevelRewards =
   pokemonResearchLevelRewards as PokemonResearchLevelItemRewardConfig[]
 
+const researchTmsByForm = new Map<string, PokemonResearchLevelItemRewardConfig[]>()
+for (const reward of authoredPokemonResearchLevelRewards) {
+  if (!reward.itemId.startsWith('tm-')) continue
+  const key = String(reward.formId)
+  const entries = researchTmsByForm.get(key)
+  if (entries) entries.push(reward)
+  else researchTmsByForm.set(key, [reward])
+}
+
 function canResearchFormUseTm(itemId: string, formId: string): boolean {
-  const item = items.find((candidate) => candidate.id === itemId)
+  const item = getItemById(itemId)
   if (item?.category !== 'tm' || !item.moveId) return false
 
   const move = getMove(item.moveId)
@@ -87,16 +96,54 @@ export function getPokemonResearchLevelTmUnlocks(
 ): PokemonResearchLevelItemRewardConfig[] {
   const formKey = String(formId)
 
-  return rewardConfigs
-    .filter(
-      (reward) =>
-        String(reward.formId) === formKey && reward.itemId.startsWith('tm-'),
-    )
-    .sort((a, b) => {
-      const levelDiff = a.level - b.level
-      if (levelDiff !== 0) return levelDiff
-      return a.itemId.localeCompare(b.itemId)
-    })
+  const unlocks = rewardConfigs === authoredPokemonResearchLevelRewards
+    ? [...(researchTmsByForm.get(formKey) || [])]
+    : rewardConfigs.filter(
+        (reward) =>
+          String(reward.formId) === formKey && reward.itemId.startsWith('tm-'),
+      )
+  return unlocks.sort((a, b) => {
+    const levelDiff = a.level - b.level
+    if (levelDiff !== 0) return levelDiff
+    return a.itemId.localeCompare(b.itemId)
+  })
+}
+
+/**
+ * TM items are unique and reusable, so owning one is the persistent unlock.
+ * Memories cannot grant any of the form's non-TM research rewards.
+ */
+export function getPokemonResearchMemoryTmIds(
+  formId: string,
+  throughLevel: 3 | 4 | 5,
+  inventory: Readonly<Record<string, number | undefined>> = {},
+): string[] {
+  const eligible = getPokemonResearchLevelTmUnlocks(formId).filter(
+    ({ itemId, level }) =>
+      level >= 1 &&
+      level <= throughLevel &&
+      !((inventory[itemId] || 0) > 0) &&
+      canResearchFormUseTm(itemId, formId),
+  )
+  return [...new Set(eligible.map(({ itemId }) => itemId))]
+}
+
+export function isResearchTmUnlocked(
+  unlock: Pick<PokemonResearchLevelItemRewardConfig, 'level' | 'itemId'>,
+  researchLevel: number,
+  inventory: Readonly<Record<string, number>>,
+): boolean {
+  return researchLevel >= unlock.level || (inventory[unlock.itemId] || 0) > 0
+}
+
+export function hasPendingResearchTmUnlock(
+  formId: string | number,
+  researchLevel: number,
+  inventory: Readonly<Record<string, number>>,
+): boolean {
+  return researchTmsByForm.get(String(formId))?.some(
+    (unlock) => !isResearchTmUnlocked(unlock, researchLevel, inventory),
+  ) ?? false
 }
 
 export type RecoverableResearchTmReward = {

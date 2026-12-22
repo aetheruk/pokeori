@@ -2,12 +2,14 @@ import {
   applyPokemonResearchEndure,
   canApplyPokemonResearchEndure,
 } from './research-survival'
-import { applyHeldDamageBlock } from './held-items'
+import { applyHeldDamageBlock, applyHeldItemDurabilityOnHit, getHeldAttackImmunityMessage } from './held-items'
 import {
   applyBattleAbilityDamageModifiers,
   applyBattleAbilityOnDamagedStatStages,
 } from './abilities'
 import { applyBattleFormChange } from './stats-calc'
+import { getSecondaryStatusAttackReflection } from './secondary-statuses'
+import { recordBattleDamage } from './move-effects'
 import type { BattlePokemon, BattleStance, BattleState } from './types'
 
 type BattleSide = 'player' | 'enemy'
@@ -18,6 +20,59 @@ export interface AppliedRepeatedHitDamage {
   previousHp: number
   firstHitDamage: number
   attemptedHits: number
+  reflected?: boolean
+  reflectedDamage?: number
+  blockedByHeldItem?: boolean
+}
+
+export function tryReflectAttackDamage(params: {
+  state?: BattleState
+  attacker?: BattlePokemon
+  attackerSide?: BattleSide
+  defender: BattlePokemon
+  defenderSide?: BattleSide
+  baseDamage: number
+  attackType?: string
+}): AppliedRepeatedHitDamage | undefined {
+  // The returned damage is not a new attack, so it cannot bounce again.
+  const { attacker, defender, attackType, defenderSide, state } = params
+  if (!attacker || attacker === defender || defender.currentHp <= 0 || params.baseDamage < 1) return
+  const reflection = getSecondaryStatusAttackReflection(defender, attackType, state, defenderSide)
+  if (!reflection) return
+
+  const damageReturned = Math.min(Math.max(0, attacker.currentHp), Math.floor(params.baseDamage))
+  attacker.currentHp -= damageReturned
+  const sourceSide = params.attackerSide ??
+    (defenderSide ? (defenderSide === 'player' ? 'enemy' : 'player') : undefined)
+  if (defenderSide && sourceSide) {
+    recordBattleDamage({
+      state,
+      sourceSide: defenderSide,
+      targetSide: sourceSide,
+      sourcePokemon: defender,
+      targetPokemon: attacker,
+      move: { id: reflection.id, name: reflection.name },
+      damage: damageReturned,
+      attackType,
+    })
+  }
+  const ownerName = state && sourceSide
+    ? (sourceSide === 'player' ? state.playerName : state.enemyName)
+    : undefined
+  return {
+    damage: 0,
+    messages: [
+      `${defender.name}'s ${reflection.name} reflected the attack!`,
+      ...(damageReturned > 0
+        ? [`${ownerName ? `${ownerName}'s ` : ''}${attacker.name} took the reflected hit. [icon:damage:${damageReturned}]`]
+        : []),
+    ],
+    previousHp: defender.currentHp,
+    firstHitDamage: 0,
+    attemptedHits: 0,
+    reflected: true,
+    reflectedDamage: damageReturned,
+  }
 }
 
 function splitDamageIntoHitChunks(
@@ -42,6 +97,7 @@ function splitDamageIntoHitChunks(
 export function applyRepeatedHitDamage(params: {
   state?: BattleState
   attacker?: BattlePokemon
+  attackerSide?: BattleSide
   defender: BattlePokemon
   defenderSide?: BattleSide
   baseDamage: number
@@ -54,6 +110,20 @@ export function applyRepeatedHitDamage(params: {
   random?: () => number
   hitCountMessage?: boolean
 }): AppliedRepeatedHitDamage {
+  const immunityMessage = getHeldAttackImmunityMessage(params.defender, params.attackType, params.baseDamage)
+  if (immunityMessage) {
+    return {
+      damage: 0,
+      messages: [immunityMessage],
+      previousHp: params.defender.currentHp,
+      firstHitDamage: 0,
+      attemptedHits: 0,
+      blockedByHeldItem: true,
+    }
+  }
+  const reflection = tryReflectAttackDamage(params)
+  if (reflection) return reflection
+
   const hitCount = Math.max(1, Math.floor(params.hitCount ?? 1))
   const chunks = splitDamageIntoHitChunks(params.baseDamage, hitCount)
   const messages: string[] = []
@@ -100,6 +170,14 @@ export function applyRepeatedHitDamage(params: {
     totalDamage += endureResult.damage
     if (firstHitDamage === 0) firstHitDamage = endureResult.damage
     if (endureResult.message) messages.push(endureResult.message)
+    const durability = applyHeldItemDurabilityOnHit({
+      state: params.state,
+      pokemon: params.defender,
+      defenderSide: params.defenderSide,
+      damage: endureResult.damage,
+    })
+    totalDamage += durability.disqualificationDamage
+    if (durability.message) messages.push(durability.message)
 
     if (params.attacker) {
       messages.push(

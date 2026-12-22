@@ -84,7 +84,6 @@ export const lavenderTownLocations: Location[] = [
     encounters: [{ speciesId: 143, formId: '143', chance: 100 }],
     rewards: [],
     timer: 30,
-    catchRateModifier: 1,
     keyEncounter: true,
   },
   {

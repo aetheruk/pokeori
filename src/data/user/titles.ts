@@ -45,6 +45,7 @@ export const titles: TitleConfig[] = [
   { id: 'worst-customer', name: 'Worst Customer' },
   { id: 'the-warden', name: 'The Warden' },
   { id: 'public-nuisance', name: 'Public Nuisance' },
+  { id: 'sage', name: 'Sage' },
   ...skillTitleConfigs,
 ]
 

@@ -393,7 +393,7 @@ function applyStatBoost(
     const before = pokemon.statStages[key]
     pokemon.statStages[key] = Math.max(-6, Math.min(6, before + stages))
     if (pokemon.statStages[key] !== before) {
-      changedStats.push(stat)
+      changedStats.push(formatBattleStatName(stat))
     }
   }
 

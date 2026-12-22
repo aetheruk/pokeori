@@ -9,7 +9,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
@@ -20,8 +20,8 @@ import {
   useState,
 } from 'react'
 import { toast } from 'sonner'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import type { RewardItem } from '@/components/game/reward-carousel'
-import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
@@ -45,7 +45,7 @@ import {
   artisanRecipes,
 } from '@/data/artisan'
 import { getCurrency } from '@/data/currencies'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
 import {
@@ -230,7 +230,7 @@ const RECIPE_SUBCATEGORIES: RecipeSubcategoryDefinition[] = [
 const STANDARD_BALL_ITEM_IDS = new Set(['poke-ball', 'great-ball', 'ultra-ball'])
 
 function getItemName(itemId: string) {
-  return items.find((item) => item.id === itemId)?.name || itemId
+  return getItemById(itemId)?.name || itemId
 }
 
 function getCurrencyName(currencyId: string) {
@@ -1542,25 +1542,52 @@ function MixDialog({
 }
 
 export function ArtisanPanel({
-  initialIngredientId = null,
+  initialIngredientId,
 }: {
   initialIngredientId?: string | null
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { trigger: triggerHaptic } = useHaptics()
   const scrollClickGuard = useScrollClickGuard()
   const { user, gameData, refreshUser } = useUser()
+  const ingredientId =
+    initialIngredientId !== undefined
+      ? initialIngredientId
+      : searchParams.get('ingredient')
   const [loadingRecipe, setLoadingRecipe] = useState<string | null>(null)
   const [selectedRecipe, setSelectedRecipe] = useState<ArtisanRecipe | null>(
     null,
   )
-  const [activeCategory, setActiveCategory] = useState<
+  const [activeCategory, setActiveCategoryState] = useState<
     ArtisanRecipeCategory | 'all'
-  >('all')
-  const [activeSubcategory, setActiveSubcategory] = useState<
+  >(() =>
+    ingredientId
+      ? 'all'
+      : useGameAccountStore.getState().tabUi.artisan.activeCategory,
+  )
+  const [activeSubcategory, setActiveSubcategoryState] = useState<
     RecipeSubcategoryId | 'all'
-  >('all')
-  const ingredientId = initialIngredientId
+  >(() =>
+    ingredientId
+      ? 'all'
+      : (useGameAccountStore.getState().tabUi.artisan
+          .activeSubcategory as RecipeSubcategoryId | 'all'),
+  )
+  const setActiveCategory = useCallback(
+    (next: ArtisanRecipeCategory | 'all') => {
+      setActiveCategoryState(next)
+      useGameAccountStore.getState().setArtisanUi({ activeCategory: next })
+    },
+    [],
+  )
+  const setActiveSubcategory = useCallback(
+    (next: RecipeSubcategoryId | 'all') => {
+      setActiveSubcategoryState(next)
+      useGameAccountStore.getState().setArtisanUi({ activeSubcategory: next })
+    },
+    [],
+  )
   const [qteRecipe, setQteRecipe] = useState<ArtisanRecipe | null>(null)
   const [craftSession, setCraftSession] = useState<ArtisanCraftSession | null>(
     null,
@@ -1592,9 +1619,7 @@ export function ArtisanPanel({
     [user?.currency],
   )
   const artisanLevel = getSkillLevel(user?.skills as any, 'artisan')
-  const ingredientItem = ingredientId
-    ? items.find((item) => item.id === ingredientId)
-    : undefined
+  const ingredientItem = ingredientId ? getItemById(ingredientId) : undefined
 
   const recipeStates = useMemo(
     () =>
@@ -1815,7 +1840,7 @@ export function ArtisanPanel({
         craftMultiplier: response.craftMultiplier,
         canReplay: response.canReplay,
       })
-      refreshUser(true)
+      refreshUser(true, ['inventory', 'tcg', 'completedTasks'])
     },
     [completingCraft, craftSession, refreshUser],
   )
@@ -1850,13 +1875,29 @@ export function ArtisanPanel({
           selectedRecipe.bulk,
         )
       : undefined
+  const [criteriaMapper, setCriteriaMapper] = useState<
+    | typeof import('@/components/game/shared/criteria-mapping').mapCriteriaToDisplayItem
+    | null
+  >(null)
+  const selectedRecipeHasCriteria = Boolean(selectedRecipe?.criteria?.length)
+  useEffect(() => {
+    if (!selectedRecipeHasCriteria || criteriaMapper) return
+    let active = true
+    void import('@/components/game/shared/criteria-mapping').then((mod) => {
+      if (active) setCriteriaMapper(() => mod.mapCriteriaToDisplayItem)
+    })
+    return () => {
+      active = false
+    }
+  }, [criteriaMapper, selectedRecipeHasCriteria])
+
   const selectedRequirements =
-    selectedRecipe && gameData
+    selectedRecipe && gameData && selectedRecipeHasCriteria && criteriaMapper
       ? [...(selectedRecipe.criteria || [])].map((condition) => {
           const progress = getRequirementProgress(gameData, condition)
 
           return {
-            ...mapCriteriaToDisplayItem(condition, {
+            ...criteriaMapper(condition, {
               activeCompanion: gameData.pokemon.find(
                 (pokemon) => pokemon.isCompanion,
               ),

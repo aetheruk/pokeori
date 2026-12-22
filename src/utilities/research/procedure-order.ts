@@ -1,9 +1,20 @@
+import { JOHTO_TRACING_STEPS_GAME_ID } from '@/data/johto-crystal-investigation'
+
 export interface ProcedureOrderConstraint {
   before: string
   after: string
 }
 
 const PROCEDURE_ORDER_SOLUTIONS: Record<string, ProcedureOrderConstraint[]> = {
+  [JOHTO_TRACING_STEPS_GAME_ID]: [
+    { before: 'arrived-johto', after: 'got-directions' },
+    { before: 'got-directions', after: 'met-elm' },
+    { before: 'met-elm', after: 'route-29' },
+    { before: 'route-29', after: 'got-a-tour' },
+    { before: 'got-a-tour', after: 'met-salesman' },
+    { before: 'met-salesman', after: 'route-30' },
+    { before: 'route-30', after: 'met-oak-and-john' },
+  ],
   'chronicle-v2-brock-share-the-morning': [
     { before: 'check-medicine', after: 'serve-breakfast' },
     { before: 'heat-breakfast', after: 'serve-breakfast' },

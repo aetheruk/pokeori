@@ -1,4 +1,4 @@
-import { allGames, type GameType } from '@/data/games'
+import { getGameById, type GameType } from '@/data/games'
 
 export type GameActivityDomain =
   | 'game'
@@ -43,7 +43,7 @@ export function getGameActivityRoute(gameType: GameType): string {
 }
 
 export function getGameActivityRouteForId(gameId: string): string | null {
-  const game = allGames.find((entry) => entry.id === gameId)
+  const game = getGameById(gameId)
   if (!game) return null
   if (
     game.gameType === 'grid-puzzle' &&
@@ -57,7 +57,7 @@ export function getGameActivityRouteForId(gameId: string): string | null {
 
 /** Route for an authored mini-game or Field Research object inside Grid Adventure. */
 export function getGridActivityRouteForId(gameId: string): string | null {
-  const game = allGames.find((entry) => entry.id === gameId)
+  const game = getGameById(gameId)
   if (!game) return null
   if (
     game.gameType === 'grid-puzzle' &&
@@ -74,7 +74,7 @@ export function getGridActivityRouteForId(gameId: string): string | null {
 export function classifyLegacyActivityId(
   activityId: string,
 ): PrimaryGameActivityDomain {
-  const game = allGames.find((entry) => entry.id === activityId)
+  const game = getGameById(activityId)
   return game?.gameType === 'field-observation' ? 'field-research' : 'game'
 }
 

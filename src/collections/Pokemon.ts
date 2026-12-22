@@ -6,6 +6,12 @@ import {
   resolvePokemonRarity,
 } from '@/utilities/pokemon/rarity-effects'
 import { POKEMON_EV_CAPS } from '@/utilities/pokemon/evs'
+import {
+  isLegacyEmperor,
+  isPokemonNameLocked,
+  POKEMON_NAME_LOCKED_MESSAGE,
+} from '@/utilities/pokemon/name-lock'
+import { isShadowMagikarpGift } from '@/utilities/pokemon/release-lock'
 
 function hasOwnField(value: Record<string, unknown>, key: string) {
   return Object.hasOwn(value, key)
@@ -28,6 +34,9 @@ export const Pokemon: CollectionConfig = {
       ({ data, originalDoc }) => {
         const incoming = (data || {}) as Record<string, unknown>
         const existing = (originalDoc || {}) as Record<string, unknown>
+        if (hasOwnField(incoming, 'name') && incoming.name !== existing.name && isPokemonNameLocked(existing)) {
+          throw new Error(POKEMON_NAME_LOCKED_MESSAGE)
+        }
         const hasExplicitRarity = hasOwnField(incoming, 'rarity')
         const hasLegacyPromotion =
           incoming.isShadow === true ||
@@ -47,6 +56,12 @@ export const Pokemon: CollectionConfig = {
           ...incoming,
           rarity,
           ...getPokemonRarityLegacyFields(rarity),
+          ...(isLegacyEmperor(existing) || isLegacyEmperor({ ...existing, ...incoming })
+            ? { nameLocked: true }
+            : {}),
+          ...(isShadowMagikarpGift(existing) || isShadowMagikarpGift({ ...existing, ...incoming })
+            ? { releaseLocked: true }
+            : {}),
         }
       },
     ],
@@ -78,6 +93,24 @@ export const Pokemon: CollectionConfig = {
       name: 'name',
       type: 'text',
       label: 'Nickname',
+    },
+    {
+      name: 'nameLocked',
+      type: 'checkbox',
+      label: 'Name Locked',
+      defaultValue: false,
+    },
+    {
+      name: 'releaseLocked',
+      type: 'checkbox',
+      label: 'Release Locked',
+      defaultValue: false,
+    },
+    {
+      name: 'namedPokemonId',
+      type: 'text',
+      label: 'Named Pokémon Origin',
+      admin: { readOnly: true },
     },
     {
       name: 'speciesId',

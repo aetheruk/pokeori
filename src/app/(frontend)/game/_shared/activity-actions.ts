@@ -1,10 +1,18 @@
+import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-roots'
+import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
+import { applyNewRootsOverworldSprites, generateNewRootsOpponents, isNewRootsFullClear } from '@/utilities/research/new-roots'
+import type { BattleConfig } from '@/data/types'
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
 import 'server-only'
 
 // Shared server runtime for Mini Games and Field Research.
 
-import { allGames, GameType } from '@/data/games'
-import { battles } from '@/data/battles'
-import { locations } from '@/data/locations'
+import { allGames, GameType, getGameById } from '@/data/games'
+import { getBattleById } from '@/data/battles'
+import { getLocationById } from '@/data/locations'
+import { getRoamingIds, isRoamingLegendaryActivity, type RoamingRegion } from '@/data/roaming-legendaries'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { ABILITIES, type AbilityConfig } from '@/data/abilities'
 import {
@@ -14,9 +22,10 @@ import {
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { AUDIO_ENABLED_COOKIE } from '@/utilities/audio/game-audio-preference'
 import { checkRequirement, isPokemonEligible } from '@/utilities/requirements'
-import { grantRewards, Reward } from '@/utilities/rewards/reward-logic'
+import { grantRewards, Reward, type RewardSummary } from '@/utilities/rewards/reward-logic'
 import { redis } from '@/utilities/redis'
 import type { Pokemon, User } from '@/payload-types'
 import { getGameUserData } from '@/utilities/game-data'
@@ -58,14 +67,13 @@ import {
 } from '@/utilities/research/input-validation'
 import {
   getUserInventoryMap,
+  getUserPokedexMap,
   getUserActivityStatsMap,
   incrementUserActivityResult,
   setUserInventoryMap,
 } from '@/utilities/user-state'
 import {
-  getRockPushPrizeId,
-  getRockPushPrizeReward,
-  getRockPushScopedPrizeId,
+  getCollectedRockPushPrizeRewards,
 } from '@/utilities/research/rock-push'
 import { selectGridAdventureObjectKeys } from '@/utilities/research/grid-adventure-random-selection'
 import {
@@ -76,8 +84,31 @@ import {
   getFieldObservationSessionSeconds,
   getFieldObservationSkillXpLevel,
   isFieldObservationAnswerCorrect,
+  rollFieldObservationVariantSubject,
   type FieldObservationPrivateRoundData,
+  type FieldObservationQuestionMode,
+  type FieldObservationRewardSubject,
 } from '@/utilities/research/field-observation'
+import {
+  allowsFieldResearchBubbleClaims,
+  createFieldResearchSnapRound,
+  createFieldResearchCryRound,
+  getFieldResearchVariants,
+  isFieldResearchCryCorrect,
+  FIELD_RESEARCH_VARIANT_TIME_LIMIT,
+  type FieldResearchSnapCatchOffer,
+  isFieldResearchSnapCorrect,
+} from '@/utilities/research/field-research-snap'
+import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
+import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
+import {
+  createInvestigationRound,
+  getInvestigationDropStart,
+  getInvestigationSettings,
+  INVESTIGATION_TIMING_GRACE_MS,
+  type InvestigationRound,
+  verifyInvestigationProof,
+} from '@/utilities/research/field-investigation'
 import {
   buildFieldObservationCollectibleDrops,
   toPublicFieldObservationCollectibleDrop,
@@ -89,10 +120,12 @@ import {
 } from '@/utilities/research/field-observation-global-events'
 import {
   getFieldObservationResearchXpAmount,
+  getPokemonResearchLevel,
   shouldAwardFieldObservationResearchXp,
 } from '@/utilities/research/research-levels'
 import { maybeBuildFieldObservationEggReward } from '@/utilities/day-care/eggs'
 import { getRequiredResearchWins } from '@/utilities/research/required-wins'
+import { getEchoMapFlashCompanion } from '@/utilities/research/echo-map-flash-companion'
 import { validateProcedureOrder } from '@/utilities/research/procedure-order'
 import type { FieldObservationSettings } from '@/data/games/field-observation'
 import type { ArtAcademySettings } from '@/data/games/art-academy'
@@ -118,6 +151,9 @@ import {
   getFieldObservationGlobalEventMultipliers,
   getFieldObservationResearchXpMultiplier,
   getFieldObservationSpawnModifiers,
+  getAbilityShinyMultiplier,
+  getExtraShinyRollChance,
+  isNightHour,
   getResearchCompletionRewards,
   getResearchSessionTimeDeltaSeconds,
   getResearchSkillXpMultiplier,
@@ -152,7 +188,9 @@ import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
 import type { TaskCondition } from '@/data/tasks/types'
 import {
   getRockPushObjectProofTargets,
+  getOrderedBattleWaveProgress,
   hasRockPushMinigameTarget,
+  type RockPushProofResult,
   verifyRockPushProof,
 } from '@/utilities/research/rock-push-verification'
 import { generateInspectionRound } from '@/utilities/research/tcg-inspection-server'
@@ -162,6 +200,15 @@ import { getCeladonPachinkoMachineSettings } from '@/utilities/research/celadon-
 import type { DiglettTunnelTapSettings } from '@/data/games/diglett-tunnel-tap/types'
 import { getGameCompletionInvalidations } from '@/utilities/games/completion-invalidation'
 import { randomInt } from 'node:crypto'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getResearcherShinyModifier, getSkillLevel } from '@/utilities/skills/unlocks'
+import { getShinyChance } from '@/utilities/pokemon/shiny-odds'
+import { researchRequestTitle, RESEARCH_REQUESTS_ICON } from '@/data/research-requests'
+import {
+  getResearchRequestBoard,
+  getResearchRequestFormId,
+  researchRequestProgress,
+} from '@/utilities/research/research-requests'
 import { createArcadeRound, getArcadeSessionSettings, normalizeArcadeRound, isArcadeGameType, verifyArcadeCheckpoint } from '@/utilities/research/arcade-authority'
 import {
   createUndergroundMiningRound,
@@ -186,6 +233,8 @@ export async function getUser(): Promise<User | null> {
   return user as User
 }
 export interface GameActivityState {
+  /** Server-only generated opponents, fixed for the duration of the tournament run. */
+  newRootsOpponents?: Record<string, BattleConfig>
   eventConfigSnapshot?: (typeof allGames)[number]
   gridAdventureContext?: GridAdventureActivityContext
   /** Server-owned roll used by every roll requirement in this board session. */
@@ -208,7 +257,11 @@ export interface GameActivityState {
   // Snap specific
   snapRoundStartTime?: number
   // Field Observation specific
+  researchRequestId?: string
   fieldObservationPrivate?: FieldObservationPrivateRoundData
+  fieldResearchVariantSubject?: FieldObservationRewardSubject & { shiny?: boolean }
+  /** Compatibility for an in-flight Snap from v0.69.86. */
+  fieldResearchSnapSubject?: FieldObservationRewardSubject & { shiny?: boolean }
   // Art Academy specific
   artAcademyPrivate?: ArtAcademyPrivateRoundData
   undergroundMiningPrivate?: UndergroundMiningPrivateRound
@@ -250,6 +303,7 @@ export interface GameActivityCompletionResult {
   error?: string
   message?: string
   finalScore?: number
+  snapCatch?: FieldResearchSnapCatchOffer
 }
 
 export interface GridAdventureActivityContext {
@@ -272,9 +326,7 @@ function isAuthoredGridMinigameTarget(
   targetId: string,
 ) {
   if (!parentState) return false
-  const parentEncounter = parentState.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === parentState.encounterId,
-  )
+  const parentEncounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
   return (
     parentEncounter?.gameType === 'grid-puzzle' &&
     parentEncounter.settings.variant === 'rock-push' &&
@@ -292,9 +344,7 @@ function getAuthoredGridAdventureObject(
   interactionType: 'battle' | 'encounter' | 'minigame' | 'field-research',
 ): GridObjectPlacement | null {
   if (!parentState || parentState.expiry <= Date.now()) return null
-  const parentEncounter = parentState.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === parentState.encounterId,
-  )
+  const parentEncounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
   if (
     parentEncounter?.gameType !== 'grid-puzzle' ||
     parentEncounter.settings.variant !== 'rock-push'
@@ -340,6 +390,19 @@ export async function getGridAdventureActivityTargetForUser(
     interactionType,
   )
   if (!parentState || !placement) return null
+  const encounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
+  if (encounter?.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
+    const settings = encounter.settings as unknown as RockPushGameConfig['settings']
+    if (settings.orderedBattleWaves) {
+      const targets = getRockPushObjectProofTargets(settings)
+      const payload = await getPayload({ config: configPromise })
+      const stats = await getUserActivityStatsMap(payload, userId, ['battleResults'])
+      const wave = getOrderedBattleWaveProgress(
+        targets, stats.battles || {}, parentState.roundData?.objectWins, parentState.roundData?.objectLosses,
+      )
+      if (wave === null || targets[wave]?.key !== objectKey) return null
+    }
+  }
   return {
     context: {
       encounterId: parentState.encounterId,
@@ -347,6 +410,7 @@ export async function getGridAdventureActivityTargetForUser(
       rollSnapshot: parentState.gridAdventureRollSnapshot,
     } satisfies GridAdventureActivityContext,
     placement,
+    generatedBattle: parentState.newRootsOpponents?.[targetId],
   }
 }
 
@@ -386,17 +450,17 @@ async function resolveGridAdventureObjectTarget(
   if (!interaction) return undefined
   if (interaction.type === 'battle') {
     return (await getEffectiveContent('battle', interaction.targetId, user)) ||
-      battles.find((entry) => entry.id === interaction.targetId)
+      getBattleById(interaction.targetId)
   }
   if (interaction.type === 'encounter') {
     return (await getEffectiveContent('location', interaction.targetId, user)) ||
-      locations.find((entry) => entry.id === interaction.targetId)
+      getLocationById(interaction.targetId)
   }
   if (interaction.type === 'field-research') {
     return (await getEffectiveContent('field-research', interaction.targetId, user)) ||
-      allGames.find((entry) => entry.id === interaction.targetId)
+      getGameById(interaction.targetId)
   }
-  return allGames.find((entry) => entry.id === interaction.targetId)
+  return getGameById(interaction.targetId)
 }
 
 async function getGridAdventureObjectConditions(
@@ -582,7 +646,7 @@ async function getGridAdventureObjectEligibility(
     )
     const eligiblePokemon = consumedPokemonCriteria.length
       ? userData.pokemon.filter((pokemon) =>
-          !(pokemon as any).locked &&
+          !pokemon.locked && !isFirstPartnerPokemon(pokemon) && !isPokemonReleaseLocked(pokemon) &&
           consumedPokemonCriteria.some((condition) => {
             if (condition.pokemonCriteria) {
               return isPokemonEligible(pokemon, condition.pokemonCriteria)
@@ -721,15 +785,19 @@ export async function getGameActivityStateForUser(
 ): Promise<GameActivityState | null> {
   const sessionKey = getGameActivitySessionKey(userId, domain)
   const currentState = await redis.get<GameActivityState>(sessionKey)
-  if (currentState) return currentState
+  if (currentState) {
+    if (currentState.fieldResearchSnapSubject && !currentState.fieldResearchVariantSubject) {
+      const { fieldResearchSnapSubject, ...state } = currentState
+      return { ...state, fieldResearchVariantSubject: fieldResearchSnapSubject }
+    }
+    return currentState
+  }
 
   const legacyKey = `research:${userId}`
   const legacyState = await redis.get<GameActivityState>(legacyKey)
   if (!legacyState) return null
 
-  const legacyEncounter = allGames.find(
-    (entry) => entry.id === legacyState.encounterId,
-  )
+  const legacyEncounter = getGameById(legacyState.encounterId)
   if (
     !legacyEncounter ||
     getGameActivityDomain(legacyEncounter.gameType) !== domain
@@ -751,9 +819,7 @@ export async function getGameActivityStateForUser(
 
     const legacyAfterLock = await redis.get<GameActivityState>(legacyKey)
     if (!legacyAfterLock) return null
-    const encounterAfterLock = allGames.find(
-      (entry) => entry.id === legacyAfterLock.encounterId,
-    )
+    const encounterAfterLock = getGameById(legacyAfterLock.encounterId)
     if (
       !encounterAfterLock ||
       getGameActivityDomain(encounterAfterLock.gameType) !== domain
@@ -835,9 +901,11 @@ export async function ensureGridAdventureSessionForUser(userId: string) {
     if (stateAfterLock) return stateAfterLock
 
     const legacyState = await getGameActivityStateForUser(userId, 'game')
-    const legacyEncounter = legacyState?.eventConfigSnapshot || allGames.find(
-      (entry) => entry.id === legacyState?.encounterId,
-    )
+    const legacyEncounter =
+      legacyState?.eventConfigSnapshot ||
+      (legacyState?.encounterId
+        ? getGameById(legacyState.encounterId)
+        : undefined)
     if (
       !legacyState ||
       legacyEncounter?.gameType !== 'grid-puzzle' ||
@@ -914,9 +982,9 @@ export async function prepareGridAdventureInteraction(
   const state = ensuredState
     ? await ensureGridAdventureRollSnapshot(user.id, ensuredState)
     : null
-  const encounter = state?.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === state?.encounterId,
-  )
+  const encounter =
+    state?.eventConfigSnapshot ||
+    (state?.encounterId ? getGameById(state.encounterId) : undefined)
   if (
     state?.encounterId !== encounterId ||
     encounter?.gameType !== 'grid-puzzle' ||
@@ -1006,17 +1074,6 @@ function applyFieldObservationPokemonEventMultiplier(
   }))
 }
 
-function applyFieldObservationItemEventMultiplier(
-  events: typeof fieldObservationGlobalItemEvents,
-  multiplier: number,
-) {
-  if (multiplier === 1) return events
-  return events.map((event) => ({
-    ...event,
-    dropChance: Math.min(100, event.dropChance * multiplier),
-  }))
-}
-
 function getSnapTargetId(
   encounter: (typeof allGames)[number],
 ): number | undefined {
@@ -1056,7 +1113,8 @@ async function applyChronicleGridPlayerIcon(
 }
 
 function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
-  if (encounter.gameType === 'underground-mining') return 7200
+  // Session retention only; these games have no play timer.
+  if (encounter.gameType === 'underground-mining' || encounter.gameType === 'rock-smash') return 7200
   if (encounter.gameType === 'field-observation') {
     return getFieldObservationSessionSeconds(encounter.settings as any)
   }
@@ -1071,20 +1129,28 @@ function getResearchSessionTimeLimit(encounter: (typeof allGames)[number]) {
 
 function sanitizeResearchState(
   state: GameActivityState,
-): Omit<GameActivityState, 'fieldObservationPrivate' | 'artAcademyPrivate' | 'undergroundMiningPrivate'> {
+): Omit<GameActivityState, 'researchRequestId' | 'fieldObservationPrivate' | 'fieldResearchVariantSubject' | 'fieldResearchSnapSubject' | 'artAcademyPrivate' | 'undergroundMiningPrivate' | 'newRootsOpponents'> {
   const {
+    researchRequestId,
     fieldObservationPrivate,
+    fieldResearchVariantSubject,
+    fieldResearchSnapSubject,
     artAcademyPrivate,
     undergroundMiningPrivate,
     eventConfigSnapshot,
+    newRootsOpponents,
     gridAdventureContext,
     gridAdventureRollSnapshot,
     ...safeState
   } = state
   void eventConfigSnapshot
+  void newRootsOpponents
   void gridAdventureContext
   void gridAdventureRollSnapshot
+  void researchRequestId
   void fieldObservationPrivate
+  void fieldResearchVariantSubject
+  void fieldResearchSnapSubject
   void artAcademyPrivate
   void undergroundMiningPrivate
   return safeState
@@ -1173,6 +1239,171 @@ function getEligibleFieldObservationSettings(
       )
     }),
   }
+}
+
+type FieldObservationUserData = Awaited<ReturnType<typeof getGameUserData>>
+
+function getFieldObservationCollectibleRequirements(settings: FieldObservationSettings) {
+  return [
+    ...fieldObservationGlobalPokemonEvents.flatMap(({ requirements }) => requirements || []),
+    ...fieldObservationGlobalItemEvents.flatMap(({ requirements }) => requirements || []),
+    ...(settings.itemDrops || []).flatMap(({ requirements, reward }) =>
+      [...(requirements || []), ...(reward?.requirements || [])]),
+    ...Object.values(SPECIAL_POKEMON_DROPS).flatMap((entries) =>
+      entries.flatMap(({ requirements }) => requirements || [])),
+  ]
+}
+
+async function buildFieldObservationSession({
+  encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
+  includeCollectibles = true, questionMode,
+}: {
+  encounter: (typeof allGames)[number]
+  eligibleSettings: FieldObservationSettings
+  user: User
+  userData: FieldObservationUserData
+  payload: Awaited<ReturnType<typeof getPayload>>
+  weatherSnapshot?: WeatherSnapshot
+  activeAbility?: AbilityConfig
+  includeCollectibles?: boolean
+  questionMode?: FieldObservationQuestionMode
+}) {
+  const abilityContext = getResearchAbilityContext(encounter, { weather: weatherSnapshot })
+  const durationDelta = getFieldObservationDurationDelta({
+    ability: activeAbility,
+    ...abilityContext,
+  })
+  if (durationDelta.observationSeconds || durationDelta.answerSeconds) {
+    eligibleSettings = {
+      ...eligibleSettings,
+      timeLimit: addSecondsToFieldObservationTimeLimit(
+        eligibleSettings.timeLimit,
+        durationDelta.observationSeconds,
+      ),
+      answerTimeLimit: eligibleSettings.answerTimeLimit
+        ? addSecondsToFieldObservationTimeLimit(
+            eligibleSettings.answerTimeLimit,
+            durationDelta.answerSeconds,
+          )
+        : eligibleSettings.answerTimeLimit,
+    }
+  }
+  const globalEventMultipliers =
+    getFieldObservationGlobalEventMultipliers({
+      ability: activeAbility,
+      ...abilityContext,
+    })
+  const globalPokemonEvent = rollFieldObservationGlobalPokemonEvent(
+    applyFieldObservationPokemonEventMultiplier(
+      fieldObservationGlobalPokemonEvents,
+      globalEventMultipliers.pokemonEventMultiplier,
+    ),
+    userData,
+    encounter.category,
+    encounter.subCategory,
+    weatherSnapshot,
+  )
+  const researchingLevel = getSkillLevel(user.skills, 'researching')
+  const globalItemEvents = includeCollectibles ? rollFieldObservationGlobalItemEvents({
+    events: fieldObservationGlobalItemEvents,
+    userData,
+    category: encounter.category,
+    subCategory: encounter.subCategory,
+    weather: weatherSnapshot,
+    researchingLevel,
+    itemEventMultiplier: globalEventMultipliers.itemEventMultiplier,
+  }) : []
+  const authoredItemDrops = includeCollectibles ? rollFieldObservationItemDrops(
+    eligibleSettings.itemDrops || [],
+    userData,
+    encounter.category,
+    encounter.subCategory,
+    weatherSnapshot,
+  ) : []
+  const generated = generateFieldObservationRound(
+    eligibleSettings,
+    Math.random,
+    {
+      globalPokemonEvent,
+      kidModeQuestion: user.kidMode === true,
+      questionMode,
+      spawnModifierResolver: (surveyFocus) =>
+        getFieldObservationSpawnModifiers({
+          ability: activeAbility,
+          ...abilityContext,
+          surveyFocus: normalizeSurveyFocus(surveyFocus),
+        }),
+    },
+  )
+  if (!includeCollectibles) return generated
+  const surveyFocusContext = {
+    ability: activeAbility,
+    ...abilityContext,
+    surveyFocus: normalizeSurveyFocus(
+      generated.privateRoundData.surveyFocus,
+    ),
+  }
+  const abilityExtraDrops = getFieldObservationExtraCollectibles({
+    ...surveyFocusContext,
+  })
+    .filter(
+      ({ reward }) =>
+        reward.type === 'item' && typeof reward.targetId === 'string',
+    )
+    .map(({ reward }, index) => ({
+      id: `ability:${activeAbility?.id || 'unknown'}:${index}:${reward.targetId}`,
+      itemId: reward.targetId as string,
+      dropChance: reward.dropChance ?? 100,
+      quantity: reward.quantity,
+    }))
+  const fieldObservationEggReward =
+    await maybeBuildFieldObservationEggReward(
+      payload as any,
+      user,
+      encounter.id,
+    )
+  const collectibleDrops = buildFieldObservationCollectibleDrops({
+    rewardSubjects: generated.privateRoundData.rewardSubjects,
+    researchingLevel,
+    surveyFocus: generated.privateRoundData.surveyFocus,
+    observationDurationMs:
+      generated.publicRoundData.observationDurationMs,
+    globalItemEvents: [
+      ...globalItemEvents,
+      ...authoredItemDrops,
+      ...abilityExtraDrops,
+    ],
+    additionalRewards: fieldObservationEggReward
+      ? [
+          {
+            reward: fieldObservationEggReward,
+            kind: 'egg',
+            displayItemId: 'egg',
+            displayLabel:
+              fieldObservationEggReward.eggData?.rarity === 'shiny'
+                ? 'Shiny Pokémon Egg'
+                : 'Pokémon Egg',
+            displayRarity: fieldObservationEggReward.eggData?.rarity,
+          },
+        ]
+      : [],
+    collectibleModifiers:
+      getFieldObservationCollectibleModifiers(surveyFocusContext),
+    rewardEligibility: (reward) =>
+      !reward.requirements?.length ||
+      reward.requirements.every((requirement) =>
+        checkRequirement(userData, requirement, {
+          category: encounter.category,
+          subCategory: encounter.subCategory,
+          weather: weatherSnapshot?.weather,
+        }),
+      ),
+  })
+  generated.privateRoundData.collectibleDrops = collectibleDrops
+  generated.publicRoundData.collectibleDrops = collectibleDrops.map(
+    toPublicFieldObservationCollectibleDrop,
+  )
+  return generated
 }
 
 function buildGeneratedResearchSkillXpReward(
@@ -1293,6 +1524,8 @@ export async function startGameActivity(
   forceReset = false,
   consumedPokemonIds?: string[],
   gridAdventureObjectKey?: string,
+  // Internal only. Public game actions never forward this authorization.
+  roamingCatch?: { userId: string; category: RoamingRegion },
 ) {
   try {
     const startInput = validateResearchStartInput(
@@ -1345,9 +1578,14 @@ export async function startGameActivity(
 
       let encounter = domain === 'field-research'
         ? await getEffectiveContent('field-research', validatedEncounterId, user) as unknown as (typeof allGames)[number] | undefined
-        : allGames.find((e) => e.id === validatedEncounterId)
+        : getGameById(validatedEncounterId)
       if (!encounter) {
         return { success: false, error: 'Game encounter not found' }
+      }
+      const fromRoamingCatch = domain === 'game' && roamingCatch?.userId === user.id &&
+        getRoamingIds('snap', roamingCatch.category).includes(encounter.id)
+      if (isRoamingLegendaryActivity(encounter.id) && !fromRoamingCatch) {
+        return { success: false, error: 'This Pokémon can only be found while exploring.' }
       }
       if (!isGameActivityDomainAllowed(encounter.gameType, domain)) {
         return {
@@ -1368,6 +1606,21 @@ export async function startGameActivity(
       }
 
       encounter = await applyChronicleGridPlayerIcon(encounter, user.id, true)
+
+      const isEchoMap = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'echo-map'
+      const readActiveCompanion = async () => {
+        const result = await payload.find({
+          collection: 'pokemon',
+          where: {
+            and: [
+              { user: { equals: user.id } },
+              { isCompanion: { equals: true } },
+            ],
+          },
+          limit: 1,
+        })
+        return result.docs[0]
+      }
 
       if (domain === 'grid-minigame') {
         const parentGridState = await ensureGridAdventureSessionForUser(user.id)
@@ -1482,6 +1735,10 @@ export async function startGameActivity(
 
       // Check for existing session first
       const existingState = await getGameActivityStateForUser(user.id, domain)
+      if (fromRoamingCatch && existingState && existingState.expiry > Date.now()) {
+        // A surprise catch redirect should never replace a different ongoing minigame.
+        return { success: false, error: 'Finish the active game first.' }
+      }
       // Rebuild an active wall after a ruleset change without charging its entry twice.
       const isMigratingUndergroundMiningSession =
         encounter.gameType === 'underground-mining' &&
@@ -1537,6 +1794,7 @@ export async function startGameActivity(
           existingState.roundData?.question?.type === 'kid-most-appeared'
         const isIncompatibleFieldObservation =
           isFieldObservation &&
+          !existingState.fieldResearchVariantSubject &&
           restoredRoundUsesKidModeQuestion !== (user.kidMode === true)
         const isIncompatibleMatch3 = encounter.gameType === 'match3' && existingState.roundData?.kind !== 'match3'
         const isIncompatibleRockPush = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push' && existingState.roundData?.kind !== 'rock-push'
@@ -1552,9 +1810,13 @@ export async function startGameActivity(
           existingState.expiry > Date.now() &&
           !isIncompatibleFieldObservation && !isIncompatibleMatch3 && !isIncompatibleRockPush && !isIncompatibleInspection && !isIncompatibleArcade && !isIncompatibleDiglett && !isIncompatibleUndergroundMining
         ) {
+          await interruptCatchStreak(payload, user.id)
           return {
             success: true,
             restored: true,
+            ...(isEchoMap && {
+              flashCompanion: getEchoMapFlashCompanion(await readActiveCompanion()),
+            }),
             encounterId: existingState.encounterId,
             nextPokemonId: existingState.currentPokemonId,
             nextItemId: existingState.currentItemId,
@@ -1570,7 +1832,14 @@ export async function startGameActivity(
         }
       }
 
+      let newRootsOpponents: Record<string, BattleConfig> | undefined
       if (domain === 'grid-adventure') {
+        if (encounter.id === NEW_ROOTS_CHALLENGE_ID) {
+          // Use saved completion, not client-supplied pricing. Resumed runs have
+          // already returned with their original round and config snapshot.
+          const taskData = await getGameUserData(user as User, analyzeRequirements([sagelySuccessCompleted]), { payload })
+          encounter = { ...encounter, ...getNewRootsChallengeConfig(checkRequirement(taskData, sagelySuccessCompleted)) }
+        }
         gridAdventureRollSnapshot = randomInt(1, 1_000_001)
         const filteredAdventure = await filterGridAdventureObjectsByRequirements(
           encounter,
@@ -1580,6 +1849,18 @@ export async function startGameActivity(
         encounter = filteredAdventure.encounter
         gridAdventureRollSnapshot = filteredAdventure.rollSnapshot
         encounter = maybeRandomizeGridAdventureSlotWinRates(encounter)
+        if (encounter.id === NEW_ROOTS_CHALLENGE_ID && encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
+          const ongoing = await redis.get<{ status?: string }>(`battle:${user.id}`)
+          if (ongoing?.status === 'ongoing') return { success: false, error: 'Finish your current battle before entering the tournament.' }
+          const [inventory, pokedex] = await Promise.all([
+            getUserInventoryMap(payload, user.id),
+            getUserPokedexMap(payload, user.id),
+          ])
+          const opponents = generateNewRootsOpponents({ inventory, pokedex })
+          if (!opponents) return { success: false, error: 'You need at least three eligible seen Pokémon to enter the tournament.' }
+          newRootsOpponents = opponents
+          encounter = { ...encounter, settings: applyNewRootsOverworldSprites(encounter.settings as RockPushGameConfig['settings'], opponents) }
+        }
       }
 
       // Analyze requirements
@@ -1589,22 +1870,9 @@ export async function startGameActivity(
               (entry: any) => entry.requirements || [],
             )
           : []
-      const fieldObservationGlobalRequirements =
+      const fieldObservationCollectibleRequirements =
         encounter.gameType === 'field-observation'
-          ? [
-              ...fieldObservationGlobalPokemonEvents.flatMap(
-                (event) => event.requirements || [],
-              ),
-              ...fieldObservationGlobalItemEvents.flatMap(
-                (event) => event.requirements || [],
-              ),
-            ]
-          : []
-      const fieldObservationSpecialDropRequirements =
-        encounter.gameType === 'field-observation'
-          ? Object.values(SPECIAL_POKEMON_DROPS).flatMap((drops) =>
-              drops.flatMap((drop) => drop.requirements || []),
-            )
+          ? getFieldObservationCollectibleRequirements(encounter.settings as FieldObservationSettings)
           : []
       const prizeWheelSlotRequirements =
         encounter.gameType === 'prize-wheel'
@@ -1616,7 +1884,7 @@ export async function startGameActivity(
         ? (encounter.settings.lootPool || []).flatMap((entry) => entry.requirements || [])
         : []
       const activityRequirements = [
-        ...(encounter.requirements || []),
+        ...(encounter.requirements || []).filter(({ type }) => !fromRoamingCatch || type !== 'roll'),
         ...(gridAdventurePlacement?.requirements || []),
       ]
       const activityCriteria = [
@@ -1627,8 +1895,7 @@ export async function startGameActivity(
         ...activityRequirements,
         ...activityCriteria,
         ...fieldObservationPoolRequirements,
-        ...fieldObservationGlobalRequirements,
-        ...fieldObservationSpecialDropRequirements,
+        ...fieldObservationCollectibleRequirements,
         ...prizeWheelSlotRequirements,
         ...undergroundMiningLootRequirements,
       ])
@@ -1738,6 +2005,12 @@ export async function startGameActivity(
           if (userPokemon.length !== validatedConsumedPokemonIds.length) {
             return { success: false, error: 'Invalid Pokemon selection' }
           }
+          if (userPokemon.some(isFirstPartnerPokemon)) {
+            return { success: false, error: FIRST_PARTNER_PROTECTED_MESSAGE }
+          }
+          if (userPokemon.some(isPokemonReleaseLocked)) {
+            return { success: false, error: POKEMON_RELEASE_LOCKED_MESSAGE }
+          }
 
           // Verify each criteria is met by the selection
           for (const req of pokemonCriteria) {
@@ -1841,19 +2114,9 @@ export async function startGameActivity(
         }
       }
 
-      const activePoke = await payload.find({
-        collection: 'pokemon',
-        where: {
-          and: [
-            { user: { equals: user.id } },
-            { isCompanion: { equals: true } },
-          ],
-        },
-        limit: 1,
-      })
-      const activeAbilityId = (activePoke.docs[0] as any)?.ability || undefined
-      const activeAbilitySourceFormId =
-        (activePoke.docs[0] as any)?.formId || undefined
+      const activeCompanion = await readActiveCompanion()
+      const activeAbilityId = activeCompanion?.ability || undefined
+      const activeAbilitySourceFormId = activeCompanion?.formId || undefined
       const activeAbility = activeAbilityId
         ? ABILITIES[activeAbilityId]
         : undefined
@@ -1871,7 +2134,9 @@ export async function startGameActivity(
 
       let currentPokemonId: number | undefined
       let currentItemId: string | undefined
+      let researchRequestId: string | undefined
       let fieldObservationPrivate: FieldObservationPrivateRoundData | undefined
+      let fieldResearchVariantSubject: GameActivityState['fieldResearchVariantSubject']
       let artAcademyPrivate: ArtAcademyPrivateRoundData | undefined
       let undergroundMiningPrivate: UndergroundMiningPrivateRound | undefined
 
@@ -1899,7 +2164,7 @@ export async function startGameActivity(
             ...abilityContext,
           }),
       )
-      const startTime = Date.now()
+      let startTime = Date.now()
       let expiry = startTime + (
         encounter.gameType === 'match3' && (encounter.settings.endless?.enabled || !encounter.settings.timeLimit)
           ? 3_600_000 : sessionTimeLimit * 1000
@@ -1909,7 +2174,13 @@ export async function startGameActivity(
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
       } else if (isArcadeGameType(encounter.gameType)) {
-        roundData = createArcadeRound(encounter.gameType, getArcadeSessionSettings(encounter.gameType, encounter.settings, sessionTimeLimit), startTime, randomInt(0, 2 ** 32))
+        const arcadeSettings = getArcadeSessionSettings(
+          encounter.gameType,
+          encounter.settings,
+          sessionTimeLimit,
+          user.skills?.researching?.level ?? 1,
+        )
+        roundData = createArcadeRound(encounter.gameType, arcadeSettings, startTime, randomInt(0, 2 ** 32))
         // Simulation time bounds gameplay; the durable lifetime also permits
         // paused tabs and network-recovery retries without consuming play time.
         expiry = startTime + 7_200_000
@@ -1930,11 +2201,20 @@ export async function startGameActivity(
         roundData = createDiglettRound(encounter.settings as unknown as DiglettTunnelTapSettings, startTime)
         expiry = roundData.deadline + 1000
       } else if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
-        const targets = getRockPushObjectProofTargets(encounter.settings as unknown as RockPushGameConfig['settings'])
+        const settings = encounter.settings as unknown as RockPushGameConfig['settings']
+        const targets = getRockPushObjectProofTargets(settings)
         const stats = targets.length ? await getUserActivityStatsMap(payload, user.id, ['battleResults', 'locationEncounterResults', 'gameResults', 'fieldResearchResults']) : {}
-        roundData = { kind: 'rock-push', objectWins: Object.fromEntries(targets.map((target) => [
-          target.key, getRockPushObjectWinCount(stats, target),
-        ])) }
+        roundData = {
+          kind: 'rock-push',
+          objectWins: Object.fromEntries(targets.map((target) => [
+            target.key, getRockPushObjectWinCount(stats, target),
+          ])),
+          ...(settings.orderedBattleWaves ? {
+            objectLosses: Object.fromEntries(targets.map(({ key, targetId }) => [
+              key, stats.battles?.[targetId]?.losses || 0,
+            ])),
+          } : {}),
+        }
       } else if (snapTargetId !== undefined) {
         roundData = generateSnapTargetRoundData(
           timeLimit,
@@ -2111,25 +2391,6 @@ export async function startGameActivity(
           encounter.subCategory,
           weatherSnapshot,
         )
-        const durationDelta = getFieldObservationDurationDelta({
-          ability: activeAbility,
-          ...abilityContext,
-        })
-        if (durationDelta.observationSeconds || durationDelta.answerSeconds) {
-          eligibleSettings = {
-            ...eligibleSettings,
-            timeLimit: addSecondsToFieldObservationTimeLimit(
-              eligibleSettings.timeLimit,
-              durationDelta.observationSeconds,
-            ),
-            answerTimeLimit: eligibleSettings.answerTimeLimit
-              ? addSecondsToFieldObservationTimeLimit(
-                  eligibleSettings.answerTimeLimit,
-                  durationDelta.answerSeconds,
-                )
-              : eligibleSettings.answerTimeLimit,
-          }
-        }
         eligibleSettings = applyFieldObservationPoolWeightModifiers(
           eligibleSettings,
           {
@@ -2137,123 +2398,87 @@ export async function startGameActivity(
             ...abilityContext,
           },
         )
-        const globalEventMultipliers =
-          getFieldObservationGlobalEventMultipliers({
-            ability: activeAbility,
-            ...abilityContext,
-          })
-        const globalPokemonEvent = rollFieldObservationGlobalPokemonEvent(
-          applyFieldObservationPokemonEventMultiplier(
-            fieldObservationGlobalPokemonEvents,
-            globalEventMultipliers.pokemonEventMultiplier,
-          ),
-          userData,
-          encounter.category,
-          encounter.subCategory,
-          weatherSnapshot,
-        )
-        const globalItemEvents = rollFieldObservationGlobalItemEvents(
-          applyFieldObservationItemEventMultiplier(
-            fieldObservationGlobalItemEvents,
-            globalEventMultipliers.itemEventMultiplier,
-          ),
-          userData,
-          encounter.category,
-          encounter.subCategory,
-          weatherSnapshot,
-        )
-        const authoredItemDrops = rollFieldObservationItemDrops(
-          eligibleSettings.itemDrops || [],
-          userData,
-          encounter.category,
-          encounter.subCategory,
-          weatherSnapshot,
-        )
-        const generated = generateFieldObservationRound(
-          eligibleSettings,
-          Math.random,
-          {
-            globalPokemonEvent,
-            kidModeQuestion: user.kidMode === true,
-            spawnModifierResolver: (surveyFocus) =>
-              getFieldObservationSpawnModifiers({
-                ability: activeAbility,
-                ...abilityContext,
-                surveyFocus: normalizeSurveyFocus(surveyFocus),
-              }),
-          },
-        )
-        const surveyFocusContext = {
-          ability: activeAbility,
-          ...abilityContext,
-          surveyFocus: normalizeSurveyFocus(
-            generated.privateRoundData.surveyFocus,
-          ),
+        // Note the committed request and eligible habitat at round start, before the
+        // minigame draw. A rare subject doesn't need to spawn to count.
+        const activeRequest = getResearchRequestBoard(user.researchRequests).active
+        if (
+          activeRequest && domain === 'field-research' && !isExpeditionActivityContent &&
+          !gridAdventureContext && encounter.category !== "Secret" && !encounter.isRandomEvent &&
+          eligibleSettings.pokemonPool.some((entry) =>
+            entry.weight > 0 && getResearchRequestFormId(entry) === activeRequest.formId,
+          )
+        ) researchRequestId = activeRequest.id
+        const variants = domain === 'field-research'
+          ? getFieldResearchVariants((await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1')
+          : undefined
+        const variant = variants ? variants[randomInt(0, variants.length)] : undefined
+        if (variant && variant !== 'observation' && variant !== 'count-survey') {
+          fieldResearchVariantSubject = rollFieldObservationVariantSubject(eligibleSettings)
         }
-        const abilityExtraDrops = getFieldObservationExtraCollectibles({
-          ...surveyFocusContext,
-        })
-          .filter(
-            ({ reward }) =>
-              reward.type === 'item' && typeof reward.targetId === 'string',
-          )
-          .map(({ reward }, index) => ({
-            id: `ability:${activeAbility?.id || 'unknown'}:${index}:${reward.targetId}`,
-            itemId: reward.targetId as string,
-            dropChance: reward.dropChance ?? 100,
-            quantity: reward.quantity,
-          }))
-        const researchingLevel = (user.skills as any)?.researching?.level || 1
-        const fieldObservationEggReward =
-          await maybeBuildFieldObservationEggReward(
-            payload as any,
-            user,
-            validatedEncounterId,
-          )
-        const collectibleDrops = buildFieldObservationCollectibleDrops({
-          rewardSubjects: generated.privateRoundData.rewardSubjects,
-          spawns: generated.publicRoundData.spawns,
-          researchingLevel,
-          surveyFocus: generated.privateRoundData.surveyFocus,
-          observationDurationMs:
-            generated.publicRoundData.observationDurationMs,
-          globalItemEvents: [
-            ...globalItemEvents,
-            ...authoredItemDrops,
-            ...abilityExtraDrops,
-          ],
-          additionalRewards: fieldObservationEggReward
-            ? [
-                {
-                  reward: fieldObservationEggReward,
-                  kind: 'egg',
-                  displayItemId: 'egg',
-                  displayLabel:
-                    fieldObservationEggReward.eggData?.rarity === 'shiny'
-                      ? 'Shiny Pokémon Egg'
-                      : 'Pokémon Egg',
-                  displayRarity: fieldObservationEggReward.eggData?.rarity,
-                },
-              ]
-            : [],
-          collectibleModifiers:
-            getFieldObservationCollectibleModifiers(surveyFocusContext),
-          rewardEligibility: (reward) =>
-            !reward.requirements?.length ||
-            reward.requirements.every((requirement) =>
-              checkRequirement(userData, requirement, {
-                category: encounter.category,
-                subCategory: encounter.subCategory,
-                weather: weatherSnapshot.weather,
-              }),
-            ),
-        })
-        generated.privateRoundData.collectibleDrops = collectibleDrops
-        generated.publicRoundData.collectibleDrops = collectibleDrops.map(
-          toPublicFieldObservationCollectibleDrop,
-        )
-        roundData = generated.publicRoundData
-        fieldObservationPrivate = generated.privateRoundData
+        const compareRound = variant === 'compare' && fieldResearchVariantSubject
+          ? createFieldResearchCompareRound(
+              fieldResearchVariantSubject,
+              eligibleSettings.pokemonPool.filter(({ weight }) => weight > 0),
+            )
+          : undefined
+        if (variant === 'compare' && !compareRound) fieldResearchVariantSubject = undefined
+        if (fieldResearchVariantSubject) {
+          const { speciesId, formId } = fieldResearchVariantSubject
+          const { pokedex } = await getGameUserData(user, ['pokedex'], { payload })
+          const abilityModifier = getAbilityShinyMultiplier({
+            ability: activeAbility, speciesId, formId, sourceFormId: activeAbilitySourceFormId,
+            locationId: encounter.id, targetTypes: getPokemonForm(formId)?.types, isNight: isNightHour(),
+          })
+          const researcherModifier = getResearcherShinyModifier(getSkillLevel(user.skills, 'researching'))
+          const chance = getShinyChance({ researcherModifier, abilityModifier })
+          fieldResearchVariantSubject.shiny = rollFieldResearchSnapShiny({
+            chance,
+            formResearchLevel: getPokemonResearchLevel(pokedex, speciesId, formId),
+            extraChance: getExtraShinyRollChance({
+              ability: activeAbility, sourceFormId: activeAbilitySourceFormId,
+              targetFormId: formId, shinyChance: chance,
+            }),
+          })
+          // Unlike Snap or Cry, Compare does not need the answer sent to the client.
+          currentPokemonId = compareRound ? undefined : speciesId
+          expiry = startTime + FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
+          const choices = eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId)
+          if (variant === 'investigation') {
+            const investigation = getInvestigationSettings(eligibleSettings.difficulty, eligibleSettings.investigation)
+            const generated = await buildFieldObservationSession({
+              encounter,
+              eligibleSettings: { ...eligibleSettings, timeLimit: investigation.timeLimit },
+              user, userData, payload, weatherSnapshot, activeAbility,
+            })
+            fieldObservationPrivate = generated.privateRoundData
+            roundData = createInvestigationRound(
+              { speciesId, formId, shiny: fieldResearchVariantSubject.shiny },
+              eligibleSettings.pokemonPool,
+              investigation,
+              randomInt(1, 2 ** 31),
+              generated.publicRoundData.collectibleDrops,
+            )
+            if (investigation.loops <= 1) fieldObservationPrivate.collectibleDrops = []
+            startTime = Date.now()
+            expiry = startTime + investigation.timeLimit * 1000
+          } else {
+            roundData = compareRound ?? (variant === 'cry'
+              ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
+              : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
+          }
+        } else {
+          const questionMode = variant === 'observation' || variant === 'count-survey'
+            ? variant
+            : variants
+              ? (randomInt(0, 2) === 0 ? 'observation' : 'count-survey')
+              : undefined
+          const generated = await buildFieldObservationSession({
+            encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
+            questionMode,
+          })
+          roundData = generated.publicRoundData
+          fieldObservationPrivate = generated.privateRoundData
+        }
       } else if (encounter.gameType === 'prize-wheel') {
         roundData = { prizeWheelSlots }
       }
@@ -2329,6 +2554,7 @@ export async function startGameActivity(
         userId: user.id,
         encounterId: validatedEncounterId,
         gridAdventureContext,
+        newRootsOpponents,
         gridAdventureRollSnapshot:
           domain === 'grid-adventure' ? gridAdventureRollSnapshot : undefined,
         eventConfigSnapshot:
@@ -2348,7 +2574,9 @@ export async function startGameActivity(
         snapRoundStartTime:
           encounter.gameType === 'snap' ? Date.now() : undefined,
         roundData,
+        researchRequestId,
         fieldObservationPrivate,
+        fieldResearchVariantSubject,
         artAcademyPrivate,
         undergroundMiningPrivate,
         weather: weatherSnapshot,
@@ -2370,12 +2598,16 @@ export async function startGameActivity(
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
-          : sessionTimeLimit + 120
+          : (fieldResearchVariantSubject ? Math.ceil((expiry - startTime) / 1000) : sessionTimeLimit) + 120
 
+      await interruptCatchStreak(payload, user.id)
       await setGameActivityStateForUser(user.id, domain, state, sessionTTL)
 
       return {
         success: true,
+        ...(isEchoMap && {
+          flashCompanion: getEchoMapFlashCompanion(activeCompanion),
+        }),
         nextPokemonId: state.currentPokemonId,
         nextItemId: state.currentItemId,
         roundData: state.roundData,
@@ -2414,7 +2646,7 @@ export async function submitGameActivityAnswer(
       }
     }
 
-    const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+    const encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
     if (!encounter) {
       return { success: false, error: 'Invalid encounter' }
     }
@@ -2442,7 +2674,16 @@ export async function submitGameActivityAnswer(
     if (!['snap', 'field-observation', 'silhouette', 'cry', 'identify', 'compare', 'spelling', 'sliding-puzzle', 'procedure-order'].includes(encounter.gameType)) {
       return { success: false, error: 'This game requires verified input checkpoints' }
     }
-    const answerValidation = validateResearchAnswer(encounter.gameType, answer)
+    const variantSubject = domain === 'field-research' ? state.fieldResearchVariantSubject : undefined
+    if (state.roundData?.gameType === 'field-investigation') {
+      return { success: false, error: 'Investigation requires a drawing replay' }
+    }
+    const isFieldResearchCry = variantSubject && state.roundData?.gameType === 'field-research-cry'
+    const isFieldResearchCompare = variantSubject && state.roundData?.gameType === 'field-research-compare'
+    const answerValidation = validateResearchAnswer(
+      variantSubject ? (isFieldResearchCompare ? 'compare' : isFieldResearchCry ? 'cry' : 'snap') : encounter.gameType,
+      answer,
+    )
     if (!answerValidation.success) {
       return { success: false, error: answerValidation.error }
     }
@@ -2463,6 +2704,15 @@ export async function submitGameActivityAnswer(
     const activeAbility = getResearchStateAbility(state)
     const abilityContext = getResearchAbilityContext(encounter, state)
 
+    if (variantSubject && state.history.length > 0) {
+      return {
+        success: true,
+        correct: state.history[0].correct,
+        wins: state.wins,
+        requiredWins: 1,
+        gameOver: true,
+      }
+    }
     if (Date.now() > gameEndTime) {
       return { success: false, message: 'Time is up!', gameOver: true }
     }
@@ -2499,7 +2749,17 @@ export async function submitGameActivityAnswer(
     const itemPool = encounter.settings.itemPool || []
 
     // Verification Logic
-    if (encounter.gameType === 'snap') {
+    if (variantSubject && (isFieldResearchCry || isFieldResearchCompare)) {
+      isCorrect = isFieldResearchCryCorrect(
+        variantSubject.speciesId, validatedAnswer, Date.now() - state.startTime,
+      )
+    } else if (variantSubject) {
+      isCorrect = isFieldResearchSnapCorrect(
+        state.roundData,
+        validatedAnswer,
+        Date.now() - state.startTime,
+      )
+    } else if (encounter.gameType === 'snap') {
       const snappedId =
         validatedAnswer === null ? null : Number(validatedAnswer)
       if (snapTargetId !== undefined) {
@@ -2729,6 +2989,8 @@ export async function submitGameActivityAnswer(
 
     if (
       !isCorrect &&
+      !isFieldResearchCry &&
+      !isFieldResearchCompare &&
       shouldApplyResearchAnswerGrace({
         ability: activeAbility,
         ...abilityContext,
@@ -2741,11 +3003,11 @@ export async function submitGameActivityAnswer(
     if (isCorrect) {
       state.wins +=
         1 +
-        getResearchWinDelta({
+        (variantSubject ? 0 : getResearchWinDelta({
           ability: activeAbility,
           ...abilityContext,
           trigger: 'correct',
-        })
+        }))
     } else {
       state.losses += 1
       if (encounter.settings.lose_points) {
@@ -2757,7 +3019,7 @@ export async function submitGameActivityAnswer(
     }
 
     state.history.push({
-      questionId: state.currentItemId || state.currentPokemonId || 0,
+      questionId: state.currentItemId || state.currentPokemonId || variantSubject?.speciesId || 0,
       answer: validatedAnswer,
       correct: isCorrect,
       timestamp: Date.now(),
@@ -3014,8 +3276,11 @@ export async function collectFieldObservationDrop(dropId: string) {
       if (!state?.fieldObservationPrivate) {
         return { success: false, error: 'No active field survey' }
       }
+      if (state.roundData?.gameType === 'field-investigation') {
+        return { success: false, error: 'Investigation items are saved with the drawing' }
+      }
 
-      const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+      const encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
       if (encounter?.gameType !== 'field-observation') {
         return { success: false, error: 'No active field survey' }
       }
@@ -3087,6 +3352,8 @@ function getCollectedFieldObservationRewards(
 function verifyFieldObservationDropClaims(
   state: GameActivityState,
   submittedDropClaims: unknown,
+  latestClaimMs = Infinity,
+  loopDropStarts?: ReadonlyMap<string, number>,
 ): { success: true; dropIds: string[] } | { success: false } {
   const privateRound = state.fieldObservationPrivate
   if (!privateRound) return { success: false }
@@ -3120,9 +3387,13 @@ function verifyFieldObservationDropClaims(
       const drop = dropsById.get(entry.id)
       if (!drop) return true
 
+      if (loopDropStarts) {
+        const startsAt = loopDropStarts.get(entry.id)
+        return startsAt === undefined || entry.elapsedMs < startsAt || entry.elapsedMs > latestClaimMs
+      }
       return (
         entry.elapsedMs < Math.max(0, drop.startMs - 300) ||
-        entry.elapsedMs > drop.startMs + drop.durationMs + 750
+        entry.elapsedMs > Math.min(latestClaimMs, drop.startMs + drop.durationMs + 750)
       )
     })
   ) {
@@ -3155,32 +3426,10 @@ function getCollectedRockPushRewards(
     return []
   }
 
-  const collectedIds = new Set(collectedPrizeIds)
-  const settings = encounter.settings as any
-  const prizes = [
-    ...((settings.prizes || []) as any[]).map((prize, index) => ({
-      prize,
-      index,
-      screenId: undefined,
-    })),
-    ...((settings.screens || []) as any[]).flatMap((screen) =>
-      ((screen.prizes || []) as any[]).map((prize, index) => ({
-        prize,
-        index,
-        screenId: screen.id as string,
-      })),
-    ),
-  ]
-
-  return prizes
-    .filter(({ prize, index, screenId }) =>
-      collectedIds.has(
-        screenId
-          ? getRockPushScopedPrizeId(prize, index, screenId)
-          : getRockPushPrizeId(prize, index),
-      ),
-    )
-    .map(({ prize }) => getRockPushPrizeReward(prize) as Reward)
+  return getCollectedRockPushPrizeRewards(
+    encounter.settings as RockPushGameConfig['settings'],
+    collectedPrizeIds,
+  )
 }
 
 export async function completeGameActivity(
@@ -3211,11 +3460,15 @@ export async function completeGameActivity(
     }
     const validatedEncounterId = encounterInput.value as string
     const completionState = await getGameActivityStateForUser(user.id, domain)
-    const configuredEncounter = (completionState?.encounterId === validatedEncounterId ? completionState.eventConfigSnapshot : undefined) || allGames.find(
-      (entry) => entry.id === validatedEncounterId,
-    )
+    const configuredEncounter =
+      (completionState?.encounterId === validatedEncounterId
+        ? completionState.eventConfigSnapshot
+        : undefined) || getGameById(validatedEncounterId)
     if (!configuredEncounter) {
       return { success: false, error: 'Game encounter not found' }
+    }
+    if (configuredEncounter.gameType === 'rock-smash') {
+      return { success: false, error: 'Rock Smash has its own round settlement.' }
     }
     if (!isGameActivityDomainAllowed(configuredEncounter.gameType, domain)) {
       return {
@@ -3373,10 +3626,44 @@ export async function completeGameActivity(
         }
       }
 
-      if (encounter.gameType === 'field-observation') {
+      const isInvestigation = domain === 'field-research' && state.roundData?.gameType === 'field-investigation'
+      const hasCollectibleBubbles = encounter.gameType === 'field-observation' &&
+        allowsFieldResearchBubbleClaims(Boolean(state.fieldResearchVariantSubject), isInvestigation)
+      let latestClaimMs = Infinity
+      let loopDropStarts: Map<string, number> | undefined
+      let investigationWon = false
+      if (isInvestigation) {
+        const elapsedMs = Date.now() - state.startTime
+        const proof = gameplayProof as { startedAt?: unknown; events?: unknown } | undefined
+        const round = state.roundData as InvestigationRound
+        if (proof?.startedAt !== state.startTime) return { success: false, error: 'Invalid Investigation session' }
+        const replay = verifyInvestigationProof(round, proof.events, elapsedMs)
+        if (!replay) return { success: false, error: 'Invalid Investigation drawing' }
+        investigationWon = validatedSuccess &&
+          elapsedMs <= round.settings.timeLimit * 1000 + INVESTIGATION_TIMING_GRACE_MS &&
+          replay.won
+        if (validatedSuccess && !investigationWon) {
+          return { success: false, error: 'The completed loops could not be verified' }
+        }
+        latestClaimMs = Math.min(elapsedMs + 250, round.settings.timeLimit * 1000,
+          investigationWon ? replay.time : Infinity)
+        if (round.dropsOnLoops) {
+          latestClaimMs = Math.min(latestClaimMs, round.settings.timeLimit * 1000 - 1,
+            replay.won ? replay.time - 1 : Infinity)
+          loopDropStarts = new Map()
+          round.collectibleDrops.forEach((drop, index) => {
+            const startsAt = getInvestigationDropStart(round, index, replay.loopTimes)
+            if (startsAt !== undefined) loopDropStarts!.set(drop.id, startsAt)
+          })
+        }
+      }
+
+      if (hasCollectibleBubbles) {
         const verifiedDropClaims = verifyFieldObservationDropClaims(
           state,
           submittedFieldObservationDropClaims,
+          latestClaimMs,
+          loopDropStarts,
         )
         if (!verifiedDropClaims.success) {
           return { success: false, error: 'Invalid collected field items' }
@@ -3435,7 +3722,8 @@ export async function completeGameActivity(
         arcadeResult = verified
         state.roundData = verified.roundData
       }
-      let rockPushVerification = { solved: false, prizeIds: [] as string[] }
+      let rockPushVerification: RockPushProofResult = { solved: false, prizeIds: [] }
+      let partialTournamentCashOut = false
       if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
         const settings = encounter.settings as unknown as RockPushGameConfig['settings']
         const targets = getRockPushObjectProofTargets(settings)
@@ -3451,7 +3739,28 @@ export async function completeGameActivity(
             : 0
           return [target.key, activityWins + chronicleWins]
         }))
-        rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
+        const wave = settings.orderedBattleWaves ? getOrderedBattleWaveProgress(
+          targets, stats.battles || {}, state.roundData?.objectWins, state.roundData?.objectLosses,
+        ) : null
+        if (settings.orderedBattleCashOut && validatedSuccess) {
+          const battle = await redis.get<{ status?: string; gridAdventureContext?: GridAdventureActivityContext }>(`battle:${user.id}`)
+          if (battle?.status === 'ongoing' && battle.gridAdventureContext?.encounterId === encounter.id) {
+            return { success: false, error: 'Finish the tournament battle before cashing out.' }
+          }
+          if (wave === null) return { success: false, error: 'A lost battle forfeits the tournament prize.' }
+        }
+        const clearedInOrder = !settings.orderedBattleWaves || (
+          settings.orderedBattleCashOut ? wave !== null : wave === targets.length
+        )
+        if (clearedInOrder) {
+          rockPushVerification = verifyRockPushProof(settings, gameplayProof, verifiedObjects)
+          partialTournamentCashOut = settings.orderedBattleCashOut === true &&
+            validatedSuccess && rockPushVerification.solved && (
+              encounter.id === NEW_ROOTS_CHALLENGE_ID
+                ? !isNewRootsFullClear(settings, wave, rockPushVerification)
+                : wave !== targets.length
+            )
+        }
       }
       const isTranscriptPuzzle = encounter.gameType === 'magnemite-circuit' || encounter.gameType === 'grid-puzzle'
       const transcriptVerified = encounter.gameType === 'magnemite-circuit'
@@ -3608,6 +3917,7 @@ export async function completeGameActivity(
       ].includes(encounter.gameType)
       const currentWins =
         isUndergroundMining ? (undergroundMiningCleared ? requiredWins : 0)
+        : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
         : isTranscriptPuzzle ? (transcriptVerified && validatedSuccess ? requiredWins : 0)
@@ -3656,8 +3966,10 @@ export async function completeGameActivity(
       // update activity stats: the parent puzzle replays its interaction proof
       // against the start-time stats baseline when the player returns.
       if (
-        !['slots', 'pachinko', 'coin-pusher', 'ufo-catcher', 'prize-wheel', 'fishing'].includes(encounter.gameType) ||
-        state.gridAdventureContext
+        !partialTournamentCashOut && (
+          !['slots', 'pachinko', 'coin-pusher', 'ufo-catcher', 'prize-wheel', 'fishing'].includes(encounter.gameType) ||
+          state.gridAdventureContext
+        )
       ) {
         await incrementUserActivityResult(
           payload as any,
@@ -3675,7 +3987,9 @@ export async function completeGameActivity(
 
       if (
         (actualSuccess || isEndlessWin) &&
+        !partialTournamentCashOut &&
         encounter.gameType !== 'fishing' &&
+        encounter.gameType !== 'slots' &&
         !isDailyExcludedGameType(encounter.gameType)
       ) {
         await recordDailyActivityProgress(user.id, {
@@ -3686,10 +4000,9 @@ export async function completeGameActivity(
 
       let rewardSummary = null
       let completionMessage: string | undefined
-      const collectedFieldObservationRewards =
-        encounter.gameType === 'field-observation'
-          ? getCollectedFieldObservationRewards(state)
-          : []
+      const collectedFieldObservationRewards = hasCollectibleBubbles
+        ? getCollectedFieldObservationRewards(state)
+        : []
       const collectedUndergroundMiningRewards = isUndergroundMining
         ? getUndergroundMiningRewards(
             state.undergroundMiningPrivate,
@@ -3742,7 +4055,9 @@ export async function completeGameActivity(
         // Calculate milestone rewards based on final score
         const endlessSettings = (encounter as any).settings.endless || {}
         const milestones = endlessSettings.milestones || []
-        const repeatingRewards = endlessSettings.repeatingRewards || []
+        const repeatingRewards =
+          arcadeResult?.roundData.settings?.endless?.repeatingRewards ??
+          endlessSettings.repeatingRewards ?? []
         const durablyClaimedMilestones = [...(state.claimedMilestones || [])]
         for (const milestone of milestones) {
           const claimed = await getEconomyActionResult({
@@ -3761,6 +4076,7 @@ export async function completeGameActivity(
         const earnedRepeatingRewards = getEarnedRepeatingRewards(
           repeatingRewards,
           normalizedFinalScore,
+          user.skills?.researching?.level ?? 1,
         )
         const earnedRandomRepeatingRewards = getEarnedRandomRepeatingRewards({
           repeatingRewards,
@@ -3852,40 +4168,63 @@ export async function completeGameActivity(
             ...(encounter.rewards || []),
             ...abilityCompletionRewards,
           ]
-          const researchingLevel = (user.skills as any)?.researching?.level || 1
+          const researchingLevel = getSkillLevel(user.skills, 'researching')
+          const variantSubject = state.fieldResearchVariantSubject
+          const settings = encounter.settings as FieldObservationSettings
+          // Keep the survey basis for Researcher XP without creating uncollectible loot.
+          const variantSurvey = !hasCollectibleBubbles ? await (async () => {
+            const userData = applyGridAdventureRollSnapshot(
+              await getGameUserData(user, analyzeRequirements([
+                ...settings.pokemonPool.flatMap(({ requirements }) => requirements || []),
+                ...fieldObservationGlobalPokemonEvents.flatMap(({ requirements }) => requirements || []),
+              ]), { payload, req }),
+              state.gridAdventureContext?.rollSnapshot,
+            )
+            const eligibleSettings = applyFieldObservationPoolWeightModifiers(
+              getEligibleFieldObservationSettings(
+                settings, userData, encounter.category, encounter.subCategory, state.weather,
+              ),
+              { ability: activeAbility, ...abilityContext },
+            )
+            return buildFieldObservationSession({
+              encounter, eligibleSettings, user, userData, payload,
+              weatherSnapshot: state.weather, activeAbility, includeCollectibles: false,
+            })
+          })() : undefined
           const rewardSubjects =
-            state.fieldObservationPrivate?.rewardSubjects || []
-          const skillXpLevel = getFieldObservationSkillXpLevel(
-            rewardSubjects,
-            (encounter.settings as any).levelRange,
-          )
+            variantSurvey?.privateRoundData.rewardSubjects ??
+            state.fieldObservationPrivate?.rewardSubjects ?? []
           const skillXpReward = buildGeneratedResearchSkillXpReward(
             encounter,
-            skillXpLevel,
+            getFieldObservationSkillXpLevel(rewardSubjects, settings.levelRange),
             1,
             getFieldObservationBaseExperienceXpModifier(rewardSubjects),
-            getFieldObservationCollectedItemXpModifier(
-              collectedFieldObservationRewards.length,
-            ) *
+            getFieldObservationCollectedItemXpModifier(collectedFieldObservationRewards.length) *
               researchSkillXpMultiplier *
               fieldObservationResearchXpMultiplier,
           )
           if (skillXpReward) rewardsToGrant.push(skillXpReward)
 
-          for (const subject of rewardSubjects) {
-            if (shouldAwardFieldObservationResearchXp()) {
-              rewardsToGrant.push({
-                type: 'pokemon_research_xp',
-                targetId: subject.formId,
-                quantity: Math.max(
-                  1,
-                  Math.round(
-                    getFieldObservationResearchXpAmount(researchingLevel) *
-                      fieldObservationResearchXpMultiplier,
+          if (variantSubject) {
+            rewardsToGrant.push(...getFieldResearchSnapPokemonXpRewards(
+              variantSubject.formId, state.activeAbilitySourceFormId, researchingLevel,
+            ))
+          } else {
+            for (const subject of rewardSubjects) {
+              if (shouldAwardFieldObservationResearchXp()) {
+                rewardsToGrant.push({
+                  type: 'pokemon_research_xp',
+                  targetId: subject.formId,
+                  quantity: Math.max(
+                    1,
+                    Math.round(
+                      getFieldObservationResearchXpAmount(researchingLevel) *
+                        fieldObservationResearchXpMultiplier,
+                    ),
                   ),
-                ),
-                dropChance: 100,
-              })
+                  dropChance: 100,
+                })
+              }
             }
           }
           rewardsToGrant.push(...collectedFieldObservationRewards)
@@ -3907,7 +4246,7 @@ export async function completeGameActivity(
             (encounter.settings as UndergroundMiningSettings).complete !== true
               ? undergroundMiningPerItemRewards
               : encounter.rewards || []),
-            ...abilityCompletionRewards,
+            ...(encounter.id === NEW_ROOTS_CHALLENGE_ID ? [] : abilityCompletionRewards),
           ]
           rewardsToGrant.push(...collectedRockPushRewards)
           rewardsToGrant.push(...collectedUndergroundMiningRewards)
@@ -3947,7 +4286,9 @@ export async function completeGameActivity(
         if (encounter.gameType === 'field-observation') {
           const rewardsToGrant: Reward[] = []
           const rewardSubjects =
-            state.fieldObservationPrivate?.rewardSubjects || []
+            state.fieldResearchVariantSubject
+              ? [state.fieldResearchVariantSubject]
+              : state.fieldObservationPrivate?.rewardSubjects || []
           const skillXpLevel = getFieldObservationSkillXpLevel(
             rewardSubjects,
             (encounter.settings as any).levelRange,
@@ -4011,6 +4352,26 @@ export async function completeGameActivity(
         rewardSummary = summary
       }
 
+      let researchRequestNote: RewardSummary['researchRequestNote']
+      if (actualSuccess && domain === 'field-research' && state.researchRequestId) {
+        const player = await payload.findByID({
+          collection: 'users', id: user.id, depth: 0, select: { researchRequests: true },
+        })
+        const board = getResearchRequestBoard(player.researchRequests)
+        const progress = researchRequestProgress(board, state.researchRequestId, Math.random())
+        if (progress) {
+          await payload.update({
+            collection: 'users', id: user.id, req,
+            data: { researchRequests: { offers: [], active: progress.active } },
+          })
+          researchRequestNote = {
+            title: progress.title, request: researchRequestTitle(progress.active),
+            awarded: progress.awarded, points: progress.active.points, goal: progress.goal,
+            icon: RESEARCH_REQUESTS_ICON,
+          }
+        }
+      }
+
       const expeditionResult = await recordExpeditionActivityResult(
         user.id,
         getExpeditionActivityDomain(domain),
@@ -4028,6 +4389,7 @@ export async function completeGameActivity(
           cards: [],
         }),
         expeditionProgress: expeditionResult.expedition,
+        researchRequestNote,
       }
 
       return {
@@ -4036,6 +4398,18 @@ export async function completeGameActivity(
         summary: summaryWithExpedition,
         expeditionProgress: expeditionResult.expedition,
         message: completionMessage,
+        ...(actualSuccess && state.fieldResearchVariantSubject?.shiny && {
+          snapCatch: {
+            speciesId: state.fieldResearchVariantSubject.speciesId,
+            formId: state.fieldResearchVariantSubject.formId,
+            level: state.fieldResearchVariantSubject.level,
+            category: encounter.category,
+            subCategory: encounter.subCategory,
+            background: encounter.background,
+            weather: state.weather,
+            gridAdventureContext: state.gridAdventureContext,
+          },
+        }),
         invalidates: getGameCompletionInvalidations(summaryWithExpedition, domain === 'field-research' ? 'research' : 'game', Boolean(expeditionResult.expedition)),
         finalScore:
           encounter.gameType === 'art-academy'
@@ -4077,14 +4451,18 @@ export async function getGameActivityState(domain: GameActivityDomain) {
       state = await ensureGridAdventureRollSnapshot(user.id, state)
     }
 
-    let encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+    let encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
     if (!encounter) return null
     encounter = await applyChronicleGridPlayerIcon(encounter, user.id)
     if (!isGameActivityDomainAllowed(encounter.gameType, domain)) return null
 
     const timeLimit = getResearchSessionTimeLimit(encounter)
-    const gameEndTime = state.startTime + timeLimit * 1000
-    const timeLeft = Math.max(0, Math.floor((gameEndTime - Date.now()) / 1000))
+    const gameEndTime = state.fieldResearchVariantSubject
+      ? state.expiry
+      : state.startTime + timeLimit * 1000
+    const timeLeft = Math.max(0, state.fieldResearchVariantSubject
+      ? Math.ceil((gameEndTime - Date.now()) / 1000)
+      : Math.floor((gameEndTime - Date.now()) / 1000))
 
     const replayEncounter = (encounter as any).eventContexts?.length ? await getEffectiveContent('field-research', encounter.id, user) : encounter
     const isEligibleForReplay = replayEncounter ? await isActivityEligibleForReplay(
@@ -4200,7 +4578,7 @@ export async function claimGameActivityEndlessMilestone(
       if (completed) return { success: false, error: 'Game session already completed' }
 
       // Get encounter config
-      const encounter = allGames.find((e) => e.id === validatedEncounterId)
+      const encounter = getGameById(validatedEncounterId)
       if (!encounter) {
         return { success: false, error: 'Invalid encounter' }
       }

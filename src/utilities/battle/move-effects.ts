@@ -1,5 +1,5 @@
 import { getAllMoves, getMove, POKEMON_TYPES } from '@/data/moves'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import type {
   BuffConfig,
   MoveConfig,
@@ -29,7 +29,7 @@ import {
   getBattleItemUsesRemaining,
   type BattleSide,
 } from './item-use-limits'
-import { applyHeldDamageBlock, createRuntimeHeldItem } from './held-items'
+import { applyHeldDamageBlock, applyHeldItemDurabilityOnHit, createRuntimeHeldItem, getHeldAttackImmunityMessage } from './held-items'
 import { getEffectiveBattleTypes, resetBattleTypeChange } from './tera'
 import { lowerPokemonMoveUses } from './move-uses'
 import { applyBattleTransform } from './transform'
@@ -115,6 +115,8 @@ export function resolveCalledMove(params: {
   state?: BattleState
   side: BattleSide
   attacker: BattlePokemon
+  /** In doubles Mirror Move reads the selected opponent, not their partner. */
+  copyTarget?: BattlePokemon
   random?: () => number
 }): { move: MoveConfig; message?: string; failed?: string } {
   const calledMove = params.move.calledMove
@@ -131,10 +133,15 @@ export function resolveCalledMove(params: {
     calledMove.mode === 'opponent-last-successful' ||
     calledMove.mode === 'opponent-last-successful-boosted'
   ) {
-    const last =
-      params.state?.moveHistory?.lastSuccessful?.[oppositeSide(params.side)]
+    const opposingSide = oppositeSide(params.side)
+    const last = params.copyTarget
+      ? params.state?.moveHistory?.doublesLastSuccessful?.[opposingSide]?.[params.copyTarget.id]
+      : params.state?.moveHistory?.lastSuccessful?.[opposingSide]
     const move = last?.moveId ? getMove(last.moveId) : undefined
-    candidates = move && canCallMove(move, params.move.id) ? [move] : []
+    candidates = move && canCallMove(move, params.move.id) &&
+      (params.move.id !== 'mirror-move' || (!move.calledMove && move.id !== 'sketch'))
+      ? [move]
+      : []
   }
 
   if (calledMove.mode === 'self-known-random') {
@@ -859,6 +866,11 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
     const target = targetTeam[targetIndex]
     if (!target || target.currentHp <= 0) continue
 
+    const heldImmunity = getHeldAttackImmunityMessage(target, entry.attackType, entry.damage)
+    if (heldImmunity) {
+      messages.push(`${entry.moveName} struck! ${heldImmunity}`)
+      continue
+    }
     const blockResult = applyHeldDamageBlock(target, entry.damage)
     const endureResult = applyPokemonResearchEndure(
       target,
@@ -867,6 +879,9 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
       canApplyPokemonResearchEndure(state, entry.targetSide),
     )
     target.currentHp = Math.max(0, target.currentHp - endureResult.damage)
+    const durability = applyHeldItemDurabilityOnHit({
+      pokemon: target, defenderSide: entry.targetSide, damage: endureResult.damage, state,
+    })
     recordBattleDamage({
       state,
       sourceSide: entry.sourceSide,
@@ -874,7 +889,7 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
       sourcePokemonId: entry.sourcePokemonId,
       targetPokemon: target,
       move: { id: entry.moveId, name: entry.moveName },
-      damage: endureResult.damage,
+      damage: endureResult.damage + durability.disqualificationDamage,
       attackType: entry.attackType,
     })
     if (endureResult.damage > 0 && entry.isSuperEffective) {
@@ -892,6 +907,7 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
       `${entry.moveName} struck ${ownerName}'s ${target.name}! [icon:damage:${endureResult.damage}]`,
     )
     if (blockResult.message) messages.push(blockResult.message)
+    if (durability.message) messages.push(durability.message)
     if (endureResult.message) messages.push(endureResult.message)
   }
 
@@ -996,7 +1012,7 @@ function revivePartyMember(
   team: BattlePokemon[],
   hpPercent: number,
 ): string | undefined {
-  const target = team.find((pokemon) => pokemon.currentHp <= 0)
+  const target = team.find((pokemon) => pokemon.currentHp <= 0 && !pokemon.disqualifiedByGymRule)
   if (!target) return undefined
   resetBattleStatStages(target)
   target.currentHp = Math.max(1, Math.floor(target.maxHp * (hpPercent / 100)))
@@ -1483,9 +1499,7 @@ export function applyMoveRuntimeEffects(params: {
     let consumed = 0
     for (const target of targets) {
       const item = getRuntimeHeldItem(target)
-      const definition = item
-        ? items.find((entry) => entry.id === item.id)
-        : undefined
+      const definition = item ? getItemById(item.id) : undefined
       if (!item || definition?.category !== 'berry') continue
       if (target === defender) {
         const protectedMessage = getBattleHeldItemProtectionMessage(defender)

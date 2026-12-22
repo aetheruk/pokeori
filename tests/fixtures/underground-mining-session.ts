@@ -1,7 +1,8 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
-import { testUndergroundMiningEntries } from '@/data/games/underground-mining/entries/test'
+import { darkCaveUndergroundMiningEntries } from '@/data/games/underground-mining/entries/dark-cave'
+import { undergroundMiningTestFixture } from './underground-mining-test-entry'
 import {
   createUndergroundMiningRound,
   getUndergroundMiningPublicRound,
@@ -9,7 +10,10 @@ import {
 
 mock.module('server-only', () => ({}))
 mock.module('@payload-config', () => ({ default: {} }))
-mock.module('next/headers', () => ({ headers: async () => new Headers() }))
+mock.module('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => new Map(),
+}))
 let authenticatedUser: string | null = 'miner'
 const store = new Map<string, any>()
 const durableReceipts = new Map<string, any>()
@@ -21,6 +25,7 @@ let failAfterGrant = false
 let ledger = {
   inventory: {} as Record<string, number>,
   currency: 0,
+  explorerXp: 0,
   wins: 0,
   losses: 0,
   grants: 0,
@@ -123,6 +128,8 @@ mock.module('@/utilities/rewards/reward-logic', () => ({
           type: reward.targetId,
           quantity: reward.quantity,
         })
+      } else if (reward.type === 'xp' && reward.skill === 'catching') {
+        next.explorerXp += reward.quantity
       }
     }
     if (failAfterGrant) throw new Error('Fixture reward failure')
@@ -168,7 +175,7 @@ const { submitUndergroundMiningStrike } = await import(
 const { completeGameActivity } = await import(
   '@/app/(frontend)/game/_shared/activity-actions'
 )
-const base = testUndergroundMiningEntries[0]
+const base = undergroundMiningTestFixture
 let nextStart = Date.now()
 
 function newSession(
@@ -179,7 +186,10 @@ function newSession(
   const encounter = {
     ...base,
     gameType: 'underground-mining',
-    rewards: [{ type: 'currency', targetId: 'pokedollars', quantity: 25 }],
+    rewards: [
+      ...darkCaveUndergroundMiningEntries[0].rewards,
+      { type: 'currency', targetId: 'pokedollars', quantity: 25 },
+    ],
     settings: {
       ...base.settings,
       complete,
@@ -371,6 +381,7 @@ assert.equal(collapsed.success, true, JSON.stringify(collapsed))
 assert.equal(store.has('game:miner'), false)
 assert.deepEqual(ledger.inventory, { 'helix-fossil': 2 })
 assert.equal(ledger.currency, 25)
+assert.equal(ledger.explorerXp, 50)
 assert.equal(ledger.losses, 1)
 assert.equal(ledger.grants, 1)
 assert.equal((await completeGameActivity('game', base.id, false)).success, true)
@@ -399,6 +410,7 @@ assert.equal((await completeGameActivity('game', base.id, true)).success, true)
 assert.equal(store.has('game:miner'), false)
 assert.equal(ledger.wins, 1)
 assert.equal(ledger.currency, 75)
+assert.equal(ledger.explorerXp, 150)
 assert.equal(ledger.inventory['helix-fossil'], 6)
 
 // Strict walls cannot pay partial loot, authored completion rewards, or failure XP.

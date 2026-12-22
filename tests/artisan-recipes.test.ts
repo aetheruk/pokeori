@@ -6,6 +6,7 @@ import { items } from '@/data/items'
 import { candyItems } from '@/data/items/entries/candies'
 import { locations } from '@/data/locations'
 import { tasks } from '@/data/tasks'
+import { getSkillGuideUnlocks } from '@/data/skills/guide'
 import {
   getArtisanBalancePosition,
   getArtisanBalanceQuality,
@@ -77,7 +78,7 @@ const expectedPowderByCandyId: Record<
 }
 
 describe('artisan recipes', () => {
-  test('contains direct nut to dye processing recipes and dried dye recipes', () => {
+  test('contains direct Apricorn-to-dye processing recipes and dried dye recipes', () => {
     expect(
       artisanRecipes.some((recipe) => recipe.id.startsWith('extract-')),
     ).toBe(false)
@@ -214,7 +215,9 @@ describe('artisan recipes', () => {
 
     expect(recipe?.artisanLevel).toBe(100)
     expect(recipe?.costs).toContainEqual({ id: 'paint-white', amount: 1 })
-    expect(recipe?.costs).toContainEqual({ id: 'poke-powder-xl', amount: 2 })
+    expect(recipe?.costs.some((cost) => cost.id.includes('powder'))).toBe(
+      false,
+    )
     expect(recipe?.costs.some((cost) => cost.id === 'paint-red')).toBe(false)
   })
 
@@ -243,7 +246,6 @@ describe('artisan recipes', () => {
       { id: 'broken-ball-t1', amount: 3 },
       { id: 'paint-green', amount: 1 },
       { id: 'paint-yellow', amount: 1 },
-      { id: 'poke-powder-s', amount: 2 },
     ])
     expect(recipe?.costs.some((cost) => cost.id === 'wood-scraps-t1')).toBe(false)
     expect(recipe?.requirements).toContainEqual({
@@ -252,13 +254,21 @@ describe('artisan recipes', () => {
     })
   })
 
-  test('great ball unlocks with blue dye at Artisan 25', () => {
-    const recipe = artisanRecipes.find(
-      (entry) => entry.id === 'craft-great-ball',
-    )
-
-    expect(recipe?.artisanLevel).toBe(25)
-    expect(recipe?.costs).toContainEqual({ id: 'paint-blue', amount: 1 })
+  test('Great and Ultra Balls share their new crafting levels with the Artisan guide', () => {
+    const guide = getSkillGuideUnlocks('artisan')
+    for (const [itemId, level, dye] of [
+      ['great-ball', 35, 'paint-blue'],
+      ['ultra-ball', 70, 'paint-yellow'],
+    ] as const) {
+      const recipe = artisanRecipes.find((entry) => entry.id === `craft-${itemId}`)!
+      expect(getArtisanCraftRequiredLevel(recipe, 1)).toBe(level)
+      expect(recipe.bulk).toBe(3)
+      expect(getArtisanCraftRequiredLevel(recipe, 3)).toBe(level + 5)
+      expect(recipe.costs).toContainEqual({ id: dye, amount: 1 })
+      expect(guide).toContainEqual(
+        expect.objectContaining({ itemId, level, source: 'authored' }),
+      )
+    }
   })
 
   test('luxury ball uses black dye', () => {
@@ -1277,7 +1287,7 @@ describe('artisan recipes', () => {
     expect(rewards.some((reward) => reward.type === 'item')).toBe(false)
   })
 
-  test('ball recipes use broken ball casings instead of metal scrap shells', () => {
+  test('ball recipes use casings and themed materials without any powder', () => {
     const ballRecipes = artisanRecipes.filter((recipe) =>
       recipe.rewards.some((reward) => {
         const output = items.find((item) => item.id === reward.targetId)
@@ -1289,22 +1299,14 @@ describe('artisan recipes', () => {
       const costIds = recipe.costs.map((cost) => cost.id)
       expect(costIds.some((id) => id.startsWith('broken-ball-'))).toBe(true)
       expect(costIds.some((id) => id.startsWith('metal-scrap-'))).toBe(false)
+      expect(costIds.some((id) => id.includes('powder'))).toBe(false)
       expect(recipe.bulk).toBe(3)
       expect(getArtisanCraftRequiredLevel(recipe, 3)).toBe(
         recipe.artisanLevel + 5,
       )
 
-      if (recipe.id === 'craft-poke-ball') {
+      if (recipe.id === 'craft-poke-ball')
         expect(recipe.costs).toContainEqual({ id: 'broken-ball-t1', amount: 1 })
-        expect(
-          recipe.costs.some((cost) => cost.id.startsWith('poke-powder-')),
-        ).toBe(false)
-      } else {
-        expect(recipe.costs).toContainEqual({
-          id: expectedPokePowderForLevel(recipe.artisanLevel),
-          amount: 2,
-        })
-      }
 
       for (const cost of recipe.costs) {
         expect(cost.id.endsWith('-t2')).toBe(false)
@@ -1419,12 +1421,12 @@ describe('artisan recipes', () => {
       {
         type: 'fire',
         recipeId: 'dusty-charcoal-recipe',
-        source: "Charmander's Den catches",
+        source: '(Not) Cerulean Cave catches',
       },
       {
         type: 'water',
         recipeId: 'magic-water-recipe',
-        source: 'Squirtle Cove catches',
+        source: 'Vermilion Cove catches',
       },
       {
         type: 'electric',
@@ -1735,8 +1737,8 @@ describe('artisan recipes', () => {
   test('unauthored specialty ball recipes are held at Artisan 100', () => {
     const levelExceptions = new Map([
       ['poke-ball', 1],
-      ['great-ball', 25],
-      ['ultra-ball', 50],
+      ['great-ball', 35],
+      ['ultra-ball', 70],
       ['net-ball', 16],
       ['moon-ball', 12],
       ['nest-ball', 29],

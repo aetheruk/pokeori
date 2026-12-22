@@ -13,7 +13,6 @@ import {
   Venus,
   Weight,
 } from 'lucide-react'
-import { useHaptics } from '@haptics/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -94,6 +93,7 @@ import { getVisibleBoundsImageStyle } from '@/utilities/visible-image-bounds'
 import {
   getMaxResearchLevelForXp,
   getPokemonResearchLevelTmUnlocks,
+  isResearchTmUnlocked,
   MAX_RESEARCH_LEVEL,
   RESEARCH_LEVEL_REWARDS,
   RESEARCH_LEVEL_THRESHOLDS,
@@ -160,7 +160,6 @@ const TYPE_FILTER_OPTIONS = [
 ]
 
 export default function Pokedex() {
-  const { trigger: triggerHaptic } = useHaptics()
   const [selectedSpeciesId, setSelectedSpeciesId] = useState<number | null>(
     null,
   )
@@ -219,10 +218,9 @@ export default function Pokedex() {
   // Memoized handler for selecting species
   const handleSelectSpecies = useCallback(
     (id: number) => {
-      triggerHaptic('selection')
       setSelectedSpeciesId(id)
     },
-    [triggerHaptic],
+    [],
   )
 
   useEffect(() => {
@@ -1326,10 +1324,7 @@ function ResearchSection({
                   <ResearchTmUnlockCard
                     key={`${unlock.level}-${unlock.itemId}`}
                     unlock={unlock}
-                    isUnlocked={
-                      researchLevel >= unlock.level ||
-                      (inventoryMap[unlock.itemId] || 0) > 0
-                    }
+                    isUnlocked={isResearchTmUnlocked(unlock, researchLevel, inventoryMap)}
                   />
                 ))}
               </div>
@@ -1572,7 +1567,7 @@ const PokedexGridItem = memo(function PokedexGridItem({
     <button
       id={`pokedex-entry-${speciesId}`}
       type="button"
-      data-haptic-manual="true"
+      data-haptic-disabled="true"
       aria-pressed={isSelected}
       aria-label={
         hasCaught

@@ -31,6 +31,9 @@ import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
 import type { RequirementData } from '@/utilities/requirements'
 import { completeVoyage, startVoyage } from '@/utilities/voyages/actions'
 import { isVoyagePokemonEligible } from '@/utilities/voyages/eligibility'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 
 interface VoyageSelectionModalProps {
   voyage: VoyageConfig | null
@@ -52,8 +55,9 @@ export function VoyageSelectionModal({
   userData,
   onSuccess,
 }: VoyageSelectionModalProps) {
-  const [selectedPokemonIds, setSelectedPokemonIds] = useState<string[]>([])
+  const [draftPokemonIds, setDraftPokemonIds] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
   const userPokemon = userData.pokemon || []
 
   const { formatted: timeLeft, isFinished } = useCountdown(
@@ -64,12 +68,21 @@ export function VoyageSelectionModal({
   const eligiblePokemon = useMemo(() => {
     if (!voyage || activeVoyageData) return []
     return userPokemon.filter((p) => {
-      if (p.locked) return false
+      if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
       const criteria = voyage.pokemonCriteria
       if (!criteria) return true
       return isVoyagePokemonEligible(p, criteria)
     })
   }, [userPokemon, voyage, activeVoyageData])
+
+  const eligiblePokemonIds = useMemo(
+    () => new Set(eligiblePokemon.map((pokemon) => pokemon.id)),
+    [eligiblePokemon],
+  )
+  const selectedPokemonIds = useMemo(
+    () => draftPokemonIds.filter((id) => eligiblePokemonIds.has(id)),
+    [draftPokemonIds, eligiblePokemonIds],
+  )
 
   // Calculate current stats of selected team
   const teamStats = useMemo(() => {
@@ -111,7 +124,8 @@ export function VoyageSelectionModal({
   }, [voyage, teamStats])
 
   const handleToggle = (id: string) => {
-    setSelectedPokemonIds((prev) => {
+    setDraftPokemonIds((draft) => {
+      const prev = draft.filter((pid) => eligiblePokemonIds.has(pid))
       if (prev.includes(id)) return prev.filter((pid) => pid !== id)
       if (voyage && prev.length >= voyage.maxPokemon) return prev
       return [...prev, id]
@@ -119,7 +133,13 @@ export function VoyageSelectionModal({
   }
 
   const handleAction = async () => {
-    if (!voyage) return
+    if (!voyage || isSubmitting) return
+    if (
+      !activeVoyageData &&
+      (!requirementsMet ||
+        selectedPokemonIds.length < (voyage.minPokemon || 1) ||
+        selectedPokemonIds.length > voyage.maxPokemon)
+    ) return
     setIsSubmitting(true)
 
     try {
@@ -174,7 +194,7 @@ export function VoyageSelectionModal({
     originalData: voyage,
   }
 
-  return (
+  const voyageModal = (
     <GameInfoModal
       open={open}
       onOpenChange={onOpenChange}
@@ -198,12 +218,21 @@ export function VoyageSelectionModal({
       )}
       actionButton={
         <Button
-          onClick={handleAction}
+          onClick={() => {
+            if (activeVoyageData) {
+              void handleAction()
+            } else {
+              confirmPermanentLoss(selectedPokemonIds, eligiblePokemon, () => {
+                void handleAction()
+              })
+            }
+          }}
           disabled={
+            isSubmitting ||
             (!activeVoyageData &&
               (!requirementsMet ||
                 selectedPokemonIds.length < (voyage.minPokemon || 1) ||
-                isSubmitting)) ||
+                selectedPokemonIds.length > voyage.maxPokemon)) ||
             (!!activeVoyageData && !isFinished)
           }
           className={cn(
@@ -377,8 +406,8 @@ export function VoyageSelectionModal({
               <div className="flex items-start gap-3 rounded-md border border-game-clay/35 bg-game-clay/10 p-4">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-game-clay-strong" />
                 <p className="text-[11px] font-medium leading-relaxed text-game-clay-strong">
-                  Caution: Pokemon sent on this voyage are permanently consumed
-                  upon completion. Ensure you want to part with them.
+                  Caution: Pokémon sent on this voyage are permanently consumed when it starts.
+                  Make sure you want to part with them.
                 </p>
               </div>
 
@@ -396,6 +425,7 @@ export function VoyageSelectionModal({
                       <button
                         type="button"
                         key={p.id}
+                        data-haptic-disabled="true"
                         aria-pressed={isSelected}
                         aria-label={`${isSelected ? 'Remove' : 'Select'} ${p.name || 'Pokémon'}, level ${p.level}`}
                         className={cn(
@@ -460,5 +490,12 @@ export function VoyageSelectionModal({
         )}
       </div>
     </GameInfoModal>
+  )
+
+  return (
+    <>
+      {voyageModal}
+      {open && rarePokemonLossWarning}
+    </>
   )
 }

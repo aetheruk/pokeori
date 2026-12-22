@@ -3983,7 +3983,7 @@ export const ELECTRIC_TM_MOVES: MoveConfig[] = [
   {
     id: 'eerie-impulse',
     name: 'Eerie Impulse',
-    description: "The user's body emits an eerie pulse that sharply lowers Sp. Atk.",
+    description: "The user emits an eerie pulse that sharply lowers the target's Sp. Atk.",
     stance: 'tech',
     target: 'enemy',
     forcedType: 'electric',

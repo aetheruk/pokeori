@@ -98,6 +98,8 @@ function publicPath(path) {
 }
 
 function getSpriteDefinitions(formId) {
+  // PokeAPI gives female Mega Meowstic its own ID. Store both under one Mega form.
+  const femaleSource = formId === '10314' ? ['10326.png'] : ['female', formId + '.png']
   return [
     {
       key: 'home.normal',
@@ -116,14 +118,14 @@ function getSpriteDefinitions(formId) {
     {
       key: 'home.female',
       required: false,
-      source: sourcePath('other', 'home', 'female', `${formId}.png`),
+      source: sourcePath('other', 'home', ...femaleSource),
       output: outputPath('home', 'female', `${formId}.${spriteOutputExtension}`),
       resizeHome: true,
     },
     {
       key: 'home.shinyFemale',
       required: false,
-      source: sourcePath('other', 'home', 'shiny', 'female', `${formId}.png`),
+      source: sourcePath('other', 'home', 'shiny', ...femaleSource),
       output: outputPath('home', 'shiny-female', `${formId}.${spriteOutputExtension}`),
       resizeHome: true,
     },
@@ -154,25 +156,25 @@ function getSpriteDefinitions(formId) {
     {
       key: 'genV.front.female',
       required: false,
-      source: sourcePath('versions', 'generation-v', 'black-white', 'female', `${formId}.png`),
+      source: sourcePath('versions', 'generation-v', 'black-white', ...femaleSource),
       output: outputPath('gen-v', 'front', 'female', `${formId}.${spriteOutputExtension}`),
     },
     {
       key: 'genV.front.shinyFemale',
       required: false,
-      source: sourcePath('versions', 'generation-v', 'black-white', 'shiny', 'female', `${formId}.png`),
+      source: sourcePath('versions', 'generation-v', 'black-white', 'shiny', ...femaleSource),
       output: outputPath('gen-v', 'front', 'shiny-female', `${formId}.${spriteOutputExtension}`),
     },
     {
       key: 'genV.back.female',
       required: false,
-      source: sourcePath('versions', 'generation-v', 'black-white', 'back', 'female', `${formId}.png`),
+      source: sourcePath('versions', 'generation-v', 'black-white', 'back', ...femaleSource),
       output: outputPath('gen-v', 'back', 'female', `${formId}.${spriteOutputExtension}`),
     },
     {
       key: 'genV.back.shinyFemale',
       required: false,
-      source: sourcePath('versions', 'generation-v', 'black-white', 'back', 'shiny', 'female', `${formId}.png`),
+      source: sourcePath('versions', 'generation-v', 'black-white', 'back', 'shiny', ...femaleSource),
       output: outputPath('gen-v', 'back', 'shiny-female', `${formId}.${spriteOutputExtension}`),
     },
   ]

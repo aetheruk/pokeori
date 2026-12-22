@@ -29,6 +29,7 @@ describe('game data sync scopes', () => {
       id: true,
       speciesId: true,
       formId: true,
+      ability: true,
       level: true,
       nature: true,
       ballType: true,

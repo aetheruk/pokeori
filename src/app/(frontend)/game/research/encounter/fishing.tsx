@@ -32,10 +32,11 @@ import {
 } from '@/components/ui/carousel'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { items } from '@/data/items'
 import { getCurrency } from '@/data/currencies'
+import { HEADBUTT_ICON } from '@/data/headbutt'
 import type {
   FishingGameConfig,
   FishingSceneConfig,
@@ -43,6 +44,7 @@ import type {
   RodType,
 } from '@/data/games/fishing/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
+import { HeadbuttScene } from './headbutt-scene'
 import { cn } from '@/lib/utils'
 import {
   getPokemonForm,
@@ -72,6 +74,14 @@ import {
 } from '@/utilities/fishing/keep-net'
 
 const itemNames = new Map(items.map((item) => [item.id, item.name]))
+
+function FishingToolIcon({ itemId, headbutt, size }: { itemId: string; headbutt: boolean; size: number }) {
+  return headbutt ? (
+    <Image src={HEADBUTT_ICON.id} alt="" width={size} height={size} className="shrink-0 object-contain" />
+  ) : (
+    <ItemSprite itemId={itemId} alt="" width={size} height={size} />
+  )
+}
 
 interface FishingHookedData {
   type: 'pokemon' | 'item'
@@ -398,9 +408,10 @@ type GamePhase =
 
 export function FishingGame({ encounter }: FishingGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const { refreshUser, gameData } = useUser()
+  const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
 
   const sceneConfig = useMemo<FishingSceneConfig>(
     () =>
@@ -430,8 +441,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
   )
 
   // State
-  const [selectedRod, setSelectedRod] = useState<RodType | null>(null)
-  const [phase, setPhase] = useState<GamePhase>('select-rod')
+  const [selectedRod, setSelectedRod] = useState<RodType | null>(isHeadbutt ? 'old' : null)
+  const [phase, setPhase] = useState<GamePhase>(isHeadbutt ? 'idle' : 'select-rod')
   const phaseRef = useRef(phase)
   phaseRef.current = phase
 
@@ -456,6 +467,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
   const [isStartingNetCatch, setIsStartingNetCatch] = useState(false)
 
   // Refs
+  const castTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const appearTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reactionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -463,6 +475,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
   // Cleanup
   useEffect(() => {
     return () => {
+      if (castTimeoutRef.current) clearTimeout(castTimeoutRef.current)
       if (timerRef.current) clearInterval(timerRef.current)
       if (appearTimeoutRef.current) clearTimeout(appearTimeoutRef.current)
       if (reactionTimeoutRef.current) clearTimeout(reactionTimeoutRef.current)
@@ -490,8 +503,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
     setHookedData(null)
 
     // Simulate cast animation time
-    setTimeout(async () => {
-      setPhase('waiting')
+    castTimeoutRef.current = setTimeout(async () => {
+      if (!isHeadbutt) setPhase('waiting')
       const res = await castFishingLine(selectedRod)
       if (!res.success) {
         if (res.recoverToExplore) {
@@ -508,6 +521,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
       setReactionTime(res.reactionTime ?? 2000)
       setNibbleSymbol(res.symbol || null)
       setKeepNet(res.keepNet || [])
+      if (isHeadbutt) setPhase('waiting')
 
       // Interval only updates the countdown for UI, does NOT control logic
       const updateTimer = () => {
@@ -533,8 +547,8 @@ export function FishingGame({ encounter }: FishingGameProps) {
           return prev
         })
       }, delay)
-    }, 600) // Cast animation duration
-  }, [router, selectedRod])
+    }, isHeadbutt ? 0 : 600) // Cast animation duration
+  }, [isHeadbutt, router, selectedRod])
 
   // Phase change side-effects
   useEffect(() => {
@@ -770,22 +784,26 @@ export function FishingGame({ encounter }: FishingGameProps) {
         } as CSSProperties
       }
     >
-      <FishingScene
-        encounter={encounter}
-        scene={sceneConfig}
-        phase={phase}
-        selectedRod={selectedRod}
-      />
+      {isHeadbutt ? (
+        <HeadbuttScene background={encounter.background} shaking={phase === 'nibble'} />
+      ) : (
+        <FishingScene
+          encounter={encounter}
+          scene={sceneConfig}
+          phase={phase}
+          selectedRod={selectedRod}
+        />
+      )}
 
       {/* Header UI */}
       <div className="absolute left-0 right-0 top-0 z-50 flex items-start px-0 pt-[max(1rem,env(safe-area-inset-top))] pointer-events-none">
         {/* Rod and keep-net icon strip */}
         {selectedRod && phase !== 'select-rod' && (
           <section
-            aria-label="Fishing rod and keep net"
+            aria-label={isHeadbutt ? 'Headbutt and keep net' : 'Fishing rod and keep net'}
             className="pointer-events-auto flex w-full items-center gap-2 border-b border-game-night-border/60 bg-game-night-surface/80 px-3 py-2 shadow-lg backdrop-blur-md"
           >
-            <ItemSprite itemId={rodItemIds[selectedRod]} alt="" width={28} height={28} />
+            <FishingToolIcon itemId={rodItemIds[selectedRod]} headbutt={isHeadbutt} size={28} />
             <span aria-hidden="true" className="h-7 w-px shrink-0 bg-game-night-border/70" />
             <div className="grid h-8 min-w-0 flex-1 grid-cols-10 gap-1">
               {Array.from({ length: FISHING_KEEP_NET_CAPACITY }, (_, index) => {
@@ -829,7 +847,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
           <DialogHeader>
             <DialogTitle className="font-display">Catch from your net?</DialogTitle>
             <DialogDescription>
-              Start a normal fishing catch with this Pokémon. It leaves the net
+              Start a {isHeadbutt ? 'catch' : 'normal fishing catch'} with this Pokémon. It leaves the net
               for the attempt; the rest of your keep-net contents follow the
               usual catch rules.
             </DialogDescription>
@@ -876,13 +894,13 @@ export function FishingGame({ encounter }: FishingGameProps) {
       <RewardResultOverlay
         result={takeResult}
         icon={takeResultIcon || undefined}
-        iconAlt="Fishing contents"
+        iconAlt={isHeadbutt ? 'Tree find' : 'Fishing contents'}
         onClose={() => {
           setTakeResult(null)
           setTakeResultIcon(null)
           router.push('/game/explore')
         }}
-        title="Fishing reward"
+        title={isHeadbutt ? 'Headbutt reward' : 'Fishing reward'}
       />
 
       <Dialog
@@ -893,7 +911,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
       >
         <DialogContent className="game-paper-background border-game-border bg-game-surface text-game-ink sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-display">Leave fishing?</DialogTitle>
+            <DialogTitle className="font-display">{isHeadbutt ? 'Leave the trees?' : 'Leave fishing?'}</DialogTitle>
             <DialogDescription>
               By taking this item, you forfeit your keep net. To claim all items
               in your keep net, you’ll need to successfully capture a Pokémon.
@@ -976,7 +994,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
         )}
 
         {/* BOBBER ANIMATION */}
-        {selectedRod &&
+        {!isHeadbutt && selectedRod &&
           [
             'casting',
             'waiting',
@@ -1056,7 +1074,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
             aria-live="polite"
           >
             <span className="text-3xl font-black text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]">
-              GOT AWAY...
+              {isHeadbutt ? 'MISSED THE SHAKE…' : 'GOT AWAY...'}
             </span>
           </div>
         )}
@@ -1119,7 +1137,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                       onClick={handleRelease}
                       aria-label="Release Pokémon"
                     >
-                      <ItemSprite itemId={rodItemIds[selectedRod!]} alt="" width={24} height={24} />
+                      <FishingToolIcon itemId={rodItemIds[selectedRod!]} headbutt={isHeadbutt} size={24} />
                       <span>Release</span>
                     </Button>
                     <Button
@@ -1189,7 +1207,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                         onClick={handleRelease}
                         aria-label="Release item"
                       >
-                        <ItemSprite itemId={rodItemIds[selectedRod!]} alt="" width={24} height={24} />
+                        <FishingToolIcon itemId={rodItemIds[selectedRod!]} headbutt={isHeadbutt} size={24} />
                         <span>Release</span>
                       </Button>
                       <Button
@@ -1245,7 +1263,7 @@ export function FishingGame({ encounter }: FishingGameProps) {
                 ? handleRecast
                 : handleAction
             }
-            onTouchStart={(e) => {
+            onTouchStart={isHeadbutt ? undefined : (e) => {
               if (phase === 'casting') return
               e.preventDefault()
               if (phase === 'missed' || phase === 'early') {
@@ -1256,10 +1274,9 @@ export function FishingGame({ encounter }: FishingGameProps) {
             }}
             disabled={phase === 'casting'}
           >
-            {phase === 'idle' && 'CAST'}
+            {phase === 'idle' && (isHeadbutt ? 'Watch the tree' : 'CAST')}
             {phase === 'casting' && '...'}
-            {phase === 'waiting' && 'HOOK!'}
-            {phase === 'nibble' && 'HOOK!'}
+            {(phase === 'waiting' || phase === 'nibble') && (isHeadbutt ? 'Headbutt' : 'HOOK!')}
             {(phase === 'missed' || phase === 'early') && 'TRY AGAIN'}
           </Button>
         </div>

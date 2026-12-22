@@ -9,12 +9,15 @@ import {
   getHeldAttackDamageMultiplier,
   getHeldItemCritChanceMultiplier,
   getHeldItemCritStageBonus,
+  healHeldItemFromDamage,
   getWildBattleCandyMultiplier,
   restoreConsumedBerryByAbility,
 } from '@/utilities/battle/held-items'
 import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
 import { getBattleAbilityStatMultiplier } from '@/utilities/battle/abilities'
+import { applyRepeatedHitDamage } from '@/utilities/battle/multi-hit'
 import { makeBattlePokemon } from './helpers/battle-fixtures'
+import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
 import { applyHeldItemStatModifiers } from '@/utilities/pokemon/held-items'
 import {
   collectHeldItemBattleWinEffects,
@@ -22,6 +25,64 @@ import {
 } from '@/app/(frontend)/game/battles/helpers/held-items'
 
 describe('battle item effects', () => {
+  test('Shell Bell heals an eighth of damage without being consumed', () => {
+    const pokemon = makeBattlePokemon({ heldItemId: 'shell-bell', currentHp: 60 })
+    expect(healHeldItemFromDamage(pokemon, 63)).toMatchObject({ healing: 7 })
+    expect(pokemon.currentHp).toBe(67)
+    expect(healHeldItemFromDamage(pokemon, 0)).toBeUndefined()
+    expect(healHeldItemFromDamage(pokemon, 1)).toMatchObject({ healing: 1 })
+    expect(healHeldItemFromDamage(pokemon, 800)).toMatchObject({ healing: 52 })
+    expect(healHeldItemFromDamage(pokemon, 8)).toBeUndefined()
+    expect(pokemon.heldItemId).toBe('shell-bell')
+    expect(healHeldItemFromDamage({ ...pokemon, currentHp: 0 }, 100)).toBeUndefined()
+    expect(healHeldItemFromDamage({ ...pokemon, currentHp: 50, ability: 'klutz' }, 100)).toBeUndefined()
+  })
+  test('Air Balloon blocks Ground without wear and pops on the second direct hit', () => {
+    const defender = makeBattlePokemon({ heldItemId: 'air-balloon' })
+    const attacker = makeBattlePokemon({ id: 'attacker' })
+    const hit = (attackType: string, baseDamage = 10, hitCount = 1) =>
+      applyRepeatedHitDamage({ attacker, defender, baseDamage, attackType, hitCount })
+    expect(hit('ground').blockedByHeldItem).toBe(true)
+    expect(hit('normal', 0).damage).toBe(0)
+    expect(defender.itemCharge ?? 0).toBe(0)
+    expect(hit('water').damage).toBe(10)
+    expect(defender.itemCharge).toBe(1)
+    expect(hit('ground').damage).toBe(0)
+    expect(hit('water').messages.join(' ')).toContain('Air Balloon popped')
+    expect(defender.heldItemId).toBeNull()
+    expect(defender.consumedHeldItems).toMatchObject([{ itemId: 'air-balloon', forceClear: true }])
+    expect(hit('ground').damage).toBe(10)
+    expect(defender.currentHp).toBe(90)
+  })
+
+  test('two strikes in one move pop the balloon, but Klutz suppresses its effects', () => {
+    const defender = makeBattlePokemon({ heldItemId: 'air-balloon' })
+    const attacker = makeBattlePokemon({ id: 'attacker' })
+    expect(applyRepeatedHitDamage({ attacker, defender, baseDamage: 20, attackType: 'water', hitCount: 2 }).damage).toBe(20)
+    expect(defender.heldItemId).toBeNull()
+    const klutz = makeBattlePokemon({ heldItemId: 'air-balloon', ability: 'klutz' })
+    expect(applyRepeatedHitDamage({ attacker, defender: klutz, baseDamage: 20, attackType: 'ground' }).damage).toBe(20)
+    expect(klutz.itemCharge ?? 0).toBe(0)
+  })
+
+  test('only Normal and Shiny can receive a Revive, independent of Alpha status', () => {
+    for (const rarity of POKEMON_RARITY_EFFECTS) {
+      const pokemon = makeBattlePokemon({ rarity: rarity.id, isAlpha: true, currentHp: 0 })
+      const eligible = rarity.id === 'normal' || rarity.id === 'shiny'
+      const result = applyBattleItemEffect({ pokemon, battleEffect: { type: 'revive' } })
+      expect(result.applied).toBe(eligible)
+      expect(pokemon.currentHp).toBe(eligible ? 60 : 0)
+    }
+  })
+
+  test('a non-targeted stance reveal does not cure a restricted Pokemon’s Vanish', () => {
+    const status = { id: 'vanished', counter: 1 }
+    const pokemon = makeBattlePokemon({ rarity: 'void', status })
+    expect(applyBattleItemEffect({ pokemon, battleEffect: { type: 'reveal-stance' } }))
+      .toEqual({ applied: true, message: 'The enemy stance was revealed!' })
+    expect(pokemon.status).toEqual(status)
+  })
+
   test('Light Ball doubles Pikachu Power and Tech damage only', () => {
     const pikachu = makeBattlePokemon({
       speciesId: 25,
@@ -370,6 +431,64 @@ describe('battle item effects', () => {
     expect(pokemon.consumedHeldItems).toEqual([
       { itemId: 'oran-berry', name: 'Oran Berry' },
     ])
+  })
+
+  test('Wiki Berry heals one third and confuses holders that dislike dry flavor', () => {
+    const pokemon = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    const result = applyHeldItemIfTriggered(pokemon, 'hp', () => 0.25)
+
+    expect(result.applied).toBe(true)
+    expect(result.message).toContain('Bulbasaur was healed for 40 HP!')
+    expect(result.message).toContain('became confused from the dry taste')
+    expect(pokemon.currentHp).toBe(70)
+    expect(pokemon.status).toEqual({ id: 'confusion', counter: 3 })
+    expect(pokemon.heldItem).toBeUndefined()
+  })
+
+  test('Ripen doubles Wiki Berry healing and Own Tempo prevents its confusion', () => {
+    const ripen = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      ability: 'ripen',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+    const ownTempo = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'adamant',
+      ability: 'own_tempo',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    applyHeldItemIfTriggered(ripen, 'hp', () => 0)
+    const ownTempoResult = applyHeldItemIfTriggered(ownTempo, 'hp', () => 0)
+
+    expect(ripen.currentHp).toBe(110)
+    expect(ripen.status).toEqual({ id: 'confusion', counter: 2 })
+    expect(ownTempoResult.applied).toBe(true)
+    expect(ownTempo.currentHp).toBe(70)
+    expect(ownTempo.status).toBeUndefined()
+  })
+
+  test('Wiki Berry does not confuse holders whose natures like dry flavor', () => {
+    const pokemon = makeBattlePokemon({
+      currentHp: 30,
+      maxHp: 120,
+      nature: 'modest',
+      heldItem: { id: 'wiki-berry', name: 'Wiki Berry' },
+    })
+
+    applyHeldItemIfTriggered(pokemon, 'hp', () => 0)
+
+    expect(pokemon.currentHp).toBe(70)
+    expect(pokemon.status).toBeUndefined()
   })
 
   test('Ripen doubles automatic held berry healing', () => {

@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { tasks } from '@/data/tasks'
+import { CARELESS_TRAINER_TASK_ID, getFirstPartnerReplacement } from '@/data/first-partner-recovery'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { resolveEventTaskClaim } from '@/utilities/events/participation'
 import type { TaskExitModal } from '@/data/tasks'
@@ -29,13 +30,23 @@ import {
 import { isExpeditionTaskId } from '@/utilities/expeditions/activity-catalog'
 import { redis } from '@/utilities/redis'
 import { resolveTaskPokemonOrigin } from '@/utilities/pokemon/origin'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { getActiveEggCount } from '@/utilities/day-care/eggs'
+import { PRIMO_TV_FINALE_ID, PRIMO_TV_HANDOVER_IDS } from '@/data/primo-tv'
+import { primoStudioEggReward, settlePrimoEggHandover } from '@/utilities/day-care/primo-eggs'
 import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
   setUserCompletedTasksMap,
   setUserInventoryMap,
 } from '@/utilities/user-state'
-import { isToday } from '@/utilities/date-utils'
+import {
+  getDailyCountForToday,
+  getUtcDateKey,
+  incrementDailyCount,
+  isToday,
+} from '@/utilities/date-utils'
 import { acquireActionLock, checkActionRateLimit, releaseActionLock } from '@/utilities/game-integrity'
 import {
   getEconomyActionErrorMessage,
@@ -216,6 +227,30 @@ export async function completeTask(
     return { success: false, message: 'Task already completed' }
   }
 
+  let firstPartnerReplacement: Reward | undefined
+  if (taskId === CARELESS_TRAINER_TASK_ID) {
+    firstPartnerReplacement = getFirstPartnerReplacement(tasks, userData.completedTasks)
+    if (!firstPartnerReplacement) {
+      return { success: false, message: 'No original starter choice was found.' }
+    }
+    // Include hidden/fused records too; never replace a partner still owned.
+    const roster = await payload.find({
+      collection: 'pokemon',
+      where: { user: { equals: user.id } },
+      depth: 0,
+      pagination: false,
+      select: { obtainedMethod: true, obtainedSourceId: true, ballType: true, background: true },
+      req,
+    })
+    if (roster.docs.some(isFirstPartnerPokemon)) {
+      return { success: false, message: 'You still have your first partner Pokémon.' }
+    }
+    const eggs = await getActiveEggCount(payload, user.id)
+    if (roster.docs.length + eggs >= (user.maxPokemon || 50)) {
+      return { success: false, message: 'Make room in your Pokémon Box before accepting the replacement.' }
+    }
+  }
+
   const companionServiceRewards = (task.rewards || []).filter(
     (reward) =>
       reward.type === 'active_companion_friendship' ||
@@ -262,6 +297,7 @@ export async function completeTask(
     if (crit.type === 'pokemon_owned') {
       const countNeeded = crit.count || 1
       const matches = userData.pokemon.filter((p) => {
+        if (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
         if (crit.pokemonCriteria) return isPokemonEligible(p, crit.pokemonCriteria)
         if (crit.targetId) return p.speciesId === Number(crit.targetId)
         return true
@@ -283,6 +319,8 @@ export async function completeTask(
       } else {
         return { success: false, message: 'Please select Pokemon to hand over.' }
       }
+    } else if (crit.type === 'egg_owned' && !PRIMO_TV_HANDOVER_IDS.some((id) => id === taskId)) {
+      return { success: false, message: 'This task does not accept egg handovers.' }
     } else if (crit.type === 'item_owned') {
       const item = userData.inventory.find((i) => i.itemId === crit.targetId)
       if (!item || item.quantity < (crit.count || 1)) {
@@ -302,6 +340,11 @@ export async function completeTask(
   }
 
   const uniquePokemonToConsume = [...new Set(pokemonToConsume)]
+  const primoHandover = PRIMO_TV_HANDOVER_IDS.find((id) => id === taskId)
+  const primoResult = primoHandover
+    ? await settlePrimoEggHandover(payload, req, user, primoHandover)
+    : undefined
+  if (primoResult?.ok === false) return { success: false, message: primoResult.message }
 
   // Execute Consumption
   // Delete Pokemon sequentially because Mongo sessions cannot run concurrent operations.
@@ -357,7 +400,7 @@ export async function completeTask(
     (reward) => reward.type === 'expedition_lives',
   )
   const rewardsToGrant: Reward[] = filterEligibleRewards(
-    task.rewards as Reward[],
+    firstPartnerReplacement ? [firstPartnerReplacement] : task.rewards as Reward[],
     userData as any,
     { category: task.category, subCategory: task.subCategory },
   ).flatMap((r) => {
@@ -390,7 +433,17 @@ export async function completeTask(
     return [reward]
   })
 
+  if (taskId === PRIMO_TV_FINALE_ID) rewardsToGrant.push(primoStudioEggReward)
   const { summary } = await grantRewards(user.id, rewardsToGrant, { payload, req })
+  if (taskId === PRIMO_TV_FINALE_ID) {
+    if (summary.eggs?.length !== 1 || primoResult?.returned.length !== 5) {
+      throw new Error('Could not settle the complete studio egg handback')
+    }
+    summary.eggs = [...primoResult.returned, ...summary.eggs]
+  }
+  if (firstPartnerReplacement && !summary.pokemon.some((pokemon) => pokemon.speciesId === Number(firstPartnerReplacement?.targetId))) {
+    throw new Error('Could not grant the first partner replacement')
+  }
   if (eventClaim) await payload.update({ collection: 'event-participation', id: eventClaim.record.id, data: { claimedAt: new Date().toISOString() }, req })
 
   if (activeCompanion && friendshipGain > 0) {
@@ -420,17 +473,32 @@ export async function completeTask(
     const completedTasks = await getUserCompletedTasksMap(payload, user.id, { req })
     const storageId = taskId
     const existing = completedTasks[storageId]
+    const completedAt = new Date().toISOString()
+    const dailyAttempts = incrementDailyCount(
+      getDailyCountForToday(
+        existing?.dailyAttemptCount,
+        existing?.dailyAttemptDate,
+        existing?.updatedAt || existing?.completedAt,
+        completedAt,
+      ),
+      getUtcDateKey(completedAt),
+      completedAt,
+    )
 
     if (existing) {
       existing.count = (existing.count || 0) + 1
-      existing.updatedAt = new Date().toISOString()
+      existing.updatedAt = completedAt
       if (!existing.completedAt) existing.completedAt = existing.updatedAt
+      existing.dailyAttemptCount = dailyAttempts.count
+      existing.dailyAttemptDate = dailyAttempts.date
       completedTasks[storageId] = existing
     } else {
       completedTasks[storageId] = {
         count: 1,
-        completedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        completedAt,
+        updatedAt: completedAt,
+        dailyAttemptCount: dailyAttempts.count,
+        dailyAttemptDate: dailyAttempts.date,
       }
     }
     await setUserCompletedTasksMap(payload, user.id, completedTasks, { req })
@@ -438,9 +506,16 @@ export async function completeTask(
     // Also update activeDailyTasks if it's a static daily task
     let activeDailyTasks = (userRefetched as any).activeDailyTasks as any[]
     if (task.daily && activeDailyTasks) {
+      const dailyGate = task.requirements.find(
+        (requirement) =>
+          requirement.type === 'daily_not_completed' &&
+          String(requirement.targetId) === taskId,
+      )
+      const dailyAttemptLimit = Math.max(1, Math.floor(dailyGate?.count || 1))
+      const completedForToday = dailyAttempts.count >= dailyAttemptLimit
       activeDailyTasks = activeDailyTasks.map((t) => {
         if (t.id === taskId) {
-          return { ...t, completed: true }
+          return { ...t, completed: completedForToday }
         }
         return t
       })

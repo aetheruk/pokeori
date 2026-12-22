@@ -13,6 +13,7 @@ import {
 import type { EncounterState } from '@/app/(frontend)/game/locations/encounter/actions/types'
 import { rollAbility } from '@/app/(frontend)/game/locations/encounter/actions/utils'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import {
   getPokemonRarityLegacyFields,
@@ -155,7 +156,7 @@ export async function chooseSurfPokemon(
       response = { success: true, redirect: '/game/battles/encounter' }
     } else {
       const form = getPokemonForm(pending.formId)
-      const captureRate = Math.floor((form?.capture_rate || 100) / 2)
+      const captureRate = getStartingCatchRate(form?.capture_rate || 100, pending.level)
       const isAlpha = pending.isAlpha
       const duration = isAlpha ? 50 : 30
       const now = Date.now()

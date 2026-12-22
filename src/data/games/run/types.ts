@@ -17,6 +17,8 @@ export interface EndlessMilestone {
 export interface EndlessRepeatingReward {
   everyScore: EndlessScoreInterval
   random?: boolean
+  /** One item from the unlocked Researcher berries and Apricorns at each score interval. */
+  randomPool?: 'research-forage'
   rewards: LocationReward[]
 }
 
@@ -32,6 +34,8 @@ export interface RunGameConfig extends BaseGameConfig {
   settings: {
     winScore?: number // Score needed to win (optional for endless mode)
     speed: number // Base game speed (pixels per second)
+    pointsPerSecond?: number // Defaults to 10
+    obstaclePattern?: 'hard' // Alternating obstacle sequences and a rising pace
     winRate?: number // Number of wins required (1 for one-shot games)
     sprite: string // URL to running sprite (fallback)
     player?: SpriteConfig // Player sprite configuration

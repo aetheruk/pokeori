@@ -4,16 +4,17 @@ import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { cookies, headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { scratchCards } from '@/data/scratchcards'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
+import { rollRandomPoolItemRewards } from '@/utilities/rewards/random-item-pool'
 import type { Reward } from '@/data/types'
 import type { User } from '@/payload-types'
 import { startBattle } from '@/app/(frontend)/game/battles/actions'
 import { startEncounter } from '@/app/(frontend)/game/locations/encounter/actions'
 import { startGame } from '@/app/(frontend)/game/games/actions'
 import { startFieldResearch } from '@/app/(frontend)/game/field-research/actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import {
   getGameActivityDomain,
   getGameActivityRoute,
@@ -21,12 +22,13 @@ import {
 } from '@/utilities/games/activity-domain'
 import { drawTcgBoosterPacks } from '@/utilities/tcg/tcg-card-draw'
 import type { TcgCard } from '@/data/tcg/types'
-import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
+import { getItemSkillLockReason, getSkillLevel } from '@/utilities/skills/unlocks'
 import {
   buildRandomGemRewards,
   buildRandomPokemonMaterialRewards,
   rollRandomPokemonMaterialCount,
 } from '@/utilities/artisan/material-drops'
+import { buildFieldObservationNutPouchRewards } from '@/utilities/research/berry-drops'
 import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
@@ -84,7 +86,7 @@ export async function useScratchCard(itemId: string, clientActionId: string) {
     return { success: false, error: 'Unauthorized' }
   }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.scratchCardId) {
     return { success: false, error: 'Invalid scratch card' }
   }
@@ -172,7 +174,6 @@ export async function useScratchCard(itemId: string, clientActionId: string) {
       },
     )
 
-    if (result.success) revalidatePath('/game/inventory')
     return result
   } catch (error) {
     console.error('Error using scratch card:', error)
@@ -189,7 +190,7 @@ export async function useBoosterPack(itemId: string, clientActionId: string) {
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) return { success: false, error: 'Unauthorized' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.boosterPack) {
     return { success: false, error: 'Invalid booster pack' }
   }
@@ -247,7 +248,6 @@ export async function useBoosterPack(itemId: string, clientActionId: string) {
     )
 
     if (result.success) {
-      revalidatePath('/game/inventory')
       revalidatePath('/game/tcg')
     }
     return result
@@ -269,7 +269,7 @@ export async function useAllBoosterPacks(
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) return { success: false, error: 'Unauthorized' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef?.boosterPack) {
     return { success: false, error: 'Invalid booster pack' }
   }
@@ -334,7 +334,6 @@ export async function useAllBoosterPacks(
     )
 
     if (result.success) {
-      revalidatePath('/game/inventory')
       revalidatePath('/game/tcg')
     }
     return result
@@ -365,20 +364,31 @@ export async function useConsumable(
   if (!user) return { success: false, error: 'Unauthorized' }
   if (!clientActionId) return { success: false, error: 'Missing action identifier' }
 
-  const itemDef = items.find((i) => i.id === itemId)
+  const itemDef = getItemById(itemId)
   if (!itemDef) return { success: false, error: 'Item not found' }
   if (
     itemDef.effects?.grantRandomPokemonMaterials ||
     itemDef.effects?.grantRandomGems ||
+    itemDef.effects?.grantRandomDyeNuts ||
+    itemDef.effects?.grantRandomPoolItems ||
     itemDef.effects?.openRewards
   ) {
     const materialRange = itemDef.effects.grantRandomPokemonMaterials
     const gemRange = itemDef.effects.grantRandomGems
+    const nutRange = itemDef.effects.grantRandomDyeNuts
+    const itemPool = itemDef.effects.grantRandomPoolItems
 
     try {
       const response = await runEconomyAction(
         { userId: user.id, action: 'use-material-pouch', requestId: clientActionId },
         async ({ payload: transactionPayload, req }) => {
+          const freshUser = nutRange
+            ? await transactionPayload.findByID({
+                collection: 'users',
+                id: user.id,
+                req,
+              })
+            : null
           const inventory = await getUserInventoryMap(transactionPayload, user.id, { req })
           const currentQty = inventory[itemId] || 0
           if (currentQty < 1) return { success: false, error: 'You do not have this item' }
@@ -394,12 +404,22 @@ export async function useConsumable(
           const gemCount = gemRange
             ? rollRandomPokemonMaterialCount(gemRange.min, gemRange.max)
             : 0
+          const nutCount = nutRange
+            ? rollRandomPokemonMaterialCount(nutRange.min, nutRange.max)
+            : 0
           const rewards = [
             ...(itemDef.effects?.openRewards || []),
+            ...(itemPool ? rollRandomPoolItemRewards(itemPool) : []),
             ...(materialRange
               ? buildRandomPokemonMaterialRewards(materialCount)
               : []),
             ...(gemRange ? buildRandomGemRewards(gemCount) : []),
+            ...(nutRange
+              ? buildFieldObservationNutPouchRewards(
+                  nutCount,
+                  getSkillLevel(freshUser?.skills, 'researching'),
+                )
+              : []),
           ]
           const result = await grantRewards(user.id, rewards, {
             source: 'consumable', payload: transactionPayload, req,
@@ -409,10 +429,13 @@ export async function useConsumable(
               ? `${materialCount} crafting ${materialCount === 1 ? 'material' : 'materials'}`
               : null,
             gemCount > 0 ? `${gemCount} ${gemCount === 1 ? 'gem' : 'gems'}` : null,
+            nutCount > 0
+              ? `${nutCount} ${nutCount === 1 ? 'Apricorn' : 'Apricorns'}`
+              : null,
           ].filter(Boolean)
           return {
             success: true,
-            message: itemDef.effects?.openRewards
+            message: itemDef.effects?.openRewards || itemPool
               ? `Opened ${itemDef.name}!`
               : `Found ${rewardDetails.join(' and ')}!`,
             summary: result.summary,
@@ -420,10 +443,9 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
-      console.error('Error opening material pouch:', error)
+      console.error('Error opening inventory pouch:', error)
       return { success: false, error: 'Failed to open item' }
     }
   }
@@ -454,7 +476,6 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
       console.error('Error using consumable:', error)
@@ -491,7 +512,6 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
       console.error('Error using research consumable:', error)
@@ -556,7 +576,7 @@ export async function useConsumable(
           if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
           return { success: false, error: 'Failed to start research' }
         }
-        const activity = allGames.find((entry) => entry.id === researchStart.id)
+        const activity = getGameById(researchStart.id)
         if (!activity) {
           if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
           return { success: false, error: 'Game not found' }
@@ -578,7 +598,6 @@ export async function useConsumable(
           getGameActivityRoute(activity.gameType)
       }
 
-      revalidatePath('/game/inventory')
       return {
         success: true,
         redirect,

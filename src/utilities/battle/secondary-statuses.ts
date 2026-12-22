@@ -617,6 +617,30 @@ function isPassiveSecondaryStatusActive(status: BattleSecondaryStatusInstance): 
   return (status.delayTurns ?? 0) <= 0
 }
 
+export function isPreDamageDefensiveSecondaryStatus(status: MoveSecondaryStatusConfig): boolean {
+  return (
+    (status.target === 'self-pokemon' || status.target === 'self-side') &&
+    status.effects.some((effect) =>
+      effect.type === 'damage-reduction' || effect.type === 'attack-reflection',
+    )
+  )
+}
+
+export function getSecondaryStatusAttackReflection(
+  defender: BattlePokemon,
+  attackType: string | undefined,
+  state?: BattleState,
+  defenderSide?: BattleSide,
+): BattleSecondaryStatusInstance | undefined {
+  if (!attackType) return undefined
+  return getStatusesAffectingPokemon(state, defender, defenderSide).find((status) =>
+    isPassiveSecondaryStatusActive(status) &&
+    status.effects.some((effect) =>
+      effect.type === 'attack-reflection' && effect.attackType === attackType.toLowerCase(),
+    ),
+  )
+}
+
 function removePokemonSecondaryStatusInstance(
   pokemon: BattlePokemon,
   statusToRemove: BattleSecondaryStatusInstance,

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import React from 'react'
+import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Badge } from '@/components/ui/badge'
@@ -17,9 +18,9 @@ import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { getCurrency } from '@/data/currencies'
 import { getGuild } from '@/data/guilds'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getSkill } from '@/data/skills'
-import { tasks } from '@/data/tasks'
+import type { Task } from '@/data/tasks/types'
 import { getBanner, getIcon, getTitle } from '@/data/user'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { PokemonRaritySprite } from './PokemonRaritySprite'
@@ -41,6 +42,7 @@ export interface DisplayableReward {
   requirements?: Array<{ type: string; [key: string]: unknown }>
   // Additional properties used in specific reward types
   pokemonData?: { shiny?: boolean; [key: string]: unknown }
+  eggData?: { rarity?: string; [key: string]: unknown }
   skill?: string
   currencyType?: string
 }
@@ -54,7 +56,9 @@ export interface RewardDisplayItem {
 export interface RewardMappingContext {
   completedTasks?: string[] // IDs of completed tasks
   checkRequirements?: (requirements?: any[]) => boolean
+  getTaskDef?: (taskId: string) => Task | undefined
   contentId?: string
+  victoryLabel?: { singular: string; plural: string }
   getRequirementProgress?: (requirement: any) => {
     current: number
     target: number
@@ -84,8 +88,8 @@ export function mapRewardToDisplayItem(
   ) {
     if (reward.secret && context.showLockedSecretReward) {
       const itemDef =
-        reward.type === 'item'
-          ? items.find((item) => item.id === reward.targetId)
+        reward.type === 'item' && typeof reward.targetId === 'string'
+          ? getItemById(reward.targetId)
           : undefined
       if (
         itemDef?.unique &&
@@ -120,8 +124,24 @@ export function mapRewardToDisplayItem(
   const quantityStr = formatQuantity(reward.quantity)
 
   switch (reward.type) {
+    case 'egg': {
+      label = reward.label || 'Pokemon Egg'
+      if (quantityStr) label += ` ${quantityStr}`
+      icon = (
+        <PokemonRarityEggSprite
+          rarity={reward.eggData?.rarity}
+          alt={typeof label === 'string' ? label : 'Pokemon Egg'}
+          className="h-8 w-8"
+          sizes="32px"
+        />
+      )
+      break
+    }
     case 'item': {
-      const itemDef = items.find((i) => i.id === reward.targetId)
+      const itemDef =
+        typeof reward.targetId === 'string'
+          ? getItemById(reward.targetId)
+          : undefined
 
       // Filter unique items if owned
       if (
@@ -362,7 +382,7 @@ export function mapRewardToDisplayItem(
       // Logic: If task is completed, show name. Else "Secret to Unlock"
       // requires passing completed tasks to this function context
       const taskId = reward.targetId as string
-      const taskDef = tasks.find((t) => t.id === taskId)
+      const taskDef = context?.getTaskDef?.(taskId)
       const isCompleted = context?.completedTasks?.includes(taskId)
 
       // Determine requirements status
@@ -424,7 +444,7 @@ export function mapRewardToDisplayItem(
           // Requirements NOT met -> Lock
           label =
             typeof remainingVictories === 'number' && remainingVictories > 0
-              ? `Available after ${remainingVictories} more ${remainingVictories === 1 ? 'victory' : 'victories'}`
+              ? `Available after ${remainingVictories} more ${remainingVictories === 1 ? context?.victoryLabel?.singular ?? 'victory' : context?.victoryLabel?.plural ?? 'victories'}`
               : 'Requirements not met'
           icon = <Lock className="w-6 h-6 text-game-muted" />
         }

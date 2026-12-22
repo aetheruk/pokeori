@@ -16,6 +16,7 @@ const pokemonCriteriaSchema = z
   .object({
     type: z.string().optional(),
     speciesId: z.number().int().positive().optional(),
+    namedPokemonId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),
@@ -29,6 +30,7 @@ const pokemonCriteriaSchema = z
     isRadiant: z.boolean().optional(),
     identified: z.boolean().optional(),
     partner: z.boolean().optional(),
+    firstPartner: z.boolean().optional(),
     form: z.string().optional(),
     formId: z.string().optional(),
     stats: statRequirementsSchema.optional(),
@@ -39,10 +41,12 @@ const pokemonCriteriaSchema = z
 
 const battleTeamCheckSchema = z
   .object({
-    position: z.union([z.number().int().min(1).max(6), z.literal('any')]),
+    position: z.union([z.number().int().min(1).max(6), z.literal('any'), z.literal('all')]),
     speciesId: z.number().int().positive().optional(),
     formId: z.string().optional(),
     type: z.string().optional(),
+    typeExceptionAbilityId: z.string().min(1).optional(),
+    typeExceptionItemId: z.string().min(1).optional(),
     region: z.union([z.string(), z.array(z.string())]).optional(),
     location: z.union([z.string(), z.array(z.string())]).optional(),
     locationId: z.union([z.string(), z.array(z.string())]).optional(),
@@ -57,7 +61,9 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       type: z.enum([
         'user_level',
         'item_owned',
+        'egg_owned',
         'currency_owned',
+        'mom_bank_balance',
         'pokemon_owned',
         'card_collected_total',
         'card_collected_set',
@@ -72,6 +78,7 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
         'date_range',
         'battle_result',
         'location_encounter_result',
+        'location_catch_streak',
         'game_result',
         'field_research_result',
         'expedition_result',
@@ -139,5 +146,16 @@ export const taskConditionSchema: z.ZodType<any> = z.lazy(() =>
       label: z.string().optional(),
       conditions: z.array(taskConditionSchema).optional(),
     })
-    .strict(),
+    .strict()
+    .refine((condition) => condition.type !== 'location_catch_streak' || (
+      typeof condition.targetId === 'string' &&
+      condition.targetId.trim().length > 0 &&
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0
+    ), 'A catch streak requires one catch location ID and a positive integer count')
+    .refine((condition) => condition.type !== 'mom_bank_balance' || (
+      Number.isSafeInteger(condition.count) &&
+      (condition.count ?? 0) > 0 &&
+      !condition.consume
+    ), 'A savings requirement needs a positive whole-number minimum and does not deduct funds'),
 )

@@ -76,7 +76,8 @@ export interface FishingRodConfig {
   // Per-rod catch settings
   levelRange?: { min: number; max: number }
   rarityChances?: PokemonRarityChances
-  catchRateModifier?: number // 0-255, modifies catch rate
+  /** @deprecated Legacy saved content only; no longer affects starting catch odds. */
+  catchRateModifier?: number
   timer?: number // Duration for catch attempt in seconds
 }
 
@@ -85,6 +86,8 @@ export interface FishingGameConfig extends BaseGameConfig {
   allowAlpha?: boolean
   gameType: 'fishing'
   settings: {
+    /** Tree gathering reuses timing, custom pools, capture and keep-net settlement. */
+    gatheringMode?: 'headbutt'
     rods: {
       old?: FishingRodConfig
       good?: FishingRodConfig

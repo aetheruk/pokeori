@@ -2,7 +2,6 @@
 
 import { getPayload, Where } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -30,8 +29,9 @@ import {
   MAX_BATTLE_TEAM_SIZE,
   validateBattleTeamPlacements,
 } from '@/utilities/pokemon/battle-team'
-import { getUser, serializePokemon, type StatName } from './utils'
-import { POKEMON_BOX_POPULATE } from '@/utilities/pokemon/box-query'
+import { getUser, type StatName } from './utils'
+import { loadPokemonTeamLayoutForUser } from '@/utilities/pokemon/box-read'
+import { getGameRequestContext } from '@/utilities/game-request-context'
 
 export type PokemonRosterRole = 'box' | 'battle-team' | 'companion'
 
@@ -145,7 +145,6 @@ export async function setPokemonRosterRole(
       )
     }
 
-    revalidatePath('/game/pokemon')
     return {
       success: true,
       role,
@@ -203,7 +202,6 @@ export async function setPokemonRosterRole(
       depth: 0,
     })
 
-    revalidatePath('/game/pokemon')
     return {
       success: true,
       role,
@@ -282,7 +280,6 @@ export async function setPokemonRosterRole(
     depth: 0,
   })
 
-  revalidatePath('/game/pokemon')
   return {
     success: true,
     role,
@@ -293,56 +290,9 @@ export async function setPokemonRosterRole(
 }
 
 export async function getPokemonTeamLayout() {
-  const user = await getUser()
+  const { payload, user } = await getGameRequestContext()
   if (!user) throw new Error('Unauthorized')
-  const payload = await getPayload({ config })
-
-  const [team, companions] = await Promise.all([
-    payload.find({
-      collection: 'pokemon',
-      where: {
-        and: [
-          { user: { equals: user.id } },
-          { onBattleTeam: { equals: true } },
-          {
-            or: [
-              { fusedIntoPokemonId: { exists: false } },
-              { fusedIntoPokemonId: { equals: null } },
-              { fusedIntoPokemonId: { equals: '' } },
-            ],
-          },
-        ],
-      },
-      depth: 1,
-      populate: POKEMON_BOX_POPULATE,
-      limit: 6,
-      sort: 'battleTeamPosition',
-    }),
-    payload.find({
-      collection: 'pokemon',
-      where: {
-        and: [
-          { user: { equals: user.id } },
-          { isCompanion: { equals: true } },
-          {
-            or: [
-              { fusedIntoPokemonId: { exists: false } },
-              { fusedIntoPokemonId: { equals: null } },
-              { fusedIntoPokemonId: { equals: '' } },
-            ],
-          },
-        ],
-      },
-      depth: 1,
-      populate: POKEMON_BOX_POPULATE,
-      limit: 1,
-    }),
-  ])
-
-  return {
-    battleTeam: team.docs.map(serializePokemon),
-    companion: companions.docs[0] ? serializePokemon(companions.docs[0]) : null,
-  }
+  return loadPokemonTeamLayoutForUser(payload, user.id)
 }
 
 export async function toggleLock(pokemonId: string) {
@@ -373,7 +323,6 @@ export async function toggleLock(pokemonId: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true, locked: newLockedState }
 }
 
@@ -413,7 +362,6 @@ export async function toggleMarking(
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true, [marking]: newMarkingState }
 }
 
@@ -597,6 +545,5 @@ export async function reorderBattleTeam(placements: unknown) {
     ),
   )
 
-  revalidatePath('/game/pokemon')
   return { success: true, placements: validation.placements }
 }

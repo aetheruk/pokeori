@@ -20,9 +20,10 @@ import {
 } from '@/components/ui/dialog'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type { Pokemon } from '@/payload-types'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import {
   getPokemonItemEffectLabel,
   getPokemonItemPickerGroup,
@@ -71,7 +72,7 @@ export function UseItemDialog({
   defaultOpen?: boolean
   highlightItemId?: string
 }) {
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [open, setOpen] = useState(defaultOpen)
   const [items, setItems] = useState<UsableItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -92,6 +93,7 @@ export function UseItemDialog({
   } | null>(null)
 
   const inventoryStore = useInventoryStore((state) => state.inventory)
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, inventoryStore)
   const decrementItem = useInventoryStore((state) => state.decrementItem)
   const incrementItem = useInventoryStore((state) => state.incrementItem)
 
@@ -103,7 +105,7 @@ export function UseItemDialog({
 
   useEffect(() => {
     if (open) {
-      loadItems()
+      if (!restrictedRarity) loadItems()
       setSelectedItemForStat(null)
       setSelectedFusionItem(null)
       setFusionPartnerOptions([])
@@ -113,7 +115,7 @@ export function UseItemDialog({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, restrictedRarity])
 
   const loadItems = async (
     levelOverride?: number,
@@ -122,6 +124,10 @@ export function UseItemDialog({
     setLoading(true)
     try {
       const result = await getUsableItems({
+        rarity: pokemon.rarity,
+        shiny: pokemon.shiny,
+        isShadow: pokemon.isShadow,
+        isRadiant: pokemon.isRadiant,
         speciesId: pokemon.speciesId,
         formId: pokemon.formId,
         level: levelOverride ?? currentLevel,
@@ -229,7 +235,7 @@ export function UseItemDialog({
         const newLevel = result.pokemon.level || 1
         setCurrentLevel(newLevel)
         onUpdate?.(result.pokemon)
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory', 'pokedex', 'abilityDex'])
         loadItems(newLevel, result.pokemon.experience) // Reload items to update quantity and XP checks
         setSelectedItemForStat(null) // Reset selection view
         setSelectedFusionItem(null)
@@ -302,7 +308,11 @@ export function UseItemDialog({
         </DialogHeader>
 
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-          {loading ? (
+          {restrictedRarity ? (
+            <p className="px-3 py-6 text-center text-sm text-game-muted" role="status">
+              Items cannot be used on {restrictedRarity} Pokémon.
+            </p>
+          ) : loading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-game-moss" />
             </div>
@@ -527,7 +537,7 @@ export function UseItemDialog({
           }}
           onClose={() => {
             setRewardResult(null)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'inventory', 'pokedex', 'abilityDex'])
           }}
           title={`${rewardResult.itemName} Used`}
           message={rewardResult.message}

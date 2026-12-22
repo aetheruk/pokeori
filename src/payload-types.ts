@@ -262,7 +262,33 @@ export interface User {
     'prof-scrip'?: number | null;
     'league-ticket'?: number | null;
     'safari-notes'?: number | null;
+    'poke-miles'?: number | null;
   };
+  momBank?: {
+    balance?: number | null;
+    autoDeposit?: boolean | null;
+  };
+  researchRequests?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Active Johto Stamp Card and the last UTC claim day.
+   */
+  stampRally?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Maximum number of Pokemon this user can hold
    */
@@ -348,7 +374,7 @@ export interface User {
     | boolean
     | null;
   /**
-   * Saved TCG battle decks by format
+   * Deprecated legacy TCG decks; new decks are stored by generation series.
    */
   tcgDecks?:
     | {
@@ -360,7 +386,7 @@ export interface User {
     | boolean
     | null;
   /**
-   * Saved TCG battle decks grouped by generation series, each with baby/champions/masters.
+   * One saved TCG battle deck per generation series.
    */
   tcgDecksByGeneration?:
     | {
@@ -445,6 +471,9 @@ export interface User {
       | boolean
       | null;
   };
+  catchStreakLocationId?: string | null;
+  catchStreakCount?: number | null;
+  catchStreakEncounterStartedAt?: number | null;
   /**
    * Random roll used for event requirements (0-1,000,000)
    */
@@ -487,6 +516,9 @@ export interface Pokemon {
   originalTrainer: string | User;
   friendship?: number | null;
   name?: string | null;
+  nameLocked?: boolean | null;
+  releaseLocked?: boolean | null;
+  namedPokemonId?: string | null;
   speciesId: number;
   formId: string;
   ability?: string | null;
@@ -563,6 +595,9 @@ export interface Pokemon {
    * Number of opposing Pokemon this Pokemon has knocked out in battles.
    */
   battleKOs?: number | null;
+  /**
+   * Level last reached by gaining experience from a battle. Used for battle-level evolution requirements.
+   */
   battleLevelUpLevel?: number | null;
   /**
    * Number of damaging super effective hits this Pokemon has landed in battles.
@@ -913,6 +948,8 @@ export interface UserTaskProgress {
   count: number;
   completedAt?: string | null;
   lastCompletedAt?: string | null;
+  dailyAttemptCount?: number | null;
+  dailyAttemptDate?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1008,7 +1045,7 @@ export interface UserEgg {
     | 'ancient'
     | 'toxic'
     | 'pixelated';
-  status: 'incubating' | 'hatched';
+  status: 'incubating' | 'primo-held' | 'hatched';
   hatchedPokemonId?: string | null;
   hatchPoolId?: string | null;
   updatedAt: string;
@@ -1247,7 +1284,16 @@ export interface UsersSelect<T extends boolean = true> {
         'prof-scrip'?: T;
         'league-ticket'?: T;
         'safari-notes'?: T;
+        'poke-miles'?: T;
       };
+  momBank?:
+    | T
+    | {
+        balance?: T;
+        autoDeposit?: T;
+      };
+  researchRequests?: T;
+  stampRally?: T;
   maxPokemon?: T;
   maxBoxes?: T;
   boxes?:
@@ -1295,6 +1341,9 @@ export interface UsersSelect<T extends boolean = true> {
         totalCompleted?: T;
         completedVoyages?: T;
       };
+  catchStreakLocationId?: T;
+  catchStreakCount?: T;
+  catchStreakEncounterStartedAt?: T;
   lastRoll?: T;
   weatherSlot?: T;
   weatherUpdatedAt?: T;
@@ -1401,6 +1450,9 @@ export interface PokemonSelect<T extends boolean = true> {
   originalTrainer?: T;
   friendship?: T;
   name?: T;
+  nameLocked?: T;
+  releaseLocked?: T;
+  namedPokemonId?: T;
   speciesId?: T;
   formId?: T;
   ability?: T;
@@ -1575,6 +1627,8 @@ export interface UserTaskProgressSelect<T extends boolean = true> {
   count?: T;
   completedAt?: T;
   lastCompletedAt?: T;
+  dailyAttemptCount?: T;
+  dailyAttemptDate?: T;
   updatedAt?: T;
   createdAt?: T;
 }

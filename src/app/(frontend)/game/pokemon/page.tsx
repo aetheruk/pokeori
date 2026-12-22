@@ -1,27 +1,16 @@
-import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
+import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { PokemonList } from './_components/pokemon-list'
-import { UserProvider } from '@/context/UserContext'
-import { getGameRouteData } from '@/utilities/game-route-data'
-import { getPokemonBoxInitialState } from './actions/box'
 
-export default async function PokemonPage() {
-  const [gameDataResult, boxStateResult] = await Promise.allSettled([
-    getGameRouteData('pokemon-box'),
-    getPokemonBoxInitialState(),
-  ])
-
-  if (gameDataResult.status === 'rejected') throw gameDataResult.reason
-  if (!gameDataResult.value) redirect('/auth')
-  if (boxStateResult.status === 'rejected') throw boxStateResult.reason
-
-  const initialGameData = gameDataResult.value
-  const initialBoxState = boxStateResult.value
-
+export default function PokemonPage() {
   return (
-    <UserProvider initialGameData={initialGameData} scopeOverride="pokemon-box">
+    <GameDomainGate scope="pokemon-box" skeleton="pokemon">
       <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
-        <PokemonList initialBoxState={initialBoxState} />
+        <Suspense fallback={<GamePageSkeleton variant="pokemon" />}>
+          <PokemonList />
+        </Suspense>
       </div>
-    </UserProvider>
+    </GameDomainGate>
   )
 }

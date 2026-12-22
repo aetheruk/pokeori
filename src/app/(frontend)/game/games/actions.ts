@@ -13,7 +13,7 @@ import {
   type GameActivityCompletionResult,
   type GameActivityState,
 } from '@/app/(frontend)/game/_shared/activity-actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { exitPrizeWheel } from '@/app/(frontend)/game/research/games/wheel'
 import { recoverCoinPusherSettlement } from '@/app/(frontend)/game/research/games/coin-pusher'
 import { startBattleBets } from './battle-bets-actions'
@@ -28,7 +28,7 @@ export async function startGame(
   gridAdventureObjectKey?: string,
 ) {
   const user = await getUser()
-  const requestedEncounter = allGames.find((entry) => entry.id === gameId)
+  const requestedEncounter = getGameById(gameId)
   if (requestedEncounter?.gridAdventureOnly) {
     if (!user || !gridAdventureObjectKey) {
       return {
@@ -52,9 +52,7 @@ export async function startGame(
   if (user) {
     const existingState = await getGameActivityStateForUser(user.id, 'game')
     if (existingState && existingState.encounterId !== gameId) {
-      const existingEncounter = allGames.find(
-        (encounter) => encounter.id === existingState.encounterId,
-      )
+      const existingEncounter = getGameById(existingState.encounterId)
       if (existingEncounter?.gameType === 'prize-wheel') {
         const exitResult = await exitPrizeWheel(existingState.encounterId)
         if (!exitResult.success) {
@@ -72,7 +70,7 @@ export async function startGame(
   if (gameId === 'celadon-high-stakes-battle-bets') {
     return startBattleBets(forceReset) as any
   }
-  const encounter = allGames.find((entry) => entry.id === gameId)
+  const encounter = requestedEncounter
   const isRockPushAdventure =
     encounter?.gameType === 'grid-puzzle' &&
     'variant' in encounter.settings &&
@@ -100,7 +98,7 @@ export async function completeGame(
   artAcademyDrawing?: string,
   gameplayProof?: unknown,
 ) {
-  const encounter = allGames.find((entry) => entry.id === gameId)
+  const encounter = getGameById(gameId)
   if (encounter?.gameType === 'coin-pusher') {
     const recovered = await recoverCoinPusherSettlement(gameId)
     if (!recovered.success) return { success: false, error: recovered.error }

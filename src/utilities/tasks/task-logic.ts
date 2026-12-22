@@ -69,3 +69,10 @@ export function getTaskProgress(data: UserTaskData, task: Task) {
 
   return { criteriaProgress, isCompleted, criteriaMet }
 }
+
+export function getTaskEnterBlockedMessage(data: UserTaskData, task: Task) {
+  if (task.enterModalUnmetCriteriaText && !getTaskProgress(data, task).criteriaMet) {
+    return task.enterModalUnmetCriteriaText
+  }
+  return undefined
+}

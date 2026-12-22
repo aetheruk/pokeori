@@ -7,6 +7,10 @@ import pokemonData from '@/data/pokemon-data'
 import { getRequiredEvolutionItem } from '@/utilities/pokemon/evolution-conditions'
 import { matchesEvolutionMove } from '@/utilities/pokemon/evolution-moves'
 import { validateAssignedMoveIds } from '@/utilities/pokemon/pokemon-moves'
+import {
+  getPokemonResearchLevelItemRewards,
+  getRecoverableResearchTmRewards,
+} from '@/utilities/research/research-levels'
 
 const expectedMoves: Record<string, string> = {
   '57': 'rage-fist',
@@ -28,6 +32,37 @@ const expectedMoves: Record<string, string> = {
 }
 
 describe('equipped evolution moves', () => {
+  test('Dunsparce earns Hyper Drill before evolution and both Dudunsparce forms earn Rock Smash', () => {
+    const itemIds = (formId: string, from: number, to: number) =>
+      getPokemonResearchLevelItemRewards(formId, from, to).map((reward) => reward.targetId)
+    expect(itemIds('206', 1, 2)).toContain('tm-hyper-drill')
+    expect(itemIds('206', 3, 4)).toContain('tm-trump-card')
+
+    for (const formId of ['982', '10255']) {
+      const rewards = itemIds(formId, 1, 2)
+      expect(rewards).toContain('tm-rock-smash')
+      expect(rewards).not.toContain('tm-hyper-drill')
+      expect(validateAssignedMoveIds({
+        pokemonFormId: formId,
+        pokemonTypes: ['normal'],
+        pokemonLevel: 20,
+        moveIds: ['rock-smash'],
+        inventory: { 'tm-rock-smash': 1 },
+      })).toEqual({ success: true, moveIds: ['rock-smash'] })
+    }
+  })
+
+  test('already-completed research can recover the newly assigned TMs', () => {
+    const researched = { caught: true, researchLevel: 2, researchXp: 50 }
+    expect(getRecoverableResearchTmRewards({
+      '206': { '206': researched },
+      '982': { '982': researched, '10255': researched },
+    }, {})).toEqual([
+      { itemId: 'tm-hyper-drill', quantity: 1, formIds: ['206'] },
+      { itemId: 'tm-rock-smash', quantity: 1, formIds: ['982', '10255'] },
+    ])
+  })
+
   test('every move evolution resolves to its required assignable move without an evolution item', () => {
     const actualMoves: Record<string, string> = {}
     for (const [speciesId, evolutions] of Object.entries(EVOLUTIONS)) {

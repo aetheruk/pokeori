@@ -1,4 +1,5 @@
 import type { AbilityEffect } from '@/data/abilities'
+import { ALPH_GRAFFITI_ARTIST_CATCH_ID } from '@/data/ruins-of-alph'
 import { matchesAbilityEffectCondition } from '@/utilities/pokemon/encounter-ability-runtime'
 
 export type ThrowQuality = 'poor' | 'nice' | 'great' | 'excellent'
@@ -23,6 +24,7 @@ interface BallQuestionBonusInput {
     stats: { speed: number }
   } | null
   turnCount: number
+  captureAttempt?: number
   targetLevel: number
   userActiveLevel?: number
   isCaughtBefore?: boolean
@@ -62,9 +64,25 @@ const SECOND_CHANCE_RATE_UNLOCKS = [
   { level: 72, rate: 20 },
 ] as const
 const ONE_IN_ONE_THOUSAND_CATCH_RATE = 255 / 1000
+export const TUTORIAL_CATCH_LOCATION_ID = 'pallet-orientation-route-1'
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+export function getStartingCatchRate(
+  speciesCaptureRate: number,
+  level: number,
+  locationId?: string,
+): number {
+  if (locationId === TUTORIAL_CATCH_LOCATION_ID) return 255
+  if (locationId === ALPH_GRAFFITI_ARTIST_CATCH_ID) return 0
+
+  // Smoothstep joins the unchanged low-level odds and the capped penalty
+  // without a jump in difficulty at either end.
+  const progress = clamp((level - 15) / (60 - 15), 0, 1)
+  const penalty = 0.5 * progress * progress * (3 - 2 * progress)
+  return clamp(Math.floor(speciesCaptureRate / 2) * (1 - penalty), 0, 255)
 }
 
 export function getCatchStageValue(baseCaptureRate: number): number {
@@ -205,6 +223,7 @@ export function getBallQuestionBonus(input: BallQuestionBonusInput): number {
     ballId,
     species,
     turnCount,
+    captureAttempt = 0,
     targetLevel,
     userActiveLevel,
     isCaughtBefore,
@@ -265,7 +284,7 @@ export function getBallQuestionBonus(input: BallQuestionBonusInput): number {
     return clamp(Math.floor(turnCount / 2), 0, 8)
   }
   if (ballId === 'quick-ball') {
-    return turnCount === 0 ? 8 : 0
+    return turnCount === 0 && captureAttempt === 0 ? 8 : 0
   }
   if (ballId === 'heavy-ball') {
     const weight = species?.weight || 0

@@ -7,12 +7,20 @@ import {
   useState,
 } from 'react'
 import Image from 'next/image'
+import { StaticPokemonRaritySprite } from '@/components/game/shared/StaticPokemonRaritySprite'
 import {
   getItemHueRotate,
   getItemSpriteFilter,
   getItemSpriteUrl,
-} from '@/data/items'
+} from '@/data/items/utils'
+import { cn } from '@/lib/utils'
+import { getDenseRarityCrystalId } from '@/utilities/pokemon/dense-rarity-crystals'
+import { POKEMON_RARITY_IDS, type PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 import { getVisibleBoundsImageStyle } from '@/utilities/visible-image-bounds'
+
+const denseCrystalRarities = new Map<string, PokemonRarityId>(
+  POKEMON_RARITY_IDS.map((rarity) => [getDenseRarityCrystalId(rarity), rarity]),
+)
 
 interface ItemSpriteProps {
   itemId: string
@@ -22,7 +30,7 @@ interface ItemSpriteProps {
   className?: string
   priority?: boolean
   style?: React.CSSProperties
-  normalizeVisibleBounds?: boolean
+  normalizeVisibleBounds?: boolean | 'height'
   onLoad?: React.ReactEventHandler<HTMLImageElement>
 }
 
@@ -57,7 +65,10 @@ export function ItemSprite({
 
   const handleImageLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     if (normalizeVisibleBounds) {
-      const normalizedStyle = getVisibleBoundsImageStyle(event.currentTarget)
+      const normalizedStyle = getVisibleBoundsImageStyle(
+        event.currentTarget,
+        normalizeVisibleBounds === 'height' ? 'height' : 'fit',
+      )
       if (normalizedStyle) setVisibleBoundsStyle(normalizedStyle)
     }
     onLoad?.(event)
@@ -76,6 +87,35 @@ export function ItemSprite({
   }
 
   const src = getItemSpriteUrl(itemId)
+  const rarity = denseCrystalRarities.get(itemId)
+
+  if (rarity) {
+    return (
+      <StaticPokemonRaritySprite
+        as="span"
+        src={src}
+        rarity={rarity}
+        alt={alt}
+        className={cn(
+          'pokemon-rarity-item w-[var(--item-sprite-width)] h-[var(--item-sprite-height)]',
+          className,
+        )}
+        imageClassName="pixelated"
+        style={{
+          '--item-sprite-width': `${width}px`,
+          '--item-sprite-height': `${height}px`,
+          ...style,
+          filter: undefined,
+        } as CSSProperties}
+        imageStyle={{ filter: mergedStyle.filter, ...visibleBoundsStyle }}
+        normalizeVisibleBounds={Boolean(normalizeVisibleBounds)}
+        sizes={`${width}px`}
+        priority={priority}
+        onLoad={handleImageLoad}
+        onError={() => setHasError(true)}
+      />
+    )
+  }
 
   return (
     <Image

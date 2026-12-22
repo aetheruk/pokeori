@@ -41,7 +41,12 @@ export const fuchsiaResearchGuild: GuildDefinition = {
       name: 'Surveyor',
       description: 'A dependable recorder of habitat conditions.',
       icon: { type: 'pokemon', id: '127' },
-      unlocks: ['Four short habitat surveys', 'Extra Habitat Field Notes', 'Stamina Notes I'],
+      unlocks: [
+        'Four short habitat surveys',
+        'Extra Habitat Field Notes',
+        'Stamina Notes I',
+        'Release & Monitor voyage',
+      ],
       rewards: [
         marker('safari-extra-habitat-field-notes'),
         marker('safari-stamina-notes'),

@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { isGenderCompatibleFormAbility, isNaturalFormAbilityForForm } from '@/data/abilities'
+import {
+  isGenderCompatibleFormAbility,
+  isNaturalFormAbilityForForm,
+  resolveEvolvedAbility,
+  resolveGenderCompatibleFormAbility,
+} from '@/data/abilities'
+import { MEGA_EVOLUTIONS } from '@/data/powers'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { getPokemonForm, getPokemonSpecies } from '@/utilities/pokemon/pokedex'
 import {
   formatPokemonGenderLabel,
@@ -59,6 +66,35 @@ describe('Pokemon gender data', () => {
       'special-defense': 81,
       speed: 104,
     })
+  })
+
+  test('retains ability slots on evolution and corrects incompatible legacy abilities', () => {
+    expect(resolveEvolvedAbility('677', 'own_tempo', '678', Math.random, true, 'female')).toBe('competitive')
+    expect(resolveEvolvedAbility('677', 'own_tempo', '678', Math.random, true, 'male')).toBe('prankster')
+    expect(resolveEvolvedAbility('915', 'aroma_veil', '916', Math.random, false, 'female')).toBe('aroma_veil')
+    expect(resolveEvolvedAbility('915', 'aroma_veil', '916', Math.random, false, 'male')).toBe('lingering_aroma')
+    expect(resolveGenderCompatibleFormAbility('876', 'inner_focus', 'female')).toBe('own_tempo')
+    expect(resolveGenderCompatibleFormAbility('678', 'competitive', 'male')).toBe('prankster')
+    expect(resolveGenderCompatibleFormAbility('876', 'synchronize', 'female')).toBeUndefined()
+  })
+
+  test('uses one Mega Meowstic form with separate female sprites', () => {
+    const megas = MEGA_EVOLUTIONS.filter((entry) => entry.baseFormId === '678')
+    expect(megas.map((entry) => entry.megaFormId)).toEqual(['10314'])
+    const formId = megas[0]!.megaFormId
+    expect(getBundledPokemonSpriteUrl({ formId, female: true })).toEndWith('/female/10314.avif')
+    expect(getBundledPokemonSpriteUrl({
+      formId, female: true, family: 'gen-v', direction: 'back', shiny: true,
+    })).toEndWith('/back/shiny-female/10314.avif')
+  })
+
+  test('gendered lookups leave the shared species and form indexes intact', () => {
+    expect(getPokemonSpecies(916, 'base', 'female')?.stats.hp).toBe(115)
+    expect(getPokemonForm('916')?.stats.hp).toBe(110)
+    expect(getPokemonForm('902', 'female')?.stats.attack).toBe(92)
+    expect(getPokemonSpecies(902, undefined, 'male')?.stats.attack).toBe(112)
+    expect(getPokemonForm('876', 'female')?.evYield?.specialDefense).toBe(2)
+    expect(getPokemonForm('876', 'male')?.evYield?.specialAttack).toBe(2)
   })
 
   test('applies source gender-specific stats to forms that differ', () => {

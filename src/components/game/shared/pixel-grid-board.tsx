@@ -11,6 +11,8 @@ interface PixelGridBoardProps {
   children: ReactNode
   className?: string
   maxWidth?: number
+  /** Fit large memory maps in half-tile increments on smaller screens. */
+  denseFit?: boolean
   ariaLabel?: string
   frameSrc?: string
   /** Source-pixel slice for a 3×3 frame atlas. Defaults to the logical 16px slice. */
@@ -22,6 +24,7 @@ export function getPixelGridMetrics(
   cols: number,
   rows: number,
   maxWidth = 500,
+  denseFit = false,
 ) {
   const safeCols = Math.max(cols, 1)
   const safeRows = Math.max(rows, 1)
@@ -29,11 +32,9 @@ export function getPixelGridMetrics(
     GRID_LOGICAL_TILE_SIZE * safeCols,
     Math.min(Math.floor(availableWidth), maxWidth),
   )
-  const scale = Math.max(
-    1,
-    Math.floor(usableWidth / (safeCols * GRID_LOGICAL_TILE_SIZE)),
-  )
-  const tileSize = GRID_LOGICAL_TILE_SIZE * scale
+  const step = denseFit ? GRID_LOGICAL_TILE_SIZE / 2 : GRID_LOGICAL_TILE_SIZE
+  const tileSize = Math.floor(usableWidth / (safeCols * step)) * step
+  const scale = tileSize / GRID_LOGICAL_TILE_SIZE
 
   return {
     scale,
@@ -44,8 +45,8 @@ export function getPixelGridMetrics(
 }
 
 /**
- * Responsive grid shell that only scales 16px logical tiles by whole numbers.
- * This keeps pixel art sharp while game rules continue to operate in cells.
+ * Responsive grid shell. Most boards use whole logical tiles; dense boards can
+ * opt in to half-step display scaling without changing their logical grid.
  */
 export function PixelGridBoard({
   cols,
@@ -53,6 +54,7 @@ export function PixelGridBoard({
   children,
   className,
   maxWidth = 500,
+  denseFit = false,
   ariaLabel,
   frameSrc,
   frameSlice,
@@ -81,6 +83,7 @@ export function PixelGridBoard({
     cols + frameCells,
     rows + frameCells,
     maxWidth,
+    denseFit,
   )
   const contentWidth = metrics.tileSize * cols
   const contentHeight = metrics.tileSize * rows

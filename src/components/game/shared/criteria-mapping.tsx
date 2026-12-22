@@ -39,7 +39,7 @@ import { getCurrency } from '@/data/currencies'
 import { getGuild } from '@/data/guilds'
 import { expeditions } from '@/data/expeditions'
 import { fieldResearchGames, miniGames } from '@/data/games'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { locations } from '@/data/locations'
 import { getSkill } from '@/data/skills'
 import { TaskCondition, tasks } from '@/data/tasks'
@@ -50,7 +50,15 @@ import {
   getPokemonForm,
   getPokemonSpecies,
 } from '@/utilities/pokemon/pokedex'
+import { getPokemonTypeIconUrlByName } from '@/utilities/pokemon/sprite-proxy'
 import { getRegionTimeLabel } from '@/utilities/requirements'
+
+const TASK_BY_ID = new Map(tasks.map((t) => [t.id, t]))
+const BATTLE_BY_ID = new Map(battles.map((b) => [b.id, b]))
+const LOCATION_BY_ID = new Map(locations.map((l) => [l.id, l]))
+const MINI_GAME_BY_ID = new Map(miniGames.map((g) => [g.id, g]))
+const FIELD_RESEARCH_BY_ID = new Map(fieldResearchGames.map((s) => [s.id, s]))
+const EXPEDITION_BY_ID = new Map(expeditions.map((e) => [e.id, e]))
 
 function countLabel(count: number): string {
   return count > 1 ? `${count}x ` : ''
@@ -136,7 +144,7 @@ function formatGameAction(gameType?: string): string {
 function getTcgSetCollectionLabel(setId?: string): string {
   if (!setId) return 'TCG Collection'
 
-  const binder = items.find((item) => item.id === `binder-${setId}`)
+  const binder = getItemById(`binder-${setId}`)
   const binderSetName = binder?.name.match(/\((.+)\)$/)?.[1]
   return `${binderSetName || setId} Collection`
 }
@@ -292,7 +300,7 @@ export function mapCriteriaToDisplayItem(
       const itemId = Array.isArray(condition.targetId)
         ? condition.targetId[0]
         : condition.targetId?.toString() || ''
-      const item = items.find((i) => i.id === itemId)
+      const item = getItemById(itemId)
       const verb = condition.consume ? 'Hand Over' : 'Own'
       return {
         icon: itemId ? (
@@ -308,6 +316,12 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Item Required',
       }
     }
+    case 'egg_owned':
+      return {
+        icon: <TaskIconDisplay icon={{ type: 'local', id: '/sprites/items/egg.avif' }} className="size-6" />,
+        label: `${condition.consume ? 'Hand Over' : 'Own'} ${countLabel(count)}${pluralize('Egg', count)}`,
+        subLabel: 'Egg Required',
+      }
     case 'currency_owned': {
       const currencyId = condition.targetId?.toString() || ''
       const currency = getCurrency(currencyId)
@@ -326,6 +340,12 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Funds Required',
       }
     }
+    case 'mom_bank_balance':
+      return {
+        icon: <CurrencySprite currencyId="pokedollars" className="size-6 object-contain" />,
+        label: `Save at least ₽${count.toLocaleString()} at the Bank of M.O.M.`,
+        subLabel: 'Savings Required',
+      }
     case 'pokemon_owned': {
       const traitLabel = getPokemonTraitLabel(condition.pokemonCriteria)
       const originLabel = getPokemonOriginLabel(condition.pokemonCriteria)
@@ -365,7 +385,10 @@ export function mapCriteriaToDisplayItem(
       }
     }
     case 'task_completed': {
-      const task = tasks.find((t) => t.id === condition.targetId)
+      const task =
+        typeof condition.targetId === 'string'
+          ? TASK_BY_ID.get(condition.targetId)
+          : undefined
       const verb = condition.inverse ? 'Do not complete' : 'Complete'
       return {
         icon: getContentIcon(task?.icon),
@@ -374,7 +397,10 @@ export function mapCriteriaToDisplayItem(
       }
     }
     case 'task_active': {
-      const task = tasks.find((t) => t.id === condition.targetId)
+      const task =
+        typeof condition.targetId === 'string'
+          ? TASK_BY_ID.get(condition.targetId)
+          : undefined
       return {
         icon: getContentIcon(task?.icon),
         label: `Start ${task?.name || condition.targetId || 'Task'}`,
@@ -404,7 +430,10 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Available Dates',
       }
     case 'battle_result': {
-      const battle = battles.find((b) => b.id === condition.targetId)
+      const battle =
+        typeof condition.targetId === 'string'
+          ? BATTLE_BY_ID.get(condition.targetId)
+          : undefined
       const isLoss = condition.battleStatus === 'loss'
       const action = isLoss ? 'Lose to' : 'Defeat'
       const target = battle?.isWildBattle
@@ -419,11 +448,28 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Battle Requirement',
       }
     }
+    case 'location_catch_streak': {
+      const location =
+        typeof condition.targetId === 'string'
+          ? LOCATION_BY_ID.get(condition.targetId)
+          : undefined
+      return {
+        icon: getContentIcon(
+          location?.icon,
+          <MdCatchingPokemon className="w-5 h-5 text-game-moss-strong" />,
+        ),
+        label: `Catch ${count} in a row ${getLocationPreposition(location?.name)} ${location?.name || 'this location'}`,
+        subLabel: 'Catch Streak',
+      }
+    }
     case 'location_encounter_result': {
       const locationId = Array.isArray(condition.targetId)
         ? condition.targetId[0]
         : condition.targetId
-      const location = locations.find((l) => l.id === locationId)
+      const location =
+        typeof locationId === 'string'
+          ? LOCATION_BY_ID.get(locationId)
+          : undefined
       const catchTarget = getLocationCatchTarget(location)
       const target =
         catchTarget && count === 1
@@ -446,7 +492,10 @@ export function mapCriteriaToDisplayItem(
       }
     }
     case 'game_result': {
-      const game = miniGames.find((entry) => entry.id === condition.targetId)
+      const game =
+        typeof condition.targetId === 'string'
+          ? MINI_GAME_BY_ID.get(condition.targetId)
+          : undefined
       const action = formatGameAction((game as any)?.gameType)
       return {
         icon: getContentIcon(
@@ -461,9 +510,10 @@ export function mapCriteriaToDisplayItem(
       }
     }
     case 'field_research_result': {
-      const study = fieldResearchGames.find(
-        (entry) => entry.id === condition.targetId,
-      )
+      const study =
+        typeof condition.targetId === 'string'
+          ? FIELD_RESEARCH_BY_ID.get(condition.targetId)
+          : undefined
       return {
         icon: getContentIcon(
           study?.icon,
@@ -477,9 +527,10 @@ export function mapCriteriaToDisplayItem(
       }
     }
     case 'expedition_result': {
-      const expedition = expeditions.find(
-        (entry) => entry.id === condition.targetId,
-      )
+      const expedition =
+        typeof condition.targetId === 'string'
+          ? EXPEDITION_BY_ID.get(condition.targetId)
+          : undefined
       const statusLabel =
         condition.expeditionStatus === 'failed' ? 'Fail' : 'Complete'
       return {
@@ -638,6 +689,23 @@ export function mapCriteriaToDisplayItem(
       }
 
       const qty = check.qty || 1
+      if (check.position === 'all') {
+        const typeIcon = getPokemonTypeIconUrlByName(check.type)
+        return {
+          icon: typeIcon ? (
+            <Image
+              src={typeIcon}
+              alt=""
+              width={60}
+              height={24}
+              unoptimized
+              className="h-5 w-auto object-contain"
+            />
+          ) : <Users className="w-5 h-5 text-game-moss-strong" />,
+          label: condition.label || 'Every Pokémon on your Battle Team must qualify.',
+          subLabel: 'Team Composition',
+        }
+      }
       const traitLabel = getPokemonTraitLabel(check)
       const originLabel = getPokemonOriginLabel(check)
       let description = `Put ${countLabel(qty)}${traitLabel}`

@@ -21,7 +21,9 @@ import {
 import {
   applyHeldAttackBreak,
   applyHeldDamageBlock,
+  applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
+  healHeldItemFromDamage,
 } from '@/utilities/battle/held-items'
 import { attemptHeldAttackStatus } from '@/utilities/battle/status-effects-logic'
 import { processBattleRarityAttackAttempt } from '@/utilities/battle/rarity-effects'
@@ -150,6 +152,10 @@ export function applyPveExtraHit(params: {
     )
   }
   if (endureResult.message) messages.push(endureResult.message)
+  const durability = applyHeldItemDurabilityOnHit({
+    pokemon: defender, defenderSide, damage: endureResult.damage, state,
+  })
+  if (durability.message) messages.push(durability.message)
   messages.push(
     ...applyBattleAbilityOnDamagedStatStages({
       defender,
@@ -166,7 +172,7 @@ export function applyPveExtraHit(params: {
     }),
   )
 
-  return { damage: endureResult.damage, messages }
+  return { damage: endureResult.damage + durability.disqualificationDamage, messages }
 }
 
 export function resolvePveTurnMultipliers(params: {
@@ -616,6 +622,8 @@ export function applyPveDamageExchange(params: {
     attackerSide: 'enemy',
     damage: enemyTotalDamage,
   })
+  const playerBell = healHeldItemFromDamage(playerMon, Math.min(playerTotalDamage, playerDamageResult.previousHp))
+  const enemyBell = healHeldItemFromDamage(enemyMon, Math.min(enemyTotalDamage, enemyDamageResult.previousHp))
   const playerHeldStatusResult =
     enemyMon.currentHp > 0
       ? attemptHeldAttackStatus(playerMon, enemyMon, playerAttackType)
@@ -665,6 +673,8 @@ export function applyPveDamageExchange(params: {
       ...playerRarityMessages,
       ...enemyRarityMessages,
       ...enemyFaintBondMessages,
+      playerBell?.message,
+      enemyBell?.message,
       playerHeldStatusResult.message,
       enemyHeldStatusResult.message,
       playerBreakResult.message,
@@ -779,7 +789,7 @@ export function applyPveEnemyDamage(params: {
   enemyCriticalHit?: boolean
   enemyCanMove?: boolean
   random?: () => number
-}): { enemyDamage: number; messages: string[] } {
+}): { enemyDamage: number; messages: string[]; reflected?: boolean; blockedByHeldItem?: boolean } {
   const {
     playerMon,
     enemyDamage,
@@ -892,10 +902,10 @@ export function applyPveEnemyDamage(params: {
     damage: totalDamage,
   })
   const heldStatusResult =
-    enemyCanMove && enemyMon && playerMon.currentHp > 0
+    enemyCanMove && !enemyDamageResult.reflected && !enemyDamageResult.blockedByHeldItem && enemyMon && playerMon.currentHp > 0
       ? attemptHeldAttackStatus(enemyMon, playerMon, enemyAttackType, random)
       : { applied: false, message: '' }
-  const rarityMessages = enemyCanMove
+  const rarityMessages = enemyCanMove && !enemyDamageResult.reflected
     ? processBattleRarityAttackAttempt({
         attacker: enemyMon,
         defender: playerMon,
@@ -906,8 +916,11 @@ export function applyPveEnemyDamage(params: {
     enemyCanMove && enemyMon
       ? applyHeldAttackBreak(enemyMon, enemyAttackType, random)
       : { applied: false, message: '' }
+  const bell = enemyMon && healHeldItemFromDamage(enemyMon, Math.min(totalDamage, enemyDamageResult.previousHp))
   return {
     enemyDamage: totalDamage,
+    reflected: enemyDamageResult.reflected,
+    blockedByHeldItem: enemyDamageResult.blockedByHeldItem,
     messages: [
       ...reduction.messages,
       boost.message,
@@ -921,6 +934,7 @@ export function applyPveEnemyDamage(params: {
       ...faintBondMessages,
       ...rarityMessages,
       heldStatusResult.message,
+      bell?.message,
       breakResult.message,
     ].filter((message): message is string => Boolean(message)),
   }

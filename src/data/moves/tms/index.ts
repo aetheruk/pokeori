@@ -19,6 +19,7 @@ import { STEEL_TM_MOVES } from './steel'
 import { FAIRY_TM_MOVES } from './fairy'
 import { WEATHER_TM_MOVES } from './weather'
 import { DOUBLES_TM_MOVES, DOUBLES_MOVE_OVERRIDES } from './doubles'
+import { ORIGINAL_SPEED_TM_MOVES } from './original-speed'
 
 export * from './normal'
 export * from './fire'
@@ -40,6 +41,7 @@ export * from './steel'
 export * from './fairy'
 export * from './weather'
 export * from './doubles'
+export * from './original-speed'
 
 export const TM_MOVES_BY_TYPE: Record<string, MoveConfig[]> = {
   normal: NORMAL_TM_MOVES,
@@ -64,4 +66,64 @@ export const TM_MOVES_BY_TYPE: Record<string, MoveConfig[]> = {
   doubles: DOUBLES_TM_MOVES,
 }
 
-export const ALL_TM_MOVES: MoveConfig[] = Object.values(TM_MOVES_BY_TYPE).flat().map(move=>({...move,...DOUBLES_MOVE_OVERRIDES[move.id]}))
+// Speed is intentionally a smaller, more thematic attacking pool. These moves
+// either build the user's Speed, pivot or ambush, use agile movement, or land a
+// rapid sequence of hits. Their type, damage multiplier, and other effects are
+// preserved; only the battle stat pair used by the move changes. The curated
+// pass moves Speed attacks from 41 to 84 of 556 damaging TMs (about 15%),
+// improving its choice share without forcing an artificial one-third split.
+const SPEED_STANCE_REAUTHORED_MOVE_IDS = new Set([
+  'acrobatics',
+  'air-slash',
+  'arm-thrust',
+  'aqua-step',
+  'barrage',
+  'bone-rush',
+  'bonemerang',
+  'bullet-seed',
+  'comet-punch',
+  'double-hit',
+  'double-kick',
+  'drill-peck',
+  'dual-chop',
+  'dual-wingbeat',
+  'dragon-darts',
+  'electro-drift',
+  'esper-wing',
+  'first-impression',
+  'flame-charge',
+  'flare-blitz',
+  'flip-turn',
+  'gear-grind',
+  'icicle-spear',
+  'mortal-spin',
+  'pin-missile',
+  'pounce',
+  'pursuit',
+  'rock-blast',
+  'scale-shot',
+  'shock-wave',
+  'spike-cannon',
+  'surging-strikes',
+  'tachyon-cutter',
+  'trailblaze',
+  'triple-axel',
+  'triple-dive',
+  'triple-kick',
+  'twin-beam',
+  'twineedle',
+  'u-turn',
+  'volt-tackle',
+  'wild-charge',
+  'wing-attack',
+])
+
+export const ALL_TM_MOVES: MoveConfig[] = Object.values(TM_MOVES_BY_TYPE)
+  .flat()
+  .concat(ORIGINAL_SPEED_TM_MOVES)
+  .map((move) => {
+    const resolvedMove = { ...move, ...DOUBLES_MOVE_OVERRIDES[move.id] }
+    return SPEED_STANCE_REAUTHORED_MOVE_IDS.has(move.id)
+      ? { ...resolvedMove, stance: 'speed' as const }
+      : resolvedMove
+  })

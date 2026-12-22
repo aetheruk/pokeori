@@ -16,8 +16,8 @@ import {
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { ArtAcademyGameConfig } from '@/data/games/art-academy'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
@@ -129,8 +129,8 @@ export function ArtAcademyGame({
   const startAction = actions?.start || startGame
   const completeAction = actions?.complete || completeGame
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)

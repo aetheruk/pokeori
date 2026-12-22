@@ -22,8 +22,9 @@ import {
   getBattleMaxHpOverride,
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
-import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getOwnedDenseRarityCrystalId, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { refreshBattleRarityTypes } from './rarity-effects'
+import { NATURES } from '@/data/natures'
 
 export const TYPE_STANCE_PREFERENCES: Record<string, BattleStance> = {
   // Physical types (prefer Power stance)
@@ -215,6 +216,7 @@ export function calculateStats(
   levelCap?: number,
   forceLevel?: boolean,
   trainerLevel?: number,
+  applyAuthoredNature = false,
 ): {
   hp: number
   attack: number
@@ -340,6 +342,14 @@ export function calculateStats(
     ),
   }
 
+  if (applyAuthoredNature) {
+    const nature = NATURES[pokemon.nature?.toLowerCase() ?? '']
+    for (const stat of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed'] as const) {
+      if (nature?.increased === stat) stats[stat] = Math.floor(stats[stat] * 1.1)
+      if (nature?.decreased === stat) stats[stat] = Math.floor(stats[stat] * 0.9)
+    }
+  }
+
   // Shadow Pokemon: +10% Attack and Special Attack.
   if ((pokemon as any).isShadow) {
     stats.attack = Math.floor(stats.attack * 1.1)
@@ -405,6 +415,7 @@ export function initializeBattlePokemon(
   trainerLevel?: number,
   pokemonResearchLevel?: number,
   battleStatMultiplier?: number,
+  options?: { applyAuthoredNature?: boolean; ownerInventory?: Readonly<Record<string, number>> },
 ): BattlePokemon {
   const compatibleAbilityId = resolveGenderCompatibleFormAbility(
     pokemon.formId,
@@ -425,7 +436,7 @@ export function initializeBattlePokemon(
   const heldItem = getHeldItemDefinition((pokemon as any).heldItemId)
   const stats = applyBattleStatMultiplier(
     applyHeldItemStatModifiers(
-      calculateStats(pokemon, levelCap, forceLevel, trainerLevel),
+      calculateStats(pokemon, levelCap, forceLevel, trainerLevel, options?.applyAuthoredNature),
       suppressesBattleHeldItemEffectsByAbility(pokemon as BattlePokemon)
         ? undefined
         : heldItem?.id,
@@ -507,6 +518,7 @@ export function initializeBattlePokemon(
     heldItemBattleOnly: undefined,
     itemCharge: pokemon.itemCharge ?? 0,
     pokemonResearchLevel,
+    ownedDenseRarityCrystalId: getOwnedDenseRarityCrystalId(pokemon, options?.ownerInventory),
     isShadow: (pokemon as any).isShadow,
     isRadiant: (pokemon as any).isRadiant,
   }

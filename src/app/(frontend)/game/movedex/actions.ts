@@ -1,10 +1,9 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getRecoverableResearchTmRewards } from '@/utilities/research/research-levels'
 import {
   getUserInventoryMap,
@@ -40,7 +39,7 @@ export async function recoverLostResearchTms(): Promise<{
   }
 
   const recovered = recoverable.map((reward) => {
-    const itemDef = items.find((item) => item.id === reward.itemId)
+    const itemDef = getItemById(reward.itemId)
     inventory[reward.itemId] = Math.max(1, inventory[reward.itemId] || 0, reward.quantity)
     return {
       itemId: reward.itemId,
@@ -50,8 +49,6 @@ export async function recoverLostResearchTms(): Promise<{
   })
 
   await setUserInventoryMap(payload as any, user.id, inventory)
-  revalidatePath('/game/movedex')
-  revalidatePath('/game/inventory')
 
   return {
     success: true,

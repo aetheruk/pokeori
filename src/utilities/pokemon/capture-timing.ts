@@ -6,8 +6,42 @@ export type CaptureAimTiming = {
   serverNow: number
   periodMs: number
   attempt: number
+  mode?: 'early'
 }
 export type CaptureTimingProof = { challengeId: string; elapsedMs: number }
+
+export function canBeginEarlyCapture(
+  encounter: {
+    locationId: string
+    expiry: number
+    currentCatchRate: number
+    encounterMode?: 'standard' | 'safari'
+    barrier?: { active: boolean }
+    specialEncounter?: unknown
+    qte?: unknown
+    rockSmashGameId?: string
+  },
+  now: number,
+) {
+  return encounter.encounterMode !== 'safari' &&
+    !encounter.barrier?.active &&
+    !encounter.specialEncounter &&
+    !encounter.qte &&
+    !encounter.rockSmashGameId &&
+    !encounter.locationId.startsWith('fishing:') &&
+    !encounter.locationId.startsWith('field-research-snap:') &&
+    encounter.currentCatchRate < 255 &&
+    encounter.expiry > now
+}
+
+export function isUnassistedEarlyCapture(
+  timing: CaptureAimTiming | undefined,
+  correctAnswers: number | undefined,
+  expiry: number,
+  now: number,
+) {
+  return timing?.mode === 'early' && !correctAnswers && now < expiry
+}
 
 /**
  * The quiz timer ending moves a live encounter into its capture phase. The
@@ -33,7 +67,9 @@ export function verifyCaptureRingScale(
   attempt: number,
   now: number,
 ): number {
-  if (!proof) return 1
+  // A missing proof must stay neutral, rather than being treated as the
+  // largest ring size and penalized as a poor throw.
+  if (!proof) return 0.5
   if (!timing || proof.challengeId !== timing.id || timing.attempt !== attempt ||
     !Number.isSafeInteger(proof.elapsedMs) || proof.elapsedMs < 0 ||
     proof.elapsedMs > 86_400_000) throw new Error('Capture timing expired. Aim again.')

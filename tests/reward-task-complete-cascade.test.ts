@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { MOM_BANK_TASK_ID } from '@/data/mom-bank'
 
 const transactionOptions = { req: {} as any }
 
@@ -8,6 +9,7 @@ let completedTasksState: Record<string, any>
 let activityStatsState: Record<string, any>
 let gameActivityStatsState: Record<string, any>
 let tcgState: Record<string, number>
+let bank: { balance: number; autoDeposit: boolean } | undefined
 
 const payloadMock = {
   find: mock(async () => ({ docs: [] })),
@@ -15,7 +17,8 @@ const payloadMock = {
   findByID: mock(async () => ({
     id: 'user-1',
     skills: {},
-    currency: {},
+    currency: { pokedollars: 1000 },
+    momBank: bank,
     unlockedBanners: ['lab'],
     unlockedIcons: ['trainer-red'],
     unlockedTitles: ['new-beginnings'],
@@ -24,6 +27,14 @@ const payloadMock = {
   create: mock(async ({ data }) => data),
 }
 
+const getInventoryMapMock = mock(async () => inventoryState)
+const getPokedexMapMock = mock(async () => pokedexState)
+const getCompletedTasksMapMock = mock(async () => completedTasksState)
+const getTcgMapMock = mock(async () => tcgState)
+const getActivityStatsMapMock = mock(async () => ({
+  games: gameActivityStatsState,
+  fieldResearch: activityStatsState,
+}))
 const setInventoryMapMock = mock(
   async (_payload: unknown, _userId: string, inventory: any) => {
     inventoryState = { ...inventory }
@@ -53,13 +64,17 @@ mock.module('payload', () => ({
   getPayload: mock(async () => payloadMock),
 }))
 
-mock.module('@/utilities/weather', () => ({
-  ensureUserWeatherSlot: mock(async () => ({
+mock.module('@/utilities/weather', () => {
+  const ensureWeather = mock(async () => ({
     slot: 1,
     updatedAt: new Date().toISOString(),
-  })),
-  resolveRequirementWeather: mock(() => 'clear'),
-}))
+  }))
+  return {
+    ensureUserWeatherSlot: ensureWeather,
+    ensureUserWeatherSlotForRead: ensureWeather,
+    resolveRequirementWeather: mock(() => 'clear'),
+  }
+})
 
 const actualUserState = await import('@/utilities/user-state')
 
@@ -74,14 +89,11 @@ mock.module('@/utilities/user-state', () => ({
     tcg: 'user-tcg-cards',
     shopPurchases: 'user-shop-purchases',
   },
-  getUserInventoryMap: mock(async () => inventoryState),
-  getUserPokedexMap: mock(async () => pokedexState),
-  getUserCompletedTasksMap: mock(async () => completedTasksState),
-  getUserTcgMap: mock(async () => tcgState),
-  getUserActivityStatsMap: mock(async () => ({
-    games: gameActivityStatsState,
-    fieldResearch: activityStatsState,
-  })),
+  getUserInventoryMap: getInventoryMapMock,
+  getUserPokedexMap: getPokedexMapMock,
+  getUserCompletedTasksMap: getCompletedTasksMapMock,
+  getUserTcgMap: getTcgMapMock,
+  getUserActivityStatsMap: getActivityStatsMapMock,
   setUserInventoryMap: setInventoryMapMock,
   setUserPokedexMap: setPokedexMapMock,
   setUserCompletedTasksMap: setCompletedTasksMapMock,
@@ -96,15 +108,73 @@ describe('task_complete reward cascading', () => {
     activityStatsState = {}
     gameActivityStatsState = {}
     tcgState = {}
+    bank = undefined
     payloadMock.find.mockClear()
     payloadMock.count.mockClear()
     payloadMock.findByID.mockClear()
     payloadMock.update.mockClear()
     payloadMock.create.mockClear()
+    getInventoryMapMock.mockClear()
+    getPokedexMapMock.mockClear()
+    getCompletedTasksMapMock.mockClear()
+    getTcgMapMock.mockClear()
+    getActivityStatsMapMock.mockClear()
     setInventoryMapMock.mockClear()
     setPokedexMapMock.mockClear()
     setCompletedTasksMapMock.mockClear()
     setTcgMapMock.mockClear()
+  })
+
+  test('uses the reward settlement to split earned Pokédollars without touching other currencies', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    completedTasksState[MOM_BANK_TASK_ID] = { count: 1 }
+    bank = { balance: 400, autoDeposit: true }
+    const { summary } = await grantRewards('user-1', [
+      { type: 'currency', targetId: 'pokedollars', quantity: 50 },
+      { type: 'currency', targetId: 'pokedollars', quantity: 53 },
+      { type: 'currency', targetId: 'poke-miles', quantity: 50 },
+    ], transactionOptions)
+    expect(summary.currency).toEqual([
+      { type: 'pokedollars', quantity: 78 },
+      { type: 'poke-miles', quantity: 50 },
+    ])
+    expect(summary.notices?.map(({ id }) => id)).toContain('mom-bank-deposit')
+    expect(payloadMock.update).toHaveBeenCalledWith(expect.objectContaining({
+      ...transactionOptions,
+      data: expect.objectContaining({
+        currency: { pokedollars: 1078, 'poke-miles': 50 },
+        momBank: { balance: 425, autoDeposit: true },
+      }),
+    }))
+  })
+
+  test('the secret Route 29 reward persists Marill and plays its scene only once', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { route29MarillReward, route29MarillTaskId } = await import('@/data/route-29')
+    const rewards = [route29MarillReward(15)]
+    const options = { ...transactionOptions, skipDropChance: true }
+
+    const first = await grantRewards('user-1', rewards, options)
+    expect(completedTasksState[route29MarillTaskId]?.count).toBe(1)
+    expect(first.summary.tasksCompleted).toEqual([])
+    expect(first.summary.taskExitModals?.map((modal) => modal.title)).toEqual(['Not My Pokémon'])
+
+    const second = await grantRewards('user-1', rewards, options)
+    expect(completedTasksState[route29MarillTaskId]?.count).toBe(1)
+    expect(second.summary.taskExitModals || []).toEqual([])
+  })
+
+  test('grants at most one copy of a unique Totem, even from a boosted reward', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const reward = { type: 'item' as const, targetId: 'onix-totem-1', quantity: { min: 3, max: 3 } }
+
+    const first = await grantRewards('user-1', [reward, reward], transactionOptions)
+    expect(inventoryState['onix-totem-1']).toBe(1)
+    expect(first.summary.items).toEqual([{ id: 'onix-totem-1', name: 'Onix Totem (1)', quantity: 1 }])
+
+    const next = await grantRewards('user-1', [reward], transactionOptions)
+    expect(inventoryState['onix-totem-1']).toBe(1)
+    expect(next.summary.items).toEqual([])
   })
 
   test('grants rewards owned by a task completed from an activity reward', async () => {
@@ -169,6 +239,58 @@ describe('task_complete reward cascading', () => {
     expect(summary.icons).toEqual([
       expect.objectContaining({ id: 'cyclist-f', name: 'Cyclist' }),
     ])
+  })
+
+  test('Crumbling Wall pays through standard capture rewards and unlocks Break Through only once', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { getRockSmashCaptureRewards } = await import('@/utilities/research/rock-smash-capture')
+    const {
+      JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID: milestone,
+      JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID: discovery,
+      JOHTO_ROCK_SMASH_GAME_ID: gameId,
+    } = await import('@/data/johto-crystal-investigation')
+    completedTasksState[discovery] = { taskId: discovery, count: 1 }
+    gameActivityStatsState[gameId] = { wins: 8 }
+    const recordWin = async (id: string) => { gameActivityStatsState[id].wins += 1 }
+    const settle = async (caught: boolean) => {
+      const rewards = await getRockSmashCaptureRewards(gameId, caught, recordWin)
+      return rewards.length ? (await grantRewards('user-1', rewards, transactionOptions)).summary : null
+    }
+
+    const random = spyOn(Math, 'random').mockReturnValue(0.049)
+    try {
+      expect(await settle(false)).toBeNull()
+      expect(random).not.toHaveBeenCalled()
+      expect(gameActivityStatsState[gameId].wins).toBe(8)
+      expect(inventoryState).toEqual({})
+      const firstCatch = await settle(true)
+      expect(firstCatch?.taskExitModals).toEqual([])
+      const earnedShards = { 'red-shard': 1, 'blue-shard': 1, 'green-shard': 1, 'yellow-shard': 1 }
+      expect(inventoryState).toEqual(earnedShards)
+      random.mockReturnValue(0.051)
+      expect((await settle(true))?.taskExitModals?.map(({ title }) => title)).toEqual(['Break Through'])
+      expect((await settle(true))?.taskExitModals).toEqual([])
+      expect(completedTasksState[milestone]?.count).toBe(1)
+      expect(inventoryState).toEqual(earnedShards)
+    } finally {
+      random.mockRestore()
+    }
+  })
+
+  test('The Dunnest Sparce grants and reports 30 research XP for all three forms', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { cherrygroveCityTasks } = await import('@/data/tasks/entries/cherrygrove-city')
+    const task = cherrygroveCityTasks.find((entry) => entry.id === 'cherrygrove-the-dunnest-sparce')!
+
+    const { summary } = await grantRewards('user-1', task.rewards, transactionOptions)
+    expect(summary.researchXp?.map(({ formId, amount }) => ({ formId, amount }))).toEqual([
+      { formId: '206', amount: 30 },
+      { formId: '982', amount: 30 },
+      { formId: '10255', amount: 30 },
+    ])
+    expect(pokedexState['206']?.['206']?.researchXp).toBe(30)
+    expect(pokedexState['982']?.['982']?.researchXp).toBe(30)
+    expect(pokedexState['982']?.['10255']?.researchXp).toBe(30)
   })
 
   test('queues exit modals and research XP from cascaded task rewards', async () => {
@@ -253,6 +375,27 @@ describe('task_complete reward cascading', () => {
     })
   })
 
+  test('the Mt. Moon Pokémon reward stores its independent release lock', async () => {
+    const { mtMoonTasks } = await import('@/data/tasks/entries/mt-moon')
+    const { resolveTaskPokemonOrigin } = await import('@/utilities/pokemon/origin')
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const task = mtMoonTasks.find((entry) => entry.id === 'magikarp-secret-deal')!
+    const gift = task.rewards.find((entry) => entry.type === 'pokemon')!
+    await grantRewards('user-1', [{
+      ...gift,
+      pokemonData: { ...gift.pokemonData, ...resolveTaskPokemonOrigin(task, gift) },
+    }], { ...transactionOptions, skipDropChance: true })
+
+    const [created] = payloadMock.create.mock.calls.filter(([args]) => args.collection === 'pokemon')
+    expect(created?.[0].data).toMatchObject({
+      speciesId: 129,
+      obtainedSourceId: 'magikarp-secret-deal',
+      rarity: 'shadow',
+      releaseLocked: true,
+    })
+    expect(created?.[0].data).not.toHaveProperty('nameLocked')
+  })
+
   test('egg rewards create the requested variant egg', async () => {
     const { grantRewards } = await import('@/utilities/rewards/reward-logic')
 
@@ -315,5 +458,57 @@ describe('task_complete reward cascading', () => {
         rewardedThroughRank: 3,
       },
     })
+  })
+
+  test('lazily skips unrelated DB reads when granting a simple item reward and no random-event roll matches', async () => {
+    const randomSpy = spyOn(Math, 'random').mockReturnValue(0.9999)
+    try {
+      const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+      const { summary } = await grantRewards(
+        'user-1',
+        [{ type: 'item', targetId: 'poke-ball', quantity: 2 }],
+        transactionOptions,
+      )
+
+      expect(summary.items).toContainEqual(
+        expect.objectContaining({ id: 'poke-ball', quantity: 2 }),
+      )
+      expect(getInventoryMapMock).toHaveBeenCalledTimes(1)
+      expect(payloadMock.find).not.toHaveBeenCalled()
+      expect(getPokedexMapMock).not.toHaveBeenCalled()
+      expect(getCompletedTasksMapMock).not.toHaveBeenCalled()
+      expect(getTcgMapMock).not.toHaveBeenCalled()
+      expect(getActivityStatsMapMock).not.toHaveBeenCalled()
+    } finally {
+      randomSpy.mockRestore()
+    }
+  })
+
+  test('skips all six lazy collection reads for currency/xp rewards when no random-event roll matches', async () => {
+    const randomSpy = spyOn(Math, 'random').mockReturnValue(0.9999)
+    try {
+      const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+      const { summary } = await grantRewards(
+        'user-1',
+        [
+          { type: 'currency', targetId: 'crystals', quantity: 20 },
+          { type: 'xp', targetId: 'researcher', quantity: 15 },
+        ],
+        transactionOptions,
+      )
+
+      expect(summary.currency).toContainEqual(
+        expect.objectContaining({ type: 'crystals', quantity: 20 }),
+      )
+      expect(summary.xp.researcher).toBe(15)
+      expect(payloadMock.find).not.toHaveBeenCalled()
+      expect(getInventoryMapMock).not.toHaveBeenCalled()
+      expect(getPokedexMapMock).not.toHaveBeenCalled()
+      expect(getCompletedTasksMapMock).not.toHaveBeenCalled()
+      expect(getTcgMapMock).not.toHaveBeenCalled()
+      expect(getActivityStatsMapMock).not.toHaveBeenCalled()
+    } finally {
+      randomSpy.mockRestore()
+    }
   })
 })

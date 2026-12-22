@@ -1,5 +1,8 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
+import { getRoamingRegion, ROAMING_ROLL_MAX } from '@/data/roaming-legendaries'
+import { chooseRoamingLegendary, getRoamingCandidates } from '@/utilities/pokemon/roaming-legendaries'
 import { redis } from '@/utilities/redis'
 import {
   locations,
@@ -8,11 +11,14 @@ import {
 } from '@/data/locations'
 import { items } from '@/data/items'
 import {
-  isEncounterSpawnItem,
+  isCatchEncounterSpawnItem,
   isRepelItemId,
   isTypeLureItem,
 } from '@/data/items/types'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
+import { generateNamedPokemonStats, isNaturalNamedPokemonSource, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
+import { resolveNamedPokemonEncounter } from '@/utilities/pokemon/named-pokemon-server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
@@ -20,6 +26,7 @@ import { getQuizData } from '@/data/quiz'
 import {
   generatePokemonStats,
   computeStats,
+  rollHerbNature,
 } from '@/utilities/pokemon/pokemon-mechanics'
 import { incrementDailyTaskProgress } from '@/utilities/tasks/daily-progress'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -74,6 +81,11 @@ import {
   SAFARI_ENCOUNTER_TTL_SECONDS,
 } from '@/utilities/pokemon/safari-catch'
 import { BASE_SHINY_CHANCE, getShinyChance } from '@/utilities/pokemon/shiny-odds'
+import { getCatchStreakShinySourceMultiplier, isCatchStreakLocation, rollCatchStreakAlpha } from '@/utilities/pokemon/catch-streak'
+import { interruptCatchStreak, registerCatchStreakEncounter } from '@/utilities/pokemon/catch-streak-server'
+import { FIRST_PARTNER_PROTECTED_MESSAGE, isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked, POKEMON_RELEASE_LOCKED_MESSAGE } from '@/utilities/pokemon/release-lock'
+import { FIELD_RESEARCH_SNAP_CATCH_PREFIX } from '@/utilities/research/field-research-snap'
 import { getEffectiveContent } from '@/utilities/events/server'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
 import { combinedShinyChance, resolveRarityChances, resolveGeneratedPokemonRarity } from '@/utilities/pokemon/rarity-chances'
@@ -83,7 +95,7 @@ import {
   type EncounterState,
 } from './types'
 import { rollAbility, getUser } from './utils'
-import { refreshEncounterShield, serializeEncounterShield } from './shield'
+import { serializeEncounterBarrier } from './barrier'
 import {
   getItemSkillLockReason,
   getResearcherAbilityRolls,
@@ -108,12 +120,13 @@ import { serializeEncounterQte } from '@/utilities/pokemon/encounter-qte'
 import {
   ALPHA_CAPTURE_SECONDS,
   canRollCaptureAlpha,
-  rollCaptureAlpha,
   generateAlphaStats,
 } from '@/utilities/pokemon/alpha'
 
 type StartEncounterOptions = {
   encounterItemId?: string
+  /** Repeat the previous encounter's start item if stock allows. */
+  replayEncounterItemId?: string
   gridAdventureObjectKey?: string
   /** Backward-compatible alias for older Explore clients. */
   repelItemId?: string
@@ -174,8 +187,10 @@ export async function startEncounter(
       consumedPokemonIds && consumedPokemonIds.length > 0
         ? [...consumedPokemonIds].sort().join(',')
         : 'none'
-    const encounterItemId = options.encounterItemId || options.repelItemId
-    const encounterItemKey = encounterItemId || 'none'
+    const requestedItemId = options.encounterItemId || options.repelItemId
+    const replayItemId = requestedItemId ? undefined : options.replayEncounterItemId
+    let encounterItemId = requestedItemId || replayItemId
+    const encounterItemKey = replayItemId ? `replay:${replayItemId}` : encounterItemId || 'none'
     const gridAdventureObjectKey = options.gridAdventureObjectKey || 'none'
     const startResultKey = `encounter:start:result:${user.id}:${locationId}:${consumedKey}:${encounterItemKey}:${gridAdventureObjectKey}`
 
@@ -185,6 +200,14 @@ export async function startEncounter(
     )) as EncounterState | null
 
     const cachedStartResult = await getIdempotentResult<any>(startResultKey)
+    if (cachedStartResult?.roamingSnap && (!activeEncounterState || activeEncounterState.expiry <= Date.now())) {
+      const { getGameActivityStateForUser } = await import('@/app/(frontend)/game/_shared/activity-actions')
+      const activeSnap = await getGameActivityStateForUser(user.id, 'game')
+      if (activeSnap && activeSnap.encounterId === cachedStartResult.roamingSnap &&
+          activeSnap.startTime === cachedStartResult.startTime && activeSnap.expiry > Date.now()) {
+        return cachedStartResult
+      }
+    }
     if (
       cachedStartResult &&
       activeEncounterState &&
@@ -223,7 +246,7 @@ export async function startEncounter(
       gridAdventurePlacement = authoredTarget.placement
       gridAdventureContext = authoredTarget.context
     }
-    if (encounterItemId && !items.some((item) => item.id === encounterItemId && isEncounterSpawnItem(item))) {
+    if (encounterItemId && !items.some((item) => item.id === encounterItemId && isCatchEncounterSpawnItem(item))) {
       throw new Error('Invalid encounter item')
     }
     if (encounterItemId) {
@@ -329,12 +352,11 @@ export async function startEncounter(
     // Common properties
     const requirements = location.requirements
     let duration = location.timer || 30
-    const catchRateMod = location.catchRateModifier || 0
     const rewards = location.rewards
     const requiredItem = location.requiredItem
     const background = location.background
     const specialEncounterConfig = location.specialEncounter
-    const shieldConfig = location.shield
+    const barrierConfig = location.barrier
 
     const existingState = activeEncounterState
 
@@ -532,6 +554,35 @@ export async function startEncounter(
       ...(gridAdventurePlacement?.criteria || []),
     ]
 
+    const roamingRegion = getRoamingRegion(location.category)
+    if (
+      roamingRegion && location.id !== 'tutorial-1' && location.encounterMode !== 'safari' &&
+      !location.keyEncounter && !location.specialEncounter && !location.isRandomEvent &&
+      !location.requiredItem && !chronicleContext && !gridAdventureContext && !isExpeditionActivityContent &&
+      !allReqsAndCriteria.some(({ consume }) => consume) &&
+      (!requestedItemId || (inventoryMap[requestedItemId] || 0) > 0)
+    ) {
+      const candidates = getRoamingCandidates('snap', roamingRegion, randomInt(1, ROAMING_ROLL_MAX + 1))
+      if (candidates.length) {
+        const activeRun = await getActiveExpeditionForUser(user.id)
+        const step = activeRun?.status === 'active' ? activeRun.steps[activeRun.currentStepIndex] : undefined
+        const scriptedStep = step?.activityType === 'location' && step.activityId === location.id
+        const snap = !scriptedStep && chooseRoamingLegendary(candidates, userData, (length) => randomInt(length))
+        if (snap && getEligibleEncounters(location.encounters, userData, location.category, location.subCategory).length) {
+          const { startGameActivity } = await import('@/app/(frontend)/game/_shared/activity-actions')
+          const started = await startGameActivity('game', snap.id, false, undefined, undefined, {
+            userId: user.id,
+            category: roamingRegion,
+          })
+          if (started.success) {
+            const response = { success: true as const, roamingSnap: snap.id, startTime: started.startTime }
+            await setIdempotentResult(startResultKey, response, 180)
+            return response
+          }
+        }
+      }
+    }
+
     // Handle Pokemon Consumption
     const pokemonCriteria = allReqsAndCriteria.filter(
       (req) => req.type === 'pokemon_owned' && req.consume,
@@ -553,6 +604,12 @@ export async function startEncounter(
 
       if (userPokemon.length !== consumedPokemonIds.length) {
         throw new Error('Invalid Pokemon selection')
+      }
+      if (userPokemon.some(isFirstPartnerPokemon)) {
+        throw new Error(FIRST_PARTNER_PROTECTED_MESSAGE)
+      }
+      if (userPokemon.some(isPokemonReleaseLocked)) {
+        throw new Error(POKEMON_RELEASE_LOCKED_MESSAGE)
       }
 
       for (const req of pokemonCriteria) {
@@ -583,7 +640,6 @@ export async function startEncounter(
 
     // Handle Item Consumption
     const itemsToConsume: Record<string, number> = {}
-    let hasConsumption = false
 
     for (const req of allReqsAndCriteria) {
       if (
@@ -593,20 +649,22 @@ export async function startEncounter(
       ) {
         itemsToConsume[req.targetId] =
           (itemsToConsume[req.targetId] || 0) + (req.count || 1)
-        hasConsumption = true
       }
     }
 
-    if (encounterItemId) {
-      itemsToConsume[encounterItemId] = (itemsToConsume[encounterItemId] || 0) + 1
-      hasConsumption = true
-    }
-
-    if (hasConsumption) {
+    if (encounterItemId || Object.keys(itemsToConsume).length > 0) {
       const currentInventory = await getUserInventoryMap(
         payload as any,
         user.id,
       )
+      // Check inside the usual start lock, against the same inventory used
+      // to settle costs. A replay must not borrow from mandatory entry items.
+      if (replayItemId && (currentInventory[replayItemId] || 0) <= (itemsToConsume[replayItemId] || 0)) {
+        encounterItemId = undefined
+      }
+      if (encounterItemId) {
+        itemsToConsume[encounterItemId] = (itemsToConsume[encounterItemId] || 0) + 1
+      }
       const newInventory = { ...currentInventory }
 
       for (const [itemId, count] of Object.entries(itemsToConsume)) {
@@ -619,7 +677,9 @@ export async function startEncounter(
       Object.keys(inventoryMap).forEach((itemId) => delete inventoryMap[itemId])
       Object.assign(inventoryMap, newInventory)
 
-      await setUserInventoryMap(payload as any, user.id, newInventory)
+      if (Object.keys(itemsToConsume).length > 0) {
+        await setUserInventoryMap(payload as any, user.id, newInventory)
+      }
     }
 
     const currenciesToConsume: Record<string, number> = {}
@@ -729,27 +789,23 @@ export async function startEncounter(
     const effectiveAbility = effectiveAbilityId
       ? ABILITIES[effectiveAbilityId]
       : undefined
-    const baseRate = speciesData?.capture_rate || 100
-
-    // Initial Catch Rate Calculation
-    // We simulate full HP, which reduces catch rate to ~33% of base.
-    // Formula: (3 * MaxHP - 2 * CurrentHP) / (3 * MaxHP) * Rate
-    // If CurrentHP == MaxHP -> (3 - 2) / 3 * Rate = 1/3 * Rate
-    const initialCatchRate = Math.floor(baseRate / 2)
-
-    // Apply location modifier (0-255)
-    // Formula: base + modifier (clamped to 255)
-    const modifiedBaseRate = Math.min(
-      255,
-      initialCatchRate + (location.catchRateModifier || 0),
+    const startTime = Date.now()
+    const trackCatchStreak = isCatchStreakLocation(
+      location, !!chronicleContext || isExpeditionActivityContent || !!gridAdventureContext,
     )
+    let catchStreak: number | undefined
+    if (trackCatchStreak) {
+      catchStreak = await registerCatchStreakEncounter(payload, user.id, location.id, startTime)
+    } else {
+      await interruptCatchStreak(payload, user.id)
+    }
 
     // Roll for Shiny
     // Base rate: 1/512 (~0.195%), modified by location, Researcher level, and ability.
     const researcherLevel = getSkillLevel(user.skills, 'researching')
     const rarityChances = resolveRarityChances(location.rarityChances, selectedEncounter.rarityChances)
     const shinyChance = getShinyChance({
-      sourceModifier: rarityChances.shiny! / BASE_SHINY_CHANCE,
+      sourceModifier: (rarityChances.shiny! / BASE_SHINY_CHANCE) * getCatchStreakShinySourceMultiplier(catchStreak ?? 0),
       researcherModifier: getResearcherShinyModifier(researcherLevel),
       abilityModifier: getAbilityShinyMultiplier({
         ability: effectiveAbility,
@@ -774,13 +830,24 @@ export async function startEncounter(
       }))
     const encounterRarity = resolveGeneratedPokemonRarity(selectedEncounter, rarityChances)
     const isShiny = encounterRarity === 'shiny'
-    const isAlpha = rollCaptureAlpha(
+    const naturallyAlpha = rollCatchStreakAlpha(
       canRollCaptureAlpha(
         location,
         pokemonId,
         !!chronicleContext || isExpeditionActivityContent,
       ),
+      catchStreak ?? 0,
     )
+    const namedPokemon = isNaturalNamedPokemonSource(location, !!(
+      chronicleContext || isExpeditionActivityContent || gridAdventureContext ||
+      location.keyEncounter || specialEncounterConfig || barrierConfig ||
+      location.encounterMode === 'safari'
+    ))
+      ? await resolveNamedPokemonEncounter(user as User, {
+          locationId: location.id, speciesId: pokemonId, formId, rarity: encounterRarity, isAlpha: naturallyAlpha,
+        }, { category: location.category, subCategory: location.subCategory, weather: weatherSnapshot.weather })
+      : undefined
+    const isAlpha = namedPokemon?.isAlpha === true || naturallyAlpha
 
     // Timer Modifier
     duration = Math.max(
@@ -798,7 +865,6 @@ export async function startEncounter(
     )
 
     if (isAlpha) duration = ALPHA_CAPTURE_SECONDS
-    const startTime = Date.now()
     const expiry =
       startTime +
       (location.encounterMode === 'safari'
@@ -806,7 +872,36 @@ export async function startEncounter(
         : duration) *
         1000
 
+    // Roll and freeze the level now so the opening odds and the caught
+    // Pokémon use the same level, including after reconnects and retries.
+    const repelLevel = encounterItemId && isRepelItemId(encounterItemId)
+      ? getRepelMaximumLevel(location.levelRange?.max ?? 5, encounterItemId)
+      : undefined
+    const levelRange = repelLevel === undefined
+      ? location.levelRange
+      : { min: repelLevel, max: repelLevel }
+    const minLevel = levelRange?.min ?? 1
+    const maxLevel = levelRange?.max ?? 5
+    const naturalLevel = repelLevel ?? (Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel)
+    const levelDelta = getAbilityLevelDelta({
+      ability: effectiveAbility,
+      formId,
+      speciesId: pokemonId,
+      sourceFormId: activeAbilitySourceFormId,
+      locationId: location.id,
+      targetTypes: speciesData?.types,
+      isNight: isNightHour(),
+    })
+    const level = Math.max(minLevel, Math.min(maxLevel, naturalLevel + levelDelta)) + (isAlpha ? 5 : 0)
+    const baseCatchRate = isAlpha
+      ? 0
+      : getStartingCatchRate(speciesData?.capture_rate || 100, level, location.id)
+    const herbTarget = selectedEncounterItem?.effects?.encounterNature
+    const herbNature = herbTarget && !namedPokemon ? rollHerbNature(herbTarget) : undefined
+
     const state: EncounterState = {
+      catchStreak,
+      namedPokemon,
       gridAdventureContext,
       userId: user.id,
       locationId: location.id,
@@ -818,36 +913,28 @@ export async function startEncounter(
       gender,
       startTime,
       expiry,
-      baseCatchRate: modifiedBaseRate,
-      currentCatchRate: shieldConfig ? 0 : modifiedBaseRate,
+      baseCatchRate,
+      currentCatchRate: barrierConfig ? 0 : baseCatchRate,
       questionsAnswered: [],
       itemsUsed: encounterItemId ? [encounterItemId] : [],
+      encounterItemId,
+      ...(herbNature ? { herbNature } : {}),
       totalCorrectAnswers: 0,
       consecutiveCorrectAnswers: 0,
-      shield: shieldConfig
+      barrier: barrierConfig
         ? {
-            config: shieldConfig,
+            config: barrierConfig,
             active: true,
             correctAnswers: 0,
-            consecutiveCorrectAnswers: 0,
-            brokenCount: 0,
+            incorrectAnswersSinceBreak: 0,
           }
         : undefined,
       fleeRate:
         location.encounterMode === 'safari'
           ? SAFARI_BASE_FLEE_RATE
           : location.fleeRate,
-      levelRange: (() => {
-        if (!encounterItemId || !isRepelItemId(encounterItemId)) {
-          return location.levelRange
-        }
-        const maximumLevel = getRepelMaximumLevel(
-          location.levelRange?.max ?? 5,
-          encounterItemId,
-        )
-        return { min: maximumLevel, max: maximumLevel }
-      })(),
-      catchRateModifier: location.catchRateModifier || 0,
+      levelRange,
+      level,
       captureAttempts: 0,
       secondChanceUsed: false,
       secondChanceModifier: 0,
@@ -877,15 +964,6 @@ export async function startEncounter(
         : undefined,
       copiedAbilityId:
         effectiveAbilityId !== activeAbilityId ? effectiveAbilityId : undefined,
-      levelModifier: getAbilityLevelDelta({
-        ability: effectiveAbility,
-        formId,
-        speciesId: pokemonId,
-        sourceFormId: activeAbilitySourceFormId,
-        locationId: location.id,
-        targetTypes: speciesData?.types,
-        isNight: isNightHour(),
-      }),
       rewardModifier: undefined,
       qte: undefined,
       normalQuestionsSinceLastQte: 0,
@@ -908,21 +986,15 @@ export async function startEncounter(
     }
 
     if (isAlpha) {
-      const minLevel = state.levelRange?.min ?? location.levelRange?.min ?? 1
-      const maxLevel = state.levelRange?.max ?? location.levelRange?.max ?? 5
-      const naturalLevel = isRepelItemId(encounterItemId || '')
-        ? maxLevel
-        : Math.floor(Math.random() * (maxLevel - minLevel + 1)) + minLevel
-      const level =
-        Math.max(
-          minLevel,
-          Math.min(maxLevel, naturalLevel + (state.levelModifier || 0)),
-        ) + 5
       state.alphaPokemon = {
-        ...generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0),
+        ...(namedPokemon
+          ? generateNamedPokemonStats(namedPokemon, speciesData?.height || 0, speciesData?.weight || 0)
+          : generateAlphaStats(speciesData?.height || 0, speciesData?.weight || 0)),
+        ...(herbNature ? { nature: herbNature } : {}),
         speciesId: pokemonId,
         formId,
-        name: speciesData?.name || 'Unknown',
+        name: namedPokemon?.name || speciesData?.name || 'Unknown',
+        ...(namedPokemon ? { namedPokemonId: namedPokemon.id, ...NAMED_POKEMON_LOCKS } : {}),
         level,
         gender: state.gender,
         rarity: encounterRarity,
@@ -938,10 +1010,6 @@ export async function startEncounter(
         ),
         background: location.background,
       }
-      state.level = level
-      state.levelModifier = 0
-      state.baseCatchRate = 0
-      state.currentCatchRate = 0
       state.background = location.background
     }
 
@@ -1048,7 +1116,7 @@ export const getEncounter = cache(async () => {
   const state = (await redis.get(encounterId)) as EncounterState | null
 
   if (!state) return null
-  let stateChanged = refreshEncounterShield(state)
+  let stateChanged = false
 
   if (
     state.encounterMode === 'safari' &&
@@ -1101,7 +1169,9 @@ export const getEncounter = cache(async () => {
 
   const speciesData =
     getPokemonForm(state.formId) || getPokemonSpecies(state.pokemonId)
-  const pokemonName = speciesData?.name || 'Pokemon'
+  const pokemonName = state.namedPokemon?.name ||
+    (state.battleCapturePokemon?.namedPokemonId && state.battleCapturePokemon.name) ||
+    speciesData?.name || 'Pokemon'
 
   // Get Active Pokemon Ability
   const activePoke = state.chronicle
@@ -1134,9 +1204,9 @@ export const getEncounter = cache(async () => {
     (entry: any) => !!entry?.caught,
   )
 
-  let isEligibleForReplay = false
+  let isEligibleForReplay = !!state.rockSmashGameId
   const location = (state.locationSnapshot as any)?.eventContexts?.length ? await getEffectiveContent('location', state.locationId, user) : state.locationSnapshot || locations.find((l) => l.id === state.locationId)
-  if (location && !state.chronicle && !state.alphaBattleId) {
+  if (location && !state.locationId.startsWith(FIELD_RESEARCH_SNAP_CATCH_PREFIX) && !state.rockSmashGameId && !state.chronicle && !state.alphaBattleId) {
     isEligibleForReplay = await isActivityEligibleForReplay(
       user as User,
       location,
@@ -1159,15 +1229,23 @@ export const getEncounter = cache(async () => {
     duration: Math.floor((state.expiry - state.startTime) / 1000),
     currentCatchRate: state.currentCatchRate,
     questionsAnsweredCount: state.questionsAnswered?.length || 0,
-    shield: serializeEncounterShield(state),
+    captureAttempts: state.captureAttempts || 0,
+    catchStreak: state.catchStreak === undefined
+      ? undefined
+      : user.catchStreakLocationId === state.locationId &&
+        user.catchStreakEncounterStartedAt === state.startTime
+        ? user.catchStreakCount ?? 0 : 0,
+    barrier: serializeEncounterBarrier(state),
     fleeRate: state.fleeRate,
     inventory: inventoryArray,
     locationId: state.locationId,
     locationSnapshot: state.locationSnapshot,
+    rockSmashGameId: state.rockSmashGameId,
     background: (state as any).background, // From fishing or location encounter
     encounterLevel: state.level,
     kidMode: user.kidMode || false,
     itemsUsed: state.itemsUsed || [],
+    encounterItemId: state.encounterItemId,
     hasCaughtEncounterSpecies,
     activeAbility,
     companionFormId: activePoke.docs[0]

@@ -10,7 +10,7 @@ import { isActivityEligibleForReplay } from '@/utilities/activity-replay'
 import { getUser } from './user'
 import { sanitizeBattleMoveState } from '@/utilities/battle/state-sanitization'
 import { normalizeChronicleBattleBudgets } from '@/utilities/battle/chronicle-budgets'
-import { battles } from '@/data/battles'
+import { getBattleById } from '@/data/battles'
 
 export const BATTLE_TTL = 3600 // 1 hour
 export const PVP_BATTLE_PREFIX = 'pvp:battle:'
@@ -22,8 +22,7 @@ export const PVP_TURN_PREFIX = 'pvp:turn:'
  * sync level when a later action loads the static authored definition.
  */
 export function getBattleConfigForState(state: BattleState) {
-  const base =
-    state.dynamicBattleConfig ?? battles.find((battle) => battle.id === state.battleId)
+  const base = state.dynamicBattleConfig ?? getBattleById(state.battleId)
   if (!base || typeof state.config?.levelCap !== 'number') return base
   if (base.levelCap === state.config.levelCap) return base
   return { ...base, levelCap: state.config.levelCap }
@@ -87,9 +86,7 @@ export async function getActiveBattleState(
   const sanitized = sanitizeBattleMoveState(battleState)
   let chronicleBudgetsChanged = false
   if (sanitized.state.chronicle) {
-    const battleConfig = battles.find(
-      (battle) => battle.id === sanitized.state.battleId,
-    )
+    const battleConfig = getBattleById(sanitized.state.battleId)
     chronicleBudgetsChanged = normalizeChronicleBattleBudgets(
       sanitized.state,
       battleConfig,
@@ -110,7 +107,7 @@ export async function getActiveBattleState(
       return sanitized.state
     }
 
-    const battleConfig = eventBattle ? await (await import('@/utilities/events/server')).getEffectiveContent('battle', sanitized.state.battleId, user as User) : battles.find((b) => b.id === sanitized.state.battleId)
+    const battleConfig = eventBattle ? await (await import('@/utilities/events/server')).getEffectiveContent('battle', sanitized.state.battleId, user as User) : getBattleById(sanitized.state.battleId)
     if (battleConfig) {
       sanitized.state.isEligibleForReplay = await isActivityEligibleForReplay(
         user as User,

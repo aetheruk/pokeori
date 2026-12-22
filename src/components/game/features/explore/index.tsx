@@ -1,22 +1,39 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'react'
+import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUESTS_ID } from '@/data/research-requests'
+import { MOM_BANK_ACTIVITY_ID, MOM_BANK_BACKGROUND, MOM_BANK_ICON, MOM_BANK_NAME, MOM_BANK_TASK_ID } from '@/data/mom-bank'
+
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  Suspense,
+  lazy,
+} from 'react'
 import { useGameUserData } from '@/hooks/useGameUserData'
-import { useUser } from '@/context/UserContext'
-import { useAudio } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
 import { cn } from '@/lib/utils'
+import { isToday } from '@/utilities/date-utils'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
+import {
+  getStampRallyState,
+  STAMP_RALLY_ACTIVITY_ID,
+} from '@/data/stamp-rally'
 
 // Hooks
 import { useExploreState } from './hooks/useExploreState'
-import { useExploreData } from './hooks/useExploreData'
+import { useExploreCatalog, useFilteredExploreItems } from './hooks/useExploreData'
+import { useSessionScrollPosition } from '@/hooks/use-session-scroll-position'
 import {
   PlayerEventsCard,
   usePlayerEvents,
-  type PlayerEventsSnapshot,
 } from '@/components/game/events/player-events'
 import type { ExploreItem } from './types'
 import { useExploreActions } from './hooks/useExploreActions'
@@ -26,11 +43,16 @@ import { ExploreHeader } from './ExploreHeader'
 import { CategoryTabs } from './CategoryTabs'
 import { AreaTabs } from './AreaTabs'
 import { ExploreGrid } from './ExploreGrid'
+import { ExploreCard } from './ExploreCard'
+import { getResearchRequestHabitatCards } from './research-request-habitats'
+import { ExploreJournal } from './ExploreJournal'
+import { getPokemonCenterDailyItems, getStampRallyExploreItem } from './pokemon-center'
 import { FilterBar } from './FilterBar'
 import { BlackoutBackdrop } from './BlackoutBackdrop'
 import { BlackoutUnowns } from './BlackoutUnowns'
 import { BlackoutGoldenGlow } from './BlackoutGoldenGlow'
 import type { RequirementData } from '@/utilities/requirements'
+import { getTaskEnterBlockedMessage } from '@/utilities/tasks/task-logic'
 import type { ExtendedUser } from '@/types/user-data'
 import {
   isSaffronTakeoverActive,
@@ -38,21 +60,10 @@ import {
 } from '@/utilities/story-state'
 
 // Modals
-import { ShopModal } from '@/components/game/shops/shop-modal'
-import { VoyageSelectionModal } from '@/components/game/voyages/voyage-selection-modal'
-import { TaskExitDialog } from '@/components/game/task-exit-dialog'
-import { TaskEnterDialog } from '@/components/game/task-enter-dialog'
+import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
-import { PvpModal } from '@/app/(frontend)/game/battles/pvp/pvp-modal'
-import { PvpQueueModal } from '@/app/(frontend)/game/battles/pvp/pvp-queue-modal'
-import { TcgPvpModal } from '@/app/(frontend)/game/research/games/tcg-pvp-modal'
-import { DailyRefreshModal } from '@/components/game/modals/DailyRefreshModal'
-import { RivalSelectionDialog } from '@/components/game/rivals/rival-selection-dialog'
-import {
-  clearExpeditionReturn,
-  getExpeditionReturn,
-  markExpeditionReturn,
-} from './expedition-return'
+import { getExpeditionReturn } from './expedition-return'
+import { usesDirectChatExit } from './task-result-flow'
 
 import {
   AlertDialog,
@@ -71,6 +82,11 @@ import { voyages } from '@/data/voyages'
 import { expeditions } from '@/data/expeditions'
 import { completeTask, refreshDailyTasks } from '@/utilities/tasks/actions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
+import {
+  findCompletedNotificationVoyage,
+  readExploreNotificationTarget,
+  type VoyageNotificationLink,
+} from '@/utilities/notifications/explore-links'
 
 // Data
 import {
@@ -78,9 +94,76 @@ import {
   type RegionData,
 } from '@/data/sub-region-map'
 
+const mapPinIcon: TaskIcon = { type: 'lucide', id: 'MapPin' }
+
+const TaskExitDialog = lazy(() =>
+  import('@/components/game/task-exit-dialog').then((module) => ({
+    default: module.TaskExitDialog,
+  })),
+)
+
+const TaskEnterDialog = lazy(() =>
+  import('@/components/game/task-enter-dialog').then((module) => ({
+    default: module.TaskEnterDialog,
+  })),
+)
+
 const ExploreDetailsModal = lazy(() =>
   import('./ExploreDetailsModal').then((module) => ({
     default: module.ExploreDetailsModal,
+  })),
+)
+
+const ShopModal = lazy(() => import('@/components/game/shops/shop-modal').then((module) => ({ default: module.ShopModal })))
+const VoyageSelectionModal = lazy(() => import('@/components/game/voyages/voyage-selection-modal').then((module) => ({ default: module.VoyageSelectionModal })))
+const EggHatchOverlay = lazy(() =>
+  import('@/app/(frontend)/game/pokemon/_components/box-egg').then((module) => ({
+    default: module.EggHatchOverlay,
+  })),
+)
+const PvpModal = lazy(() =>
+  import('@/app/(frontend)/game/battles/pvp/pvp-modal').then((module) => ({
+    default: module.PvpModal,
+  })),
+)
+const PvpQueueModal = lazy(() =>
+  import('@/app/(frontend)/game/battles/pvp/pvp-queue-modal').then((module) => ({
+    default: module.PvpQueueModal,
+  })),
+)
+const TcgPvpModal = lazy(() =>
+  import('@/app/(frontend)/game/research/games/tcg-pvp-modal').then((module) => ({
+    default: module.TcgPvpModal,
+  })),
+)
+const DailyRefreshModal = lazy(() =>
+  import('@/components/game/modals/DailyRefreshModal').then((module) => ({
+    default: module.DailyRefreshModal,
+  })),
+)
+const RivalSelectionDialog = lazy(() =>
+  import('@/components/game/rivals/rival-selection-dialog').then((module) => ({
+    default: module.RivalSelectionDialog,
+  })),
+)
+
+function ExploreDialogLoading() {
+  return <p role="status" className="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-game-charcoal px-3 py-1 text-sm text-game-cream">Opening…</p>
+}
+
+const ResearchRequestModal = lazy(() =>
+  import('@/components/game/research-requests/request-modal').then((module) => ({
+    default: module.ResearchRequestModal,
+  })),
+)
+const MomBankModal = lazy(() =>
+  import('@/components/game/mom-bank/mom-bank-modal').then((module) => ({
+    default: module.MomBankModal,
+  })),
+)
+const StampRallyModal = lazy(() =>
+  import('@/components/game/stamp-rally/stamp-rally-modal').then((module) => ({
+    default: module.StampRallyModal,
   })),
 )
 
@@ -88,29 +171,39 @@ const ExploreDetailsModal = lazy(() =>
 const getRegionData = (
   activeCategory: string,
   activeSubCategory: string,
-  regionCategories: any,
+  regionCategories: Record<string, RegionData>,
 ) => {
   const currentRegionData = activeCategory
-    ? regionCategories[activeCategory as keyof typeof regionCategories]
+    ? regionCategories[activeCategory]
     : null
   const currentSubCategoryData = activeSubCategory
-    ? (subCategoryDataMap as any)[activeSubCategory]
+    ? subCategoryDataMap[activeSubCategory]
     : null
+  const regionIcon =
+    currentRegionData?.icon ||
+    Object.values(subCategoryDataMap)
+      .filter((location) => location.region === activeCategory && location.icon)
+      .sort(
+        (a, b) =>
+          (a.order ?? Number.MAX_SAFE_INTEGER) -
+          (b.order ?? Number.MAX_SAFE_INTEGER),
+      )[0]?.icon || mapPinIcon
 
   return {
     currentImage: currentSubCategoryData?.image || currentRegionData?.image,
-    currentTitle: activeSubCategory || activeCategory,
+    currentTitle:
+      currentSubCategoryData?.category || activeSubCategory || activeCategory,
     currentMusic: currentSubCategoryData?.music,
+    currentRegionIcon: regionIcon,
+    currentLocationIcon: currentSubCategoryData?.icon || mapPinIcon,
   }
 }
 
-export function ExploreList({
-  initialPlayerEvents = null,
-}: {
-  initialPlayerEvents?: PlayerEventsSnapshot | null
-}) {
+const EMPTY_EVENT_ITEMS: ExploreItem[] = []
+
+export function ExploreList() {
   const userData = useGameUserData()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
 
   if (!userData) {
     return <GamePageSkeleton variant="explore" />
@@ -120,7 +213,6 @@ export function ExploreList({
     <ExploreListContent
       userData={userData}
       refreshUser={refreshUser}
-      initialPlayerEvents={initialPlayerEvents}
     />
   )
 }
@@ -128,34 +220,44 @@ export function ExploreList({
 function ExploreListContent({
   userData,
   refreshUser,
-  initialPlayerEvents,
 }: {
   userData: RequirementData
-  refreshUser: () => Promise<RequirementData | undefined>
-  initialPlayerEvents: PlayerEventsSnapshot | null
+  refreshUser: (
+    skipRouterRefresh?: boolean,
+    invalidates?: import('@/utilities/requirements/analysis').GameDataKeys[],
+  ) => Promise<RequirementData | undefined>
 }) {
-  const playerEvents = usePlayerEvents(initialPlayerEvents)
-  const eventItems = (playerEvents.data?.content || []) as ExploreItem[]
-  const { availableItems: allUnlockedItems } = useExploreData(userData, '', '', eventItems)
+  const playerEvents = usePlayerEvents(String(userData.user.id))
+  const eventItems = (playerEvents.data?.content as ExploreItem[] | undefined) ?? EMPTY_EVENT_ITEMS
+  const { availableItems: allUnlockedItems, randomEvent, vsSeekerEvent } = useExploreCatalog(userData, eventItems)
   const [showDailyRefresh, setShowDailyRefresh] = useState(false)
+  const [showResearchRequests, setShowResearchRequests] = useState(false)
+  const [showMomBank, setShowMomBank] = useState(false)
+  const [showStampRally, setShowStampRally] = useState(false)
   const [blackoutShaking, setBlackoutShaking] = useState(false)
   const [goldenTapCount, setGoldenTapCount] = useState(0)
   const [goldenFlash, setGoldenFlash] = useState(false)
   const [eggRevealed, setEggRevealed] = useState(false)
   const goldenTapRef = useRef(0)
-  const [hasSyncedExpeditionReturn, setHasSyncedExpeditionReturn] =
-    useState(false)
+  const hasHandledExpeditionReturnRef = useRef(false)
+  const notificationVisitRef = useRef<boolean | null>(null)
+  const notificationItemRef = useRef<{ item: ExploreItem; voyage: VoyageNotificationLink } | null>(null)
 
+  const canRefreshDailies = userData.completedTasks.some((task) => task.taskId === 'tutorial-16')
+  const lastDailyRefresh = userData.user.lastDailyRefresh
   useEffect(() => {
+    if (!canRefreshDailies || isToday(lastDailyRefresh)) return
+    const isNotificationVisit = notificationVisitRef.current ||
+      readExploreNotificationTarget(new URLSearchParams(window.location.search)) !== null
     refreshDailyTasks()
       .then((res) => {
         if (res.success) {
-          setShowDailyRefresh(true)
-          refreshUser()
+          if (!isNotificationVisit) setShowDailyRefresh(true)
+          refreshUser(true, ['completedTasks', 'storyState'])
         }
       })
       .catch(console.error)
-  }, [refreshUser])
+  }, [canRefreshDailies, lastDailyRefresh, refreshUser, userData.snapshotAt])
 
   // 2. State Management (depends on unlocked items to determine valid categories)
   const {
@@ -178,9 +280,10 @@ function ExploreListContent({
     setAreaModalOpen,
     regionCategories,
     getFallbackLocation,
+    isCategoryLoaded,
     isSubCategoryLoaded, // We need this for music effect
     subCategoryStatuses,
-  } = useExploreState(allUnlockedItems, userData)
+  } = useExploreState(allUnlockedItems, userData, Boolean(playerEvents.data))
 
   const isTakeover = isSaffronTakeoverActive(userData.completedTasks || [])
   const setSaffronTakeover = useStoryStateStore((state) => state.setSaffronTakeover)
@@ -195,24 +298,68 @@ function ExploreListContent({
   }, [isTakeover, setSaffronTakeover])
 
   // 3. Filtered Data (for Grid)
-  const { filteredItems, randomEvent, vsSeekerEvent } = useExploreData(
-    userData,
-    displayCategory,
-    displaySubCategory,
-    eventItems,
-  )
+  const filteredItems = useFilteredExploreItems(allUnlockedItems, userData, displayCategory, displaySubCategory)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useSessionScrollPosition(scrollRef, isCategoryLoaded && isSubCategoryLoaded && !isTakeover
+    ? JSON.stringify(['explore', userData.user.id, displayCategory, displaySubCategory])
+    : null)
+  const stampState = getStampRallyState(userData.user.stampRally)
+  const stampCount = stampState?.card.stamps.length
+  const stampActivity = useMemo(() =>
+    getStampRallyExploreItem(userData.completedTasks, stampCount),
+  [userData.completedTasks, stampCount])
+  const isNewBark = displayCategory === 'Johto' && displaySubCategory === 'New Bark Town'
+  const pokemonCenterItems = useMemo(() =>
+    getPokemonCenterDailyItems(displayCategory, allUnlockedItems, stampActivity),
+  [displayCategory, allUnlockedItems, stampActivity])
+  const researchRequestsActivity = useMemo<ExploreItem | null>(() =>
+    userData.completedTasks.some((task) => task.taskId === EGG_MAN_TASK_ID && task.count > 0)
+      ? {
+          id: RESEARCH_REQUESTS_ID, type: 'task', name: 'Research Requests', category: 'Johto',
+          subCategory: 'New Bark Town', description: 'Trade field notes with Elm’s Lab.',
+          icon: RESEARCH_REQUESTS_ICON,
+          originalData: { background: RESEARCH_REQUESTS_BACKGROUND, repeatable: true },
+        }
+      : null,
+  [userData.completedTasks])
+  const momBankActivity = useMemo<ExploreItem | null>(() =>
+    userData.completedTasks.some((task) => task.taskId === MOM_BANK_TASK_ID && task.count > 0)
+      ? {
+          id: MOM_BANK_ACTIVITY_ID, type: 'task', name: MOM_BANK_NAME, category: 'Johto',
+          subCategory: 'New Bark Town', description: 'Check your savings and withdraw Pokédollars.',
+          icon: MOM_BANK_ICON,
+          originalData: { background: MOM_BANK_BACKGROUND, repeatable: true },
+        }
+      : null,
+  [userData.completedTasks])
+  const displayedItems = useMemo<ExploreItem[]>(() => {
+    if (!isNewBark) return filteredItems
+    return [
+      ...(researchRequestsActivity ? [researchRequestsActivity] : []),
+      ...(momBankActivity ? [momBankActivity] : []),
+      ...(stampActivity ? [stampActivity] : []),
+      ...filteredItems,
+    ]
+  }, [filteredItems, isNewBark, stampActivity, researchRequestsActivity, momBankActivity])
 
   // 4. Actions & Modals State
   const actions = useExploreActions(userData, refreshUser)
 
   // 5. Derived UI Data
+  const isDailies = activeCategory === 'Dailies'
+  const areaSelectorLocation = isDailies
+    ? getFallbackLocation(previousCategory, previousSubCategory)
+    : { category: activeCategory, subCategory: activeSubCategory }
   const regionData = getRegionData(
     displayCategory,
     displaySubCategory,
     regionCategories,
   )
-
-  const isDailies = activeCategory === 'Dailies'
+  const returnLocationData = getRegionData(
+    areaSelectorLocation.category,
+    areaSelectorLocation.subCategory,
+    regionCategories,
+  )
 
   const currentImage = isDailies
     ? '/backgrounds/chansey.avif'
@@ -220,7 +367,7 @@ function ExploreListContent({
   const currentTitle = isDailies ? 'Tasks & Rewards' : regionData.currentTitle
   const currentMusic = regionData.currentMusic
 
-  const { changeMusic: updateMusic } = useAudio()
+  const { changeMusic: updateMusic } = useAudioActions()
 
   useEffect(() => {
     if (!isSubCategoryLoaded) return
@@ -249,6 +396,14 @@ function ExploreListContent({
       }),
     [activeVoyages],
   )
+  // A result claimed in another window must not turn the linked result modal
+  // into an invitation to start a different run.
+  const linkedItem = notificationItemRef.current
+  const selectedDetails =
+    linkedItem && linkedItem.item === actions.selectedItem &&
+    !findCompletedNotificationVoyage(activeVoyages, linkedItem.voyage)
+      ? null
+      : actions.selectedItem
   const activeExpedition = (userData as any).activeExpedition || null
   const activeExpeditionConfig = activeExpedition
     ? expeditions.find((entry) => entry.id === activeExpedition.expeditionId)
@@ -277,54 +432,14 @@ function ExploreListContent({
       ? 'EXPEDITION STEP'
       : 'TASK'
 
-  useEffect(() => {
-    if (!getExpeditionReturn()) {
-      setHasSyncedExpeditionReturn(true)
-      return
-    }
-
-    let cancelled = false
-    setHasSyncedExpeditionReturn(false)
-
-    refreshUser()
-      .then(() => {
-        if (!cancelled) setHasSyncedExpeditionReturn(true)
-      })
-      .catch((error) => {
-        console.error('Failed to refresh expedition return state', error)
-        clearExpeditionReturn()
-        if (!cancelled) setHasSyncedExpeditionReturn(true)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [refreshUser])
-
-  useEffect(() => {
-    if (!hasSyncedExpeditionReturn) return
-
+  useLayoutEffect(() => {
+    if (hasHandledExpeditionReturnRef.current) return
     const returnExpeditionId = getExpeditionReturn()
-    if (!returnExpeditionId || actions.selectedItem) return
+    if (!returnExpeditionId) return
 
-    const expeditionItem = allUnlockedItems.find(
-      (item) => item.type === 'expedition' && item.id === returnExpeditionId,
-    )
-    const expeditionDefinition = expeditions.find(
-      (entry) => entry.id === returnExpeditionId,
-    )
-
-    clearExpeditionReturn()
-    if (expeditionItem) {
-      actions.setSelectedItem(expeditionItem)
-    } else if (expeditionDefinition) {
-      actions.setSelectedItem({
-        ...expeditionDefinition,
-        type: 'expedition',
-        originalData: expeditionDefinition,
-      } as any)
-    }
-  }, [activeExpedition, actions, allUnlockedItems, hasSyncedExpeditionReturn])
+    hasHandledExpeditionReturnRef.current = true
+    void actions.reopenExpeditionPanel(returnExpeditionId)
+  }, [actions.reopenExpeditionPanel])
 
   const trainerName = extendedUser.trainerName || 'Trainer'
   const selectionTaskItemForModal = actions.selectedTaskForCompletion
@@ -341,9 +456,6 @@ function ExploreListContent({
   const isSelectionTaskModalOpen =
     actions.isSelectionModalOpen && !!selectionTaskItemForModal
 
-  const areaSelectorLocation = isDailies
-    ? getFallbackLocation(previousCategory, previousSubCategory)
-    : { category: activeCategory, subCategory: activeSubCategory }
   const areaSelectorSubCategories = isDailies
     ? getSubCategoriesFor(areaSelectorLocation.category)
     : subCategories
@@ -352,6 +464,7 @@ function ExploreListContent({
     : subCategoryStatuses
 
   const openDailyChallenges = () => {
+    if (isDailies) return
     const currentLocation = getFallbackLocation(
       activeCategory,
       activeSubCategory,
@@ -361,6 +474,35 @@ function ExploreListContent({
     setActiveCategory('Dailies')
     setActiveSubCategory('')
   }
+
+  useLayoutEffect(() => {
+    if (notificationVisitRef.current !== null || !isCategoryLoaded || !isSubCategoryLoaded) return
+    const url = new URL(window.location.href)
+    const target = readExploreNotificationTarget(url.searchParams)
+    notificationVisitRef.current = target !== null
+    if (!target) return
+
+    // Consume the link so closing the dialog or returning to Explore does not
+    // reopen it. Another tap on the notice can navigate here again.
+    url.searchParams.delete('view')
+    url.searchParams.delete('voyage')
+    url.searchParams.delete('voyageEnd')
+    window.history.replaceState(window.history.state, '', url)
+    if (isTakeover) return
+
+    openDailyChallenges()
+    if (target.voyage && findCompletedNotificationVoyage(activeVoyages, target.voyage)) {
+      const card = activeVoyageCardItems.find(({ id }) => id === target.voyage?.voyageId)
+      if (card) {
+        const item = { ...card }
+        notificationItemRef.current = { item, voyage: target.voyage }
+        actions.setSelectedItem(item)
+      }
+    }
+  }, [
+    isCategoryLoaded, isSubCategoryLoaded, isTakeover,
+    activeVoyages, activeVoyageCardItems, actions.setSelectedItem, openDailyChallenges,
+  ])
 
   const triggerStruggleCompletion = async () => {
     if (!userData) return
@@ -378,7 +520,7 @@ function ExploreListContent({
         crypto.randomUUID(),
       )
       if (result.success) {
-        refreshUser()
+        refreshUser(true, ['completedTasks', 'storyState'])
       }
     } catch {
       // Struggle is a silent background completion; never surface errors.
@@ -424,6 +566,7 @@ function ExploreListContent({
       isTakeover,
       playerEvents.data,
       playerEvents.error,
+      playerEvents.retry,
       trainerName,
       userData,
     ],
@@ -443,6 +586,7 @@ function ExploreListContent({
           setBlackoutShaking(false)
         }
       }}
+      data-explore-ready={isCategoryLoaded && isSubCategoryLoaded ? 'true' : undefined}
       className={cn(
         'game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink',
         isTakeover &&
@@ -479,15 +623,6 @@ function ExploreListContent({
           currentTitle={currentTitle}
           activeCategory={displayCategory}
           activeSubCategory={displaySubCategory}
-          onOpenDailies={openDailyChallenges}
-          onReturnFromDailies={() => {
-            const previousLocation = getFallbackLocation(
-              previousCategory,
-              previousSubCategory,
-            )
-            setActiveCategory(previousLocation.category)
-            setActiveSubCategory(previousLocation.subCategory)
-          }}
           weatherSlot={
             userData.weatherSlot ||
             (userData.user as any).weatherSlot ||
@@ -532,14 +667,24 @@ function ExploreListContent({
 
       {/* Main Grid */}
       <div
+        ref={scrollRef}
         className={cn(
           'flex-1 min-h-0 overflow-y-auto px-4 md:px-6 pt-4',
           isTakeover &&
             'flex flex-col items-center justify-end gap-4 pt-0',
         )}
       >
+        <ExploreJournal
+          activeCategory={displayCategory}
+          userData={userData}
+          trainerName={trainerName}
+          trainerBackground={trainerBackground}
+          trainerIcon={trainerIcon}
+          playSelectSfx={actions.playSelectSfx}
+        />
         <ExploreGrid
-          filteredItems={filteredItems}
+          filteredItems={displayedItems}
+          pokemonCenterItems={pokemonCenterItems}
           randomEvent={isTakeover ? null : randomEvent}
           vsSeekerEvent={isTakeover ? null : vsSeekerEvent}
           eventsCard={eventsCard}
@@ -555,29 +700,109 @@ function ExploreListContent({
           onAction={actions.handleAction}
           playSelectSfx={actions.playSelectSfx}
           setActiveShop={actions.setActiveShop}
-          setSelectedItem={actions.setSelectedItem}
+          setSelectedItem={(item) => {
+            if (item.id === STAMP_RALLY_ACTIVITY_ID) setShowStampRally(true)
+            else if (item.id === RESEARCH_REQUESTS_ID) setShowResearchRequests(true)
+            else if (item.id === MOM_BANK_ACTIVITY_ID) setShowMomBank(true)
+            else actions.setSelectedItem(item)
+          }}
         />
       </div>
+
+      {researchRequestsActivity && isNewBark && showResearchRequests && (
+        <Suspense fallback={null}>
+          <ResearchRequestModal
+            onClose={() => setShowResearchRequests(false)}
+            onClaimed={() => {
+              void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
+            }}
+            renderHabitats={(formId) => {
+              const cards = getResearchRequestHabitatCards(allUnlockedItems, formId, userData)
+              return cards.length ? cards.map(({ entry, studies, availableNow, windows }) => (
+                <div key={entry.kind === 'group' ? entry.group.id : entry.item.id}>
+                  <ExploreCard
+                    entry={entry}
+                    visibleActions={studies}
+                    actionsDisabled={!availableNow || !!actions.loadingId}
+                    launchActionsDirectly
+                    trainerName={trainerName}
+                    userData={userData}
+                    activeVoyages={activeVoyages}
+                    activeExpedition={activeExpedition}
+                    onAction={actions.handleAction}
+                    playSelectSfx={actions.playSelectSfx}
+                    setActiveShop={actions.setActiveShop}
+                    setSelectedItem={actions.setSelectedItem}
+                  />
+                  {!availableNow && (
+                    <p className="px-2 pt-1 text-xs text-game-muted">
+                      {windows.length ? `Study hours: ${windows.join(' or ')}` : 'Not available right now.'}
+                    </p>
+                  )}
+                </div>
+              )) : <p className="px-2 text-sm text-game-muted">No matching Field Research is available right now.</p>
+            }}
+          />
+        </Suspense>
+      )}
+
+      {momBankActivity && isNewBark && showMomBank && (
+        <Suspense fallback={null}>
+          <MomBankModal
+            onClose={() => setShowMomBank(false)}
+            onChanged={() => {
+              void refreshUser(true, ['storyState']).catch(console.error)
+            }}
+          />
+        </Suspense>
+      )}
+
+      {stampActivity && (isNewBark || displayCategory === 'Dailies') && showStampRally && (
+        <Suspense fallback={null}>
+          <StampRallyModal
+            state={stampState}
+            onClose={() => setShowStampRally(false)}
+            onClaimed={() => {
+              void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Filter Bar */}
       {!isTakeover && (
         <FilterBar
           activeCategory={activeCategory}
           activeSubCategory={activeSubCategory}
+          returnLocationName={
+            areaSelectorLocation.subCategory || areaSelectorLocation.category
+          }
+          regionIcon={regionData.currentRegionIcon}
+          locationIcon={regionData.currentLocationIcon}
+          returnLocationIcon={returnLocationData.currentLocationIcon}
           onOpenRegionModal={() => setRegionModalOpen(true)}
           onOpenAreaModal={() => setAreaModalOpen(true)}
+          onOpenDailies={openDailyChallenges}
+          onReturnFromDailies={() => {
+            const previousLocation = getFallbackLocation(
+              previousCategory,
+              previousSubCategory,
+            )
+            setActiveCategory(previousLocation.category)
+            setActiveSubCategory(previousLocation.subCategory)
+          }}
         />
       )}
 
       {/* --- MODALS --- */}
 
       {/* Item Details Modals */}
-      {actions.selectedItem && (
+      {selectedDetails && (
         <Suspense fallback={null}>
           <ExploreDetailsModal
-            open={!!actions.selectedItem && !isSelectionTaskModalOpen}
+            open={!isSelectionTaskModalOpen}
             onOpenChange={(open) => !open && actions.setSelectedItem(null)}
-            item={actions.selectedItem}
+            item={selectedDetails}
             userData={userData}
             trainerName={trainerName}
             activeVoyages={activeVoyages}
@@ -639,29 +864,42 @@ function ExploreListContent({
         </Suspense>
       )}
 
-      <ShopModal
-        shop={actions.activeShop}
-        open={!!actions.activeShop}
-        onOpenChange={(open) => !open && actions.setActiveShop(null)}
-      />
+      {actions.rarePokemonLossWarning}
 
-      <VoyageSelectionModal
-        voyage={actions.activeVoyage}
-        activeVoyageData={
-          actions.activeVoyage
-            ? activeVoyages.find((v) => v.voyageId === actions.activeVoyage!.id)
-            : undefined
-        }
-        open={!!actions.activeVoyage}
-        onOpenChange={(open) => !open && actions.setActiveVoyage(null)}
-        userData={userData}
-        onSuccess={(result) => {
-          refreshUser()
-          actions.setActiveVoyage(null)
-          actions.setSelectedItem(null)
-          actions.setVoyageRewardResult(result) // Show reward overlay
-        }}
-      />
+      {actions.activeShop && (
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <ShopModal
+            shop={actions.activeShop}
+            open
+            onOpenChange={(open) => !open && actions.setActiveShop(null)}
+          />
+        </Suspense>
+      )}
+
+      {actions.activeVoyage && (
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <VoyageSelectionModal
+            key={actions.activeVoyage.id}
+            voyage={actions.activeVoyage}
+            activeVoyageData={activeVoyages.find((v) => v.voyageId === actions.activeVoyage?.id)}
+            open
+            onOpenChange={(open) => !open && actions.setActiveVoyage(null)}
+            userData={userData}
+            onSuccess={(result) => {
+              refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(
+                  (result as any)?.rewards || (result as any)?.summary,
+                  { baseDomains: ['inventory', 'completedTasks'] },
+                ),
+              )
+              actions.setActiveVoyage(null)
+              actions.setSelectedItem(null)
+              actions.setVoyageRewardResult(result)
+            }}
+          />
+        </Suspense>
+      )}
 
       <RewardResultOverlay
         result={actions.completionResult}
@@ -726,6 +964,10 @@ function ExploreListContent({
         const expeditionLabelTitle = expedition?.chronicle
           ? 'Chronicle'
           : 'Expedition'
+        const completionMessage =
+          typeof expedition?.chronicle === 'object'
+            ? expedition.chronicle.completionMessage
+            : undefined
 
         return (
           <RewardResultOverlay
@@ -736,7 +978,10 @@ function ExploreListContent({
               actions.setSelectedItem(null)
             }}
             title={`${expeditionLabel} COMPLETE`}
-            message={`${expeditionLabelTitle} rewards claimed`}
+            message={
+              completionMessage ??
+              `${expeditionLabelTitle} rewards claimed`
+            }
             icon={
               expedition?.icon || { type: 'item', id: 'mt-moon-expedition-map' }
             }
@@ -746,22 +991,36 @@ function ExploreListContent({
         )
       })()}
 
-      <TaskExitDialog
-        data={actions.exitModalData}
-        open={actions.isExitModalOpen}
-        onOpenChange={(open) => {
-          actions.setIsExitModalOpen(open)
-          if (!open) {
-            actions.setIsChatExitBackdropOpen(false)
-            const expeditionId = getExpeditionReturn()
-            if (expeditionId) {
-              void actions.reopenExpeditionPanel(expeditionId)
-            } else {
-              actions.setSelectedItem(null)
-            }
-          }
-        }}
-      />
+      {actions.taskCutscene?.cutscene === JOHTO_SHADOW_EGG_CUTSCENE.id && (
+        <Suspense fallback={null}>
+          <EggHatchOverlay
+            rarity={JOHTO_SHADOW_EGG_CUTSCENE.rarity}
+            reveal={JOHTO_SHADOW_EGG_CUTSCENE}
+            onComplete={() => void actions.completeTaskCutscene()}
+          />
+        </Suspense>
+      )}
+
+      {actions.isExitModalOpen && actions.exitModalData && (
+        <Suspense fallback={null}>
+          <TaskExitDialog
+            data={actions.exitModalData}
+            open={actions.isExitModalOpen}
+            onOpenChange={(open) => {
+              actions.setIsExitModalOpen(open)
+              if (!open) {
+                actions.setIsChatExitBackdropOpen(false)
+                const expeditionId = getExpeditionReturn()
+                if (expeditionId) {
+                  void actions.reopenExpeditionPanel(expeditionId)
+                } else {
+                  actions.setSelectedItem(null)
+                }
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
       {actions.isChatExitBackdropOpen && (
         <div
@@ -800,9 +1059,11 @@ function ExploreListContent({
       </AlertDialog>
 
       {actions.enterModalTask?.enterModal && (
-        <TaskEnterDialog
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <TaskEnterDialog
           taskId={actions.enterModalTask.id}
           steps={actions.enterModalTask.enterModal}
+          blockedSuccessMessage={getTaskEnterBlockedMessage(userData, actions.enterModalTask)}
           open={actions.isEnterModalOpen}
           onOpenChange={(open) => {
             actions.setIsEnterModalOpen(open)
@@ -867,6 +1128,16 @@ function ExploreListContent({
                   ...(userData?.completedTasks || []),
                   { taskId: task.id },
                 ])
+                const invalidated = deriveInvalidatedDomainsFromRewardSummary(
+                  result.rewards,
+                  {
+                    baseDomains: isExpeditionTaskFlow
+                      ? ['completedTasks', 'storyState', 'activeExpedition']
+                      : ['completedTasks', 'storyState'],
+                    criteria: task.criteria,
+                    expeditionProgress: result.expeditionProgress,
+                  },
+                )
                 if (
                   !isExpeditionTaskFlow &&
                   takeoverStarted &&
@@ -877,26 +1148,25 @@ function ExploreListContent({
                   actions.setCompletionResult(null)
                   actions.setIsEnterModalOpen(false)
                   actions.setEnterModalTask(null)
-                  await refreshUser()
+                  await refreshUser(true, invalidated)
                   return
                 }
                 if (
                   !isExpeditionTaskFlow &&
-                  task.chat &&
-                  task.exitModal
+                  usesDirectChatExit(task)
                 ) {
                   actions.setExitModalData(task.exitModal)
                   actions.setIsChatExitBackdropOpen(true)
                   actions.setIsExitModalOpen(true)
                   actions.setIsEnterModalOpen(false)
                   actions.setEnterModalTask(null)
-                  await refreshUser()
+                  await refreshUser(true, invalidated)
                   return
                 }
                 actions.setCompletionResult(result)
                 actions.setIsEnterModalOpen(false)
                 actions.setEnterModalTask(null)
-                await refreshUser()
+                await refreshUser(true, invalidated)
               } else {
                 actions.setIsEnterModalOpen(false)
                 actions.setEnterModalTask(null)
@@ -914,69 +1184,94 @@ function ExploreListContent({
             }
           }}
           onFail={actions.handleEnterModalFail}
-        />
+          />
+        </Suspense>
       )}
 
       {actions.rivalSelectionTask && (
-        <RivalSelectionDialog
-          taskId={actions.rivalSelectionTask.id}
-          open={actions.isRivalSelectionOpen}
-          onOpenChange={(open) => {
-            actions.setIsRivalSelectionOpen(open)
-            if (!open) {
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <RivalSelectionDialog
+            taskId={actions.rivalSelectionTask.id}
+            open={actions.isRivalSelectionOpen}
+            onOpenChange={(open) => {
+              actions.setIsRivalSelectionOpen(open)
+              if (!open) {
+                actions.setRivalSelectionTask(null)
+                actions.setExpeditionEnterModalTaskId(null)
+              }
+            }}
+            onSuccess={async (result) => {
+              const task = actions.rivalSelectionTask
+              const isExpeditionTaskFlow =
+                !!task && actions.expeditionEnterModalTaskId === task.id
+
+              if (isExpeditionTaskFlow) {
+                actions.setSelectedItem(null)
+                actions.setLastCompletedTask(task)
+                actions.setCompletionResult({
+                  success: true,
+                  message: `${result.rivalName || 'Your rival'} was selected.`,
+                  expeditionProgress: result.expeditionProgress,
+                })
+              } else {
+                actions.setSelectedItem(null)
+              }
+
               actions.setRivalSelectionTask(null)
               actions.setExpeditionEnterModalTaskId(null)
-            }
-          }}
-          onSuccess={async (result) => {
-            const task = actions.rivalSelectionTask
-            const isExpeditionTaskFlow =
-              !!task && actions.expeditionEnterModalTaskId === task.id
-
-            if (isExpeditionTaskFlow) {
-              actions.setSelectedItem(null)
-              actions.setLastCompletedTask(task)
-              actions.setCompletionResult({
-                success: true,
-                message: `${result.rivalName || 'Your rival'} was selected.`,
-                expeditionProgress: result.expeditionProgress,
-              })
-            } else {
-              actions.setSelectedItem(null)
-            }
-
-            actions.setRivalSelectionTask(null)
-            actions.setExpeditionEnterModalTaskId(null)
-            refreshUser()
-          }}
-        />
+              refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(undefined, {
+                  baseDomains: ['completedTasks', 'storyState', 'rivalTrainer'],
+                  expeditionProgress: result.expeditionProgress,
+                }),
+              )
+            }}
+          />
+        </Suspense>
       )}
 
-      <DailyRefreshModal
-        open={showDailyRefresh}
-        onOpenChange={setShowDailyRefresh}
-        onLetsGo={openDailyChallenges}
-      />
+      {showDailyRefresh && (
+        <Suspense fallback={null}>
+          <DailyRefreshModal
+            open={showDailyRefresh}
+            onOpenChange={setShowDailyRefresh}
+            onLetsGo={openDailyChallenges}
+          />
+        </Suspense>
+      )}
 
       {userData?.user && (
         <>
-          <PvpModal
-            open={actions.showPvpModal}
-            onOpenChange={actions.setShowPvpModal}
-            configId={actions.pvpConfigId || ''}
-            userId={userData.user.id}
-          />
-          <PvpQueueModal
-            open={actions.showQueueModal}
-            onOpenChange={actions.setShowQueueModal}
-            configId={actions.pvpConfigId || ''}
-            userId={userData.user.id}
-          />
-          <TcgPvpModal
-            open={actions.showTcgPvpModal}
-            onOpenChange={actions.setShowTcgPvpModal}
-            encounterId={actions.tcgPvpConfigId || ''}
-          />
+          {actions.showPvpModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <PvpModal
+                open={actions.showPvpModal}
+                onOpenChange={actions.setShowPvpModal}
+                configId={actions.pvpConfigId || ''}
+                userId={userData.user.id}
+              />
+            </Suspense>
+          )}
+          {actions.showQueueModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <PvpQueueModal
+                open={actions.showQueueModal}
+                onOpenChange={actions.setShowQueueModal}
+                configId={actions.pvpConfigId || ''}
+                userId={userData.user.id}
+              />
+            </Suspense>
+          )}
+          {actions.showTcgPvpModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <TcgPvpModal
+                open={actions.showTcgPvpModal}
+                onOpenChange={actions.setShowTcgPvpModal}
+                encounterId={actions.tcgPvpConfigId || ''}
+              />
+            </Suspense>
+          )}
         </>
       )}
     </div>

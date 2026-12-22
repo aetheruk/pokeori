@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { createInitialPowersState } from '@/data/powers'
 import { getMove } from '@/data/moves'
+import { items } from '@/data/items'
+import researchRewards from '@/data/pokemon-research-level-rewards.json'
+import { canPokemonUseMove } from '@/utilities/pokemon/pokemon-moves'
+import { applyPveEnemyDamage } from '@/utilities/battle/engine/pve-turn'
+import { applyRepeatedHitDamage } from '@/utilities/battle/multi-hit'
 import {
   advancePvpPowerStateForTurn,
   applyDimensionalChargeForResult,
@@ -11,7 +16,7 @@ import {
   resolvePvpSwap,
 } from '@/utilities/battle/engine/pvp-turn'
 import { resolvePvpTurn } from '@/app/(frontend)/game/battles/pvp/resolution'
-import { applySecondaryStatusesFromMove } from '@/utilities/battle/secondary-statuses'
+import { applySecondaryStatusesFromMove, processSecondaryStatusesForTurnEnd } from '@/utilities/battle/secondary-statuses'
 import { applyHeldItemIfTriggered } from '@/utilities/battle/held-items'
 import type { BattlePokemon, BattleState } from '@/utilities/battle/types'
 import { getMoveHealAmount } from '@/utilities/battle/move-effects'
@@ -69,6 +74,136 @@ function makeBattleState(): BattleState {
   }
 }
 
+test('Shell Bell restores HP on a successful PvP attack, not an immune hit', () => {
+  const state = makeBattleState()
+  state.isPvp = true
+  const [attacker] = state.playerTeam
+  const [defender] = state.enemyTeam
+  attacker.heldItemId = 'shell-bell'
+  attacker.types = ['Normal']
+  attacker.currentHp = 40
+  defender.currentHp = 17
+  defender.types = ['Normal']
+  const move = { stance: 'power', selectedType: 'normal' } as const
+  const hit = () => resolvePvpCombat({
+    state, attacker, defender, move, attackerSide: 'player', attackerName: 'Player',
+    playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
+  })
+  const result = hit()
+  expect(defender.currentHp).toBeLessThan(17)
+  expect(attacker.currentHp).toBe(40 + Math.max(1, Math.floor((17 - defender.currentHp) / 8)))
+  expect(result.message).toContain('Shell Bell')
+  attacker.currentHp = 40
+  defender.currentHp = 17
+  defender.types = ['Ghost']
+  expect(hit().dmg).toBe(0)
+  expect(attacker.currentHp).toBe(40)
+})
+
+test('a Ground move cannot damage or apply its added effect through Air Balloon', () => {
+  const state = makeBattleState()
+  state.isPvp = true
+  const attacker = state.playerTeam[0]
+  const defender = state.enemyTeam[0]
+  defender.heldItemId = 'air-balloon'
+  const move = { stance: 'speed', specialMoveId: 'bulldoze', selectedType: 'ground' } as const
+  const result = resolvePvpCombat({
+    state, attacker, defender, move, attackerSide: 'player', attackerName: 'Player',
+    playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
+  })
+  expect(defender.currentHp).toBe(defender.maxHp)
+  expect(result.message).toContain('Air Balloon')
+  expect(defender.statStages?.speed ?? 0).toBe(0)
+  expect(defender.itemCharge ?? 0).toBe(0)
+})
+
+describe('Mirror Wing', () => {
+  const mirror = getMove('mirror-wing')!
+  const tm = 'tm-mirror-wing'
+  const activate = (state: BattleState, sourceSide: 'player' | 'enemy' = 'player') => {
+    const [attacker, defender] = sourceSide === 'player'
+      ? [state.playerTeam[0], state.enemyTeam[0]]
+      : [state.enemyTeam[0], state.playerTeam[0]]
+    const move = { stance: 'tech', specialMoveId: mirror.id } as const
+    resolvePvpCombat({
+      state, attacker, defender, move, attackerSide: sourceSide, attackerName: 'Trainer',
+      playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
+    })
+    expect(attacker.secondaryStatuses?.[0]).toMatchObject({ id: mirror.id, remainingTurns: 3 })
+  }
+
+  test('requires the Flying TM and supports only the authored regional bird families; Research never grants it', () => {
+    expect(items.find(({ id }) => id === tm)).toMatchObject({ unique: true, spriteId: 'tm-flying', moveId: mirror.id })
+    expect(JSON.stringify(researchRewards)).not.toContain(tm)
+    expect(mirror.formId).toEqual([
+      '16', '17', '18', '10073', '163', '164', '276', '277', '396', '397', '398',
+      '519', '520', '521', '661', '662', '663', '731', '732', '733', '821', '822', '823', '940', '941',
+    ])
+    const canUse = (pokemonFormId: string, count: number) =>
+      canPokemonUseMove({ move: mirror, pokemonFormId, pokemonTypes: ['flying'], inventory: { [tm]: count } })
+    expect(mirror.formId?.every((form) => canUse(form, 1))).toBe(true)
+    expect(canUse('940', 0)).toBe(false)
+    expect(canUse('144', 1)).toBe(false)
+  })
+
+  test('returns Electric damage for exactly three turns, not other damage, and does not bounce twice', () => {
+    const state = makeBattleState()
+    const [bird, attacker] = [state.playerTeam[0], state.enemyTeam[0]]
+    activate(state)
+    activate(state, 'enemy')
+    const attack = { state, attacker, defender: bird, defenderSide: 'player' as const, baseDamage: 13 }
+    expect(applyRepeatedHitDamage({ ...attack, attackType: 'water' }).damage).toBe(13)
+    expect(applyRepeatedHitDamage({ ...attack, attackType: 'electric', baseDamage: 0 }).reflected).toBeUndefined()
+    for (let turn = 0; turn < 3; turn++) {
+      expect(applyRepeatedHitDamage({ ...attack, attackType: 'Electric', hitCount: 3 })).toMatchObject({
+        damage: 0, reflected: true,
+      })
+      expect(bird.currentHp).toBe(87)
+      expect(attacker.currentHp).toBe(100 - 13 * (turn + 1))
+      processSecondaryStatusesForTurnEnd(state)
+      state.turn++
+    }
+    expect(applyRepeatedHitDamage({ ...attack, attackType: 'electric' }).damage).toBe(13)
+    expect(bird.currentHp).toBe(74)
+  })
+
+  test('PvP reflects a damaging move without applying its status; a status-only move is not reflected', () => {
+    const state = makeBattleState()
+    const bird = state.playerTeam[0]
+    bird.types = ['Flying']
+    const attacker = state.enemyTeam[0]
+    activate(state)
+    const attack = (specialMoveId: string) => resolvePvpCombat({
+      state, attacker, defender: bird, attackerSide: 'enemy', attackerName: 'Trainer',
+      move: { stance: 'tech', specialMoveId }, playerMove: { stance: 'tech' },
+      enemyMove: { stance: 'tech', specialMoveId }, currentTurn: state.turn, random: () => 0,
+    })
+    expect(attack('nuzzle')).toMatchObject({ dmg: 0, message: expect.stringContaining('Mirror Wing reflected') })
+    expect(bird.status).toBeUndefined()
+    expect(bird.currentHp).toBe(100)
+    expect(attacker.currentHp).toBeLessThan(100)
+    const hp = attacker.currentHp
+    expect(attack('thunder-wave').message).not.toContain('reflected')
+    expect(bird.status?.id).toBe('paralysis')
+    expect(attacker.currentHp).toBe(hp)
+  })
+
+  test('PvE reflects an Electric stance hit and can knock out the original attacker', () => {
+    const state = makeBattleState()
+    const playerMon = state.playerTeam[0]
+    const enemyMon = state.enemyTeam[0]
+    enemyMon.currentHp = 9
+    activate(state)
+    expect(applyPveEnemyDamage({
+      state, playerMon, enemyMon, enemyDamage: 21, enemyAttackType: 'electric',
+      enemyStance: 'tech', random: () => 0.99,
+    })).toMatchObject({ enemyDamage: 0, reflected: true })
+    expect(enemyMon.currentHp).toBe(0)
+    expect(playerMon.currentHp).toBe(100)
+    expect(state.moveHistory?.damage?.lastTakenBySide?.enemy).toMatchObject({ moveId: mirror.id, damage: 9 })
+  })
+})
+
 function withFailOnStance<T extends 'loss' | 'tie'>(
   moveId: string,
   failOnStance: T,
@@ -92,6 +227,33 @@ function withFailOnStance<T extends 'loss' | 'tie'>(
 }
 
 describe('PVP turn engine helpers', () => {
+  test('Mirror Move copies the opposing player’s last completed move in PvP singles', async () => {
+    const state = makeBattleState()
+    state.isPvp = true
+    const player = state.playerTeam[0]
+    const enemy = state.enemyTeam[0]
+    player.currentHp = player.maxHp = 999
+    enemy.currentHp = enemy.maxHp = 999
+    const mirror = { stance: 'tech', specialMoveId: 'mirror-move' } as const
+    const basic = { stance: 'tech', attackType: 'normal' } as const
+    const options = { persist: false, random: () => 0.1 }
+
+    await resolvePvpTurn(state, mirror, { stance: 'tech', specialMoveId: 'flamethrower' }, options)
+    expect(state.history[0].message).toContain('Mirror Move failed')
+    expect(enemy.currentHp).toBe(999)
+    expect(state.moveHistory?.lastSuccessful?.enemy?.moveId).toBe('flamethrower')
+
+    await resolvePvpTurn(state, mirror, basic, options)
+    expect(state.history[0].message).toContain('Mirror Move called Flamethrower')
+    expect(enemy.currentHp).toBeLessThan(999)
+    expect(state.moveHistory?.lastSuccessful?.player?.moveId).toBe('flamethrower')
+
+    const before = enemy.currentHp
+    await resolvePvpTurn(state, mirror, basic, options)
+    expect(state.history[0].message).toContain('Mirror Move failed')
+    expect(enemy.currentHp).toBe(before)
+  })
+
   test('Shadow Pokemon both act and take one eighth maximum HP damage at turn end', async () => {
     const state = makeBattleState()
     state.playerTeam[0].isShadow = true

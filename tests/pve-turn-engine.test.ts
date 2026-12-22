@@ -111,6 +111,14 @@ function makeState(player: BattlePokemon, enemy: BattlePokemon): BattleState {
 }
 
 describe('PVE turn engine helpers', () => {
+  test('Shell Bell uses HP actually removed, not overkill damage', () => {
+    const playerMon = makePokemon({ currentHp: 40, heldItemId: 'shell-bell' })
+    const enemyMon = makePokemon({ currentHp: 17 })
+    const result = applyPveDamageExchange({ playerMon, enemyMon, playerDamage: 90, enemyDamage: 0 })
+    expect(enemyMon.currentHp).toBe(0)
+    expect(playerMon.currentHp).toBe(42)
+    expect(result.messages.some((message) => message.includes('Shell Bell'))).toBe(true)
+  })
   test('resolves stance and z-move multipliers', () => {
     const normal = resolvePveTurnMultipliers({
       playerStance: 'power',

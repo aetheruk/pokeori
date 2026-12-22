@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { Button } from '@/components/ui/button'
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import {
@@ -46,6 +47,36 @@ function formatPrizePercentage(percentage: number) {
   if (percentage >= 1) return percentage.toFixed(1)
   if (percentage >= 0.1) return percentage.toFixed(2)
   return percentage.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
+}
+
+function PrizeWheelSlotIcon({
+  slot,
+  className,
+}: {
+  slot: PrizeWheelSlot
+  className: string
+}) {
+  if (slot.id === 'shiny-egg') {
+    return (
+      <PokemonRarityEggSprite
+        rarity="shiny"
+        alt={slot.label}
+        className={className}
+        sizes="48px"
+      />
+    )
+  }
+
+  return (
+    <TaskIconDisplay
+      icon={
+        typeof slot.icon === 'string'
+          ? { type: 'item', id: slot.icon }
+          : slot.icon || { type: 'lucide', id: 'star' }
+      }
+      className={className}
+    />
+  )
 }
 
 function PrizesModal({ slots }: { slots: PrizeWheelSlot[] }) {
@@ -83,14 +114,7 @@ function PrizesModal({ slots }: { slots: PrizeWheelSlot[] }) {
                     className="flex h-10 w-10 items-center justify-center rounded bg-game-canvas p-1"
                     style={{ borderBottom: `2px solid ${slot.color}` }}
                   >
-                    <TaskIconDisplay
-                      icon={
-                        typeof slot.icon === 'string'
-                          ? { type: 'item', id: slot.icon }
-                          : slot.icon || { type: 'lucide', id: 'star' }
-                      }
-                      className="w-full h-full"
-                    />
+                    <PrizeWheelSlotIcon slot={slot} className="w-full h-full" />
                   </div>
                 </div>
 
@@ -117,7 +141,7 @@ export function PrizeWheelGame({
   initialState,
 }: PrizeWheelGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
   const { user, refreshUser } = useUser()
@@ -241,6 +265,7 @@ export function PrizeWheelGame({
         ((claimRes.summary.items && claimRes.summary.items.length > 0) ||
           (claimRes.summary.currency && claimRes.summary.currency.length > 0) ||
           (claimRes.summary.pokemon && claimRes.summary.pokemon.length > 0) ||
+          (claimRes.summary.eggs && claimRes.summary.eggs.length > 0) ||
           (claimRes.summary.cards && claimRes.summary.cards.length > 0))
 
       if (hasRewards) {
@@ -434,14 +459,7 @@ export function PrizeWheelGame({
                   }}
                 >
                   <div className="relative h-9 w-9 drop-shadow-md">
-                    <TaskIconDisplay
-                      icon={
-                        (typeof slot.icon === 'string'
-                          ? { type: 'item', id: slot.icon }
-                          : slot.icon) || { type: 'lucide', id: 'star' }
-                      }
-                      className="w-full h-full"
-                    />
+                    <PrizeWheelSlotIcon slot={slot} className="w-full h-full" />
                   </div>
                   {showSlotLabels ? (
                     <span className="max-w-16 text-center text-[10px] font-black leading-none drop-shadow-md">

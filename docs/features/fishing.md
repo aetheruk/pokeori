@@ -1,5 +1,7 @@
 # Fishing hook and item tables
 
+Dark Cave (West) and (East) share an underground pool backdrop in the fishing minigame. Their Explore cards keep the existing cave art.
+
 Release 0.51.49 introduced the global item tables and hook balance. Release 0.51.50 reduces Golden Scale boosts and replaces full-net loss on missed hooks with a single random slot loss. Eligible special location item pools still override global item drops and fall back to global tables only when exhausted.
 
 ## Hook balance

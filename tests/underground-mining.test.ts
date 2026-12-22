@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
-import { testUndergroundMiningEntries } from '@/data/games/underground-mining/entries/test'
+import { undergroundMiningTestFixture } from './fixtures/underground-mining-test-entry'
 import { validateGameItem } from '@/data/games/schemas'
 import {
   applyUndergroundMiningStrike,
@@ -21,7 +21,7 @@ const settings: UndergroundMiningSettings = {
 
 test('the schema accepts boolean complete policies and rejects non-booleans', () => {
   const encounter = {
-    ...testUndergroundMiningEntries[0],
+    ...undergroundMiningTestFixture,
     gameType: 'underground-mining',
   }
   for (const complete of [true, false, undefined]) {

@@ -1,12 +1,15 @@
+import { isRoamingLegendaryActivity } from '@/data/roaming-legendaries'
 import { useMemo } from 'react'
 import { getDailyTaskTitle } from '@/utilities/tasks/daily-task-title'
 // Data Imports
 import { battles } from '@/data/battles'
 import { expeditions } from '@/data/expeditions'
 import { fieldResearchGames, miniGames } from '@/data/games'
+import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-roots'
+import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
 import { locations } from '@/data/locations'
 import { shops } from '@/data/shops'
-import { tasks } from '@/data/tasks'
+import tasks from '@/data/explore-tasks.json'
 import { voyages } from '@/data/voyages'
 import type { RequirementData } from '@/utilities/requirements'
 import { checkRequirement } from '@/utilities/requirements'
@@ -63,6 +66,7 @@ const STATIC_EXPLORE_ITEMS: ExploreItem[] = [
     originalData: expedition,
   })),
   ...tasks.map((t) => ({
+    deferredTask: true,
     ...t,
     type: 'task' as const,
     originalData: t,
@@ -131,11 +135,9 @@ export function shouldHideIncompleteSecretTask(
   return !completedTaskIds.has(item.id)
 }
 
-export function useExploreData(
+export function useExploreCatalog(
   userData: RequirementData | null,
-  activeCategory: string,
-  activeSubCategory: string,
-  eventItems: ExploreItem[] = [],
+  eventItems: ExploreItem[],
 ) {
   // Combined Data
   const allItems: ExploreItem[] = useMemo(() => {
@@ -180,7 +182,7 @@ export function useExploreData(
       visited.add(item.id)
 
       // Filter out Secret category items (never show on explore list)
-      if (item.category === 'Secret') return false
+      if (item.category === 'Secret' || isRoamingLegendaryActivity(item.id)) return false
 
       const originalData = item.originalData as {
         expeditionOnly?: boolean
@@ -260,12 +262,16 @@ export function useExploreData(
     const unlocked = allItems.filter((item) => isItemUnlocked(item))
 
     // Second pass: Filter out items overwritten by other UNLOCKED items
-    const valid = unlocked.filter((item) => {
-      const isOverridden = unlocked.some((other) => other.overrides === item.id)
-      return !isOverridden
-    })
+    const overridden = new Set(unlocked.map((other) => other.overrides))
+    const valid = unlocked.filter((item) => !overridden.has(item.id))
 
-    return valid
+    if (!checkRequirement(userData, sagelySuccessCompleted)) return valid
+
+    return valid.map((item) => {
+      if (item.type !== 'game' || item.id !== NEW_ROOTS_CHALLENGE_ID) return item
+      const game = { ...item.originalData, ...getNewRootsChallengeConfig(true) }
+      return { ...item, ...game, originalData: game }
+    })
   }, [userData, allItems])
 
   // Random Event logic
@@ -368,8 +374,16 @@ export function useExploreData(
     }
   }, [userData])
 
-  // Final Filter
-  const filteredItems = useMemo(() => {
+  return { availableItems, randomEvent, vsSeekerEvent }
+}
+
+export function useFilteredExploreItems(
+  availableItems: ExploreItem[],
+  userData: RequirementData | null,
+  activeCategory: string,
+  activeSubCategory: string,
+) {
+  return useMemo(() => {
     return availableItems.filter((item) => {
       // Filter out items that are marked as Random Events (they show in their own section)
       if (item.originalData.isRandomEvent) return false
@@ -407,11 +421,4 @@ export function useExploreData(
     })
   }, [availableItems, activeCategory, activeSubCategory, userData])
 
-  return {
-    allItems,
-    availableItems,
-    filteredItems,
-    randomEvent,
-    vsSeekerEvent,
-  }
 }

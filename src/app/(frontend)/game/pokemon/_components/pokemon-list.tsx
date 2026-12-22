@@ -1,5 +1,7 @@
 'use client'
 
+import { createLatestRequest } from '@/utilities/latest-request'
+import { fetchPokemonBoxInitialState, fetchPokemonBoxPage } from '@/utilities/pokemon/box-client'
 import {
   Box,
   Check,
@@ -13,7 +15,6 @@ import {
   Plus,
   Square,
   Swords,
-  Timer,
   Trash2,
   Triangle,
 } from 'lucide-react'
@@ -36,11 +37,9 @@ import {
   useSortable,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useHaptics } from '@haptics/react'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type PropsWithChildren,
   useCallback,
@@ -52,10 +51,15 @@ import {
 } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
+import {
+  MAIN_BOX_CACHE_KEY,
+  POKEMON_BOX_STALE_MS,
+  useGameAccountStore,
+} from '@/app/(frontend)/store/game-account-store'
+import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
@@ -74,19 +78,20 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { Label } from '@/components/ui/label'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
-import { items } from '@/data/items'
+import { useGameActions, useCollectionData } from '@/context/UserContext'
+import { inventoryIndex } from '@/utilities/inventory-index'
+import { getItemById } from '@/data/items'
+import { isFreshServerSnapshot } from '@/utilities/game-data-snapshot'
 import type { PokemonData } from '@/data/pokemon-data'
 import pokemonData from '@/data/pokemon-data'
-import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/utils'
 import type { Pokemon } from '@/payload-types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
-import {
-  getPokemonRarityEffect,
-  resolvePokemonRarity,
-} from '@/utilities/pokemon/rarity-effects'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
+import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import {
   isValidBattleTeamPosition,
   MAX_BATTLE_TEAM_SIZE,
@@ -98,11 +103,11 @@ import {
   isPokemonTargetedInventoryItem,
 } from '@/utilities/pokemon/item-usability'
 import { getPokemonLevelCap } from '@/utilities/pokemon/experience'
+import { hasPendingResearchTmUnlock } from '@/utilities/research/research-levels'
 import {
   applyItemToPokemon,
   createBox,
   deleteBox,
-  getPokemon,
   identifyPokemon,
   hatchEgg,
   releasePokemonBulk,
@@ -110,37 +115,18 @@ import {
   renameBox,
   setPokemonRosterRole,
 } from '../actions'
-import { PokemonDetailsDialog } from './pokemon-details-dialog'
-import { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
-import { getPokemonBoxInitialState } from '../actions/box'
+import { BoxDetailsTrigger } from './box-details-trigger'
+import { EggCard, EggHatchOverlay, type BoxEgg } from './box-egg'
+import { BoxTileBackground } from './box-tile-background'
+import type { GridAdventurePartyManager } from '../../research/encounter/grid-adventure-party-manager'
 
 const POKEMON_BOX_PAGE_SIZE = 18
 const BOX_DROP_ZONE_ID = 'pokemon-box-drop-zone'
 const PARTNER_DRAG_PREFIX = 'partner:'
 
-function normalizePokemonBackgroundPath(path?: string | null) {
-  if (!path) return null
-
-  const filename = path.split('/').pop()
-  if (!filename) return null
-
-  return `/backgrounds/${filename
-    .replace(/\.(png|jpe?g|webp)$/i, '.avif')
-    .replaceAll('_', '-')}`
-}
-
 type RosterSelection =
   | { role: 'battle-team' }
   | { role: 'companion' }
-
-type BoxEgg = {
-  id: string
-  foundAt: string
-  hatchAt: string
-  rarity?: string | null
-  sourceLocation?: string | null
-  sourceBackground?: string | null
-}
 
 type InitialPokemonBoxState = {
   docs: Pokemon[]
@@ -150,55 +136,139 @@ type InitialPokemonBoxState = {
   totalPokemonCount: number
   battleTeam: Pokemon[]
   companion: Pokemon | null
+  readStartedAt?: string
+}
+
+const EMPTY_BOX_STATE: InitialPokemonBoxState = {
+  docs: [],
+  hasNextPage: false,
+  nextPage: null,
+  eggs: [],
+  totalPokemonCount: 0,
+  battleTeam: [],
+  companion: null,
 }
 
 export function PokemonList({
   initialBoxState,
 }: {
-  initialBoxState: InitialPokemonBoxState
+  initialBoxState?: InitialPokemonBoxState
 }) {
-  const { user, gameData, refreshUser } = useUser()
-  const { trigger: triggerHaptic } = useHaptics()
+  const { user, gameData } = useCollectionData()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectForItem = searchParams.get('selectFor')
-  const itemToUse = selectForItem
-    ? items.find((i) => i.id === selectForItem)
-    : null
+  const itemToUse = selectForItem ? getItemById(selectForItem) ?? null : null
   const isSelectingPokemonForItem = !!itemToUse
   const selectedItemUsesDetailsDialog = Boolean(
     itemToUse?.effects?.maximizeOneIv || itemToUse?.effects?.fusePokemon,
   )
 
-  const [isPanelExpanded, setIsPanelExpanded] = useState(false)
-  const [isBattleTeamManagerOpen, setIsBattleTeamManagerOpen] = useState(false)
-  const [rosterSelectedPokemonId, setRosterSelectedPokemonId] = useState<string | null>(null)
-  const inventoryMap = useMemo(
+  // Read cached box state synchronously on client revisits (when initialBoxState
+  // is not explicitly supplied by a test fixture).
+  const initialCachedBox = useRef(
+    initialBoxState ? null : useGameAccountStore.getState().pokemonBox,
+  ).current
+  const resolvedInitialBox = useMemo<InitialPokemonBoxState>(() => {
+    if (initialBoxState) return initialBoxState
+    if (!initialCachedBox) return EMPTY_BOX_STATE
+    const pageKey = initialCachedBox.selectedBoxId ?? MAIN_BOX_CACHE_KEY
+    const cachedPage =
+      initialCachedBox.byBoxId[pageKey] ??
+      initialCachedBox.byBoxId[MAIN_BOX_CACHE_KEY]
+    return {
+      docs: cachedPage?.docs ?? [],
+      hasNextPage: cachedPage?.hasNextPage ?? false,
+      nextPage: cachedPage?.nextPage ?? null,
+      eggs: initialCachedBox.eggs,
+      totalPokemonCount: initialCachedBox.totalPokemonCount,
+      battleTeam: initialCachedBox.battleTeam,
+      companion: initialCachedBox.companion,
+      readStartedAt: initialCachedBox.readStartedAt,
+    }
+  }, [initialBoxState, initialCachedBox])
+
+  const [hasLoadedBox, setHasLoadedBox] = useState(
+    Boolean(initialBoxState || initialCachedBox),
+  )
+  const [isPanelExpanded, setIsPanelExpandedState] = useState(
     () =>
-      Object.fromEntries(
-        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
-      ),
-    [gameData?.inventory],
+      initialBoxState
+        ? false
+        : useGameAccountStore.getState().tabUi.pokemon.isPanelExpanded,
+  )
+  const setIsPanelExpanded = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setIsPanelExpandedState((prev) => {
+        const value = typeof next === 'function' ? next(prev) : next
+        if (!initialBoxState) {
+          useGameAccountStore.getState().setPokemonUi({ isPanelExpanded: value })
+        }
+        return value
+      })
+    },
+    [initialBoxState],
+  )
+  const [isBattleTeamManagerOpen, setBattleTeamManagerVisible] = useState(false)
+  const [TeamManager, setTeamManager] = useState<typeof GridAdventurePartyManager | null>(null)
+  const managerLoading = useRef(false)
+  const setIsBattleTeamManagerOpen = useCallback((open: boolean) => {
+    setBattleTeamManagerVisible(open)
+    if (!open || TeamManager || managerLoading.current) return
+    managerLoading.current = true
+    void import('../../research/encounter/grid-adventure-party-manager')
+      .then(({ GridAdventurePartyManager: manager }) => setTeamManager(() => manager))
+      .catch(() => {
+        setBattleTeamManagerVisible(false)
+        toast.error('Couldn’t open the battle team. Try again.')
+      })
+      .finally(() => { managerLoading.current = false })
+  }, [TeamManager])
+  const [rosterSelectedPokemonId, setRosterSelectedPokemonId] = useState<string | null>(null)
+  const inventoryMap = inventoryIndex(gameData?.inventory)
+  const researchLevelByForm = useMemo(
+    () => new Map(
+      gameData?.pokedex?.map((entry) => [
+        `${entry.speciesId}:${entry.formId}`,
+        entry.researchLevel ?? 0,
+      ]),
+    ),
+    [gameData?.pokedex],
   )
 
   const [pokemonList, setPokemonList] = useState<Pokemon[]>(
-    initialBoxState.docs,
+    resolvedInitialBox.docs,
   )
-  const [eggs, setEggs] = useState<BoxEgg[]>(initialBoxState.eggs)
+  const [eggs, setEggs] = useState<BoxEgg[]>(resolvedInitialBox.eggs)
   const [hatchingEggId, setHatchingEggId] = useState<string | null>(null)
   const [eggHatchResult, setEggHatchResult] = useState<any | null>(null)
   const [eggHatchAnimation, setEggHatchAnimation] = useState<any | null>(null)
   const [battleTeam, setBattleTeam] = useState<Pokemon[]>(
-    initialBoxState.battleTeam,
+    resolvedInitialBox.battleTeam,
   )
   const [companion, setCompanion] = useState<Pokemon | null>(
-    initialBoxState.companion,
+    resolvedInitialBox.companion,
   )
 
-  const [hasNextPage, setHasNextPage] = useState(initialBoxState.hasNextPage)
-  const [nextPage, setNextPage] = useState(initialBoxState.nextPage ?? null)
+  const [hasNextPage, setHasNextPage] = useState(resolvedInitialBox.hasNextPage)
+  const [nextPage, setNextPage] = useState(resolvedInitialBox.nextPage ?? null)
   const [loading, setLoading] = useState(false)
-  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null)
+  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(
+    initialBoxState ? null : (initialCachedBox?.selectedBoxId ?? null),
+  )
+  const [openingBox, setOpeningBox] = useState<{ id: string | null } | null>(null)
+  const [boxReadError, setBoxReadError] = useState<
+    { type: 'select'; boxId: string | null } | { type: 'page' | 'initial' } | null
+  >(null)
+  const boxReads = useRef(createLatestRequest()).current
+  const activeBoxRead = useRef<number | null>(null)
+  const activeBoxController = useRef<AbortController | null>(null)
+  const [initialRetry, setInitialRetry] = useState(0)
+  const desiredBoxId = useRef<string | null>(
+    initialBoxState ? null : (initialCachedBox?.selectedBoxId ?? null),
+  )
+  const boxWriteVersion = useRef(0)
   const [isCreatingBox, setIsCreatingBox] = useState(false)
   const [isRenamingBox, setIsRenamingBox] = useState(false)
   const [isDeletingBox, setIsDeletingBox] = useState(false)
@@ -239,22 +309,84 @@ export function PokemonList({
   const longPressTriggeredRef = useRef(false)
   const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
   const [totalPokemonCount, setTotalPokemonCount] = useState(
-    initialBoxState.totalPokemonCount,
+    resolvedInitialBox.totalPokemonCount,
   )
 
+  // Persist live box state into the account-scoped store so returning from
+  // another tab renders the player's current box, pagination, and roster on frame 1.
+  useEffect(() => {
+    if (initialBoxState || !hasLoadedBox) return
+    const store = useGameAccountStore.getState()
+    const key = selectedBoxId ?? MAIN_BOX_CACHE_KEY
+    if (!store.pokemonBox) {
+      store.setPokemonBoxInitialState({
+        docs: pokemonList,
+        hasNextPage,
+        nextPage,
+        eggs,
+        totalPokemonCount,
+        battleTeam,
+        companion,
+      })
+      return
+    }
+    store.patchPokemonBox((prev) => ({
+      ...prev,
+      selectedBoxId,
+      battleTeam,
+      companion,
+      eggs,
+      totalPokemonCount,
+      byBoxId: {
+        ...prev.byBoxId,
+        [key]: {
+          docs: pokemonList,
+          hasNextPage,
+          nextPage,
+          loadedAt: prev.byBoxId[key]?.loadedAt ?? Date.now(),
+        },
+      },
+    }))
+  }, [
+    battleTeam,
+    companion,
+    eggs,
+    hasLoadedBox,
+    hasNextPage,
+    initialBoxState,
+    nextPage,
+    pokemonList,
+    selectedBoxId,
+    totalPokemonCount,
+  ])
+
   // The box is separate from the scoped user snapshot. Reconcile a prefetched
-  // box on entry without clearing the grid or overwriting edits/pagination that
-  // the player has made while the request was in flight.
+  // or stale cached box on entry without clearing the grid or overwriting
+  // edits/pagination that the player has made while the request was in flight.
   const reconcileInitialBox = useEffectEvent(
     (fresh: InitialPokemonBoxState) => {
+      if (!initialBoxState) {
+        useGameAccountStore.getState().setPokemonBoxInitialState(fresh)
+      }
+      if (!hasLoadedBox) {
+        setPokemonList(fresh.docs)
+        setEggs(fresh.eggs)
+        setBattleTeam(fresh.battleTeam)
+        setCompanion(fresh.companion)
+        setHasNextPage(fresh.hasNextPage)
+        setNextPage(fresh.nextPage ?? null)
+        setTotalPokemonCount(fresh.totalPokemonCount)
+        setHasLoadedBox(true)
+        return
+      }
       if (
         selectedBoxId !== null ||
         loading ||
-        pokemonList !== initialBoxState.docs ||
-        eggs !== initialBoxState.eggs ||
-        battleTeam !== initialBoxState.battleTeam ||
-        companion !== initialBoxState.companion ||
-        totalPokemonCount !== initialBoxState.totalPokemonCount
+        pokemonList !== resolvedInitialBox.docs ||
+        eggs !== resolvedInitialBox.eggs ||
+        battleTeam !== resolvedInitialBox.battleTeam ||
+        companion !== resolvedInitialBox.companion ||
+        totalPokemonCount !== resolvedInitialBox.totalPokemonCount
       )
         return
 
@@ -269,28 +401,78 @@ export function PokemonList({
   )
 
   useEffect(() => {
-    let cancelled = false
-    void getPokemonBoxInitialState()
+    if (initialRetry === 0) {
+      if (
+        initialBoxState &&
+        isFreshServerSnapshot(initialBoxState.readStartedAt)
+      ) {
+        return
+      }
+      if (!initialBoxState) {
+        const cached = useGameAccountStore.getState().pokemonBox
+        if (cached) {
+          if (!hasLoadedBox) {
+            const pageKey = cached.selectedBoxId ?? MAIN_BOX_CACHE_KEY
+            const cachedPage =
+              cached.byBoxId[pageKey] ?? cached.byBoxId[MAIN_BOX_CACHE_KEY]
+            reconcileInitialBox({
+              docs: cachedPage?.docs ?? [],
+              hasNextPage: cachedPage?.hasNextPage ?? false,
+              nextPage: cachedPage?.nextPage ?? null,
+              eggs: cached.eggs,
+              totalPokemonCount: cached.totalPokemonCount,
+              battleTeam: cached.battleTeam,
+              companion: cached.companion,
+              readStartedAt: cached.readStartedAt,
+            })
+          }
+          if (
+            !cached.dirty &&
+            Date.now() - cached.loadedAt < POKEMON_BOX_STALE_MS
+          ) {
+            return
+          }
+        }
+      }
+    }
+    const controller = new AbortController()
+    const request = boxReads.begin()
+    const initialLoad = !initialBoxState
+      ? useGameAccountStore
+          .getState()
+          .prefetchPokemonBox({ force: initialRetry > 0 })
+      : fetchPokemonBoxInitialState(controller.signal)
+    void initialLoad
       .then((fresh) => {
-        if (!cancelled) reconcileInitialBox(fresh)
+        if (fresh && !controller.signal.aborted && boxReads.isLatest(request)) {
+          reconcileInitialBox(fresh)
+        }
       })
       .catch((error) => {
-        console.error('Unable to refresh the Pokemon box on entry', error)
+        if (!controller.signal.aborted && boxReads.isLatest(request)) {
+          console.warn('Unable to refresh the Pokemon box on entry', error)
+          setBoxReadError({ type: 'initial' })
+        }
       })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    return () => controller.abort()
+  }, [boxReads, initialBoxState, initialRetry])
+
+  useEffect(() => () => activeBoxController.current?.abort(), [])
 
   const canBulkReleasePokemon = useCallback(
     (pokemon: Pokemon) =>
       !isSelectingPokemonForItem &&
+      !isFirstPartnerPokemon(pokemon) &&
+      !isPokemonReleaseLocked(pokemon) &&
       !pokemon.locked &&
       !pokemon.onBattleTeam &&
       !pokemon.partner &&
-      !pokemon.isCompanion,
+      !pokemon.isCompanion &&
+      !pokemon.fusedWithPokemonId &&
+      !pokemon.fusedIntoPokemonId,
     [isSelectingPokemonForItem],
   )
+  const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const exitBulkReleaseMode = useCallback(() => {
     setIsBulkReleaseMode(false)
@@ -398,7 +580,7 @@ export function PokemonList({
         )
       }
 
-      await refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       return true
     } catch (error) {
       toast.error(
@@ -508,15 +690,15 @@ export function PokemonList({
       const result = await reorderBattleTeam(validation.placements)
       if (!result.success) {
         setBattleTeam(previousBattleTeam)
-        refreshUser()
+        void refreshUser(true, ['pokemon']).catch(console.error)
         toast.error(result.message || 'Could not reorder the battle team.')
         return false
       }
-      refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       return true
     } catch (error) {
       setBattleTeam(previousBattleTeam)
-      refreshUser()
+      void refreshUser(true, ['pokemon']).catch(console.error)
       toast.error(
         error instanceof Error
           ? error.message
@@ -555,7 +737,7 @@ export function PokemonList({
       currentPlacements = getBattleTeamPlacements()
     } catch {
       toast.error('Your battle team is out of date. Refreshing it now.')
-      await refreshUser()
+      await refreshUser(true, ['pokemon'])
       return
     }
     if (overId === activeId) return
@@ -625,6 +807,7 @@ export function PokemonList({
     try {
       const result = await releasePokemonBulk(selectedIds, crypto.randomUUID())
       if (result.success) {
+        boxWriteVersion.current += 1
         const releasedIds = new Set((result as any).releasedIds || selectedIds)
         setPokemonList((prev) => prev.filter((p) => !releasedIds.has(p.id)))
         setBattleTeam((prev) => prev.filter((p) => !releasedIds.has(p.id)))
@@ -640,7 +823,7 @@ export function PokemonList({
           success: true,
           rewards: result.summary,
         })
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory'])
       } else {
         toast.error(result.message)
       }
@@ -654,55 +837,80 @@ export function PokemonList({
   }
 
   const loadMore = useCallback(async () => {
-    if (loading || !hasNextPage || !nextPage) return
+    if (activeBoxRead.current !== null || !hasNextPage || !nextPage) return
+    const request = boxReads.begin()
+    activeBoxRead.current = request
+    const controller = new AbortController()
+    activeBoxController.current = controller
+    setBoxReadError(null)
     setLoading(true)
     try {
-      const result = await getPokemon(
-        nextPage,
-        POKEMON_BOX_PAGE_SIZE,
-        selectedBoxId,
-      )
-      const newDocs = result.docs.filter(
-        (p) => !p.onBattleTeam && !p.isCompanion,
-      )
+      const version = boxWriteVersion.current
+      const result = await fetchPokemonBoxPage(nextPage, POKEMON_BOX_PAGE_SIZE, selectedBoxId, controller.signal)
+      if (!boxReads.isLatest(request) || version !== boxWriteVersion.current) return
+      const newDocs = result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion)
       setPokemonList((prev) => {
         const existingIds = new Set(prev.map((p) => p.id))
-        const uniqueNewDocs = newDocs.filter((p) => !existingIds.has(p.id))
-        return [...prev, ...uniqueNewDocs]
+        return [...prev, ...newDocs.filter((p) => !existingIds.has(p.id))]
       })
       setHasNextPage(result.hasNextPage)
       setNextPage(result.nextPage ?? null)
-    } catch (e) {
-      console.error(e)
+    } catch (error) {
+      if (controller.signal.aborted || !boxReads.isLatest(request)) return
+      console.warn('Could not load another Pokémon box page', error)
+      setBoxReadError({ type: 'page' })
     } finally {
-      setLoading(false)
+      if (boxReads.isLatest(request)) {
+        activeBoxRead.current = null
+        activeBoxController.current = null
+        setLoading(false)
+      }
     }
-  }, [loading, hasNextPage, nextPage, selectedBoxId])
+  }, [boxReads, hasNextPage, nextPage, selectedBoxId])
 
   useEffect(() => {
-    if (inView) loadMore()
-  }, [inView, loadMore])
+    if (inView && !loading && !boxReadError) void loadMore()
+  }, [inView, loading, loadMore, boxReadError])
 
   const handleBoxChange = useCallback(
     async (boxId: string | null) => {
+      const request = boxReads.begin()
+      activeBoxRead.current = request
+      activeBoxController.current?.abort()
+      const controller = new AbortController()
+      activeBoxController.current = controller
+      desiredBoxId.current = boxId
       exitBulkReleaseMode()
-      setSelectedBoxId(boxId)
+      setBoxReadError(null)
+      setOpeningBox({ id: boxId })
       setLoading(true)
-      setPokemonList([])
       try {
-        const result = await getPokemon(1, POKEMON_BOX_PAGE_SIZE, boxId)
-        setPokemonList(
-          result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion),
-        )
+        let result: Awaited<ReturnType<typeof fetchPokemonBoxPage>>
+        let version: number
+        do {
+          version = boxWriteVersion.current
+          result = await fetchPokemonBoxPage(1, POKEMON_BOX_PAGE_SIZE, boxId, controller.signal)
+          if (!boxReads.isLatest(request)) return
+        } while (version !== boxWriteVersion.current)
+        setSelectedBoxId(boxId)
+        setPokemonList(result.docs.filter((p) => !p.onBattleTeam && !p.isCompanion))
         setHasNextPage(result.hasNextPage)
         setNextPage(result.nextPage ?? null)
-      } catch (e) {
-        console.error(e)
+      } catch (error) {
+        if (controller.signal.aborted || !boxReads.isLatest(request)) return
+        console.warn('Could not open Pokémon box', error)
+        desiredBoxId.current = selectedBoxId
+        setBoxReadError({ type: 'select', boxId })
       } finally {
-        setLoading(false)
+        if (boxReads.isLatest(request)) {
+          activeBoxRead.current = null
+          activeBoxController.current = null
+          setOpeningBox(null)
+          setLoading(false)
+        }
       }
     },
-    [exitBulkReleaseMode],
+    [boxReads, exitBulkReleaseMode, selectedBoxId],
   )
 
   const hatchBoxEgg = async (egg: BoxEgg) => {
@@ -713,9 +921,10 @@ export function PokemonList({
         toast.error(result.message)
         return
       }
+      boxWriteVersion.current += 1
       setEggs((current) => current.filter((entry) => entry.id !== egg.id))
-      await refreshUser()
-      await handleBoxChange(selectedBoxId)
+      await refreshUser(true, ['pokemon', 'pokedex', 'ordinaryEggCount'])
+      if (desiredBoxId.current === selectedBoxId) await handleBoxChange(selectedBoxId)
       setEggHatchAnimation({
         ...result,
         eggRarity: resolvePokemonRarity({ rarity: egg.rarity }),
@@ -739,7 +948,7 @@ export function PokemonList({
     if (result.success) {
       setNewBoxName('')
       setIsCreatingBox(false)
-      refreshUser()
+      refreshUser(true, ['storyState'])
     }
   }
 
@@ -749,7 +958,7 @@ export function PokemonList({
     if (result.success) {
       setRenameBoxName('')
       setIsRenamingBox(false)
-      refreshUser()
+      refreshUser(true, ['storyState'])
     }
   }
 
@@ -760,7 +969,7 @@ export function PokemonList({
       handleBoxChange(null)
       setIsDeletingBox(false)
       toast.success('Box deleted')
-      refreshUser()
+      refreshUser(true, ['storyState'])
     } else {
       toast.error(result.message)
     }
@@ -773,7 +982,7 @@ export function PokemonList({
     )
     setPokemonList((prev) => prev.map((p) => (p.id === id ? updated : p)))
     setBattleTeam((prev) => prev.map((p) => (p.id === id ? updated : p)))
-    refreshUser()
+    refreshUser(true, ['pokemon', 'pokedex'])
   }
 
   const belongsInSelectedBox = (pokemon: Pokemon) => {
@@ -784,6 +993,7 @@ export function PokemonList({
   }
 
   const syncPokemonAssignment = (updated: Pokemon) => {
+    boxWriteVersion.current += 1
     setBattleTeam((prev) => {
       const withoutUpdated = prev.filter((p) => p.id !== updated.id)
       if (!updated.onBattleTeam) return withoutUpdated
@@ -850,7 +1060,7 @@ export function PokemonList({
 
       toast.success(result.message)
       if (result.pokemon) syncPokemonAssignment(result.pokemon)
-      await refreshUser()
+      await refreshUser(true, ['inventory', 'pokemon', 'pokedex', 'abilityDex'])
 
       const currentQuantity = inventoryMap[itemToUse.id] || 0
       if (result.summary) {
@@ -876,6 +1086,7 @@ export function PokemonList({
     options?: {
       showRosterBadge?: boolean
       disableHoldMenu?: boolean
+      showMoveResearchBadge?: boolean
     },
   ) => {
     const species = (pokemonData as PokemonData).find(
@@ -883,9 +1094,6 @@ export function PokemonList({
     )
     const form = species?.forms.find((f) => f.id === pokemon.formId)
     const name = pokemon.name || form?.name || 'Unknown'
-    const pokemonBackground = normalizePokemonBackgroundPath(
-      (pokemon as Pokemon & { background?: string | null }).background,
-    )
     const selectedItemUnavailableReason =
       itemToUse &&
       pokemon.identified &&
@@ -893,6 +1101,10 @@ export function PokemonList({
         ? getPokemonItemUnavailableReason(
             itemToUse,
             {
+              rarity: pokemon.rarity,
+              shiny: pokemon.shiny,
+              isShadow: pokemon.isShadow,
+              isRadiant: pokemon.isRadiant,
               speciesId: pokemon.speciesId,
               formId: pokemon.formId,
               level: pokemon.level,
@@ -913,12 +1125,23 @@ export function PokemonList({
               levelCap: getPokemonLevelCap(inventoryMap),
             },
             user?.skills,
+            inventoryMap,
           )
         : null
     const isBulkReleaseSelected = bulkReleaseIds.includes(pokemon.id)
     const isBulkReleaseSelectable = canBulkReleasePokemon(pokemon)
     const isCardInteractive =
       pokemon.identified || isBulkReleaseMode || !!rosterSelection
+    const showMoveResearchBadge = Boolean(
+      options?.showMoveResearchBadge &&
+        pokemon.identified &&
+        gameData &&
+        hasPendingResearchTmUnlock(
+          pokemon.formId,
+          researchLevelByForm.get(`${pokemon.speciesId}:${pokemon.formId}`) ?? 0,
+          inventoryMap,
+        ),
+    )
     const markings = [
       {
         key: 'markingSquare',
@@ -943,11 +1166,12 @@ export function PokemonList({
     ] as const
     const cardContent = (
       <Card
-        title={name}
-        data-haptic-manual="true"
+        title={showMoveResearchBadge ? `${name}: Moves left to research` : name}
+        data-haptic-disabled="true"
         role={isCardInteractive ? 'button' : undefined}
         tabIndex={isCardInteractive ? 0 : undefined}
         aria-label={isCardInteractive ? name : undefined}
+        aria-description={showMoveResearchBadge ? 'Moves left to research' : undefined}
         className={cn(
           'game-focus-ring group relative aspect-square flex items-center justify-center overflow-hidden border border-game-card-border bg-game-surface-raised p-1.5 transition-colors',
           pokemon.locked
@@ -982,8 +1206,6 @@ export function PokemonList({
             longPressTriggeredRef.current = false
             return
           }
-
-          if (isCardInteractive) triggerHaptic('selection')
 
           if (rosterSelection) {
             event.preventDefault()
@@ -1036,7 +1258,6 @@ export function PokemonList({
         }
         onPointerMove={handleLongPressPointerMove}
         onPointerUp={() => {
-          if (longPressTriggeredRef.current) triggerHaptic('selection')
           cancelLongPress()
         }}
         onPointerCancel={cancelLongPress}
@@ -1082,21 +1303,17 @@ export function PokemonList({
             />
           ) : null,
         )}
-        {pokemonBackground && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit] bg-game-surface"
-          >
-            <Image
-              src={pokemonBackground}
-              alt=""
-              fill
-              sizes="(max-width: 768px) 16vw, 120px"
-              className="object-cover opacity-75"
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-game-surface/15 via-transparent to-game-ink/35" />
-          </div>
+        {showMoveResearchBadge && (
+          <Image
+            src="/sprites/items/tm/tm-normal.avif"
+            alt=""
+            width={12}
+            height={12}
+            unoptimized
+            className="pixelated pointer-events-none absolute bottom-1 left-1/2 z-30 h-3 w-3 -translate-x-1/2 drop-shadow-sm"
+          />
         )}
+        <BoxTileBackground path={pokemon.background} />
         <div className="absolute inset-0 flex items-center justify-center p-2">
           <PokemonRaritySprite
             formId={pokemon.formId}
@@ -1118,10 +1335,9 @@ export function PokemonList({
           <div className="absolute bottom-0 z-20 flex w-full justify-center bg-game-ink/70 p-1">
             <Button
               size="sm"
-              data-haptic-manual="true"
+              data-haptic-disabled="true"
               className="h-10 w-full max-w-[90%] bg-game-ochre text-[10px] font-bold !text-game-cream hover:bg-game-ochre/90"
               onClick={(e) => {
-                triggerHaptic('selection')
                 e.preventDefault()
                 e.stopPropagation()
                 handleIdentify(pokemon.id)
@@ -1152,7 +1368,7 @@ export function PokemonList({
       }
 
       return (
-        <PokemonDetailsDialog
+        <BoxDetailsTrigger
           pokemon={pokemon}
           battleTeam={battleTeam}
           boxes={user?.boxes || []}
@@ -1177,9 +1393,10 @@ export function PokemonList({
               prev.filter((p) => p.id !== addedPokemon.id),
             )
             setTotalPokemonCount((prev) => prev + 1)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'pokedex', 'inventory'])
           }}
           onRelease={(id) => {
+            boxWriteVersion.current += 1
             setPokemonList((prev) => prev.filter((p) => p.id !== id))
             setBattleTeam((prev) => prev.filter((p) => p.id !== id))
             if (companion?.id === id) setCompanion(null)
@@ -1202,6 +1419,9 @@ export function PokemonList({
     bulkReleaseIds.length > 0 && bulkReleaseIds.length >= totalPokemonCount
 
   if (!user) return null
+  if (!hasLoadedBox && !boxReadError) {
+    return <GamePageSkeleton variant="pokemon" />
+  }
 
   return (
     <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
@@ -1328,11 +1548,11 @@ export function PokemonList({
           <PokemonBoxDropZone className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-6 w-full max-w-7xl mx-auto custom-scrollbar xl:min-w-0 xl:max-w-none">
             <div className="w-full flex-1">
               <div className="min-h-[40vh] p-4">
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
+                <div className="grid grid-cols-4 items-end gap-2 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
                   {visibleEggs.map((egg) => (
                     <div
                       key={`egg-${egg.id}`}
-                      className="relative aspect-square w-full select-none touch-manipulation"
+                      className="w-full min-w-0 select-none touch-manipulation"
                     >
                       {renderEggCard(egg)}
                     </div>
@@ -1342,7 +1562,7 @@ export function PokemonList({
                       key={p.id}
                       className="relative aspect-square w-full select-none touch-manipulation"
                     >
-                      {renderPokemonCard(p)}
+                      {renderPokemonCard(p, { showMoveResearchBadge: true })}
                     </div>
                   ))}
                 </div>
@@ -1512,10 +1732,24 @@ export function PokemonList({
 
             <div className="w-full shrink-0 bg-game-surface-raised px-4 py-3">
               <div className="max-w-7xl mx-auto relative">
+                {openingBox && <p role="status" className="mb-2 text-sm text-game-muted">Opening box…</p>}
+                {boxReadError && (
+                  <div className="mb-2 flex items-center gap-2">
+                    <p role="status" className="text-sm text-game-muted">
+                      {boxReadError.type === 'select' ? 'Couldn’t open that box.' : boxReadError.type === 'page' ? 'Couldn’t load more Pokémon.' : 'Couldn’t refresh the box. Showing your last loaded data.'}
+                    </p>
+                    <Button type="button" variant="outline" onClick={() => {
+                      if (boxReadError.type === 'select') void handleBoxChange(boxReadError.boxId)
+                      else if (boxReadError.type === 'page') void loadMore()
+                      else { setBoxReadError(null); setInitialRetry((count) => count + 1) }
+                    }}>Retry</Button>
+                  </div>
+                )}
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
                     <PremiumSelect
-                      value={selectedBoxId ?? 'unorganized'}
+                      value={(openingBox ? openingBox.id : selectedBoxId) ?? 'unorganized'}
+                      ariaLabel="Choose Pokémon box"
                       onValueChange={(val) =>
                         handleBoxChange(val === 'unorganized' ? null : val)
                       }
@@ -1696,7 +1930,7 @@ export function PokemonList({
         </div>
       </DndContext>
 
-      <GridAdventurePartyManager
+      {TeamManager ? <TeamManager
         box={{
           open: isBattleTeamManagerOpen,
           selectedPokemonId: rosterSelectedPokemonId,
@@ -1714,7 +1948,9 @@ export function PokemonList({
             })).sort((a, b) => (a.battleTeamPosition || 0) - (b.battleTeamPosition || 0)))
           },
         }}
-      />
+      /> : isBattleTeamManagerOpen ? (
+        <div role="status" className="pointer-events-none absolute inset-x-3 bottom-3 z-30 text-center text-sm text-game-ink">Loading battle team…</div>
+      ) : null}
 
       <ResponsivePanel
         open={!!quickMenuPokemon}
@@ -1856,7 +2092,9 @@ export function PokemonList({
               Cancel
             </Button>
             <Button
-              onClick={handleConfirmBulkRelease}
+              onClick={() => confirmPermanentLoss(bulkReleaseIds, pokemonList, () => {
+                void handleConfirmBulkRelease()
+              })}
               disabled={isBulkReleasingPokemon || bulkReleaseIds.length === 0}
               className="min-h-11 flex-1 bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
             >
@@ -1866,12 +2104,13 @@ export function PokemonList({
         </DialogContent>
       </Dialog>
 
+      {rarePokemonLossWarning}
       <RewardResultOverlay
         result={releaseResult}
         onClose={() => {
           setReleaseResult(null)
           setReleasedPokemonResult(null)
-          refreshUser()
+          refreshUser(true, ['pokemon', 'inventory'])
         }}
         icon={
           releasedPokemonResult
@@ -1920,7 +2159,7 @@ export function PokemonList({
           onClose={() => {
             const leaveSelection = itemRewardResult.leaveSelection
             setItemRewardResult(null)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'inventory', 'pokedex'])
             if (leaveSelection) router.replace('/game/pokemon')
           }}
           title={`${itemRewardResult.itemName} Used`}
@@ -1930,249 +2169,6 @@ export function PokemonList({
         />
       )}
     </div>
-  )
-}
-
-function EggCard({
-  egg,
-  hatchingEggId,
-  onHatch,
-}: {
-  egg: BoxEgg
-  hatchingEggId: string | null
-  onHatch: (egg: BoxEgg) => void | Promise<void>
-}) {
-  const { formatted: timeLeft, timeLeft: timeLeftMs } = useCountdown(
-    egg.hatchAt,
-  )
-  const rarity = resolvePokemonRarity({ rarity: egg.rarity })
-  const rarityEffect = getPokemonRarityEffect(rarity)
-  const isVariantEgg = rarity !== 'normal'
-  const hatchAtMs = new Date(egg.hatchAt).getTime()
-  const foundAtMs = new Date(egg.foundAt).getTime()
-  const ready = hatchAtMs <= Date.now()
-  const timeRemainingMs = Math.max(0, timeLeftMs, hatchAtMs - Date.now())
-  const totalDurationMs = Math.max(1, hatchAtMs - foundAtMs)
-  const warmingProgress = ready
-    ? 1
-    : Math.min(1, Math.max(0, 1 - timeRemainingMs / totalDurationMs))
-  const wobbleUrgency = Math.min(1, warmingProgress)
-  const wobbleStyle = {
-    '--egg-wobble-angle': `${1.5 + wobbleUrgency * 5}deg`,
-    '--egg-wobble-shift': `${1 + wobbleUrgency * 4}px`,
-    '--egg-wobble-duration': `${Math.max(0.42, 1.35 - wobbleUrgency * 0.85)}s`,
-  } as CSSProperties
-  const progressPercent = Math.round(warmingProgress * 100)
-  const progressCircumference = 2 * Math.PI * 43
-  const progressOffset = progressCircumference * (1 - warmingProgress)
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Card className="game-focus-ring group relative aspect-square h-full w-full cursor-pointer border border-game-card-border bg-game-surface-raised p-1.5 transition-colors hover:border-game-moss/45 hover:bg-game-surface">
-          <PokemonRarityEggSprite
-            rarity={rarity}
-            alt={
-              isVariantEgg ? `${rarityEffect.label} Pokemon Egg` : 'Pokemon Egg'
-            }
-            className="h-full w-full"
-            imageClassName="h-full w-full"
-          />
-        </Card>
-      </DialogTrigger>
-      <DialogContent className="max-w-[380px] gap-0 overflow-hidden border-game-border bg-game-surface-raised p-0 text-game-ink sm:max-w-[380px]">
-        <DialogHeader className="border-b border-game-border px-5 pb-4 pt-5">
-          <p className="game-field-label">Day-care find</p>
-          <DialogTitle className="font-serif text-2xl">
-            {isVariantEgg ? `${rarityEffect.label} Egg` : 'A mystery egg'}
-          </DialogTitle>
-          <DialogDescription>
-            An unhatched{isVariantEgg ? ` ${rarityEffect.label}` : ''} Pokémon
-            egg
-            {egg.sourceLocation ? ` found at ${egg.sourceLocation}` : ''}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 p-5">
-          <div className="rounded-xl border border-game-border bg-game-canvas px-4 py-5 text-center">
-            <div className="relative mx-auto h-52 w-52" aria-hidden="true">
-              <svg
-                className="absolute inset-0 h-full w-full -rotate-90 text-game-border-strong"
-                viewBox="0 0 100 100"
-                fill="none"
-              >
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="43"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <circle
-                  className="text-game-ochre transition-[stroke-dashoffset] duration-700 ease-out"
-                  cx="50"
-                  cy="50"
-                  r="43"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray={progressCircumference}
-                  strokeDashoffset={progressOffset}
-                />
-              </svg>
-              <div className="absolute inset-5 flex items-center justify-center rounded-full bg-game-surface-raised">
-                <div
-                  className={cn(!ready && 'pokeori-egg-wobble')}
-                  style={wobbleStyle}
-                >
-                  <PokemonRarityEggSprite
-                    rarity={rarity}
-                    alt={
-                      isVariantEgg
-                        ? `${rarityEffect.label} Pokemon Egg`
-                        : 'Mystery Pokemon Egg'
-                    }
-                    className="h-36 w-36"
-                    imageClassName="h-full w-full"
-                    sizes="144px"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3" role="status" aria-live="polite">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-game-muted">
-                {ready ? 'Ready to hatch' : 'Warming up'}
-              </p>
-              <div className="mt-1 flex items-center justify-center gap-2 text-game-ink">
-                <Timer className="h-5 w-5 text-game-moss" aria-hidden="true" />
-                <span className="font-mono text-2xl font-semibold tabular-nums">
-                  {ready ? '00:00:00' : timeLeft}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="space-y-2"
-            role="progressbar"
-            aria-label="Egg warming progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent}
-          >
-            <div className="flex items-center justify-between text-xs text-game-muted">
-              <span>{ready ? 'The shell is warm' : 'Warming the shell'}</span>
-              <span className="font-mono tabular-nums">{progressPercent}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-game-canvas">
-              <div
-                className="h-full rounded-full bg-game-ochre transition-[width] duration-700 ease-out"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <DialogFooter className="border-t border-game-border px-5 py-4">
-          {ready ? (
-            <Button
-              className="min-h-11 w-full bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
-              disabled={hatchingEggId === egg.id}
-              onClick={() => onHatch(egg)}
-            >
-              {hatchingEggId === egg.id
-                ? 'Preparing hatch…'
-                : 'Hatch · 50 Crystals'}
-            </Button>
-          ) : (
-            <p className="w-full text-center text-sm text-game-muted">
-              Return when the timer reaches zero to hatch this egg.
-            </p>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function EggHatchOverlay({
-  rarity,
-  onComplete,
-}: {
-  rarity?: string | null
-  onComplete: () => void
-}) {
-  const [phase, setPhase] = useState<'warm' | 'cracking' | 'flash' | 'reveal'>(
-    'warm',
-  )
-  useEffect(() => {
-    const cracking = setTimeout(() => setPhase('cracking'), 900)
-    const flash = setTimeout(() => setPhase('flash'), 2050)
-    const reveal = setTimeout(() => setPhase('reveal'), 2390)
-    const done = setTimeout(onComplete, 3020)
-    return () => {
-      clearTimeout(cracking)
-      clearTimeout(flash)
-      clearTimeout(reveal)
-      clearTimeout(done)
-    }
-  }, [onComplete])
-  return (
-    <Dialog open onOpenChange={() => undefined}>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onInteractOutside={(event) => event.preventDefault()}
-        className="game-night !fixed !inset-0 z-[100] m-0 flex !h-[100dvh] !min-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 items-center justify-center overflow-hidden rounded-none border-none bg-game-night-canvas p-0"
-      >
-        <DialogTitle className="sr-only">An Egg is hatching</DialogTitle>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgb(80_112_77_/_0.24),transparent_42%)]" />
-        <div
-          className={cn(
-            'relative z-10 flex flex-col items-center transition-[transform,opacity] duration-500 ease-out',
-            phase === 'cracking' && 'scale-105',
-            phase === 'flash' && 'scale-125 opacity-0',
-            phase === 'reveal' && 'scale-110 opacity-100',
-          )}
-        >
-          <div
-            className={cn(
-              phase === 'warm' && 'pokeori-egg-wobble',
-              phase === 'cracking' && 'pokeori-egg-hatch-wobble',
-            )}
-            style={
-              {
-                '--egg-wobble-angle': '2deg',
-                '--egg-wobble-shift': '2px',
-                '--egg-wobble-duration': '1.1s',
-              } as CSSProperties
-            }
-          >
-            <PokemonRarityEggSprite
-              rarity={rarity}
-              alt="Hatching Egg"
-              className="h-64 w-64"
-              imageClassName="h-full w-full"
-              sizes="256px"
-            />
-          </div>
-          <p className="mt-8 min-h-10 text-center font-serif text-3xl text-game-cream">
-            {phase === 'warm' && 'Something is stirring…'}
-            {phase === 'cracking' && 'It’s going to hatch!'}
-            {phase === 'flash' && 'Oh?'}
-            {phase === 'reveal' && 'A new friend is emerging…'}
-          </p>
-        </div>
-        <div
-          className={cn(
-            'pointer-events-none absolute inset-0 z-20 bg-[#fffaf0] opacity-0 transition-opacity duration-300',
-            phase === 'flash' && 'opacity-100',
-          )}
-          aria-hidden="true"
-        />
-      </DialogContent>
-    </Dialog>
   )
 }
 

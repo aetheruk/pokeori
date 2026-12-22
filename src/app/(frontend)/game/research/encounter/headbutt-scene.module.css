@@ -1,0 +1,22 @@
+.ready {
+  transform-origin: 50% 90%;
+  animation: tree-shake 180ms ease-in-out infinite;
+}
+
+@keyframes tree-shake {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready {
+    animation: none;
+    filter: drop-shadow(0 0 3px #fff4bd) drop-shadow(0 0 9px #ffbc59);
+  }
+}

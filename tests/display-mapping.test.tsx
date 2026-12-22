@@ -5,6 +5,12 @@ import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { ItemSprite } from '@/components/ui/item-sprite'
 
 describe('display mapping copy', () => {
+  test('Primo’s egg handover criterion matches the action button', () => {
+    const requirement = mapCriteriaToDisplayItem({ type: 'egg_owned', count: 1, consume: true })
+
+    expect(requirement.label).toBe('Hand Over Egg')
+  })
+
   test('consumed item and currency criteria say Hand Over', () => {
     const itemRequirement = mapCriteriaToDisplayItem({
       type: 'item_owned',
@@ -94,7 +100,7 @@ describe('display mapping copy', () => {
       count: 1,
     })
 
-    expect(requirement.label).toBe("Catch Charmander in Charmander's Den")
+    expect(requirement.label).toBe('Catch Charmander in (Not) Cerulean Cave')
   })
 
   test('content prerequisites use content icons instead of generic requirement icons', () => {

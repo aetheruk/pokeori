@@ -40,13 +40,13 @@ Runs the full game-data pipeline in dependency order:
 
 1. Fetch Pokemon source data.
 2. Fetch TCG source data.
-3. Sync bundled TCG set sprites and generated TCG pack/binder item sprites.
-4. Generate Pokemon modules and the Pokémon icon catalog.
-5. Sync bundled Pokemon sprites.
-6. Generate split evolution modules and the compatibility wrapper.
-7. Generate TCG modules and booster-pack items.
+3. Generate Pokémon modules, canonical ability assignments and the Pokémon icon catalog.
+4. Sync bundled Pokémon sprites and rebuild the compact availability map.
+5. Generate split evolution modules and the compatibility wrapper.
+6. Generate TCG modules and booster-pack items.
+7. Sync bundled TCG set sprites and generated TCG pack/binder item sprites.
 8. Generate mega-stone items from `MEGA_EVOLUTIONS`.
-9. Sync bundled item sprites.
+9. Sync bundled item sprites and rebuild the item sprite index.
 10. Generate blank region entry scaffolds.
 11. Run `bun run validate:data`.
 

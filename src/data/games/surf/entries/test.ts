@@ -118,15 +118,25 @@ export const testSurfEntries: SurfGameConfig[] = [
     },
   },
   {
-    id: 'wooden-boat-surf-test',
-    name: 'Wooden Boat Surf Test',
-    description:
-      'Pilot a wooden boat through the Kanto coastal route and reach 800 points without striking a hazard.',
+    id: 'pallet-johto-journey',
+    name: 'A Johto Journey',
+    description: 'Let’s see if we can make it in one piece.',
     category: 'Kanto',
-    subCategory: 'Test',
-    icon: { type: 'item', id: 'old-rod' },
-    requirements: [],
-    rewards: [],
+    subCategory: 'Pallet Town',
+    icon: { type: 'trainer', id: 'detective' },
+    requirements: [
+      { type: 'task_completed', targetId: 'pallet-catching-up-with-choo' },
+      {
+        type: 'game_result',
+        targetId: 'pallet-johto-journey',
+        battleStatus: 'win',
+        count: 1,
+        inverse: true,
+      },
+    ],
+    rewards: [
+      { type: 'xp', skill: 'catching', quantity: 2000, dropChance: 100 },
+    ],
     isEligibleForReplay: true,
     background: '/games/surf/backgrounds/kanto-coast.avif',
     settings: {
@@ -141,7 +151,7 @@ export const testSurfEntries: SurfGameConfig[] = [
       obstacleFrequency: { min: 0.9, max: 1.45 },
       obstacles: kantoCoastObstacles,
       scene: kantoCoastScene,
-      winScore: 800,
+      winScore: 1000,
       timeLimit: 120,
     },
   },

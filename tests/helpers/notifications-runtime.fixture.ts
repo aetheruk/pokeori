@@ -35,11 +35,11 @@ mock.module('@/utilities/user-state', () => ({ getUserCompletedTasksMap: async (
 mock.module('@/data/voyages', () => ({ getVoyage: (id: string) => ({ id, name: id, icon: { type: 'local', id: 'voyage.png' } }) }))
 mock.module('@/data/items', () => ({ getItemSpriteUrl: () => '/journal.png' }))
 mock.module('@/utilities/pokemon/local-sprites', () => ({ getBundledPokemonSpriteUrl: () => '/pokemon.png' }))
-mock.module('web-push', () => ({ default: { sendNotification: async (subscription: any, body: string, options: any) => {
+mock.module('web-push', () => ({ sendNotification: async (subscription: any, body: string, options: any) => {
   const message = JSON.parse(body)
   if (sendFailure && (!failTag || message.tag.startsWith(failTag))) throw { statusCode: sendFailure }
   messages.push({ subscription, message, options })
-} } }))
+} }))
 const { getNotificationSettings, saveNotificationSettings, resetDeviceNotifications, sendTestNotification } = await import('@/utilities/notifications/actions')
 const { dispatchNotifications } = await import('@/utilities/notifications/worker')
 
@@ -94,6 +94,13 @@ records.get(id).nextCheckAt = new Date(0).toISOString()
 await dispatchNotifications()
 assert.equal(messages.length, 2)
 assert.equal(records.get(id).sentVoyages.length, 2)
+for (const [index, { message }] of messages.entries()) {
+  const url = new URL(message.url, 'https://pokeori.test')
+  assert.equal(url.pathname, '/game/explore')
+  assert.equal(url.searchParams.get('view'), 'dailies')
+  assert.equal(url.searchParams.get('voyage'), voyages[index].voyageId)
+  assert.equal(url.searchParams.get('voyageEnd'), String(Date.parse(voyages[index].endTime)))
+}
 records.get(id).nextCheckAt = new Date(0).toISOString()
 await dispatchNotifications()
 assert.equal(messages.length, 2)
@@ -111,6 +118,7 @@ tutorialComplete = true
 await dispatchNotifications()
 assert.equal(messages.length, 3)
 assert(messages[2].message.tag.startsWith('daily:'))
+assert.equal(messages[2].message.url, '/game/explore?view=dailies')
 records.get(id).nextCheckAt = new Date(0).toISOString()
 await dispatchNotifications()
 assert.equal(messages.length, 3)

@@ -49,6 +49,7 @@ export const celadonCityFlapEntries: FlapGameConfig[] = [
       wallWidth: 0,
       enemyFrequency: { min: 40, max: 80 },
       enemySize: 72,
+      enemyCollision: 'sprite',
       parallaxLayers: [
         {
           url: '/games/fly/backgrounds/cloud-drift-seamless.avif',

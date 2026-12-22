@@ -13,7 +13,6 @@ const mtMoonExploreLocations: Location[] = [
     },
     background: '/backgrounds/cave.avif',
     timer: 20,
-    catchRateModifier: 1,
     levelRange: {
       min: 6,
       max: 12,
@@ -57,7 +56,6 @@ const mtMoonExploreLocations: Location[] = [
     },
     background: '/backgrounds/cave.avif',
     timer: 18,
-    catchRateModifier: 1,
     levelRange: {
       min: 8,
       max: 12,
@@ -100,7 +98,6 @@ const mtMoonExploreLocations: Location[] = [
     },
     background: '/backgrounds/cave.avif',
     timer: 15,
-    catchRateModifier: 1,
     levelRange: {
       min: 9,
       max: 13,
@@ -149,7 +146,6 @@ const mtMoonExploreLocations: Location[] = [
     },
     background: '/backgrounds/cave.avif',
     timer: 25,
-    catchRateModifier: 1,
     levelRange: {
       min: 10,
       max: 14,

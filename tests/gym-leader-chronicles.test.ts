@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { readdir } from 'node:fs/promises'
 import sharp from 'sharp'
 import { battles } from '@/data/battles'
+import { getTrainerBattleResultDialogue } from '@/data/battles/trainer-result-dialogue'
 import { expeditions } from '@/data/expeditions'
 import { allGames } from '@/data/games'
 import {
@@ -71,7 +72,7 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
     }
   })
 
-  test('each Chronicle is a long fixed six-phase route with the authored reward', () => {
+  test('each Chronicle is a fixed six-phase route with readable scenes and the authored reward', () => {
     for (const [badgeId] of expectedRituals) {
       const definition = KANTO_GYM_CHRONICLES.find(
         (entry) => entry.badgeItemId === badgeId,
@@ -81,19 +82,24 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
       )!
       const story = KANTO_GYM_CHRONICLE_STORIES[definition.key]
       const scenes = story.sequence.filter((beat) => beat.type === 'scene')
-      const panels = scenes.flatMap((entry) => entry.panels)
-      const words = panels.reduce(
-        (count, panel) => count + panel.message.split(/\s+/).length,
-        0,
-      )
-
       expect(expedition.category).toBe('Kanto')
       expect(expedition.subCategory).toBe('Pokemon Tower')
       expect(expedition.canFail).toBe(false)
       expect(expedition.path).toHaveLength(story.sequence.length)
-      expect(scenes.length).toBeGreaterThanOrEqual(20)
-      expect(panels.length).toBeGreaterThanOrEqual(100)
-      expect(words).toBeGreaterThanOrEqual(1100)
+      expect(expedition.description).toBe(definition.hook)
+      expect(
+        typeof expedition.chronicle === 'object' && expedition.chronicle.completionMessage,
+      ).toBe(definition.closing)
+      expect(new Set(story.sequence.map((beat) => `${beat.type}:${beat.id}`)).size).toBe(story.sequence.length)
+      for (const phase of phases) {
+        expect(scenes.some((scene) => scene.phase === phase)).toBe(true)
+      }
+      for (const scene of scenes) {
+        expect(scene.title.trim().length).toBeGreaterThan(0)
+        expect(scene.description.trim().length).toBeGreaterThan(0)
+        expect(scene.panels.length).toBeGreaterThan(0)
+        expect(scene.panels.every((panel) => panel.message.trim().length > 0)).toBe(true)
+      }
       expect([...new Set(story.sequence.map((beat) => beat.phase))]).toEqual(
         phases,
       )
@@ -115,6 +121,22 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
           (node) => node.type === 'activity' && node.secret,
         ),
       ).toBe(true)
+    }
+  })
+
+  test('Chronicle trainer battles have encounter-specific win and loss dialogue', () => {
+    const chronicleBattles = battles.filter((entry) => entry.id.startsWith('chronicle-v2-'))
+    expect(chronicleBattles).toHaveLength(19)
+    for (const entry of chronicleBattles) {
+      const dialogue = getTrainerBattleResultDialogue(entry)
+      if (entry.isWildBattle) {
+        expect(dialogue).toEqual({})
+        continue
+      }
+      expect(entry.winMessage?.trim()).toBeTruthy()
+      expect(entry.loseMessage?.trim()).toBeTruthy()
+      expect(entry.winMessage).not.toBe(entry.loseMessage)
+      expect(dialogue).toEqual({ winMessage: entry.winMessage, loseMessage: entry.loseMessage })
     }
   })
 
@@ -372,12 +394,30 @@ describe('Kanto Gym Leader Chronicles gold-tier anthology', () => {
   })
 
   test('signature narrative outcomes remain authored', () => {
-    const misty = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.misty)
+    const misty = KANTO_GYM_CHRONICLE_STORIES.misty.sequence
     const erika = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.erika)
     const blaine = JSON.stringify(KANTO_GYM_CHRONICLE_STORIES.blaine)
-    expect(misty).toContain('Two Honest Posters')
-    expect(misty.toLowerCase()).not.toContain('pump')
-    expect(erika).toContain('She had become a Leader. She had not become free.')
+    expect(misty).toContainEqual(expect.objectContaining({
+      id: 'two-posters',
+      type: 'scene',
+      phase: 'reflection',
+      description: expect.stringMatching(/show and the Gym challenges/),
+    }))
+    expect(JSON.stringify(misty).toLowerCase()).not.toContain('pump')
+    expect(erika).toContain('Sumi Arai, Formula Four')
+    const formulaReflection = KANTO_GYM_CHRONICLE_STORIES.erika.sequence.find(
+      (beat) => beat.id === 'the-hidden-bottle',
+    )
+    expect(formulaReflection?.type).toBe('scene')
+    if (formulaReflection?.type === 'scene') {
+      expect(formulaReflection.panels).toContainEqual(
+        expect.objectContaining({
+          kind: 'speech',
+          speaker: expect.objectContaining({ name: 'Sumi' }),
+          message: expect.stringMatching(/my brother’s still renting from them/),
+        }),
+      )
+    }
     expect(blaine).toContain('Nami did not')
   })
 

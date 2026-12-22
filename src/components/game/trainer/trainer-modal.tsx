@@ -4,6 +4,7 @@ import { Clock, Loader2, UserMinus, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useSWRConfig } from 'swr'
 import {
   removeFriend,
   sendFriendRequest,
@@ -28,6 +29,8 @@ import { getTotalExpForLevel, skills } from '@/data/skills'
 import { getBanner, getIcon, getTitle } from '@/data/user'
 import { cn } from '@/lib/utils'
 import type { PublicTrainerSummary } from './types'
+import { friendsOverviewKey } from './friends-cache'
+import type { FriendOverview } from '@/utilities/trainers/friend-overview'
 
 interface TrainerModalProps {
   trainer: PublicTrainerSummary | null
@@ -47,6 +50,7 @@ export function TrainerModal({
   const [showRemoveConfirmation, setShowRemoveConfirmation] = useState(false)
   const router = useRouter()
   const { user } = useUser()
+  const { mutate: mutateCachedView } = useSWRConfig()
 
   useEffect(() => {
     if (!trainer) return
@@ -100,6 +104,12 @@ export function TrainerModal({
       }
       setFriendStatus('none')
       toast.success('Friend removed')
+      if (user?.id) {
+        void mutateCachedView<FriendOverview>(friendsOverviewKey(user.id), (current) => current ? {
+          ...current,
+          friends: current.friends.filter(({ id }) => id !== trainer.id),
+        } : current, { revalidate: true }).catch(() => {})
+      }
       router.refresh()
       onOpenChange(false)
     } catch {

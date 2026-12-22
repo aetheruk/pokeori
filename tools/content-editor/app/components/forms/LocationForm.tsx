@@ -188,14 +188,6 @@ export function LocationForm({ data, onChange }: LocationFormProps) {
                 onChange={(e) => handleChange('timer', parseInt(e.target.value))}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Catch Rate Mod (0-255)</Label>
-              <Input
-                type="number"
-                value={data.catchRateModifier ?? 0}
-                onChange={(e) => handleChange('catchRateModifier', parseInt(e.target.value))}
-              />
-            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">

@@ -10,8 +10,8 @@ import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { TcgInspectionGameConfig } from '@/data/games'
 import type { InspectionCard, InspectionQuestion, InspectionRound } from '@/utilities/research/tcg-inspection'
 import { submitTcgInspectionAnswer } from '../games/tcg-inspection'
@@ -32,8 +32,8 @@ export function TcgInspectionGame({
   initialState,
 }: TcgInspectionGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
 
   const settings = encounter.settings

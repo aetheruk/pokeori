@@ -231,6 +231,16 @@ export const UserTaskProgress: CollectionConfig = {
       name: 'lastCompletedAt',
       type: 'date',
     },
+    {
+      name: 'dailyAttemptCount',
+      type: 'number',
+      min: 0,
+      defaultValue: 0,
+    },
+    {
+      name: 'dailyAttemptDate',
+      type: 'text',
+    },
   ],
 }
 
@@ -416,6 +426,7 @@ export const UserEggs: CollectionConfig = {
       index: true,
       options: [
         { label: 'Incubating', value: 'incubating' },
+        { label: 'With Primo', value: 'primo-held' },
         { label: 'Hatched', value: 'hatched' },
       ],
     },

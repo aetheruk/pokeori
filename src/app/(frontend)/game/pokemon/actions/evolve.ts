@@ -1,7 +1,6 @@
 'use server'
 
 import type { Where } from 'payload'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -25,7 +24,7 @@ import {
   getPokemonSpecies,
   getSpeciesIdForForm,
 } from '@/utilities/pokemon/pokedex'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getMove } from '@/data/moves'
 import { rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS, type EvolutionCondition } from '@/data/evolutions'
@@ -36,6 +35,7 @@ import {
 } from '@/data/abilities'
 import { getResearcherHiddenAbilitiesUnlocked } from '@/utilities/skills/unlocks'
 import { resolveEvolutionTargetForm } from '@/utilities/pokemon/evolution-targets'
+import { isPokemonNameLocked } from '@/utilities/pokemon/name-lock'
 import {
   getEvolutionTimeOfDayLabel,
   getRequiredEvolutionItem,
@@ -46,11 +46,8 @@ import {
   resolveEvolutionTimeRegion,
 } from '@/utilities/pokemon/evolution-conditions'
 import { matchesEvolutionMove } from '@/utilities/pokemon/evolution-moves'
-import {
-  getOwnedPokemonGender,
-  rollPokemonGender,
-} from '@/utilities/pokemon/gender'
-import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getOwnedPokemonGender, rollPokemonGender } from '@/utilities/pokemon/gender'
+import { getRestrictedPokemonRarityLabel, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { getUser, serializePokemon, type StatName } from './utils'
 import {
   addPokedexCaughtRarity,
@@ -111,6 +108,14 @@ export async function evolvePokemon(
             : pokemon.user) !== user.id
         ) {
           throw new Error('Pokemon not owned by user')
+        }
+
+        const rarityInventory = getRestrictedPokemonRarityLabel(pokemon)
+          ? await getUserInventoryMap(payload as any, user.id, { req })
+          : undefined
+        const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, rarityInventory)
+        if (restrictedRarity) {
+          return { success: false, message: `${restrictedRarity} Pokemon cannot evolve.` }
         }
 
         // 2. Validate Evolution
@@ -273,11 +278,11 @@ export async function evolvePokemon(
         const evolutionCatalyst =
           getLevelEvolutionCatalystForEvolution(targetEvolution)
         const userInventory =
-          requiredItem ||
-          evolutionCatalyst ||
-          conditions.requiredInventoryItemId
+          rarityInventory ?? (
+            requiredItem || evolutionCatalyst || conditions.requiredInventoryItemId
             ? await getUserInventoryMap(payload as any, user.id, { req })
             : null
+          )
 
         if (requiredItem) {
           // If specific item triggers it (for multi-path evolutions like Eevee items), verify match
@@ -297,7 +302,7 @@ export async function evolvePokemon(
           if (!userInventory || (userInventory[requiredItem] || 0) < 1) {
             // Create readable names for custom items
             let itemName = requiredItem
-            const itemDef = items.find((i) => i.id === requiredItem)
+            const itemDef = getItemById(requiredItem)
             if (itemDef) itemName = itemDef.name
 
             throw new Error(`You need a ${itemName} to evolve`)
@@ -309,9 +314,7 @@ export async function evolvePokemon(
             !userInventory ||
             (userInventory[evolutionCatalyst.id] || 0) < 1
           ) {
-            const itemDef = items.find(
-              (item) => item.id === evolutionCatalyst.id,
-            )
+            const itemDef = getItemById(evolutionCatalyst.id)
             throw new Error(
               `You need a ${itemDef?.name || evolutionCatalyst.name} to evolve`,
             )
@@ -323,9 +326,7 @@ export async function evolvePokemon(
           if (
             (userInventory?.[conditions.requiredInventoryItemId] || 0) < needed
           ) {
-            const itemDef = items.find(
-              (item) => item.id === conditions.requiredInventoryItemId,
-            )
+            const itemDef = getItemById(conditions.requiredInventoryItemId)
             throw new Error(
               `You need ${needed} ${itemDef?.name || conditions.requiredInventoryItemId} to evolve`,
             )
@@ -393,9 +394,9 @@ export async function evolvePokemon(
           data: {
             speciesId: targetEvolution.speciesId,
             formId: newFormId,
-            name:
-              targetEvolution.name.charAt(0).toUpperCase() +
-              targetEvolution.name.slice(1), // Auto-rename to species name
+            ...(!isPokemonNameLocked(pokemon) && {
+              name: targetEvolution.name.charAt(0).toUpperCase() + targetEvolution.name.slice(1),
+            }),
             ability: newAbilityId || '',
             evolved: true,
           },
@@ -614,7 +615,6 @@ export async function evolvePokemon(
         }
       },
     )
-    revalidatePath('/game/pokemon')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

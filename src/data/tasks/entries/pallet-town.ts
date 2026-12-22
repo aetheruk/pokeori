@@ -1,4 +1,5 @@
 import { Task } from '../../types'
+import { buildCarelessTrainerTask } from '../../first-partner-recovery'
 
 const palletOrientationRequirements: Task['requirements'] = [
   {
@@ -19,7 +20,7 @@ const palletOrientationRequirements: Task['requirements'] = [
   },
 ]
 
-export const palletTownTasks: Task[] = [
+const authoredPalletTownTasks: Task[] = [
   // Debug task for Enter Modal feature
   // {
   //   id: 'debug-enter-modal',
@@ -3431,8 +3432,8 @@ export const palletTownTasks: Task[] = [
   },
   {
     id: 'pallet-kanto-myths-mystery-of-the-branches',
-    name: 'Kanto Myths: Mystery of the Branches',
-    description: 'A researcher has become absorbed in a dusty old tome about Kanto mythology.',
+    name: 'Kanto Legends: Elemental Branches',
+    description: 'A researcher is absorbed in a dusty old book of Kanto legends.',
     category: 'Kanto',
     subCategory: 'Pallet Town',
     background: '/backgrounds/lab.avif',
@@ -3440,7 +3441,7 @@ export const palletTownTasks: Task[] = [
     repeatable: false,
     secret: false,
     completionTrigger: 'manual',
-    completeButtonText: 'Hear the Myth',
+    completeButtonText: 'Hear the Legend',
     requirements: [],
     criteria: [
       { type: 'skill_level', targetId: 'catching', count: 50 },
@@ -3455,7 +3456,7 @@ export const palletTownTasks: Task[] = [
         title: 'Researcher',
         icon: { type: 'trainer', id: 'researcher' },
         message:
-          "Oh Hey {trainer}, I know it's not strictly Research per se but I can't stop reading about Kanto mythology. Apparently in ancient times, 3 Legendary Pokemon Battled and their elemental powers caused chaos all over Kanto, until a 4th Pokemon appeared and quelled their rage.",
+          "Oh, hey {Trainer}! I know this isn’t exactly my field, but I can’t put this book of Kanto legends down. It says three Legendary Pokémon once fought here. Their elemental powers tore through Kanto until a fourth Pokémon showed up and stopped them.",
         buttons: [{ text: 'No way.', type: 'navigate', id: 2 }],
       },
       {
@@ -3464,7 +3465,7 @@ export const palletTownTasks: Task[] = [
         title: 'Researcher',
         icon: { type: 'trainer', id: 'researcher' },
         message:
-          'Yeah! After being overpowered by the mysterious 4th Pokemon each infused part of their power into 3 branches as a promise to keep balance in the region.',
+          'Yeah! It doesn’t say who the fourth Pokémon was. But after the fight, the other three each put some of their power into a branch as a promise to keep the peace.',
         buttons: [{ text: 'That is amazing!', type: 'success' }],
       },
     ],
@@ -3477,4 +3478,154 @@ export const palletTownTasks: Task[] = [
       closeButtonText: 'Back to Research',
     },
   },
+  {
+    id: 'pallet-an-acorn-to-an-oak',
+    name: 'An Acorn to an Oak',
+    description:
+      'There are so many researchers it’s hard to find the professor. They should probably colour code themselves or something.',
+    category: 'Kanto',
+    subCategory: 'Pallet Town',
+    background: '/backgrounds/lab.avif',
+    icon: { type: 'trainer', id: 'oak' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Keep Looking',
+    requirements: [{ type: 'task_completed', targetId: 'fuchsia-what-now' }],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 500, dropChance: 100 }],
+    enterModal: [
+      {
+        id: 1,
+        background: '/backgrounds/lab.avif',
+        title: 'Oak’s Aide',
+        icon: { type: 'trainer', id: 'researcher-m' },
+        message:
+          'Oh hey {Trainer}, if you’re looking for the Professor I’ve got some bad news, I’m afraid he’s been called away on urgent business.',
+        buttons: [{ text: 'Urgent Businesses?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: '/backgrounds/lab.avif',
+        title: 'Oak’s Aide',
+        icon: { type: 'trainer', id: 'researcher-m' },
+        message:
+          'I’m afraid I don’t know all of the details, but he’s visiting Professor Elm over in Johto. It must have been important, though, as he left in a hurry and didn’t say when he’d be back. Is there anything I can help you with, {Trainer}?',
+        buttons: [{ text: 'Well…', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: '/backgrounds/lab.avif',
+        title: 'Det. Ray Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'Sorry to interject there, friend. I think our particular problem may be best placed with the Professor himself. It’s quite sensitive, you see.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: '/backgrounds/lab.avif',
+        title: 'Oak’s Aide',
+        icon: { type: 'trainer', id: 'researcher-m' },
+        message:
+          'Well, all the best. I’m not sure how receptive he will be, but if it’s truly urgent, he should be in New Bark Town at Elm’s Lab.',
+        buttons: [{ text: 'Thanks', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: '/backgrounds/lab.avif',
+        title: 'Det. Ray Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          '{Trainer}, I’m going to head outside for some air. When you’ve finished up, could you meet me down by the pier? There’s a house down there with a turquoise fence. I’ll meet you just outside.',
+        buttons: [{ text: 'See you there!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: '/backgrounds/lab.avif',
+      title: 'Johto Bound!',
+      icon: { type: 'trainer', id: 'oak' },
+      message:
+        'I don’t think this can wait for Oak to get back. Fortunately, New Bark Town isn’t that far away… relatively. Now there’s just the issue of either the huge mountain range or the open sea…',
+      closeButtonText: 'Head to the Pier',
+    },
+  },
+  {
+    id: 'pallet-catching-up-with-choo',
+    name: 'Catching up with Choo',
+    description: 'I’m not sure why he went ahead, oh well!',
+    category: 'Kanto',
+    subCategory: 'Pallet Town',
+    background: '/backgrounds/town.avif',
+    icon: { type: 'trainer', id: 'detective' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Meet Choo',
+    requirements: [{ type: 'task_completed', targetId: 'pallet-an-acorn-to-an-oak' }],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 500, dropChance: 100 }],
+    enterModal: [
+      {
+        id: 1,
+        background: '/backgrounds/town.avif',
+        title: 'Detective Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'There you are, {Trainer}. Welcome to my humble abode! I grew up here in Pallet Town, a short walk from Oak’s Lab.',
+        buttons: [{ text: 'You’re from Pallet?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2,
+        background: '/backgrounds/town.avif',
+        title: 'Detective Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'Born and raised. I was away a lot with the force, then spent so long chasing Rocket leads that I hardly noticed how long I’d been away. Funny, isn’t it? You can spend years looking for a way forward and still end up back where you started.',
+        buttons: [{ text: 'What’s that under the tarp?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3,
+        background: '/backgrounds/town.avif',
+        title: 'Detective Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'Well observed. It’s the reason I asked you to meet me here. My boat! Before you ask, yes, it’s seaworthy. Mostly. I used to take it out along the coast. I’ve been fixing it up whenever I could spare a weekend, which, as it turns out, wasn’t often.',
+        buttons: [{ text: 'And you kept it in the garden?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4,
+        background: '/backgrounds/town.avif',
+        title: 'Detective Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'The shed was full. Besides, nobody’s going to steal a boat they can’t get through the gate.',
+        buttons: [{ text: 'Fair play', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5,
+        background: '/backgrounds/town.avif',
+        title: 'Detective Choo',
+        icon: { type: 'trainer', id: 'detective' },
+        message:
+          'This should get us to Johto no bother, unless of course you’d prefer a two-week trek through the mountains.',
+        buttons: [{ text: 'Let’s go', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      background: '/backgrounds/town.avif',
+      title: 'Setting Sail',
+      icon: { type: 'trainer', id: 'detective' },
+      message:
+        'Choo wrestles the boat out through the garden gate, muttering that it looked smaller when he put it there. The two of you load the supplies and set a course for Johto.',
+      closeButtonText: 'Head for New Bark Town',
+    },
+  },
+]
+
+export const palletTownTasks: Task[] = [
+  ...authoredPalletTownTasks,
+  buildCarelessTrainerTask(authoredPalletTownTasks),
 ]

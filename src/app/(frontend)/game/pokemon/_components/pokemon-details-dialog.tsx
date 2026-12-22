@@ -60,12 +60,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Vortex } from '@/components/ui/vortex'
+import { EvolutionBackdrop } from './evolution-backdrop'
 import { useUser } from '@/context/UserContext'
 import { ABILITIES, resolveGenderCompatibleFormAbility } from '@/data/abilities'
 import { getLevelEvolutionCatalystForEvolution } from '@/data/evolution-catalysts'
 import { EVOLUTIONS } from '@/data/evolutions'
-import { items } from '@/data/items'
+import { getItemById, getItemByMoveId } from '@/data/items'
 import { DEED_POLL_ITEM_ID } from '@/data/items/special-item-ids'
 import { getMove } from '@/data/moves'
 import type { MoveConfig } from '@/data/moves/types'
@@ -119,6 +119,7 @@ import {
 } from '@/utilities/pokemon/pokemon-powers'
 import {
   getPokemonRarityEffect,
+  getRestrictedPokemonRarityLabel,
   resolvePokemonRarity,
 } from '@/utilities/pokemon/rarity-effects'
 import { getPokemonTypeIconUrl } from '@/utilities/pokemon/sprite-proxy'
@@ -154,6 +155,7 @@ import {
   toggleMarking,
 } from '../actions'
 import { RenameDialog } from './rename-dialog'
+import { isPokemonNameLocked } from '@/utilities/pokemon/name-lock'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { UseItemDialog } from './use-item-dialog'
 
@@ -568,10 +570,11 @@ interface PokemonDetailsDialogProps {
   onPokemonAdded?: (pokemon: Pokemon) => void
   defaultOpenUseItem?: boolean
   highlightItemId?: string
+  activateOnMount?: boolean
 }
 
 export function PokemonDetailsDialog(props: PokemonDetailsDialogProps) {
-  const [activated, setActivated] = useState(false)
+  const [activated, setActivated] = useState(props.activateOnMount ?? false)
   // A box can contain hundreds of closed inspectors. Defer move/evolution
   // calculations and subscriptions until this inspector is actually requested.
   // Keep it mounted thereafter so nested dialogs and pending actions retain state.
@@ -630,6 +633,7 @@ function MountedPokemonDetailsDialog({
       ),
     [effectiveInventory],
   )
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, effectiveInventoryMap)
   const hasItem = (itemId: string) =>
     effectiveInventory.some((i) => i.itemId === itemId && i.quantity > 0)
   const canRenamePokemon = hasItem(DEED_POLL_ITEM_ID)
@@ -677,7 +681,7 @@ function MountedPokemonDetailsDialog({
           isCompanion: false,
         })
       }
-      refreshUser()
+      refreshUser(true, ['pokemon'])
     } else {
       toast.error(result.message || 'Could not move Pokemon')
     }
@@ -729,7 +733,10 @@ function MountedPokemonDetailsDialog({
     pokemonResearchLevel,
   })
   const canAssignHeldItems =
-    !heldItemsUnlockMessage && canUseTrainerHeldItems(trainerLevel)
+    !restrictedRarity && !heldItemsUnlockMessage && canUseTrainerHeldItems(trainerLevel)
+  const heldItemRestriction = restrictedRarity
+    ? `${restrictedRarity} Pokémon cannot hold items.`
+    : null
   const trainerIvCap = getTrainerIvCap(trainerLevel)
   const effectiveIvs = useMemo(
     () => getEffectivePokemonIvs(pokemon.ivs, trainerLevel),
@@ -892,14 +899,14 @@ function MountedPokemonDetailsDialog({
   }
 
   const handleSelectHeldItem = async (itemId: string | null) => {
-    if (isSavingHeldItem !== null) return
+    if (isSavingHeldItem !== null || (itemId && restrictedRarity)) return
     setIsSavingHeldItem(itemId || 'none')
     try {
       const result = await setHeldItem(pokemon.id, itemId, crypto.randomUUID())
       if (result.success) {
         toast.success(itemId ? 'Held item set' : 'Held item cleared')
         if (result.pokemon && onRename) onRename(result.pokemon)
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory'])
         setHeldItemPickerOpen(false)
       } else {
         toast.error(result.message || 'Could not set held item')
@@ -914,11 +921,11 @@ function MountedPokemonDetailsDialog({
       assignableMoves.flatMap((move) => {
         const fullMove = getMove(move.id)
         if (!fullMove) return []
-        const ownedMoveItem = items.find(
-          (item) =>
-            item.moveId === move.id &&
-            (effectiveInventoryMap[item.id] || 0) > 0,
-        )
+        const moveItem = getItemByMoveId(move.id)
+        const ownedMoveItem =
+          moveItem && (effectiveInventoryMap[moveItem.id] || 0) > 0
+            ? moveItem
+            : undefined
         const isSketched = Boolean(
           gameData?.sketchedMoves?.includes(move.id) && !ownedMoveItem,
         )
@@ -1068,7 +1075,7 @@ function MountedPokemonDetailsDialog({
         }
         background={backgroundUrl}
         heroLabel="Pokémon"
-        heroAction={
+        heroAction={!isPokemonNameLocked(pokemon) && (
           <RenameDialog
             pokemonId={pokemon.id}
             currentName={pokemon.name || ''}
@@ -1076,7 +1083,7 @@ function MountedPokemonDetailsDialog({
             onRename={onRename}
             className="h-11 w-11 rounded-full border border-white/55 bg-game-night-canvas/55 text-white shadow-lg backdrop-blur-md hover:bg-game-night-canvas/75 hover:text-white"
           />
-        }
+        )}
         desktopWidth="min(42vw, 620px)"
         className="game-paper-first game-paper-background flex w-full flex-col gap-0 overflow-hidden bg-game-canvas p-0 text-game-ink"
       >
@@ -1089,6 +1096,8 @@ function MountedPokemonDetailsDialog({
 
             {/* Evolution Section */}
             {(() => {
+              if (restrictedRarity) return null
+
               const possibleEvolutions = EVOLUTIONS[pokemon.speciesId] || []
               if (possibleEvolutions.length === 0) return null
 
@@ -1282,7 +1291,7 @@ function MountedPokemonDetailsDialog({
                           requirementText += ` (${timeRequirementLabel})`
                         }
                       } else if (requiredItemId) {
-                        const iDef = items.find((i) => i.id === requiredItemId)
+                        const iDef = getItemById(requiredItemId)
                         requirementText = `Use ${iDef?.name || requiredItemId}`
                         if (conditions.timeOfDay) {
                           requirementText += ` (${timeRequirementLabel})`
@@ -1317,7 +1326,7 @@ function MountedPokemonDetailsDialog({
                           ? `exactly level ${conditions.maxLevel}`
                           : '',
                         requiredItemId && conditions.minLevel
-                          ? `Use ${items.find((item) => item.id === requiredItemId)?.name || requiredItemId}`
+                          ? `Use ${getItemById(requiredItemId)?.name || requiredItemId}`
                           : '',
                         conditions.minBattleKOs
                           ? `${conditions.minBattleKOs} battle KOs`
@@ -1338,7 +1347,7 @@ function MountedPokemonDetailsDialog({
                           ? 'level up in battle'
                           : '',
                         conditions.requiredInventoryItemId && !requiredItemId
-                          ? `${conditions.requiredInventoryItemQuantity || 1} ${items.find((item) => item.id === conditions.requiredInventoryItemId)?.name || conditions.requiredInventoryItemId}`
+                          ? `${conditions.requiredInventoryItemQuantity || 1} ${getItemById(conditions.requiredInventoryItemId)?.name || conditions.requiredInventoryItemId}`
                           : '',
                       ].filter(Boolean)
                       if (additionalRequirements.length) {
@@ -1657,9 +1666,9 @@ function MountedPokemonDetailsDialog({
                     <div className="truncate text-sm font-display font-semibold text-game-ink">
                       {currentHeldItem ? currentHeldItem.name : 'No Held Item'}
                     </div>
-                    {heldItemsUnlockMessage ? (
+                    {heldItemRestriction || heldItemsUnlockMessage ? (
                       <div className="mt-1 text-[11px] leading-snug text-game-muted">
-                        {heldItemsUnlockMessage}
+                        {heldItemRestriction || heldItemsUnlockMessage}
                       </div>
                     ) : null}
                   </div>
@@ -1668,10 +1677,10 @@ function MountedPokemonDetailsDialog({
                   type="button"
                   variant="outline"
                   onClick={() => setHeldItemPickerOpen(true)}
-                  disabled={Boolean(heldItemsUnlockMessage)}
+                  disabled={restrictedRarity ? !currentHeldItem : Boolean(heldItemsUnlockMessage)}
                   className="min-h-10 shrink-0 border-game-border bg-game-surface-raised text-[10px] font-black uppercase tracking-widest text-game-muted hover:border-game-moss hover:text-game-moss-strong"
                 >
-                  {currentHeldItem ? 'Change' : 'Choose'}
+                  {currentHeldItem ? (restrictedRarity ? 'Remove' : 'Change') : 'Choose'}
                 </Button>
               </div>
 
@@ -1685,11 +1694,11 @@ function MountedPokemonDetailsDialog({
                       Choose a held item
                     </DialogTitle>
                     <p className="text-sm text-game-muted">
-                      Select an item from your bag for {pokemon.name}.
+                      {heldItemRestriction || `Select an item from your bag for ${pokemon.name}.`}
                     </p>
                   </DialogHeader>
                   <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
-                    {heldItemsUnlockMessage ? (
+                    {heldItemsUnlockMessage && !restrictedRarity ? (
                       <div className="border-l-2 border-game-ochre/60 py-3 pl-3 text-xs text-game-muted">
                         {heldItemsUnlockMessage}
                       </div>
@@ -1728,7 +1737,7 @@ function MountedPokemonDetailsDialog({
                           </Button>
                         )}
 
-                        {heldItemOptions.length === 0 ? (
+                        {restrictedRarity ? null : heldItemOptions.length === 0 ? (
                           <div
                             className="border-l-2 border-game-border py-3 pl-3 text-xs text-game-muted"
                             role="status"
@@ -1753,6 +1762,7 @@ function MountedPokemonDetailsDialog({
                                 <button
                                   key={item.id}
                                   type="button"
+                                  data-haptic-disabled="true"
                                   onClick={() => handleSelectHeldItem(item.id)}
                                   disabled={
                                     isSavingHeldItem !== null ||
@@ -2445,8 +2455,7 @@ function MountedPokemonDetailsDialog({
               onComplete={() => {
                 setEvolutionTarget(null)
                 setIsOpen(false)
-                router.refresh()
-                refreshUser()
+                refreshUser(true, ['pokemon', 'pokedex', 'inventory', 'abilityDex'])
                 if (evolvedPokemon && onRename) {
                   onRename(evolvedPokemon)
                 }
@@ -2495,18 +2504,7 @@ function EvolutionOverlay({
         <DialogTitle className="sr-only">
           {displayPokemonName} Evolution
         </DialogTitle>
-        {/* Background Effects */}
-        <div className="absolute inset-0 z-0">
-          <Vortex
-            backgroundColor="black"
-            rangeY={800}
-            particleCount={500}
-            baseHue={170}
-            baseSpeed={0.5}
-            rangeSpeed={2}
-            containerClassName="w-full h-full"
-          />
-        </div>
+        <EvolutionBackdrop />
 
         {/* Pokemon Container */}
         <div className="relative z-10 w-64 h-64 pointer-events-none">

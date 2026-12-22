@@ -36,8 +36,36 @@ export function getRockPushObjectProofTargets(settings: Settings) {
   }))
 }
 
+/** Return the next wave index, or null for an invalid/failed run. */
+export function getOrderedBattleWaveProgress(
+  targets: ReturnType<typeof getRockPushObjectProofTargets>,
+  battles: Record<string, { wins?: number; losses?: number }>,
+  baselineWins: Record<string, number> = {},
+  baselineLosses: Record<string, number> = {},
+): number | null {
+  if (!targets.length) return null
+  let completed = 0
+  for (const [index, target] of targets.entries()) {
+    if (target.type !== 'battle' || baselineWins[target.key] === undefined ||
+      baselineLosses[target.key] === undefined) return null
+    const record = battles[target.targetId]
+    if ((record?.losses || 0) !== baselineLosses[target.key]) return null
+    const wins = (record?.wins || 0) - baselineWins[target.key]
+    if (wins === 0) continue
+    if (wins !== 1 || completed !== index) return null
+    completed += 1
+  }
+  return completed
+}
+
 /** Replays authored movement, ice, holes, teleporters and prizes from the initial board. */
-export function verifyRockPushProof(settings: Settings, proof: unknown, verifiedObjects: Record<string, number> = {}): { solved: boolean; prizeIds: string[] } {
+export type RockPushProofResult = {
+  solved: boolean
+  prizeIds: string[]
+  exitScreenId?: string
+}
+
+export function verifyRockPushProof(settings: Settings, proof: unknown, verifiedObjects: Record<string, number> = {}): RockPushProofResult {
   const fail = { solved: false, prizeIds: [] }
   const moves = readPuzzleTranscript(proof, 'rock-push')
   if (!moves || (settings.maxMoves && moves.length > settings.maxMoves)) return fail
@@ -235,5 +263,9 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
       if (targetObject !== 'none' && recordSuccessfulActivity(targetObject)) solved = true
     }
   }
-  return { solved, prizeIds: [...collected] }
+  return {
+    solved,
+    prizeIds: [...collected],
+    ...(solved && settings.orderedBattleCashOut ? { exitScreenId: active.config.id } : {}),
+  }
 }

@@ -1,5 +1,9 @@
 # Testing Strategy
 
+- Training Memories: `bun test tests/candy-leveling.test.ts tests/memory-discovery.test.ts` covers the real item-use reward path, tier limits, existing-TM exclusion, no-op consumption protection, unchanged Pokémon state, and the shared secret's six 1-in-256 sources.
+
+- My Journal: `bun test tests/explore-journal.test.tsx` checks that the task-style card only renders in Dailies without exposing the note until opened, uses the furthest authored checkpoint rather than completion order, keeps Celadon’s briefing while leads are in progress, and references unique one-time tasks.
+
 - The retired timing-bar Mining assertions were removed from arcade and rhythm coverage. Existing progression assertions now read Metal Scrap and fossil chances from Underground Mining wall configuration, and Brock's Chronicle expects the excavation game type. Route mining uses one weighted loot pool for all treasure slots; Mt. Moon's mutually exclusive Expert Advice entries encode the per-slot rate changes.
 
 - Underground Mining: `bun test tests/underground-mining.test.ts tests/underground-mining-session.test.ts` verifies the boolean `complete` schema, both reward policies, hidden treasure metadata, one full-size masked sprite per 2×2 item, configurable rectangular footprints, and natural collapse. The isolated session fixture runs the real strike/completion server handlers with authenticated storage, checking owner isolation, invalid/stale requests, rate/lock/CAS failures, rejected early completion, forged result/reward claims, non-gem loot and quantities, strict no-reward failures, clear/collapse cleanup, receipt replay, and transaction failure/rollback/retry. The development-only `/ui-test/underground-mining` fixture mounts the real game client, result overlay, and replay flow with deterministic gem/fossil/stone loot and isolated session storage; enable it with `POKEORI_UI_TEST=1`. Add `?complete=true` for strict rewards. It awards no real account rewards.
@@ -20,7 +24,7 @@
 
 - Starter area unlocks: `bun test tests/data-references.test.ts tests/requirements-semantics.test.ts` checks that Garden Trust, Growlithe Knows the Way, and Cove Regular require three successful catches from their own area, exclude failed attempts, accept existing catch totals, and unlock variants without item or time entry criteria.
 
-- Chansey wheel daily gates: `bun test tests/game-schema.test.ts tests/requirements-semantics.test.ts tests/prize-wheel.test.ts` verifies all six wheels retain their ticket costs, reject a second same-day completion, reopen the next UTC day, and keep each wheel's daily lock independent.
+- Chansey wheel daily gates: `bun test tests/game-schema.test.ts tests/requirements-semantics.test.ts tests/prize-wheel.test.ts` verifies all seven wheels retain their two-ticket costs, reject a second same-day completion, reopen the next UTC day, and keep each wheel's daily lock independent.
 
 - Doubles sprite-grounding checks in `e2e/double-battle-layout.pw.ts` compare player/opponent shadow offsets and widths at 320px, 390px, and 1280px; visual screenshots are saved under `test-results/` for mobile and desktop review.
 - Doubles: `bun test tests/double-battles.test.ts tests/battle-action-api.test.ts` covers authored PvE/PvP entry points, two-action validation, explicit targets, full spread hits, Follow Me and Ally Switch, partner-ability hooks, per-lane faint replacements and PvP perspective, the shared battle action API, and fresh lane-specific presentation events. `bunx playwright test e2e/double-battle-layout.pw.ts` checks the shared battlefield, side-by-side HUDs, player/enemy sprite depth, targeting before action, automatic second-actor/turn submission, singles-style item and move drawers, ally/spread overrides, production-paper log palette, and sequential actor/HP animation at 320px, 390px, and 1280px through a development-only fixture; it requires the isolated test MongoDB/Redis services described below. `bun run validate:data` verifies TM form/research references and the reward-free Kanto/Test trial. Production smoke should enter the trial on phone and desktop, then run one friendly and one ranked doubles battle to check queue separation, target selection, per-lane faint replacement, and four-lane visual order.
@@ -57,6 +61,8 @@ schema validation tests.
 - Use Playwright (already has Playwright config in root)
 
 ## Current Coverage
+- `e2e/box-eggs.pw.ts` checks origin artwork, the warming and ready Egg dialogs, and the hatch caption contrast at phone width using account-free fixture data.
+- `bun test tests/shop-requirements.test.ts` checks the PokéMiles Shop unlock, price order, reward data, and the Unusual Egg’s shiny sprite treatment in the shop. Its settlement fixture checks that a full Box or a failed receipt rolls back the whole purchase, and that retrying a successful purchase cannot charge or grant the egg twice.
 - `tests/data-references.test.ts` checks the unique Kanto history book's 1% secret drops across Route 1 catches, battles, and research, and the regular Steelix boss. Route 1 mastery fixtures include the new book; `tests/item-sprite-index.test.ts` verifies its shared book sprite alias.
 - `tests/alpha-pokemon.test.ts` covers 1-in-55 battle and capture Alpha odds/exclusions, standard post-battle variant catches on opted-in routes, normal catch timing/rates, special-content opt-outs, one guaranteed perfect IV/252 HP EVs, XXL/XXXL thresholds, reward multipliers, and the single-use capture handoff. `tests/battle-level-cap.test.ts` verifies Alpha wild battles cap player levels at five above the highest enemy while ordinary wild battles retain their ten-level advantage. `tests/encounter-music.test.ts` verifies Alphas keep battle music and ordinary captures retain location music. The isolated `tests/fixtures/alpha-capture-flow.ts` exercises the real encounter start, fishing cast/catch actions on all three rods, capture actions, and settlement, ensuring one ball and one Pokémon per successful capture, original stats preserved, fivefold Explorer XP, and no reroll on resume. It also verifies event captures retain their ordinary timer/rate and excludes special, event, expedition, Safari, and secret-replacement fishing catches. `tests/pve-rival-start-battle.test.ts` verifies Alpha generation, +5 levels, independent Shiny rarity, and the two-Pokémon limit.
 - `e2e/alpha-pokemon.pw.ts` checks Alpha icons after battle names and before owned Pokémon names, XXXL presentation, and modal bounds at 390px and 1280px using the account-free `/ui-test/alpha` fixture.
@@ -122,6 +128,10 @@ using the [deployment guide](/docs/development/deployment.md).
 
 ## Isolated browser and security integration
 
+`bun run test:e2e e2e/navigation-feedback.pw.ts` holds cold route responses to check that mobile touch navigation highlights the latest tapped tab immediately, keeps the old page visible, and does not mark a pending tab current.
+
+`bun run test:e2e e2e/tcg-battle.pw.ts` opens the real battle client at `/ui-test/tcg-battle` with an isolated action transport. It checks the dock and hand bounds on narrow phones, short landscape, and desktop, card inspection, turn draw markers, front and Bench placement, Evolution choices, KO/deck totals, and one-time damage cues after both NPC and PvP state updates. The browser tests save board, hand, and Evolution target screenshots in `test-results/`.
+
 `e2e/ufo-catcher.pw.ts` exercises the real UFO cabinet at mobile and desktop
 widths using a deterministic local transport. It checks cabinet/control bounds,
 keyboard focus-loss release, pointer release outside the control, and persistent
@@ -170,3 +180,24 @@ Secret replacement tests cover Staryu's five-Pool-Scale gate and 1-in-8 boundary
 Relicanth coverage also verifies the five-unit Rock material requirement across bundles and the exclusive 1-in-64 roll boundary on every rod.
 
 `bun test tests/fishing-bite-marker.test.ts tests/fishing-secret-pokemon.test.ts tests/alpha-pokemon.test.ts` checks all shared bite markers, Alpha/rarity/net-condition priority, replacement provenance, and the cast-time Alpha result surviving hook and capture without rerolling.
+
+## Performance checks
+
+Run `bun run perf:check` for the account-store races, Explore catalogue parity, render counters and collection-transfer checks. The synthetic catch loop uses 10, 500 and 2,000 Pokémon. Large one-catch deltas must use less than half the full roster's gzip bytes. It also checks that a fresh revisit needs no sync. These are deterministic store and payload tests, without database or browser timings.
+
+For browser measurements use only the [isolated standalone setup](../audit/production-browser-verification.md) and temporary example.test fixtures. First seed users and Run. Use the empty player for script budgets, then seed the 160 Pokémon before the interaction profile. Set CHROME_PATH to use an installed Chromium. The performance config expects a running standalone server and skips starting Next dev.
+
+```sh
+STANDALONE_CSP_SMOKE=1 bun run test:e2e --config playwright.performance.config.ts production-csp
+# After scripts/prepare-production-smoke.ts --seed-pokemon
+STANDALONE_CSP_SMOKE=1 bun run test:e2e --config playwright.performance.config.ts production-interactions
+```
+
+For paired mobile runs, start matching isolated baseline and candidate builds on loopback ports 3112 and 3113. The existing harness applies 2x CPU slowdown, 90 ms latency and a 390 by 844 touch viewport with PROFILE=mobile. Use at least three samples per build. Split large menus into groups to respect rate limits.
+
+```sh
+PROFILE=mobile MENU_FILTER=inventory,box,explore SAMPLES=3 node scripts/benchmark-paired-menus.cjs > /tmp/pokeori-pairs.jsonl
+PERF_GATE=1 node scripts/compare-paired-menus.cjs /tmp/pokeori-pairs.jsonl baseline candidate
+```
+
+The gate fails for errored samples, fewer than three valid pairs or a median paired slowdown above both 10% of the baseline and 25 ms. Inspect the request counts, server timing and render tail in the local report. Keep raw traces and authenticated fixtures out of git. Run the fixture cleanup after testing.

@@ -16,6 +16,7 @@ import {
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { getCurrency } from '@/data/currencies'
 import { getGameTypeLabel } from './utils'
+import { expandTask } from './expand-task'
 import type { ExploreItem } from './types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
 import {
@@ -60,7 +61,9 @@ function getModalIconTone(item: ExploreItem) {
 
   if (item.type === 'location') return 'game-icon-orb-catch'
   if (item.type === 'game' && gameType === 'fishing') {
-    return 'game-icon-orb-fishing'
+    return (item.originalData as any).settings?.gatheringMode === 'headbutt'
+      ? 'game-icon-orb-research'
+      : 'game-icon-orb-fishing'
   }
   if (item.type === 'battle' || item.type === 'vs-seeker') {
     return 'game-icon-orb-battle'
@@ -111,7 +114,7 @@ interface ExploreDetailsModalProps {
 export function ExploreDetailsModal({
   open,
   onOpenChange,
-  item,
+  item: selectedItem,
   userData,
   trainerName,
   activeVoyages,
@@ -130,6 +133,7 @@ export function ExploreDetailsModal({
   onChooseBranch,
   onRequestAbandonExpedition,
 }: ExploreDetailsModalProps) {
+  const item = useMemo(() => expandTask(selectedItem), [selectedItem])
   const vsSeekerLevelOptions = useMemo(() => {
     if (item.type !== 'vs-seeker') return []
 
@@ -274,7 +278,8 @@ export function ExploreDetailsModal({
       }) || []
 
     const cost =
-      item.originalData?.gameType === 'prize-wheel'
+      item.originalData?.gameType === 'prize-wheel' ||
+      item.originalData?.gameType === 'tcg-battle'
         ? item.originalData.settings?.cost
         : undefined
     if (cost) {
@@ -306,7 +311,10 @@ export function ExploreDetailsModal({
           />
         ),
         label: `${currency?.name || cost.currencyType} x${cost.amount}`,
-        subLabel: 'Spin Cost',
+        subLabel:
+          item.originalData?.gameType === 'tcg-battle'
+            ? 'Battle Entry Fee'
+            : 'Spin Cost',
         completed: balance >= cost.amount,
         progress:
           cost.amount > 1

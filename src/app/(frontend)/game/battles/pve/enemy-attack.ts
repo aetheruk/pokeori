@@ -567,7 +567,7 @@ export async function processEnemyAttackOnly(
     activeEnemy.status = undefined
   }
   const appliedDamage = enemyMoveMissed
-    ? { enemyDamage: 0, messages: [] }
+    ? { enemyDamage: 0, messages: [], reflected: false }
     : applyPveEnemyDamage({
         state,
         playerMon,
@@ -595,6 +595,7 @@ export async function processEnemyAttackOnly(
       state,
       damageDealt: enemyDamage,
       weather: state.weather?.weather,
+      reflected: appliedDamage.reflected || appliedDamage.blockedByHeldItem,
     })
   }
 
@@ -637,7 +638,9 @@ export async function processEnemyAttackOnly(
         message += `\n${activeEnemy.name}'s aura burns bright.`
       if (enemyDamageResult.weatherMessage)
         message += `\n${enemyDamageResult.weatherMessage}`
-      message += formatTypeEffectivenessMessage(enemyDamageResult)
+      if (!appliedDamage.reflected && !appliedDamage.blockedByHeldItem) {
+        message += formatTypeEffectivenessMessage(enemyDamageResult)
+      }
       if (enemyDelayedDamageMessage) message += `\n${enemyDelayedDamageMessage}`
       if (enemyAiEffectMessages.length) {
         message += `\n${enemyAiEffectMessages.join('\n')}`

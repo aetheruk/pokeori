@@ -4,7 +4,7 @@ export const gymLeaderChronicleCompareEntries: CompareConfig[] = [
   {
     id: 'chronicle-v2-blaine-compare-the-baselines',
     name: 'Compare the Baselines',
-    description: 'Check the recovery baselines before Blaine and Fuji approve the first trial.',
+    description: 'Compare the Pokémon’s readings and give Nami a second set of numbers for the log.',
     category: 'Secret',
     subCategory: 'Blaine Chronicle',
     icon: { type: 'trainer', id: 'gym-kanto-blaine' },

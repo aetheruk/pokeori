@@ -1,9 +1,9 @@
 'use server'
 
-import { getPayload, Where } from 'payload'
+import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
+import { ApiResponseError } from '@/utilities/auth/session-policy'
 import { logger } from '@/utilities/logger'
 import {
   identifyPokemon as identifyPokemonUtil,
@@ -27,10 +27,9 @@ import { rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS } from '@/data/evolutions'
 import { getUser, serializePokemon, type StatName } from './utils'
 import { setPokemonRosterRole } from './team'
-import { getEggsForBox } from './eggs'
-import { getPokemonTeamLayout } from './team'
-import { getUserPokemonCount } from './release'
-import { PokemonBoxQuery, POKEMON_BOX_POPULATE } from '@/utilities/pokemon/box-query'
+import { PokemonBoxQuery } from '@/utilities/pokemon/box-query'
+import { loadPokemonBoxInitialStateForUser, loadPokemonBoxPageForUser } from '@/utilities/pokemon/box-read'
+import { getGameRequestContext } from '@/utilities/game-request-context'
 
 export async function getPokemon(
   page: number = 1,
@@ -39,80 +38,16 @@ export async function getPokemon(
 ) {
   const query = PokemonBoxQuery.parse({ page, limit, boxId })
   const user = await getUser()
-  if (!user) throw new Error('Unauthorized')
+  if (!user) throw new ApiResponseError('Unauthorized', 401)
   const payload = await getPayload({ config })
 
-  const where: Where = {
-    and: [
-      { user: { equals: user.id } },
-      {
-        or: [
-          { fusedIntoPokemonId: { exists: false } },
-          { fusedIntoPokemonId: { equals: null } },
-          { fusedIntoPokemonId: { equals: '' } },
-        ],
-      },
-    ],
-  }
-
-  if (boxId !== undefined) {
-    if (boxId === null) {
-      where.boxId = { exists: false }
-    } else if (boxId === 'battle-team') {
-      where.onBattleTeam = { equals: true }
-    } else {
-      where.boxId = { equals: boxId }
-    }
-
-    if (boxId !== 'battle-team') {
-      where.and?.push(
-        {
-          or: [
-            { onBattleTeam: { equals: false } },
-            { onBattleTeam: { exists: false } },
-          ],
-        },
-        {
-          or: [
-            { isCompanion: { equals: false } },
-            { isCompanion: { exists: false } },
-          ],
-        },
-      )
-    }
-  }
-
-  const { docs, hasNextPage, nextPage } = await payload.find({
-    collection: 'pokemon',
-    where,
-    depth: 1,
-    populate: POKEMON_BOX_POPULATE,
-    page: query.page,
-    limit: query.limit,
-    sort: boxId === 'battle-team' ? 'battleTeamPosition' : '-createdAt',
-  })
-
-  return {
-    docs: docs.map(serializePokemon),
-    hasNextPage,
-    nextPage,
-  }
+  return loadPokemonBoxPageForUser(payload, user.id, query)
 }
 
 export async function getPokemonBoxInitialState() {
-  const [box, eggs, teamLayout, totalPokemonCount] = await Promise.all([
-    getPokemon(1, 18, null),
-    getEggsForBox(),
-    getPokemonTeamLayout(),
-    getUserPokemonCount(),
-  ])
-
-  return {
-    ...box,
-    eggs,
-    totalPokemonCount,
-    ...teamLayout,
-  }
+  const { payload, user } = await getGameRequestContext()
+  if (!user) throw new ApiResponseError('Unauthorized', 401)
+  return loadPokemonBoxInitialStateForUser(payload, user.id)
 }
 
 export async function createBox(name: string) {
@@ -135,7 +70,6 @@ export async function createBox(name: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }
 
@@ -176,7 +110,6 @@ export async function deleteBox(boxId: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }
 
@@ -201,6 +134,5 @@ export async function renameBox(boxId: string, newName: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }

@@ -1,7 +1,8 @@
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
-import { battles } from '@/data/battles'
+import { getBattleById } from '@/data/battles'
 import { initializeBattlePokemon } from '@/utilities/battle/battle-logic'
 import { createInitialPowersState } from '@/data/powers'
 import type { BattleState } from '@/utilities/battle/types'
@@ -30,7 +31,7 @@ export async function initializeSharedPvpBattle(
   matchData: { player1: string; player2: string; configId: string },
 ): Promise<BattleState | null> {
   const payload = await getPayload({ config: configPromise })
-  const battleConfig = battles.find((b) => b.id === matchData.configId)
+  const battleConfig = getBattleById(matchData.configId)
   if (!battleConfig) return null
 
   // Fetch Team Helper
@@ -104,6 +105,8 @@ export async function initializeSharedPvpBattle(
         true,
         p1TrainerLevel,
         getPokemonResearchLevel(p1Pokedex as any, p.speciesId, p.formId),
+        undefined,
+        { ownerInventory: p1Inventory },
       ),
     ),
     p1MoveUseLimit,
@@ -116,6 +119,8 @@ export async function initializeSharedPvpBattle(
         true,
         p2TrainerLevel,
         getPokemonResearchLevel(p2Pokedex as any, p.speciesId, p.formId),
+        undefined,
+        { ownerInventory: p2Inventory },
       ),
     ),
     p2MoveUseLimit,
@@ -259,5 +264,6 @@ export async function initializeSharedPvpBattle(
     return await redis.get<BattleState>(`${PVP_BATTLE_PREFIX}${battleId}`)
   }
 
+  await Promise.all([interruptCatchStreak(payload, matchData.player1), interruptCatchStreak(payload, matchData.player2)])
   return initialState
 }

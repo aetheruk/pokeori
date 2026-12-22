@@ -2,7 +2,10 @@ import type {
   FieldObservationGlobalItemEvent,
   FieldObservationGlobalPokemonEvent,
 } from './types'
-import { FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE } from './rewards'
+import {
+  FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL,
+  FIELD_OBSERVATION_RAZZ_UNLOCK_LEVEL,
+} from './rewards'
 
 const notOwned = (itemId: string) => ({
   type: 'item_owned' as const,
@@ -98,56 +101,56 @@ export const fieldObservationGlobalPokemonEvents: FieldObservationGlobalPokemonE
   },
 ]
 
+const skill = (targetId: 'researching' | 'catching', count: number) => ({
+  type: 'skill_level' as const,
+  targetId,
+  count,
+})
+
+/** Weights total 100 with every requirement met. Locked entries are excluded. */
 export const fieldObservationGlobalItemEvents: FieldObservationGlobalItemEvent[] = [
+  { id: 'global-field-observation-broken-ball', itemId: 'broken-ball-t1', weight: 43.3, filler: true },
+  { id: 'global-field-observation-researchers-journal-page', itemId: 'researchers-journal-page', weight: 18 },
+  { id: 'global-field-observation-researchers-journal-volume', itemId: 'researchers-journal-volume', weight: 6 },
+  { id: 'global-field-observation-researchers-journal-archive', itemId: 'researchers-journal-archive', weight: 0.5 },
+  { id: 'global-field-observation-researchers-journal-compendium', itemId: 'researchers-journal-compendium', weight: 0.2 },
+  { id: 'global-field-observation-escape-rope', itemId: 'escape-rope', weight: 5 },
   {
-    id: 'global-field-observation-research-kit',
-    itemId: 'research-kit',
-    dropChance: FIELD_OBSERVATION_RESEARCH_KIT_DROP_CHANCE,
-    quantity: 1,
-    guaranteed: true,
-    requirements: [
-      { type: 'skill_level', targetId: 'researching', count: 35 },
-    ],
-  },
-  {
-    id: 'global-field-observation-neutral-stone',
-    itemId: 'neutral-stone',
-    dropChance: 100 / 16,
-    guaranteed: true,
-    requirements: [
-      { type: 'skill_level', targetId: 'researching', count: 25 },
-      { type: 'task_completed', targetId: 'a-craftsmans-secret' },
-    ],
+    id: 'global-field-observation-razz-berry',
+    itemId: 'razz-berry',
+    weight: 6,
+    requirements: [skill('researching', FIELD_OBSERVATION_RAZZ_UNLOCK_LEVEL)],
   },
   {
     id: 'global-field-observation-repel',
     itemId: 'repel',
-    dropChance: 5,
-    requirements: [{ type: 'skill_level', targetId: 'catching', count: 20 }],
+    weight: 5,
+    requirements: [skill('catching', 20)],
   },
   {
-    id: 'global-field-observation-escape-rope',
-    itemId: 'escape-rope',
-    dropChance: 5,
+    id: 'global-field-observation-neutral-stone',
+    itemId: 'neutral-stone',
+    weight: 4,
+    guaranteed: true,
+    requirements: [skill('researching', 25), { type: 'task_completed', targetId: 'a-craftsmans-secret' }],
   },
   {
-    id: 'global-field-observation-researchers-journal-page',
-    itemId: 'researchers-journal-page',
-    dropChance: 33,
+    id: 'global-field-observation-nut-pouch',
+    itemId: 'pouch-of-nuts',
+    weight: 3,
+    requirements: [skill('researching', FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL)],
   },
   {
-    id: 'global-field-observation-researchers-journal-volume',
-    itemId: 'researchers-journal-volume',
-    dropChance: 10,
+    id: 'global-field-observation-material-pouch',
+    itemId: 'pouch-of-materials',
+    weight: 3,
+    requirements: [skill('researching', FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL)],
   },
   {
-    id: 'global-field-observation-researchers-journal-archive',
-    itemId: 'researchers-journal-archive',
-    dropChance: 1.3,
-  },
-  {
-    id: 'global-field-observation-researchers-journal-compendium',
-    itemId: 'researchers-journal-compendium',
-    dropChance: 0.4,
+    id: 'global-field-observation-research-kit',
+    itemId: 'research-kit',
+    weight: 6,
+    guaranteed: true,
+    requirements: [skill('researching', 35)],
   },
 ]

@@ -18,24 +18,26 @@ import {
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
-import { useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
-import { useHaptics } from '@haptics/react'
+import { useMemo, useState } from 'react'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
+import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
+import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
+import type { FieldObservationSettings } from '@/data/games/field-observation/types'
 import type {
   FishingGameConfig,
   FishingItemEntry,
 } from '@/data/games/fishing/types'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
-import { items } from '@/data/items'
-import { isEncounterSpawnItem } from '@/data/items/types'
+import { getItemById, items } from '@/data/items'
+import { getTaskById } from '@/data/tasks'
+import { isCatchEncounterSpawnItem, isEncounterSpawnItem, isRepelItemId } from '@/data/items/types'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
@@ -55,15 +57,15 @@ import {
   getTaskProgress,
   isPokemonEligible,
 } from '@/utilities/tasks/task-logic'
-import { TCG_BATTLE_FORMATS } from '@/utilities/tcg/tcg-battle'
 import {
   getExpeditionDisplayName,
   getTypeIcon,
   isChronicleExploreItem,
 } from './utils'
-import { getVsSeekerDifficultyMultiplier } from '@/utilities/vs-seeker'
+import { getVsSeekerDifficultySettings } from '@/utilities/vs-seeker-difficulty'
 import { isExpeditionActivity } from '@/utilities/expeditions/activity-catalog'
 import { getEligibleUndergroundMiningSettings } from '@/utilities/research/underground-mining'
+import { EncounterItemPicker, type EncounterItemChoice } from './EncounterItemPicker'
 
 // Types for props
 interface ModalHelperProps {
@@ -89,122 +91,6 @@ function prizeRewardKey(reward: any) {
     quantity: reward.quantity,
     label: reward.label,
   })
-}
-
-interface EncounterItemChoice {
-  id: string
-  name: string
-  description: string
-  quantity: number
-}
-
-function EncounterItemIcon({
-  item,
-  selected,
-  onSelect,
-}: {
-  item: EncounterItemChoice
-  selected: boolean
-  onSelect: () => void
-}) {
-  const suppressClick = useRef(false)
-  const pointerStart = useRef<{ x: number; y: number } | null>(null)
-  const { trigger: triggerHaptic } = useHaptics()
-
-  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    suppressClick.current = false
-    pointerStart.current = { x: event.clientX, y: event.clientY }
-  }
-  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (!pointerStart.current) return
-    const deltaX = event.clientX - pointerStart.current.x
-    const deltaY = event.clientY - pointerStart.current.y
-    if (Math.hypot(deltaX, deltaY) > 8) {
-      suppressClick.current = true
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      aria-label={`${item.name}, ${item.quantity} available${selected ? ', selected' : ''}`}
-      aria-pressed={selected}
-      data-haptic-manual="true"
-      className={cn(
-        'relative flex h-11 w-11 shrink-0 touch-pan-x items-center justify-center rounded-md border bg-game-surface-raised p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-charcoal',
-        selected
-          ? 'border-game-charcoal bg-game-canvas ring-2 ring-game-charcoal/30'
-          : 'border-game-border hover:border-game-charcoal/60',
-      )}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={() => {
-        pointerStart.current = null
-      }}
-      onPointerLeave={() => {
-        pointerStart.current = null
-      }}
-      onPointerCancel={() => {
-        suppressClick.current = true
-        pointerStart.current = null
-      }}
-      onClick={(event) => {
-        if (suppressClick.current) {
-          event.preventDefault()
-          suppressClick.current = false
-          return
-        }
-        triggerHaptic('selection')
-        onSelect()
-      }}
-    >
-      <ItemSprite
-        itemId={item.id}
-        alt=""
-        width={32}
-        height={32}
-        className="h-8 w-8 object-contain"
-      />
-    </button>
-  )
-}
-
-function EncounterItemRow({
-  choices,
-  selectedItemId,
-  onSelect,
-}: {
-  choices: EncounterItemChoice[]
-  selectedItemId: string | null
-  onSelect: (itemId: string | null) => void
-}) {
-  const describedItem = choices.find((choice) => choice.id === selectedItemId)
-
-  return (
-    <div className="space-y-2">
-      <div className="flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain py-1 px-0.5 custom-scrollbar">
-        {choices.map((choice) => (
-          <EncounterItemIcon
-            key={choice.id}
-            item={choice}
-            selected={selectedItemId === choice.id}
-            onSelect={() =>
-              onSelect(selectedItemId === choice.id ? null : choice.id)
-            }
-          />
-        ))}
-      </div>
-      {describedItem && (
-        <div
-          role="status"
-          className="rounded-md border border-game-border bg-game-surface-raised px-3 py-2 text-sm text-game-ink"
-        >
-          <span className="font-bold">{describedItem.name}:</span>{' '}
-          {describedItem.description}
-        </div>
-      )}
-    </div>
-  )
 }
 
 const pokemonMaterialFamilies = Array.from(
@@ -489,7 +375,7 @@ function getRewardSkillId(reward: any): string {
 function getRewardItem(reward: any) {
   const targetId = getRewardTargetId(reward)
   if (!targetId) return undefined
-  return items.find((item) => item.id === targetId)
+  return getItemById(targetId)
 }
 
 function isPokemonMaterialReward(reward: any): boolean {
@@ -652,7 +538,7 @@ export function getFormattedProperties(selectedItem: any) {
     const repeatingRewards = getSortedEndlessRepeatingRewards(res.settings)
     const milestoneRange = formatMilestoneRange(
       milestones,
-      repeatingRewards.filter((reward: any) => !reward.random),
+      repeatingRewards.filter((reward: any) => !reward.random || reward.randomPool === 'research-forage'),
     )
 
     const timeLimit = formatSeconds(res.settings?.timeLimit)
@@ -733,7 +619,7 @@ export function getFormattedProperties(selectedItem: any) {
       selectedItem.activeExpeditionRun || (selectedItem as any).activeExpedition
     const maxLives = expedition?.maxLosses ?? 0
     const mapItemName = expedition?.mapItemId
-      ? items.find((item) => item.id === expedition.mapItemId)?.name ||
+      ? getItemById(expedition.mapItemId)?.name ||
         expedition.mapItemId
       : undefined
 
@@ -830,20 +716,6 @@ export function getFormattedStats(
       })
       if (isTcgBattle) {
         const settings = selectedItem.originalData?.settings
-        const deckFormat = settings?.deckFormat as
-          | keyof typeof TCG_BATTLE_FORMATS
-          | undefined
-        const deckLevel = deckFormat
-          ? TCG_BATTLE_FORMATS[deckFormat]?.label || deckFormat
-          : undefined
-
-        if (deckLevel) {
-          stats.push({
-            label: 'Deck Level',
-            value: deckLevel,
-            icon: <BarChart />,
-          })
-        }
         if (settings?.requiredSeries) {
           stats.push({
             label: 'Format',
@@ -861,8 +733,8 @@ export function getFormattedStats(
       }
     }
   } else if (selectedItem.type === 'location') {
-    const locRes = (userData as any).locationEncounterResults?.find(
-      (r: any) => r.locationId === selectedItem.id,
+    const locRes = userData.locationEncounterResults?.find(
+      (result) => result.locationId === selectedItem.id,
     )
     if (locRes) {
       stats.push({
@@ -875,6 +747,13 @@ export function getFormattedStats(
         value: locRes.losses || 0,
         icon: <DoorOpen />,
       })
+      if (locRes.highScore !== undefined) {
+        stats.push({
+          label: 'Best Streak',
+          value: locRes.highScore,
+          icon: <Trophy />,
+        })
+      }
     }
   } else if (selectedItem.type === 'expedition') {
     const expeditionRes = (userData as any).expeditionResults?.find(
@@ -947,6 +826,7 @@ export function getFormattedRewards(
       ?.map((r: any) =>
         mapRewardToDisplayItem(r, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -957,6 +837,9 @@ export function getFormattedRewards(
               }),
             ),
           contentId: selectedItem.id,
+          victoryLabel: selectedItem.originalData.gameType === 'rock-smash'
+            ? { singular: 'catch', plural: 'catches' }
+            : undefined,
           getRequirementProgress: (requirement: any) =>
             getRequirementProgress(userData, requirement, {
               category: selectedItem.category,
@@ -997,9 +880,22 @@ export function getFormattedRewards(
 
   if (isEndlessMode && repeatingRewards.length > 0) {
     repeatingRewards.forEach((entry: any) => {
+      if (entry.randomPool === 'research-forage') {
+        const forage = mapRewardToDisplayItem(
+          { type: 'item', targetId: 'nut-red', quantity: 1 },
+          { userInventory, user: userData.user },
+        )
+        if (forage) rewardItems.push({
+          ...forage,
+          label: 'Random Berry or Apricorn',
+          subLabel: formatRepeatingRewardSubLabel(entry.everyScore, 'Collect during the run'),
+        })
+        return
+      }
       entry.rewards?.forEach((reward: any) => {
         const mappedReward = mapRewardToDisplayItem(reward, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -1031,6 +927,7 @@ export function getFormattedRewards(
       milestone.rewards?.forEach((reward: any) => {
         const mappedReward = mapRewardToDisplayItem(reward, {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -1087,6 +984,7 @@ export function getFormattedRewards(
 
       const mappedReward = mapRewardToDisplayItem(reward, {
         completedTasks: completedTasks.map((t) => t.taskId),
+        getTaskDef: getTaskById,
         checkRequirements: (reqs: any) =>
           !reqs ||
           reqs.length === 0 ||
@@ -1144,6 +1042,7 @@ export function getFormattedRewards(
         },
         {
           completedTasks: completedTasks.map((t) => t.taskId),
+          getTaskDef: getTaskById,
           checkRequirements: (reqs: any) =>
             !reqs ||
             reqs.length === 0 ||
@@ -1178,13 +1077,16 @@ export function getFormattedRewards(
       fishingGame.settings.rods,
     )) {
       if (!rodConfig) continue
+      const activityLabel = fishingGame.settings.gatheringMode === 'headbutt'
+        ? 'Headbutt'
+        : rodLabels[rodType] || rodType
 
       const itemPool = getAuthoredFishingItemRewards(rodConfig)
       let secretRewardAdded = false
 
       for (const entry of itemPool) {
         if (!entry.itemId) continue
-        const item = items.find((candidate) => candidate.id === entry.itemId)
+        const item = getItemById(entry.itemId)
         const isUnclaimedUnique =
           !!item?.unique && (userInventory[item.id] || 0) <= 0
 
@@ -1195,7 +1097,7 @@ export function getFormattedRewards(
           rewardItems.push({
             icon: <SecretPokemonIcon className="h-8 w-8" />,
             label: '???',
-            subLabel: `${rodLabels[rodType] || rodType} Secret Reward`,
+            subLabel: `${activityLabel} Secret Reward`,
           })
           continue
         }
@@ -1214,7 +1116,7 @@ export function getFormattedRewards(
             />
           ),
           label: item?.name || entry.itemId,
-          subLabel: `${rodLabels[rodType] || rodType} Item Drop`,
+          subLabel: `${activityLabel} Item Drop`,
         })
       }
     }
@@ -1291,13 +1193,16 @@ export function ActionButton({
     )
     const isDone = !!existingCompletion
 
+    const canReadBeforeMeetingCriteria =
+      !!task.enterModalUnmetCriteriaText && !!task.enterModal?.length
+    const canStart = requirementsMet && (criteriaMet || canReadBeforeMeetingCriteria)
     let canComplete = false
     if (task.category === 'Daily') {
-      canComplete = requirementsMet && criteriaMet && !isCompleted
+      canComplete = canStart && !isCompleted
     } else if (task.repeatable) {
-      canComplete = requirementsMet && criteriaMet
+      canComplete = canStart
     } else {
-      canComplete = requirementsMet && criteriaMet && !isDone
+      canComplete = canStart && !isDone
     }
 
     if (task.completionTrigger === 'auto') canComplete = false
@@ -1365,6 +1270,20 @@ export function ActionButton({
         subCategory: item.subCategory,
       }),
     )
+
+  const tcgBattleCost =
+    item.type === 'game' && item.originalData.gameType === 'tcg-battle'
+      ? item.originalData.settings?.cost
+      : undefined
+  const tcgBattleBalance = tcgBattleCost
+    ? ((userData.currency as Record<string, number | null | undefined> | undefined)?.[
+        tcgBattleCost.currencyType
+      ] ??
+      (userData.user as any).currency?.[tcgBattleCost.currencyType] ??
+      0)
+    : 0
+  const canAffordTcgBattle =
+    !tcgBattleCost || tcgBattleBalance >= tcgBattleCost.amount
 
   if (item.type === 'voyage') {
     if (selectedActiveVoyage) {
@@ -1520,7 +1439,10 @@ export function ActionButton({
     item.type === 'game' ||
     item.type === 'field-research'
   const isDisabled =
-    loadingId === item.id || !criteriaMet || (isBoxFull && isEncounterType)
+    loadingId === item.id ||
+    !criteriaMet ||
+    !canAffordTcgBattle ||
+    (isBoxFull && isEncounterType)
 
   const consumePokemonCriteria = item.originalData.criteria?.filter(
     (c: any) => c.type === 'pokemon_owned' && c.consume,
@@ -1614,9 +1536,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     string | null
   >(null)
 
-  const getAvailableEncounterItemChoices = () =>
+  const getAvailableEncounterItemChoices = (forCatch: boolean): EncounterItemChoice[] =>
     items
-      .filter((entry) => isEncounterSpawnItem(entry))
+      .filter(forCatch ? isCatchEncounterSpawnItem : isEncounterSpawnItem)
       .map((entry) => ({
         id: entry.id,
         name: entry.name,
@@ -1632,7 +1554,10 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             (userData.user as any).skills,
           ),
       )
-      .map(({ item: _item, ...choice }) => choice)
+      .map(({ item, ...choice }) => ({
+        ...choice,
+        category: item.effects?.encounterNature ? 'Herbs' : isRepelItemId(item.id) ? 'Repels' : 'Lures',
+      }))
 
   if (!item) return null
 
@@ -1706,13 +1631,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     const difficulties = item.vsSeekerDifficultyOptions || [1, 2, 3, 4, 5]
     const selectedLevel = item.vsSeekerLevel || levels[levels.length - 1]
     const selectedDifficulty = item.vsSeekerDifficulty || difficulties[0]
-    const difficultyLabels: Record<number, string> = {
-      1: 'Casual',
-      2: 'Skilled',
-      3: 'Tough',
-      4: 'Expert',
-      5: 'Master',
-    }
+    const difficultySettings =
+      getVsSeekerDifficultySettings(selectedDifficulty)
+    const ivRange = `${Math.max(0, difficultySettings.ivTarget - 3)}–${Math.min(31, difficultySettings.ivTarget + 3)}`
 
     return (
       <div className="mt-6 space-y-5">
@@ -1759,9 +1680,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
               Difficulty
             </label>
             <span className="text-right text-sm font-bold text-game-clay-strong">
-              {difficultyLabels[selectedDifficulty] || `Level ${selectedDifficulty}`}
+              {difficultySettings.label}
               <span className="ml-2 font-mono text-xs text-game-muted">
-                ×{getVsSeekerDifficultyMultiplier(selectedDifficulty).toFixed(1)} payout
+                ×{difficultySettings.payoutMultiplier.toFixed(1)} payout
               </span>
             </span>
           </div>
@@ -1776,12 +1697,16 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
               item.setVsSeekerDifficulty(Number(event.target.value))
             }
             aria-label="VS Seeker difficulty"
-            aria-valuetext={difficultyLabels[selectedDifficulty] || `Difficulty ${selectedDifficulty}`}
+            aria-valuetext={`${difficultySettings.label}, IV range ${ivRange}, ${difficultySettings.evBudget} EV budget, ${difficultySettings.aiProfile} AI`}
             className="w-full accent-game-charcoal"
           />
           <div className="flex justify-between text-xs text-game-muted">
-            <span>{difficultyLabels[difficulties[0]] || 'Casual'}</span>
-            <span>{difficultyLabels[difficulties[difficulties.length - 1]] || 'Master'}</span>
+            <span>{getVsSeekerDifficultySettings(difficulties[0]).label}</span>
+            <span>
+              {getVsSeekerDifficultySettings(
+                difficulties[difficulties.length - 1],
+              ).label}
+            </span>
           </div>
         </div>
       </div>
@@ -1799,7 +1724,11 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
       <div className="space-y-6 mt-6">
         {rodEntries.map(([rodType, rodConfig]) => (
           <div key={rodType} className="space-y-4">
-            <SectionDivider>{rodLabels[rodType] || rodType}</SectionDivider>
+            <SectionDivider>
+              {fishingGame.settings.gatheringMode === 'headbutt'
+                ? 'Tree Pokémon'
+                : rodLabels[rodType] || rodType}
+            </SectionDivider>
             <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
               {rodConfig!.encounters.entries.map((enc: any, i: number) => {
                 const formId = getEncounterFormId(enc)
@@ -1896,22 +1825,24 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     )
   }
 
-  // Show potential Pokemon for locations
-  if (item.type === 'location' && item.originalData.encounters) {
-    const encounters = item.originalData.encounters
+  // Share the encounter strip and locked previews across catching, wild battles and Study.
+  const isWildBattle = item.type === 'battle' && item.originalData.isWildBattle
+  const isObservation = item.type === 'field-research' && item.originalData.gameType === 'field-observation'
+  if (item.type === 'location' || isWildBattle || isObservation) {
+    const encounters = isWildBattle ? item.originalData.enemyTeam
+      : isObservation ? (item.originalData.settings as FieldObservationSettings).pokemonPool.filter(({ weight }) => weight > 0)
+      : item.originalData.encounters
     if (!encounters || encounters.length === 0) return null
 
-    const location = item.originalData
-    const supportsEncounterItems =
-      location.encounterMode !== 'safari' &&
-      !location.specialEncounter &&
-      !location.isRandomEvent &&
-      !location.expeditionOnly &&
-      !isExpeditionActivity('location', location.id)
+    const activity = item.originalData
+    const supportsEncounterItems = !isObservation && !activity.isRandomEvent && !activity.expeditionOnly &&
+      (isWildBattle
+        ? !item.isChallenge && !isChronicleExploreItem(item) && !isExpeditionActivity('battle', activity.id)
+        : activity.encounterMode !== 'safari' && !activity.specialEncounter && !isExpeditionActivity('location', activity.id))
     const availableEncounterItems = supportsEncounterItems
-      ? getAvailableEncounterItemChoices()
+      ? getAvailableEncounterItemChoices(item.type === 'location')
       : []
-    const encounterPreviews: EncounterPreview[] = encounters
+    const previewSlots: EncounterPreview[] = encounters
       .map((enc: any, index: number) => {
         const formId = getEncounterFormId(enc)
         if (!formId) return null
@@ -1929,7 +1860,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         const isSeen = !isLocked && pokedexEntry?.seen
 
         return {
-          key: `${formId}-${index}`,
+          key: `${item.id}-${index}`,
           formId,
           requirements,
           isLocked,
@@ -1942,6 +1873,11 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         (preview: EncounterPreview | null): preview is EncounterPreview =>
           preview !== null,
       )
+      .sort((a: EncounterPreview, b: EncounterPreview) => Number(a.isLocked) - Number(b.isLocked))
+    // A form can use mutually exclusive slots to change its odds after a
+    // milestone. Don't show the inactive slot as a second, locked Pokémon.
+    const availableForms = new Set(previewSlots.filter((slot) => !slot.isLocked).map((slot) => slot.formId))
+    const encounterPreviews = previewSlots.filter((slot) => !slot.isLocked || !availableForms.has(slot.formId))
     const selectedLockedEncounter = encounterPreviews.find(
       (preview: EncounterPreview) =>
         preview.key === expandedLockedEncounterKey && preview.isLocked,
@@ -1979,7 +1915,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         {availableEncounterItems.length > 0 && (
           <div className="space-y-3">
             <SectionDivider>Encounter Item</SectionDivider>
-            <EncounterItemRow
+            <EncounterItemPicker
               choices={availableEncounterItems}
               selectedItemId={item.selectedEncounterItemId}
               onSelect={item.setSelectedEncounterItemId}
@@ -1988,14 +1924,16 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         )}
 
         <div className="space-y-4">
-          <SectionDivider>Inhabitants</SectionDivider>
+          <SectionDivider>{item.type === 'location' ? 'Inhabitants' : 'Encounters'}</SectionDivider>
           <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
             {encounterPreviews.map((encounter: EncounterPreview) => {
               const canShowRequirements =
                 encounter.isLocked && !encounter.isSecret
               const isExpanded = expandedLockedEncounterKey === encounter.key
 
-              const sprite = (
+              const sprite = encounter.isSecret ? (
+                <SecretPokemonIcon className="h-8 w-8" />
+              ) : (
                 <PokemonSpritePreview
                   formId={encounter.formId}
                   isCaught={encounter.isCaught}
@@ -2009,6 +1947,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
                   <button
                     key={encounter.key}
                     type="button"
+                    data-haptic-disabled="true"
                     aria-label={`${isExpanded ? 'Hide' : 'Show'} ${canShowRequirements ? 'requirements' : 'hidden requirements'} for inhabitant`}
                     aria-expanded={isExpanded}
                     onClick={() =>
@@ -2099,33 +2038,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
     const enemyTeam = item.originalData.enemyTeam
     if (!enemyTeam || enemyTeam.length === 0) return null
 
-    const isWildBattle = item.originalData.isWildBattle
-    const battleTitle = isWildBattle ? 'Encounters' : 'Enemy Team'
-    const battle = item.originalData
-    const supportsEncounterItems =
-      isWildBattle &&
-      !battle.isRandomEvent &&
-      !battle.expeditionOnly &&
-      !item.isChallenge &&
-      !isChronicleExploreItem(item) &&
-      !isExpeditionActivity('battle', battle.id)
-    const availableEncounterItems = supportsEncounterItems
-      ? getAvailableEncounterItemChoices()
-      : []
-
     return (
       <div className="space-y-6 mt-6">
-        {availableEncounterItems.length > 0 && (
-          <div className="space-y-3">
-            <SectionDivider>Encounter Item</SectionDivider>
-            <EncounterItemRow
-              choices={availableEncounterItems}
-              selectedItemId={item.selectedEncounterItemId}
-              onSelect={item.setSelectedEncounterItemId}
-            />
-          </div>
-        )}
-        <SectionDivider>{battleTitle}</SectionDivider>
+        <SectionDivider>Enemy Team</SectionDivider>
         <div className="flex gap-3 overflow-x-auto pb-6 pt-2 custom-scrollbar px-1">
           {enemyTeam.map((member: any, i: number) => {
             const formId = getEncounterFormId(member)
@@ -2140,29 +2055,6 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             const displayName = hasSeen
               ? member.name || pokemon?.name || 'Pokemon'
               : '???'
-
-            if (isWildBattle) {
-              return (
-                <div
-                  key={i}
-                  className="flex h-20 w-20 shrink-0 items-center justify-center"
-                  title={
-                    isCaught
-                      ? 'Caught Pokemon'
-                      : isSeen
-                        ? 'Seen Pokemon'
-                        : 'Unseen Pokemon'
-                  }
-                >
-                  <PokemonSpritePreview
-                    formId={formId}
-                    isCaught={isCaught}
-                    isSeen={isSeen}
-                    alt="Wild encounter"
-                  />
-                </div>
-              )
-            }
 
             return (
               <div
@@ -2217,7 +2109,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         0,
       )
       const eligiblePokemon = userData.pokemon.filter((p) => {
-        if ((p as any).locked) return false
+        if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
         return consumePokemonCriteria.some((c: any) => {
           if (c.pokemonCriteria) return isPokemonEligible(p, c.pokemonCriteria)
           if (c.targetId) return p.speciesId === Number(c.targetId)

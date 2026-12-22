@@ -20,6 +20,36 @@ export const ceruleanCityShops: ShopConfig[] = [
     ],
     items: [
       {
+        id: 'gym-heroes-booster-pack',
+        name: 'Gym Heroes Booster Pack',
+        description: 'A Booster Pack of 5 Gym Heroes cards.',
+        icon: {
+          type: 'item',
+          id: 'pack-gym1',
+        },
+        cost: [
+          {
+            type: 'currency',
+            id: 'crystals',
+            amount: 300,
+          },
+        ],
+        rewards: [
+          {
+            type: 'item',
+            targetId: 'pack-gym1',
+            quantity: 1,
+            dropChance: 100,
+          },
+        ],
+        requirements: [
+          {
+            type: 'task_completed',
+            targetId: 'underground-tcg-misty-madness',
+          },
+        ],
+      },
+      {
         id: 'poke-ball',
         name: 'Poké Ball',
         description: 'A device for catching wild Pokémon.',
@@ -266,6 +296,15 @@ export const ceruleanCityShops: ShopConfig[] = [
         icon: { type: 'item', id: 'pouch-of-materials' },
         cost: [{ type: 'currency', id: 'berry-powder', amount: 75 }],
         rewards: [{ type: 'item', targetId: 'pouch-of-materials', quantity: 1, dropChance: 100 }],
+      },
+      {
+        id: 'pouch-of-nuts-bp',
+        name: 'Pouch of Apricorns',
+        description:
+          'Open for 3–5 Apricorns in colours unlocked by your Researching level. Colours may repeat.',
+        icon: { type: 'item', id: 'pouch-of-nuts' },
+        cost: [{ type: 'currency', id: 'berry-powder', amount: 75 }],
+        rewards: [{ type: 'item', targetId: 'pouch-of-nuts', quantity: 1, dropChance: 100 }],
       },
       {
         id: 'researchers-journal-bp',

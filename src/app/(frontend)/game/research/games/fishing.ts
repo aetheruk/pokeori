@@ -1,5 +1,6 @@
 'use server'
 
+import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
 import { allGames } from '@/data/games'
 import { getPayload } from 'payload'
@@ -18,6 +19,7 @@ import {
   resolveStartAbilityId,
 } from '@/utilities/pokemon/encounter-ability-runtime'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getStartingCatchRate } from '@/utilities/pokemon/catch-balance'
 import { rollPokemonGender } from '@/utilities/pokemon/gender'
 import {
   getPokemonRarityLegacyFields,
@@ -69,6 +71,11 @@ import {
 import type { WeatherSnapshot } from '@/utilities/weather'
 import { applySecretFishingPokemonReplacement } from '@/utilities/fishing/secret-pokemon'
 import { getFishingBiteMarker } from '@/utilities/fishing/bite-marker'
+import {
+  getHeadbuttItemPool,
+  getHeadbuttToolItemId,
+  rollHeadbuttRareApricorn,
+} from '@/utilities/fishing/headbutt'
 import {
   rollGlobalFishingItem,
   getAvailableFishingItemEntries,
@@ -168,7 +175,8 @@ async function applyFishingMissPenalty(userId: string, fishingState: FishingStat
   return hasSlot === true
 }
 
-function getRodItemId(rodType: RodType): string {
+function getRodItemId(rodType: RodType, isHeadbutt = false): string | undefined {
+  if (isHeadbutt) return getHeadbuttToolItemId(rodType)
   if (rodType === 'good') return 'good-rod'
   if (rodType === 'super') return 'super-rod'
   return 'old-rod'
@@ -402,7 +410,9 @@ export async function castFishingLine(rodType: RodType) {
 
       const payload = await getPayload({ config: configPromise })
       const inventory = await getUserInventoryMap(payload as any, user.id)
-      const requiredRodItemId = getRodItemId(rodType)
+      const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
+      const requiredRodItemId = getRodItemId(rodType, isHeadbutt)
+      if (!requiredRodItemId) return { success: false, error: 'Invalid gathering tool' }
       if ((inventory[requiredRodItemId] || 0) <= 0) {
         return { success: false, error: `You do not own ${requiredRodItemId}` }
       }
@@ -464,11 +474,13 @@ export async function castFishingLine(rodType: RodType) {
         }
 
         const ordinaryEntry = rollWeightedEntry(pool)
-        selectedEntry = applySecretFishingPokemonReplacement({
-          rodType,
-          entry: ordinaryEntry,
-          keepNet: fishingKeepNet.entries,
-        })
+        selectedEntry = isHeadbutt
+          ? ordinaryEntry
+          : applySecretFishingPokemonReplacement({
+              rodType,
+              entry: ordinaryEntry,
+              keepNet: fishingKeepNet.entries,
+            })
         isSecret = selectedEntry !== ordinaryEntry
         resultType = 'pokemon'
       } else {
@@ -489,14 +501,24 @@ export async function castFishingLine(rodType: RodType) {
               fishingKeepNet.entries,
             )
           : []
-        selectedEntry =
-          availableConfiguredItemPool.length > 0
+        if (isHeadbutt) {
+          const rareApricorn = availableConfiguredItemPool.length === 0
+            ? rollHeadbuttRareApricorn(inventory, fishingKeepNet.entries)
+            : undefined
+          selectedEntry = rareApricorn ?? rollWeightedEntry(getHeadbuttItemPool(
+            getSkillLevel(user.skills, 'researching'),
+            availableConfiguredItemPool,
+          ))
+          isSecret = rareApricorn !== undefined
+        } else {
+          selectedEntry = availableConfiguredItemPool.length > 0
             ? rollWeightedEntry(availableConfiguredItemPool)
             : rollGlobalFishingItem(
                 rodType,
                 inventory,
                 fishingKeepNet.entries,
               )
+        }
         resultType = 'item'
       }
 
@@ -606,6 +628,7 @@ export async function castFishingLine(rodType: RodType) {
           ),
         )
       }
+      await interruptCatchStreak(payload, user.id)
       await redis.set(`fishing:${user.id}`, fishingState, { ex: 120 }) // 2 min expiry
 
       // Refresh research session TTL to keep it alive while fishing
@@ -1226,11 +1249,13 @@ export async function startFishingCatch(options?: {
       if (!rodConfig) {
         return { success: false, error: 'Invalid rod type' }
       }
-      if (startingFromKeepNet) {
+      const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'
+      if (startingFromKeepNet || isHeadbutt) {
         const payload = await getPayload({ config: configPromise })
         const inventory = await getUserInventoryMap(payload as any, user.id)
-        if ((inventory[getRodItemId(selectedRod)] || 0) <= 0) {
-          return { success: false, error: 'You do not own the selected rod' }
+        const requiredItem = getRodItemId(selectedRod, isHeadbutt)
+        if (!requiredItem || (inventory[requiredItem] || 0) <= 0) {
+          return { success: false, error: isHeadbutt ? 'You do not own TM Headbutt' : 'You do not own the selected rod' }
         }
       }
 
@@ -1277,11 +1302,6 @@ export async function startFishingCatch(options?: {
       const speciesId = pokemonEntry.speciesId
       const formId = pokemonEntry.formId || speciesId.toString()
       const speciesData = getPokemonForm(formId) || getPokemonSpecies(speciesId)
-      const baseRate = speciesData?.capture_rate || 100
-      const catchRateMod = rodConfig?.catchRateModifier || 0
-      const initialCatchRate = Math.floor(baseRate / 2)
-      const modifiedBaseRate = Math.min(255, initialCatchRate + catchRateMod)
-
       const isAlpha =
         result.isAlpha ?? rollFishingEncounterAlpha(encounter, result)
       const duration = isAlpha ? ALPHA_CAPTURE_SECONDS : rodConfig?.timer || 30
@@ -1294,6 +1314,7 @@ export async function startFishingCatch(options?: {
         Math.random() * (levelRange.max - levelRange.min + 1) + levelRange.min,
       )
       const level = naturalLevel + (isAlpha ? 5 : 0)
+      const baseCatchRate = isAlpha ? 0 : getStartingCatchRate(speciesData?.capture_rate || 100, level)
 
       const encounterState: EncounterState = {
         userId: user.id,
@@ -1306,13 +1327,12 @@ export async function startFishingCatch(options?: {
         gender: rollPokemonGender(speciesId),
         startTime,
         expiry,
-        baseCatchRate: isAlpha ? 0 : modifiedBaseRate,
-        currentCatchRate: isAlpha ? 0 : modifiedBaseRate,
+        baseCatchRate,
+        currentCatchRate: baseCatchRate,
         questionsAnswered: [],
         itemsUsed: [],
         level,
         levelRange,
-        catchRateModifier: catchRateMod,
         encounterPool: (rodConfig?.encounters.entries || []).map((entry) => ({
           speciesId: entry.speciesId,
           formId: entry.formId,
@@ -1320,6 +1340,7 @@ export async function startFishingCatch(options?: {
         })),
         weather: fishingState?.weather,
         fishingKeepNet: keepNetForCapture,
+        ...(isHeadbutt ? { gatheringMode: 'headbutt' as const } : {}),
         fishingCatchCrystalMultiplier: getFishingCatchCrystalMultiplier(
           getSameFormKeepNetCount(keepNetForCapture, formId),
         ),
@@ -1368,6 +1389,8 @@ export async function startFishingCatch(options?: {
           background: encounter.background,
         }
       }
+
+      await interruptCatchStreak(await getPayload({ config: configPromise }), user.id)
 
       // Store as location encounter for attemptCapture compatibility
       await redis.set(`encounter:${user.id}`, encounterState, {

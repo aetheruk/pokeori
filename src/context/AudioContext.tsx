@@ -5,9 +5,11 @@ import React, {
   useContext,
   useRef,
   useCallback,
+  useMemo,
   useState,
   useEffect,
 } from 'react'
+import { AUDIO_ENABLED_COOKIE, AUDIO_ENABLED_STORAGE_KEY } from '@/utilities/audio/game-audio-preference'
 import {
   createMidiMusicPlayer,
   type MidiMusicPlayer,
@@ -66,13 +68,12 @@ interface SfxPool {
   index: number
 }
 
-interface AudioContextType {
+interface AudioActionsContextType {
   // SFX
   playSfx: (name: SfxName) => void
   preloadSfx: (name: SfxName) => void
 
   // Global audio toggle
-  isAudioEnabled: boolean
   toggleAudioEnabled: () => void
   setAudioEnabled: (enabled: boolean) => void
 
@@ -87,14 +88,21 @@ interface AudioContextType {
 
   // Pokemon Cries
   playPokemonCry: (formId: string | number) => void
+}
+
+interface AudioContextType extends AudioActionsContextType {
+  // Global audio toggle state
+  isAudioEnabled: boolean
 
   // State
   isMusicPlaying: boolean
   currentMusicUrl: string | null
 }
 
+const AudioActionsContext = createContext<AudioActionsContextType | undefined>(
+  undefined,
+)
 const AudioContext = createContext<AudioContextType | undefined>(undefined)
-const AUDIO_ENABLED_STORAGE_KEY = 'pokemon-app-audio-enabled'
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   // SFX pools for frequently used sounds
@@ -218,6 +226,14 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         // Ignore persistence errors.
       }
 
+      try {
+        const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+        // biome-ignore lint/suspicious/noDocumentCookie: Backward-compatible mirror of the existing audio preference for server-routed Cry rounds.
+        document.cookie = `${AUDIO_ENABLED_COOKIE}=${enabled ? '1' : '0'}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+      } catch {
+        // Without a readable preference the server keeps the Cry slot as Observation.
+      }
+
       if (enabled) return
 
       clearFadeInterval()
@@ -262,9 +278,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(AUDIO_ENABLED_STORAGE_KEY)
-      if (stored === '0') {
-        setAudioEnabled(false)
-      }
+      setAudioEnabled(stored !== '0')
     } catch {
       // Ignore storage access errors.
     }
@@ -676,26 +690,56 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     }
   }, [clearFadeInterval, releaseAudio])
 
-  return (
-    <AudioContext.Provider
-      value={{
-        playSfx,
-        preloadSfx,
-        isAudioEnabled,
-        toggleAudioEnabled,
-        setAudioEnabled,
-        playMusic,
-        changeMusic,
-        stopMusic,
-        resumeMusic,
-        playPokemonCry,
-        isMusicPlaying,
-        currentMusicUrl,
-      }}
-    >
-      {children}
-    </AudioContext.Provider>
+  const actionsValue = useMemo<AudioActionsContextType>(
+    () => ({
+      playSfx,
+      preloadSfx,
+      toggleAudioEnabled,
+      setAudioEnabled,
+      playMusic,
+      changeMusic,
+      stopMusic,
+      resumeMusic,
+      playPokemonCry,
+    }),
+    [
+      playSfx,
+      preloadSfx,
+      toggleAudioEnabled,
+      setAudioEnabled,
+      playMusic,
+      changeMusic,
+      stopMusic,
+      resumeMusic,
+      playPokemonCry,
+    ],
   )
+
+  const contextValue = useMemo<AudioContextType>(
+    () => ({
+      ...actionsValue,
+      isAudioEnabled,
+      isMusicPlaying,
+      currentMusicUrl,
+    }),
+    [actionsValue, isAudioEnabled, isMusicPlaying, currentMusicUrl],
+  )
+
+  return (
+    <AudioActionsContext.Provider value={actionsValue}>
+      <AudioContext.Provider value={contextValue}>
+        {children}
+      </AudioContext.Provider>
+    </AudioActionsContext.Provider>
+  )
+}
+
+export function useAudioActions() {
+  const context = useContext(AudioActionsContext)
+  if (context === undefined) {
+    throw new Error('useAudioActions must be used within an AudioProvider')
+  }
+  return context
 }
 
 export function useAudio() {

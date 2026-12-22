@@ -11,7 +11,11 @@ export const DEFAULT_EXPLORE_SUB_CATEGORY = 'Pallet Town'
 
 export type SubRegionStatus = 'locked' | 'available' | 'in_progress' | 'complete'
 
-export function useExploreState(availableItems: ExploreItem[], userData: RequirementData | null) {
+export function useExploreState(
+  availableItems: ExploreItem[],
+  userData: RequirementData | null,
+  canValidateSavedLocation = true,
+) {
   const isTakeover = isSaffronTakeoverActive(userData?.completedTasks || [])
 
   // Persistent Filter State
@@ -37,14 +41,32 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
 
   // Categories Calculation
   const categories = useMemo(() => {
+    const categoriesWithAreas = Object.values(subCategoryDataMap)
+      .filter((area) => area.alwaysAvailable && area.region)
+      .map((area) => area.region!)
+    const unlockedAuthoredCategories = Object.entries(regionCategories)
+      .filter(([category, region]) =>
+        Boolean(
+          region.unlockRequirements?.length &&
+            userData &&
+            region.unlockRequirements.every((requirement) =>
+              checkRequirement(userData, requirement, { category }),
+            ),
+        ),
+      )
+      .map(([category]) => category)
     const rawCategories = Array.from(
-      new Set(availableItems.map((i) => i.category)),
+      new Set([
+        ...availableItems.map((i) => i.category),
+        ...categoriesWithAreas,
+        ...unlockedAuthoredCategories,
+      ]),
     ).sort()
     if (isTakeover) {
       return rawCategories
     }
     return rawCategories.filter((cat) => cat !== '???')
-  }, [availableItems, isTakeover])
+  }, [availableItems, isTakeover, userData])
 
   const getSubCategoriesFor = (cat: string) => {
     if (!cat) return []
@@ -179,7 +201,8 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
 
   // Auto-Select Logic
   useEffect(() => {
-    if (!isCategoryLoaded || !isSubCategoryLoaded) return
+    // An event-only area may be absent until the independent feed resolves.
+    if (!isCategoryLoaded || !isSubCategoryLoaded || !canValidateSavedLocation) return
 
     if (activeCategory === 'Dailies') return
 
@@ -207,6 +230,7 @@ export function useExploreState(availableItems: ExploreItem[], userData: Require
     activeSubCategory,
     isCategoryLoaded,
     isSubCategoryLoaded,
+    canValidateSavedLocation,
     availableItems,
     setActiveCategory,
     setActiveSubCategory,

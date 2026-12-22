@@ -1,4 +1,4 @@
-import type { LocationEncounterShield } from '@/data/locations'
+import type { LocationEncounterBarrier } from '@/data/locations'
 import type { EncounterQteState } from '@/utilities/pokemon/encounter-qte'
 import type { CaptureAimTiming } from '@/utilities/pokemon/capture-timing'
 import type { PokemonRarityId } from '@/utilities/pokemon/rarity-effects'
@@ -6,17 +6,18 @@ import type { WeatherSnapshot } from '@/utilities/weather'
 import type { FishingKeepNetEntry } from '@/utilities/fishing/keep-net'
 import { SAFARI_ENCOUNTER_TTL_SECONDS } from '@/utilities/pokemon/safari-catch'
 
-export interface EncounterShieldState {
-  config: LocationEncounterShield
+export interface EncounterBarrierState {
+  config: LocationEncounterBarrier
   active: boolean
   correctAnswers: number
-  consecutiveCorrectAnswers: number
-  brokenCount: number
-  brokenAt?: number
-  nextRegenAt?: number
+  incorrectAnswersSinceBreak: number
 }
 
 export interface EncounterState {
+  /** Consecutive catches before this eligible encounter started. */
+  catchStreak?: number
+  /** Replay the originating wall game instead of replaying the shared catch location. */
+  rockSmashGameId?: string
   gridAdventureContext?: {
     encounterId: string
     objectKey: string
@@ -25,6 +26,7 @@ export interface EncounterState {
   /** A battle already completed successfully before its optional catch session. */
   gridAdventureReturnOutcome?: 'won'
   battleCapturePokemon?: import('@/utilities/pokemon/alpha').BattleCapturePokemon
+  namedPokemon?: import('@/data/named-pokemon').NamedPokemonEncounter
   battleCaptureId?: string
   alphaPokemon?: import('@/utilities/pokemon/alpha').AlphaCapturePokemon
   alphaBattleId?: string
@@ -44,9 +46,13 @@ export interface EncounterState {
   currentCatchRate: number
   questionsAnswered: string[]
   itemsUsed: string[]
+  /** Chosen before entering the encounter, unlike items used during it. */
+  encounterItemId?: string
+  /** Frozen at encounter start if the player spent a Nature Herb. */
+  herbNature?: import('@/data/natures').NatureName
   totalCorrectAnswers?: number
   consecutiveCorrectAnswers?: number
-  shield?: EncounterShieldState
+  barrier?: EncounterBarrierState
   fleeRate?: number
   level?: number
   levelRange?: {
@@ -73,6 +79,7 @@ export interface EncounterState {
   }
   /** Fishing haul to settle on capture or forfeit on a failed catch. */
   fishingKeepNet?: FishingKeepNetEntry[]
+  gatheringMode?: 'headbutt'
   /** Crystal multiplier from matching forms stored in the fishing keep net. */
   fishingCatchCrystalMultiplier?: number
 

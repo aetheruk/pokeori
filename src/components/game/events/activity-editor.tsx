@@ -31,7 +31,6 @@ const groups = [
       'encounterMode',
       'timer',
       'fleeRate',
-      'catchRateModifier',
       'safariBallAllowance',
       'settings',
       'repeatable',
@@ -109,7 +108,9 @@ export function ActivityEditor({
     )
   }
   const grouped = new Set(groups.flatMap((group) => group.keys))
-  const advanced = Object.keys(properties).filter((key) => !grouped.has(key))
+  const advanced = Object.keys(properties).filter(
+    (key) => !grouped.has(key) && key !== 'catchRateModifier',
+  )
   return (
     <div className="space-y-5">
       {groups.map((group, index) => {

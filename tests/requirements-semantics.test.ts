@@ -18,6 +18,10 @@ import { pewterCityTasks } from '@/data/tasks/entries/pewter-city'
 import { palletTownBattles } from '@/data/battles/entries/pallet-town'
 import { isToday } from '@/utilities/date-utils'
 import { allGames } from '@/data/games'
+import { taskConditionSchema } from '@/data/tasks/condition-schema'
+import { taskConditionSchema as gameTaskConditionSchema } from '@/data/games/schemas'
+import { UserDataConverters } from '@/types/user-data'
+
 
 const baseRequirementData = {
   user: { id: 'user-1' },
@@ -33,6 +37,76 @@ const baseRequirementData = {
 } as unknown as RequirementData
 
 describe('requirements and criteria semantics', () => {
+  test('Bank of M.O.M. criteria check saved funds, not available wallet cash', () => {
+    const condition: TaskCondition = { type: 'mom_bank_balance', count: 250 }
+    const user = { ...baseRequirementData.user, currency: { pokedollars: 9000 } }
+    expect(checkRequirement({ ...baseRequirementData, user }, condition)).toBe(false)
+    const data = { ...baseRequirementData, user: { ...user, momBank: { balance: 250 } } }
+    expect(getRequirementProgress(data, condition)).toEqual({ current: 250, target: 250, completed: true })
+    expect(checkRequirement(data, { ...condition, count: 251 })).toBe(false)
+    expect(checkRequirement(data, { ...condition, consume: true })).toBe(false)
+    for (const schema of [taskConditionSchema, gameTaskConditionSchema]) {
+      expect(schema.safeParse(condition).success).toBe(true)
+      expect(schema.safeParse({ ...condition, count: 0 }).success).toBe(false)
+      expect(schema.safeParse({ ...condition, consume: true }).success).toBe(false)
+    }
+  })
+
+  test('release-locked Pokémon count for ownership but cannot be handed over', () => {
+    const gift = {
+      speciesId: 129, formId: '129', obtainedSourceId: 'magikarp-secret-deal',
+    } as RequirementData['pokemon'][number]
+    const owns: TaskCondition = { type: 'pokemon_owned', targetId: '129' }
+    const data = { ...baseRequirementData, pokemon: [gift] }
+    expect(checkRequirement(data, owns)).toBe(true)
+    expect(checkRequirement(data, { ...owns, consume: true })).toBe(false)
+    expect(checkRequirement({
+      ...data,
+      pokemon: [{ ...gift, obtainedSourceId: 'route-catch', releaseLocked: false }],
+    }, { ...owns, consume: true })).toBe(true)
+  })
+
+  test('a first partner counts for owning a Pokemon but not for handing it over', () => {
+    const starter = { speciesId: 3, formId: '3', obtainedMethod: 'starter' } as RequirementData['pokemon'][number]
+    const owns: TaskCondition = { type: 'pokemon_owned', targetId: '3' }
+    const data = { ...baseRequirementData, pokemon: [starter] }
+    expect(checkRequirement(data, owns)).toBe(true)
+    expect(checkRequirement(data, { ...owns, consume: true })).toBe(false)
+    expect(checkRequirement({
+      ...data, pokemon: [starter, { ...starter, obtainedMethod: 'caught' }],
+    }, { ...owns, consume: true })).toBe(true)
+  })
+
+  test('catch streak criteria use only the named location’s historical personal best', () => {
+    const condition: TaskCondition = {
+      type: 'location_catch_streak',
+      targetId: 'route-1',
+      count: 10,
+    }
+    const locationEncounterResults = UserDataConverters.locationStatsToArray({
+      'route-1': { wins: 100, losses: 6, highScore: 9 },
+      'route-2': { wins: 40, highScore: 16 },
+    })
+    const data = { ...baseRequirementData, locationEncounterResults }
+    expect(analyzeRequirements([condition])).toContain('locationEncounterResults')
+    expect(getRequirementProgress(data, condition)).toEqual({ current: 9, target: 10, completed: false })
+    expect(checkRequirement(data, { ...condition, targetId: 'route-2' })).toBe(true)
+    expect(checkRequirement(data, { ...condition, targetId: ['route-1', 'route-2'] })).toBe(false)
+    expect(checkRequirement(data, { ...condition, targetId: 'never-played' })).toBe(false)
+    expect(checkRequirement(data, { ...condition, count: 0, inverse: true })).toBe(false)
+  })
+
+  test('catch streak schemas require one location and a positive whole-number count', () => {
+    for (const schema of [taskConditionSchema, gameTaskConditionSchema]) {
+      const criterion = { type: 'location_catch_streak', targetId: 'route-1', count: 10 }
+      expect(schema.safeParse(criterion).success).toBe(true)
+      expect(schema.safeParse({ ...criterion, targetId: ['route-1', 'route-2'] }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, targetId: '' }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, count: 1.5 }).success).toBe(false)
+      expect(schema.safeParse({ ...criterion, count: 0 }).success).toBe(false)
+    }
+  })
+
   test('Savage Raticate uses a one-in-sixteen shared roll', () => {
     const battle = palletTownBattles.find(
       (entry) => entry.id === 'pallet-town-savage-raticate',
@@ -53,34 +127,17 @@ describe('requirements and criteria semantics', () => {
     ).toBe(false)
   })
 
-  test('each Chansey wheel blocks a second daily spin and reopens on the next UTC day', () => {
+  test('the Pokemon Center Wheel has no daily attempt gate', () => {
     const wheels = allGames.filter((game) => game.id.startsWith('chansey-wheel-'))
-    expect(wheels).toHaveLength(6)
-    const today = new Date().toISOString()
-    const yesterday = new Date(Date.now() - 86_400_000).toISOString()
-
-    for (const wheel of wheels) {
-      const dailyGate = wheel.requirements.find(
+    expect(wheels).toHaveLength(1)
+    expect(wheels[0]?.name).toBe('Pokemon Center Wheel')
+    const wheel = wheels[0]!
+    expect(wheel.daily).not.toBe(true)
+    expect(
+      wheel.requirements.some(
         (requirement) => requirement.type === 'daily_not_completed',
-      )!
-      expect(checkRequirement(baseRequirementData, dailyGate)).toBe(true)
-      const result = { gameId: wheel.id, wins: 1, losses: 0, lastPlayed: today }
-      expect(
-        checkRequirement({ ...baseRequirementData, gameResults: [result] }, dailyGate),
-      ).toBe(false)
-      expect(
-        checkRequirement({
-          ...baseRequirementData,
-          gameResults: [{ ...result, lastPlayed: yesterday }],
-        }, dailyGate),
-      ).toBe(true)
-      expect(
-        checkRequirement({
-          ...baseRequirementData,
-          gameResults: [{ ...result, gameId: 'another-wheel' }],
-        }, dailyGate),
-      ).toBe(true)
-    }
+      ),
+    ).toBe(false)
   })
 
   test('requirements gate access while criteria gate completion', () => {

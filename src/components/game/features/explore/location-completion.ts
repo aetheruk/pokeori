@@ -1,11 +1,44 @@
-import { items } from '@/data/items'
-import { tasks } from '@/data/tasks'
+import { getItemById } from '@/data/items'
+import tasks from '@/data/explore-tasks.json'
 import type { FishingItemEntry } from '@/data/games/fishing/types'
 import {
   checkRequirement,
   type RequirementData,
 } from '@/utilities/requirements'
 import type { ExploreDisplayItem, ExploreItem } from './types'
+
+const TASK_BY_ID = new Map(tasks.map((entry) => [entry.id, entry]))
+
+type PokedexEntry = RequirementData['pokedex'][number]
+interface PokedexLookupIndex {
+  byFormAndSpecies: Map<string, PokedexEntry>
+  byFormId: Map<string, PokedexEntry>
+}
+
+const pokedexIndexCache = new WeakMap<
+  RequirementData['pokedex'],
+  PokedexLookupIndex
+>()
+
+function getPokedexIndex(
+  pokedex: RequirementData['pokedex'],
+): PokedexLookupIndex {
+  const cached = pokedexIndexCache.get(pokedex)
+  if (cached) return cached
+  const byFormAndSpecies = new Map<string, PokedexEntry>()
+  const byFormId = new Map<string, PokedexEntry>()
+  for (const entry of pokedex) {
+    const formKey = String(entry.formId)
+    if (!byFormId.has(formKey)) byFormId.set(formKey, entry)
+    const compositeKey = `${formKey}:${Number(entry.speciesId)}`
+    if (!byFormAndSpecies.has(compositeKey)) {
+      byFormAndSpecies.set(compositeKey, entry)
+    }
+  }
+  const index = { byFormAndSpecies, byFormId }
+  pokedexIndexCache.set(pokedex, index)
+  return index
+}
 
 type RewardLike = {
   type: string
@@ -76,18 +109,14 @@ function getPokedexEntry(
   userData: RequirementData,
   target: Pick<PokemonTarget, 'formId' | 'speciesId'>,
 ) {
-  const exactMatch = userData.pokedex.find(
-    (entry) =>
-      String(entry.formId) === target.formId &&
-      (target.speciesId === undefined ||
-        Number(entry.speciesId) === target.speciesId),
-  )
-  if (exactMatch) return exactMatch
-
-  return (
-    userData.pokedex.find((entry) => String(entry.formId) === target.formId) ||
-    null
-  )
+  const index = getPokedexIndex(userData.pokedex)
+  if (target.speciesId !== undefined) {
+    const exactMatch = index.byFormAndSpecies.get(
+      `${target.formId}:${target.speciesId}`,
+    )
+    if (exactMatch) return exactMatch
+  }
+  return index.byFormId.get(target.formId) || null
 }
 
 function areRequirementsMet(
@@ -207,13 +236,13 @@ function hasRewardLeftToClaim(
   if (reward.type === 'task_complete') {
     const taskId = String(reward.targetId || '')
     if (!taskId) return false
-    const task = tasks.find((entry) => entry.id === taskId)
+    const task = TASK_BY_ID.get(taskId)
     return !completedTaskIds.has(taskId) || !!task?.repeatable
   }
 
   if (reward.type === 'item') {
     const itemId = String(reward.targetId || reward.itemId || '')
-    const itemDef = items.find((entry) => entry.id === itemId)
+    const itemDef = getItemById(itemId)
     return !!itemDef?.unique && (inventoryByItemId.get(itemId) || 0) <= 0
   }
 

@@ -116,6 +116,53 @@ export async function ensureUserWeatherSlot(
   }
 }
 
+type WeatherReadPayload = PayloadLike & {
+  findByID: (args: {
+    collection: 'users'
+    id: string
+    depth: 0
+    select: { weatherSlot: true; weatherUpdatedAt: true }
+    overrideAccess: true
+  }) => Promise<WeatherUser>
+}
+
+function isWeatherWriteConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { code, codeName } = error as { code?: unknown; codeName?: unknown }
+  return code === 112 || codeName === 'WriteConflict'
+}
+
+/** Route loads can recover independently; callers inside a transaction must
+ * use ensureUserWeatherSlot and let their owning transaction handle retries. */
+export async function ensureUserWeatherSlotForRead(
+  payload: WeatherReadPayload,
+  user: WeatherUser,
+  now: Date = new Date(),
+  random: () => number = Math.random,
+): Promise<WeatherSlotState | null> {
+  const readWeather = () => payload.findByID({
+    collection: 'users',
+    id: user.id,
+    depth: 0,
+    select: { weatherSlot: true, weatherUpdatedAt: true },
+    overrideAccess: true,
+  })
+  try {
+    return await ensureUserWeatherSlot(payload, user, now, random)
+  } catch (error) {
+    if (!isWeatherWriteConflict(error)) throw error
+    console.warn('[game-weather] Write conflict during route refresh; checking saved weather.')
+  }
+
+  const latest = await readWeather()
+  try {
+    return await ensureUserWeatherSlot(payload, latest, now, random)
+  } catch (error) {
+    if (!isWeatherWriteConflict(error)) throw error
+    return getActiveStoredWeatherSlot(await readWeather(), now)
+  }
+}
+
 export function resolveSubRegionWeather(
   subCategory: string | null | undefined,
   slot: number | null | undefined,

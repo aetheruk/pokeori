@@ -107,6 +107,7 @@ mock.module('@/utilities/redis', () => ({
 
 mock.module('payload', () => ({
   getPayload: mock(async () => ({
+    db: { async updateOne() { return null } },
     async findByID({ collection, id }: { collection: string; id: string }) {
       if (collection === 'users' && id === 'rival-1') return rivalUser
       return null
@@ -143,6 +144,32 @@ mock.module('payload', () => ({
 }))
 
 describe('PVE battle start', () => {
+  test('Violet Gym waves accept Levitate but reject a grounded non-Flying Pokémon', async () => {
+    const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+    const { violetGymBattles } = await import('@/data/battles/entries/violet-gym')
+    const original = [...playerPokemon]
+    const bronzong = { ...makePokemon('bronzong', 'player-1', 437, 1), ability: 'levitate' }
+    try {
+      for (const config of violetGymBattles) {
+        playerPokemon.splice(0, playerPokemon.length, bronzong,
+          makePokemon('pidgeot', 'player-1', 18, 2),
+          makePokemon('fearow', 'player-1', 22, 3))
+        const started = await startBattleFromConfig(playerUser, config)
+        expect(started.success).toBe(true)
+        expect(started.state?.playerTeam[0].speciesId).toBe(437)
+        playerPokemon[0] = { ...bronzong, ability: 'heatproof' }
+        const denied = await startBattleFromConfig(playerUser, config)
+        expect(denied.success).toBe(false)
+        expect(denied.error).toContain('does not qualify')
+        expect(denied.error?.toLowerCase()).not.toContain('levitate')
+        redisStore.clear()
+      }
+    } finally {
+      playerPokemon.splice(0, playerPokemon.length, ...original)
+      redisStore.clear()
+    }
+  })
+
   test('type-only trials accept dual types and ignore unused slots, while bans still check the full team', async () => {
     const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
     const original = [...playerPokemon]
@@ -342,5 +369,32 @@ describe('PVE battle start', () => {
 
     expect(result.success).toBe(true)
     expect(result.state?.enemyName).toBe('Celia')
+  })
+
+  test('starts Lyra with three level-50 Pokémon and applies their authored natures and stats', async () => {
+    const { startBattleFromConfig } = await import('@/app/(frontend)/game/battles/pve/start-battle')
+    const { newBarkTownBattles } = await import('@/data/battles/entries/new-bark-town')
+    const config = newBarkTownBattles[0]
+    const normal = await startBattleFromConfig(playerUser, {
+      ...config,
+      enemyTeam: config.enemyTeam.map((enemy) => ({ ...enemy, nature: undefined })),
+    })
+    redisStore.clear()
+    const result = await startBattleFromConfig(playerUser, config)
+    expect(normal.success).toBe(true)
+    expect(result.success).toBe(true)
+    const team = result.state!.enemyTeam
+    const neutral = normal.state!.enemyTeam
+    expect(team.map(({ speciesId, level, nature }) => [speciesId, level, nature])).toEqual([
+      [232, 50, 'adamant'], [154, 50, 'bold'], [134, 50, 'modest'],
+    ])
+    for (const [index, pokemon] of team.entries()) {
+      expect(pokemon.ivs).toEqual(config.enemyTeam[index].ivs)
+      expect(pokemon.evs).toEqual(config.enemyTeam[index].evs)
+    }
+    expect(team[0].stats.attack).toBe(Math.floor(neutral[0].stats.attack * 1.1))
+    expect(team[0].stats.specialAttack).toBe(Math.floor(neutral[0].stats.specialAttack * 0.9))
+    expect(team[1].stats.defense).toBe(Math.floor(neutral[1].stats.defense * 1.1))
+    expect(team[2].stats.specialAttack).toBe(Math.floor(neutral[2].stats.specialAttack * 1.1))
   })
 })

@@ -20,11 +20,10 @@ export interface LocationEncounter {
   secret?: boolean // If true, locked preview does not reveal requirements
 }
 
-export interface LocationEncounterShield {
-  type: 'consecutive' | 'total'
-  requiredCorrectAnswers: number
-  regenSeconds?: number
-  bubbleColor?: string
+export interface LocationEncounterBarrier {
+  strength: number
+  /** Number of incorrect answers while broken before the barrier returns. */
+  regeneration?: number
 }
 
 export interface Reward {
@@ -62,6 +61,7 @@ export interface Reward {
   icon?: TaskIcon
   isCompanion?: boolean
   pokemonData?: {
+    releaseLocked?: boolean
     level?: number
     formId?: string
     ability?: string
@@ -139,8 +139,9 @@ export interface Location {
   encounters: LocationEncounter[]
   rewards: LocationReward[]
   background?: string // Background image filename (e.g. 'forest.png', 'cave.png')
-  catchRateModifier?: number // 0-255, modifies the catch rate calculation
-  shield?: LocationEncounterShield // Optional catch shield that blocks catch-rate progress until broken
+  /** @deprecated Legacy saved content only; no longer affects starting catch odds. */
+  catchRateModifier?: number
+  barrier?: LocationEncounterBarrier
   fleeRate?: number // Optional 0-100 chance for the Pokemon to flee after an incorrect answer
   timer?: number // Encounter duration in seconds (default 30)
   levelRange?: { min: number; max: number } // Level range for encounters
@@ -160,8 +161,12 @@ export interface BattleEnemy {
   rarityChances?: PokemonRarityChances
   speciesId: number
   formId?: string
+  nature?: string
+  /** Relative spawn weight for wild encounters; omitted entries default to 1. */
+  chance?: number
   level: number | { min: number; max: number }
   name?: string // Optional override
+  nameLocked?: boolean
   requirements?: TaskCondition[]
   ivs?: {
     hp?: number
@@ -187,6 +192,8 @@ export interface BattleEnemy {
   aiMoves?: string[]
   /** Pin this enemy's Alpha state instead of using the ordinary Alpha roll. */
   isAlpha?: boolean
+  /** Override the ordinary +5 levels for an authored Alpha. */
+  alphaLevelBonus?: number
   isShadow?: boolean
   isRadiant?: boolean
   gender?: 'male' | 'female' | 'genderless'
@@ -238,11 +245,18 @@ export interface BattleConfig {
   enemyTeam: BattleEnemy[]
   trainerItems?: TrainerBattleItemConfig[]
   rewards: LocationReward[]
+  /** Rewards granted only if the post-battle capture succeeds. */
+  captureRewards?: Reward[]
+  /** Later victories offer another capture attempt, but no battle payout. */
+  firstWinRewardsOnly?: boolean
   levelCap?: number // Optional level cap for player?
   /** Player Battle Team members with these types cannot enter this battle. */
   bannedPlayerTypes?: PokemonTypeName[]
   /** Each participating player Pokemon must have at least one of these types. */
   allowedPlayerTypes?: PokemonTypeName[]
+  /** Alternative to the allowed-player-types gate; not shown in the battle rules. */
+  allowedPlayerTypeExceptionAbilityId?: string
+  allowedPlayerTypeExceptionItemId?: string
   /** Battle-floor effect applied to every player Pokemon when the battle starts. */
   playerTeamInitialStatus?: StatusEffectId
   maxPokemon: number // Required, 1-6
@@ -250,7 +264,7 @@ export interface BattleConfig {
   allowedItems?: string[] // Item IDs allowed in battle, empty = all battle items
   allowSwapping?: boolean // Whether Pokemon swapping is allowed (default: true)
   aiProfile?: BattleAiProfileId // Optional enemy AI difficulty override
-  /** Optional 1-5 multiplier for random enemy IV/EV quality. */
+  /** Optional 1-5 trainer stat-quality tier used by VS Seeker battles. */
   enemyDifficulty?: number
   enemyAttackTelegraphChance?: number // 1-100 chance to prepare the next enemy stance when the player ends a turn below half HP
   isWildBattle?: boolean // Whether this is a random encounter (pick one Pokemon from enemyTeam)

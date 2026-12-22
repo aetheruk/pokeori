@@ -2,6 +2,7 @@ import type { CollectionConfig, Field } from 'payload'
 import { skills } from '../data/skills/index'
 import superAdminCheck, { adminOrSelf } from '@/utilities/access'
 import { GAME_AUTH_TOKEN_EXPIRATION_SECONDS } from '@/utilities/auth/session-policy'
+import { POKE_MILES_ID } from '@/data/stamp-rally'
 
 // Game actions validate ownership/costs and use the trusted Local API. The
 // generic REST/GraphQL API must not bypass those checks by writing user state.
@@ -228,7 +229,31 @@ export const Users: CollectionConfig = {
           type: 'number',
           defaultValue: 0,
         },
+        {
+          name: POKE_MILES_ID,
+          type: 'number',
+          defaultValue: 0,
+          min: 0,
+        },
       ],
+    },
+    {
+      name: 'momBank',
+      type: 'group',
+      fields: [
+        { name: 'balance', type: 'number', defaultValue: 0, min: 0 },
+        { name: 'autoDeposit', type: 'checkbox', defaultValue: true },
+      ],
+    },
+    {
+      name: 'researchRequests',
+      type: 'json',
+      admin: { hidden: true },
+    },
+    {
+      name: 'stampRally',
+      type: 'json',
+      admin: { description: 'Active Johto Stamp Card and the last UTC claim day.' },
     },
     {
       name: 'maxPokemon',
@@ -391,7 +416,7 @@ export const Users: CollectionConfig = {
       type: 'json',
       defaultValue: {},
       admin: {
-        description: 'Saved TCG battle decks by format',
+        description: 'Legacy TCG battle decks, cleared when deck management is opened.',
       },
     },
     {
@@ -399,7 +424,7 @@ export const Users: CollectionConfig = {
       type: 'json',
       defaultValue: {},
       admin: {
-        description: 'Saved TCG battle decks grouped by generation series, each with baby/champions/masters.',
+        description: 'One saved 15-card TCG battle deck per generation series, capped at 60 cost points.',
       },
     },
     {
@@ -465,6 +490,9 @@ export const Users: CollectionConfig = {
         },
       ],
     },
+    { name: 'catchStreakLocationId', type: 'text', admin: { hidden: true } },
+    { name: 'catchStreakCount', type: 'number', min: 0, admin: { hidden: true } },
+    { name: 'catchStreakEncounterStartedAt', type: 'number', admin: { hidden: true } },
     {
       name: 'lastRoll',
       type: 'number',

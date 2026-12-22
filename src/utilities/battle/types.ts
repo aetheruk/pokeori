@@ -103,6 +103,8 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
     baseTypes?: string[]
     extraType?: string
   }
+  /** Snapshot of a matching key item in this Pokémon owner's inventory at entry. */
+  ownedDenseRarityCrystalId?: string
   zMoveReady?: boolean
   // Mega/Dynamax fields
   isMega?: boolean // Whether this Pokemon is currently Mega Evolved
@@ -141,6 +143,7 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
   }
   heldItem?: { id: string; name: string } // Minimal item data for battle logic
   heldItemBattleOnly?: boolean
+  disqualifiedByGymRule?: boolean
   consumedHeldItems?: {
     itemId: string
     name: string
@@ -442,6 +445,8 @@ export interface BattleState {
     enemy?: number
   }
   moveHistory?: {
+    /** Each doubles combatant’s latest successful action, including basic attacks. */
+    doublesLastSuccessful?: Partial<Record<'player' | 'enemy', Record<string, { moveId?: string }>>>
     lastSuccessful?: {
       player?: BattleMoveHistoryEntry
       enemy?: BattleMoveHistoryEntry

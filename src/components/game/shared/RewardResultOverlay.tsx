@@ -3,7 +3,7 @@
 import { MapIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 
 const CardDrawReveal = lazy(() =>
   import('@/components/tcg/CardDrawReveal').then((module) => ({
@@ -122,6 +122,8 @@ interface RewardResultOverlayProps {
   container?: HTMLElement | null
   /** Optional secondary action button */
   secondaryAction?: React.ReactNode
+  /** Show a follow-up choice after the normal result steps, before leaving the activity. */
+  onFollowUp?: () => void
 }
 
 export function getRewardResultExitModalQueue(
@@ -159,10 +161,12 @@ export function RewardResultOverlay({
   message,
   container,
   secondaryAction,
+  onFollowUp,
 }: RewardResultOverlayProps) {
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const gridActivityReturn = useGridActivityReturn()
   const lastPlayedResultRef = useRef<GenericResult | null>(null)
+  const dismissedResultRef = useRef<GenericResult | null>(null)
 
   // State for sequential flow
   const [currentStep, setCurrentStep] = useState<RewardResultStep>(() =>
@@ -182,13 +186,16 @@ export function RewardResultOverlay({
   // initialization effect updates currentStep.
   const visibleStep = result
     ? currentStep === 'idle'
-      ? getRewardResultFirstStep(result)
+      ? dismissedResultRef.current === result
+        ? 'idle'
+        : getRewardResultFirstStep(result)
       : currentStep
     : 'idle'
 
   useEffect(() => {
     if (!result) {
       lastPlayedResultRef.current = null
+      dismissedResultRef.current = null
       return
     }
     if (lastPlayedResultRef.current === result) return
@@ -313,10 +320,15 @@ export function RewardResultOverlay({
     const expeditionProgress =
       result?.expeditionProgress || (rewardSummary as any)?.expeditionProgress
     markExpeditionReturn(expeditionProgress?.expeditionId)
+    // Keep idle from falling back to the first reward step while the parent
+    // clears this result.
+    dismissedResultRef.current = result
     setCurrentStep('idle')
     setExitModalData(null)
     setExitModalQueue([])
-    if (gridActivityReturn) {
+    if (onFollowUp) {
+      onFollowUp()
+    } else if (gridActivityReturn) {
       gridActivityReturn.returnFromActivity(
         result?.activitySuccess ?? result?.success === true,
       )

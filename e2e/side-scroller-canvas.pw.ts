@@ -59,11 +59,27 @@ test('Flap canvas paints interpolated frames in the desktop stage', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  const canvas = await openCanvasFixture(page, 'flap')
-  await page.waitForTimeout(3150)
+  const start = new Date('2026-01-01T00:00:00Z')
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(start)
+  await page.goto('/ui-test')
+  await page.getByRole('button', { name: 'Test Flap canvas' }).dispatchEvent('click')
+  const canvas = page.getByTestId('side-scroller-canvas-flap')
+  await expect(canvas).toBeVisible()
+  await expect(canvas).toHaveAttribute('width', '600')
+  await expect(canvas).toHaveAttribute('height', '600')
+  // Wait for a real paint before advancing the countdown; simply sleeping
+  // could miss the short window before the bird falls out of the playfield.
+  await expect.poll(async () => {
+    await page.clock.runFor(17)
+    return (await readCanvasFrame(canvas)).paintedSamples
+  }).toBeGreaterThan(0)
+  await page.clock.fastForward(3050)
+  await page.clock.runFor(120)
   await page.keyboard.press('Space')
+  await page.clock.runFor(70)
   const first = await readCanvasFrame(canvas)
-  await page.waitForTimeout(250)
+  await page.clock.runFor(250)
   const second = await readCanvasFrame(canvas)
   const bounds = await canvas.boundingBox()
 

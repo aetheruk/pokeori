@@ -1,7 +1,7 @@
-import { items, type BattleEffect } from '@/data/items'
+import { getItemById, type BattleEffect } from '@/data/items'
 import type { TrainerBattleItemConfig } from '@/data/types'
 import { Z_MOVE_DAMAGE_MULTIPLIER } from '@/data/powers'
-import { applyBattleItemEffect } from './item-effects'
+import { applyBattleItemEffect, getBattleItemRarityRestriction } from './item-effects'
 import { ensureTrainerItemInitialQuantities } from './item-use-limits'
 import type { BattlePokemon, BattleStance, BattleState } from './types'
 
@@ -34,7 +34,8 @@ export function getTrainerItemZMoveMultiplier(result: TrainerItemUseResult): num
 }
 
 function getItemDefinition(itemId: string) {
-  return items.find((item) => item.id === itemId && item.battleEffect)
+  const item = getItemById(itemId)
+  return item?.battleEffect ? item : undefined
 }
 
 function statusMatches(
@@ -55,8 +56,8 @@ function shouldTryTrainerItem(params: {
   context: TrainerItemContext
 }): boolean {
   const { pokemon, item, context } = params
-  if (pokemon.currentHp <= 0) return false
-  if (!item.battleEffect) return false
+  if (pokemon.currentHp <= 0 || !item.battleEffect) return false
+  if (getBattleItemRarityRestriction(pokemon, item.battleEffect.type)) return false
   if (context === 'after-player-action' && item.battleEffect.type !== 'heal') {
     return false
   }
@@ -91,6 +92,7 @@ export function applyTrainerBattleItem(params: {
   effect: BattleEffect
 }): TrainerItemUseResult {
   const { state, pokemon, itemName, effect } = params
+  if (getBattleItemRarityRestriction(pokemon, effect.type)) return { used: false }
 
   if (effect.type === 'z-move' && effect.zMoveStance) {
     if (state.enemyZMoveStance) return { used: false }

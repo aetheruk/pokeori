@@ -6,7 +6,7 @@ import { getGameUserData } from '@/utilities/game-data'
 import { checkRequirement } from '@/utilities/requirements'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { eventCatalog } from './catalog'
-import type { EventKind, GameEventDefinition } from './model'
+import type { EventConfigMap, EventKind, GameEventDefinition } from './model'
 import { resolveEventCatalog } from './resolve'
 import { cache } from 'react'
 
@@ -31,8 +31,11 @@ export const loadGameEvents = cache(async () => {
       }) as GameEventDefinition,
   )
 })
-export async function eligibleGameEvents(user: User) {
-  const events = await loadGameEvents()
+export async function eligibleGameEvents(
+  user: User,
+  schedule?: GameEventDefinition[],
+) {
+  const events = schedule ?? await loadGameEvents()
   if (!events.length) return events
   const data = await getGameUserData(
     user,
@@ -42,14 +45,21 @@ export async function eligibleGameEvents(user: User) {
     event.requirements.every((condition) => checkRequirement(data, condition)),
   )
 }
+const byId = new Map<string, (typeof eventCatalog)[EventKind][number]>()
+for (const [kind, entries] of Object.entries(eventCatalog)) {
+  for (const entry of entries) byId.set(`${kind}:${entry.id}`, entry)
+}
+
 export async function getEffectiveContent<K extends EventKind>(
   kind: K,
   id: string,
   user: User,
 ) {
+  const entry = byId.get(`${kind}:${id}`) as EventConfigMap[K] | undefined
+  // Event-only entries are still appended by the resolver, even with no base.
   return resolveEventCatalog(
     kind,
-    eventCatalog[kind],
+    entry ? [entry] : [],
     await eligibleGameEvents(user),
   ).find((entry) => entry.id === id)
 }

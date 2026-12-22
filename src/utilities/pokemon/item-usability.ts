@@ -10,6 +10,11 @@ import {
   type SkillDataMap,
 } from '@/utilities/skills/unlocks'
 import { canPokemonUseFusionItem } from '@/utilities/pokemon/fusion'
+import { getPokemonResearchMemoryTmIds } from '@/utilities/research/research-levels'
+import {
+  getRestrictedPokemonRarityLabel,
+  type PokemonRaritySource,
+} from '@/utilities/pokemon/rarity-effects'
 import {
   getPokemonExperienceCap,
   getTotalPokemonExperienceForLevel,
@@ -67,7 +72,7 @@ export const POKEMON_ITEM_PICKER_GROUP_LABELS: Record<
   other: 'Other Items',
 }
 
-export type PokemonItemUseTarget = {
+export type PokemonItemUseTarget = PokemonRaritySource & {
   speciesId?: number | null
   formId?: string | null
   gender?: 'male' | 'female' | 'genderless' | null
@@ -121,7 +126,8 @@ export function getPokemonItemPickerGroup(item: Item): PokemonItemPickerGroup {
     effects?.decreaseEv ||
     effects?.changeNature ||
     effects?.maximizeIv ||
-    effects?.maximizeOneIv
+    effects?.maximizeOneIv ||
+    effects?.unlockResearchTmsThroughLevel
   ) {
     return 'training'
   }
@@ -149,6 +155,7 @@ export function isPokemonTargetedInventoryItem(item: Item): boolean {
     !!item.effects?.changeForm ||
     !!item.effects?.fusePokemon ||
     !!item.effects?.setTeraType ||
+    !!item.effects?.unlockResearchTmsThroughLevel ||
     !!(
       item.effects?.grantPokemonResearchXp &&
       !item.effects.grantPokemonResearchXp.formId
@@ -229,6 +236,10 @@ export function getPokemonItemEffectLabel(item: Item): string {
     return `Friendship ${formatAmount(effects.increaseFriendship)}`
   }
 
+  if (effects.unlockResearchTmsThroughLevel) {
+    return `Research TMs · Lv. 1–${effects.unlockResearchTmsThroughLevel}`
+  }
+
   if (effects.teachAbility) {
     return 'New Ability'
   }
@@ -247,9 +258,15 @@ export function getPokemonItemUnavailableReason(
   item: Item,
   pokemon: PokemonItemUseTarget,
   skills?: SkillDataMap | null,
+  ownerInventory?: Readonly<Record<string, number | undefined>> | null,
 ): string | null {
   if (!isPokemonTargetedInventoryItem(item)) {
     return `${item.name} cannot be used on Pokemon.`
+  }
+
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, ownerInventory)
+  if (restrictedRarity) {
+    return `Items cannot be used on ${restrictedRarity} Pokemon.`
   }
 
   const skillLockReason = getItemSkillLockReason(item, skills)
@@ -257,6 +274,17 @@ export function getPokemonItemUnavailableReason(
 
   const effects = item.effects
   if (!effects) return `${item.name} has no Pokemon effect.`
+
+  if (
+    effects.unlockResearchTmsThroughLevel &&
+    !getPokemonResearchMemoryTmIds(
+      pokemon.formId || '',
+      effects.unlockResearchTmsThroughLevel,
+      ownerInventory ?? {},
+    ).length
+  ) {
+    return 'No new Research TMs for this Pokémon at those levels.'
+  }
 
   const level = Math.max(1, Math.floor(pokemon.level || 1))
 

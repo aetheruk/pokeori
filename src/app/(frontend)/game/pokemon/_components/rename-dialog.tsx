@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { cn } from '@/lib/utils'
 import type { Pokemon } from '@/payload-types'
 import { renamePokemon } from '../actions'
@@ -25,7 +25,7 @@ export function RenameDialog({
   onRename,
   className,
 }: RenameDialogProps) {
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [isEditing, setIsEditing] = useState(false)
   const [name, setName] = useState(currentName)
   const [isPending, setIsPending] = useState(false)
@@ -73,7 +73,7 @@ export function RenameDialog({
       if (onRename) {
         onRename(updatedPokemon)
       }
-      refreshUser()
+      refreshUser(true, ['pokemon'])
     } catch (error) {
       toast.error('Failed to rename Pokemon')
       if (process.env.NODE_ENV === 'development') {

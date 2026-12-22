@@ -1,12 +1,14 @@
 import { TrainerCollection } from '@/components/game/trainer/trainer-collection'
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
+import { getDexCollectionSummary } from '@/utilities/dex/collection-summary'
 
 export default function DexPage() {
+  const summary = getDexCollectionSummary()
   return (
-    <GameRouteDataBoundary scope="trainer-collection">
+    <GameDomainGate scope="trainer-collection" skeleton="collection">
       <div className="game-paper-first game-paper-background h-full overflow-hidden bg-game-canvas text-game-ink">
-        <TrainerCollection />
+        <TrainerCollection summary={summary} />
       </div>
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

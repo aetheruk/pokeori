@@ -1,6 +1,7 @@
 import type { TrainerClass } from './types'
 
 export const specialTrainerClasses = [
+  { id: 'primo', name: 'Primo', spriteId: '/sprites/trainers/special/primo.avif', payoutModifier: 25, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-flint', name: 'Flint', spriteId: '/sprites/trainers/chronicles/flint.avif', payoutModifier: 35, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-forrest', name: 'Forrest', spriteId: '/sprites/trainers/chronicles/forrest.avif', payoutModifier: 15, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-mara', name: 'Mara', spriteId: '/sprites/trainers/chronicles/mara.avif', payoutModifier: 45, gender: 'f', kind: 'special', special: true },
@@ -26,9 +27,13 @@ export const specialTrainerClasses = [
   { id: 'chronicle-hadrian', name: 'Hadrian', spriteId: '/sprites/trainers/chronicles/hadrian.avif', payoutModifier: 55, gender: 'm', kind: 'special', special: true },
   { id: 'ariana', name: 'Ariana', spriteId: '/sprites/trainers/special/ariana.avif', overworldSpriteId: 'trainer-rocket-grunt-f', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
   { id: 'bill', name: 'Bill', spriteId: '/sprites/trainers/special/bill.avif', overworldSpriteId: 'trainer-pokemaniac', payoutModifier: 35, gender: 'm', kind: 'special', special: true },
-  { id: 'detective', name: 'Detective', spriteId: '/sprites/trainers/special/detective.avif', payoutModifier: 65, gender: 'm', kind: 'special', special: true, overworldSpriteId: 'trainer-gentleman' },
+  { id: 'detective', name: 'Detective', spriteId: '/sprites/trainers/special/detective-choo-hgss.avif', payoutModifier: 65, gender: 'm', kind: 'special', special: true, overworldSpriteId: 'trainer-gentleman' },
+  { id: 'elm', name: 'Professor Elm', spriteId: '/sprites/trainers/special/elm.avif', overworldSpriteId: 'trainer-elm', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
+  { id: 'ethan', name: 'Ethan', spriteId: '/sprites/trainers/special/ethan.avif', overworldSpriteId: 'trainer-ethan', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
   { id: 'joey', name: 'Joey', spriteId: '/sprites/trainers/special/joey.avif', overworldSpriteId: 'trainer-youngster', payoutModifier: 15, gender: 'm', kind: 'special', special: true },
   { id: 'leaf', name: 'Leaf', spriteId: '/sprites/trainers/special/leaf.avif', overworldSpriteId: 'trainer-leaf', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
+  { id: 'li', name: 'Li', spriteId: '/sprites/trainers/special/li.avif', payoutModifier: 32, gender: 'm', kind: 'special', special: true },
+  { id: 'lyra', name: 'Lyra', spriteId: '/sprites/trainers/special/lyra.avif', overworldSpriteId: 'trainer-lyra', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
   { id: 'oak', name: 'Professor Oak', spriteId: '/sprites/trainers/special/oak.avif', overworldSpriteId: 'trainer-oak', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
   { id: 'red', name: 'Red', spriteId: '/sprites/trainers/special/red.avif', overworldSpriteId: 'trainer-red', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
   { id: 'rival-late', name: 'Rival', spriteId: '/sprites/trainers/icon/gb_blue.avif', overworldSpriteId: 'trainer-gb-blue', payoutModifier: 65, gender: 'm', kind: 'special', special: true },

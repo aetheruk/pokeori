@@ -4,9 +4,9 @@ export const gymLeaderChronicleUndergroundMiningEntries: UndergroundMiningConfig
   [
     {
       id: 'chronicle-v2-brock-repair-the-gym-wall',
-      name: 'Repair the Gym Wall',
+      name: 'Salvage the Building Stone',
       description:
-        'Recover the usable stones from the crumbling wall so the gym can be rebuilt before its next League inspection.',
+        'Dig three usable stones out of the rubble before the pile collapses.',
       category: 'Secret',
       subCategory: 'Brock Chronicle',
       icon: { type: 'item', id: 'hard-stone' },

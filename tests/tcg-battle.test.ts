@@ -8,6 +8,7 @@ import base5Details from '@/data/tcg/details/base5'
 import basePromoDetails from '@/data/tcg/details/basep'
 import {
   applyTcgBattleEnergyDiscards,
+  applyTcgBattleEvolution,
   applyTcgBattleStatusConditions,
   autoBuildTcgBattleDeck,
   buildTcgBattleCardSummary,
@@ -15,13 +16,17 @@ import {
   canSideChargeEnergy,
   calculateTcgBattleCardCost,
   calculateTcgBattleDamage,
+  chooseOpponentTcgBattleAction,
+  chooseOpponentTcgBattleAttack,
   chooseTcgBattleAttackChoice,
+  compactTcgBattleBoard,
+  arrangeOpponentTcgBattleCards,
+  drawTcgBattleOpeningCards,
+  getTcgBattleDeckLineErrors,
   getEffectiveTcgBattleAttackCost,
   getAllowedTcgBattleAttackCost,
   getNextTcgBattleTurnNumber,
-  getTcgBattleCardUnlockTurn,
-  getTcgBattleCardUnlockTurnForCard,
-  isTcgBattleCardUnlocked,
+  getTcgBattleEvolutionOptions,
   getSupportedTcgBattleAttacks,
   getValidTcgBattleTargets,
   inferTcgBattleAttackEffect,
@@ -116,27 +121,320 @@ function makeBattleState(overrides: Partial<TcgBattleState> = {}): TcgBattleStat
 }
 
 describe('TCG battle utilities', () => {
-  test('auto-fill uses each format cost cap while building fifteen cards', async () => {
+  test('opponent opening line-up puts a legal early attacker in front', () => {
+    const slow = makeBattleCard('slow-heavy', 3)
+    slow.hp = 50
+    slow.currentHp = 50
+    slow.attacks[0].damage = '60'
+    const quick = makeBattleCard('quick-attacker', 1)
+    quick.hp = 40
+    quick.currentHp = 40
+    quick.attacks[0].damage = '10'
+    const quickAlternates = ['quick-attacker-b', 'quick-attacker-c'].map((id) => {
+      const card = makeBattleCard(id, 1)
+      card.hp = 40
+      card.currentHp = 40
+      card.attacks[0].damage = '10'
+      return card
+    })
+    const fillers = ['filler-a', 'filler-b'].map((id) => {
+      const card = makeBattleCard(id, 1)
+      card.hp = 20
+      card.currentHp = 20
+      card.attacks = []
+      return card
+    })
+
+    const lineUp = arrangeOpponentTcgBattleCards([slow, ...fillers, quick, ...quickAlternates])
+
+    expect(lineUp.front[0]?.instanceId).toBe(quick.instanceId)
+    expect(lineUp.back.some((card) => card.instanceId === slow.instanceId)).toBe(true)
+  })
+
+  test('opponent attack chooser avoids a protected low-HP target', () => {
+    const attacker = makeBattleCard('opponent-attacker', 1)
+    const openTarget = makeBattleCard('open-target', 1)
+    const protectedTarget = makeBattleCard('protected-target', 1)
+    openTarget.currentHp = 50
+    protectedTarget.currentHp = 40
+    protectedTarget.incomingAttackModifier = {
+      kind: 'preventAll',
+      remainingOpponentTurns: 2,
+    }
+    const state = makeBattleState({
+      turnNumber: 1,
+      player: makeBattleSide(openTarget, 0, { front: [openTarget, protectedTarget] }),
+      opponent: makeBattleSide(attacker, 5),
+    })
+
+    const choice = chooseOpponentTcgBattleAttack(state)
+
+    expect(choice?.target.instanceId).toBe(openTarget.instanceId)
+    expect(chooseOpponentTcgBattleAttack(state)?.target.instanceId).toBe(openTarget.instanceId)
+  })
+
+  test('opponent attack chooser values useful control effects alongside damage', () => {
+    const attacker = makeBattleCard('opponent-attacker', 1)
+    attacker.attacks = [
+      makeAttack({ name: 'Plain Hit', damage: '10' }),
+      makeAttack({
+        name: 'Paralyzing Glare',
+        damage: '',
+        battleEffect: {
+          damage: { kind: 'fixed', amount: 0 },
+          status: [{ target: 'opponent', statuses: ['paralyzed'] }],
+        },
+      }),
+    ]
+    const target = makeBattleCard('player-target', 1)
+    const state = makeBattleState({
+      turnNumber: 1,
+      player: makeBattleSide(target, 0),
+      opponent: makeBattleSide(attacker, 5),
+    })
+
+    const choice = chooseOpponentTcgBattleAttack(state)
+
+    expect(choice?.attackIndex).toBe(1)
+  })
+
+  test('opponent takes an available special-effect knockout before evolving', () => {
+    const attacker = makeBattleCard('opponent-attacker', 1)
+    attacker.attacks = [makeAttack({
+      name: 'Final Judgment',
+      damage: '',
+      battleEffect: {
+        damage: { kind: 'fixed', amount: 0 },
+        special: [{ kind: 'knockOutTarget' }],
+      },
+    })]
+    const evolution = makeBattleCard('opponent-stage-one', 1)
+    evolution.name = 'Opponent Stage One'
+    evolution.subtypes = ['Stage 1']
+    evolution.evolvesFrom = attacker.name
+    evolution.attacks = [makeAttack({ name: 'Heavy Strike', damage: '60' })]
+    const target = makeBattleCard('player-target', 1)
+    const state = makeBattleState({
+      turnNumber: 10,
+      player: makeBattleSide(target, 5),
+      opponent: makeBattleSide(attacker, 5, { deck: [evolution] }),
+    })
+
+    const action = chooseOpponentTcgBattleAction(state)
+
+    expect(action.kind).toBe('attack')
+    if (action.kind === 'attack') expect(action.option.knockoutChance).toBe(1)
+  })
+
+  test('opponent evolves before nonlethal attacks but chooses a current knockout', () => {
+    const basic = makeBattleCard('opponent-basic', 1)
+    basic.attacks[0].damage = '10'
+    const evolution = makeBattleCard('opponent-stage-one', 1)
+    evolution.name = 'Opponent Stage One'
+    evolution.subtypes = ['Stage 1']
+    evolution.evolvesFrom = basic.name
+    evolution.hp = 80
+    evolution.currentHp = 80
+    evolution.cost = 2
+    evolution.attacks = [makeAttack({ name: 'Powerful Strike', damage: '50' })]
+    const player = makeBattleCard('player-target', 1)
+    const state = makeBattleState({
+      turnNumber: 10,
+      player: makeBattleSide(player, 5),
+      opponent: makeBattleSide(basic, 5, { hand: [evolution] }),
+    })
+
+    expect(chooseOpponentTcgBattleAction(state).kind).toBe('evolve')
+
+    state.opponent.energy = TCG_BATTLE_FORMATS.baby.energyCap
+    player.currentHp = 50
+    expect(chooseOpponentTcgBattleAction(state).kind).toBe('evolve')
+
+    state.opponent.energy = 5
+    player.currentHp = 10
+    expect(chooseOpponentTcgBattleAction(state).kind).toBe('attack')
+  })
+
+  test('opponent charges when it has no affordable attack', () => {
+    const attacker = makeBattleCard('opponent-attacker', 3)
+    const target = makeBattleCard('player-target', 1)
+    const state = makeBattleState({
+      turnNumber: 1,
+      player: makeBattleSide(target, 0),
+      opponent: makeBattleSide(attacker, 0),
+    })
+
+    expect(chooseOpponentTcgBattleAction(state).kind).toBe('charge')
+  })
+
+  test('opponent decision scoring does not mutate the battle state', () => {
+    const attacker = makeBattleCard('opponent-attacker', 1)
+    const target = makeBattleCard('player-target', 1)
+    const state = makeBattleState({
+      turnNumber: 1,
+      player: makeBattleSide(target, 0),
+      opponent: makeBattleSide(attacker, 5),
+    })
+    const before = JSON.stringify(state)
+
+    chooseOpponentTcgBattleAction(state)
+
+    expect(JSON.stringify(state)).toBe(before)
+  })
+
+  test('auto-fill builds valid, evolvable decks within the shared cost cap', async () => {
     const collection = Object.fromEntries(
       getAllTcgCards().map((card) => [card.id, 1]),
     )
-    const [baby, champions, masters] = await Promise.all(
-      (['baby', 'champions', 'masters'] as const).map((format) =>
-        autoBuildTcgBattleDeck(collection, format),
-      ),
+    const result = await autoBuildTcgBattleDeck(collection)
+
+    expect(result.valid).toBe(true)
+    expect(result.cards).toHaveLength(15)
+    expect(result.totalCost).toBeLessThanOrEqual(TCG_BATTLE_FORMATS.standard.deckCostLimit)
+    expect(getTcgBattleDeckLineErrors(result.cards)).toEqual([])
+    expect(result.cards.some((card) => card.subtypes.includes('Stage 1') || card.subtypes.includes('Stage 2'))).toBe(true)
+  })
+
+  test('requires one Basic and enough matching cards for every evolution', () => {
+    const basics = Array.from({ length: 6 }, (_, index) => ({
+      ...makeBattleCard(`basic-${index}`, 1),
+      name: `Basic ${index}`,
+      subtypes: ['Basic'],
+    }))
+    const pikachu = {
+      ...makeBattleCard('base1-58', 1),
+      name: 'Pikachu',
+      subtypes: ['Basic'],
+      evolvesTo: ['Raichu'],
+    }
+    const raichu = {
+      ...makeBattleCard('base1-14', 1),
+      name: 'Raichu',
+      subtypes: ['Stage 1'],
+      evolvesFrom: 'Pikachu',
+    }
+    const legalDeck = [...basics.slice(0, 5), pikachu, raichu, ...basics.slice(5)]
+
+    expect(getTcgBattleDeckLineErrors(legalDeck)).toEqual([])
+    expect(getTcgBattleDeckLineErrors([raichu])).toContain(
+      'Deck must include at least 1 Basic Pokémon for the opening hand.',
+    )
+    expect(
+      getTcgBattleDeckLineErrors([
+        ...basics,
+        pikachu,
+        raichu,
+        { ...raichu, id: 'base2-67' },
+      ]),
+    ).toContain('Pikachu needs enough matching Basic Pokémon cards in the deck for every evolution.')
+  })
+
+  test('recognizes Dark Gloom as the predecessor of Dark Vileplume', async () => {
+    const oddish = await buildTcgBattleCardSummary('base5-63')
+    const darkGloom = await buildTcgBattleCardSummary('base5-36')
+    const regularGloom = await buildTcgBattleCardSummary('base2-37')
+    const darkVileplumes = await Promise.all(
+      ['base5-13', 'base5-30'].map((cardId) => buildTcgBattleCardSummary(cardId)),
     )
 
-    expect(baby.valid).toBe(true)
-    expect(champions.valid).toBe(true)
-    expect(masters.valid).toBe(true)
-    expect(baby.cards).toHaveLength(15)
-    expect(champions.cards).toHaveLength(15)
-    expect(masters.cards).toHaveLength(15)
-    expect(baby.totalCost).toBe(TCG_BATTLE_FORMATS.baby.deckCostLimit)
-    expect(champions.totalCost).toBe(
-      TCG_BATTLE_FORMATS.champions.deckCostLimit,
+    expect(oddish).not.toBeNull()
+    expect(darkGloom).not.toBeNull()
+    expect(regularGloom).not.toBeNull()
+    for (const darkVileplume of darkVileplumes) {
+      expect(darkVileplume?.evolvesFrom).toBe('Dark Gloom')
+      expect(getTcgBattleDeckLineErrors([oddish!, darkGloom!, darkVileplume!])).toEqual([])
+      expect(getTcgBattleDeckLineErrors([oddish!, darkGloom!, darkVileplume!, regularGloom!])).toContain(
+        'Oddish needs enough matching Basic Pokémon cards in the deck for every evolution.',
+      )
+    }
+  })
+
+  test('opens with Basics and evolves through a damage-preserving stack', () => {
+    const pikachu = {
+      ...makeBattleCard('base1-58', 1),
+      name: 'Pikachu',
+      hp: 60,
+      currentHp: 40,
+      subtypes: ['Basic'],
+      evolvesTo: ['Raichu'],
+      statusConditions: ['poisoned'] as TcgBattleCardState['statusConditions'],
+    }
+    const raichu = {
+      ...makeBattleCard('base1-14', 1),
+      name: 'Raichu',
+      hp: 100,
+      subtypes: ['Stage 1'],
+      evolvesFrom: 'Pikachu',
+      evolvesTo: ['Raichu Prime'],
+    }
+    const raichuPrime = {
+      ...makeBattleCard('base4-27', 1),
+      name: 'Raichu Prime',
+      hp: 150,
+      subtypes: ['Stage 2'],
+      evolvesFrom: 'Raichu',
+    }
+    const basics = Array.from({ length: 5 }, (_, index) => ({
+      ...makeBattleCard(`opening-basic-${index}`, 1),
+      subtypes: ['Basic'],
+    }))
+    const openingHand = drawTcgBattleOpeningCards(
+      [pikachu, raichu, raichuPrime, ...basics],
+      6,
     )
-    expect(masters.totalCost).toBe(TCG_BATTLE_FORMATS.masters.deckCostLimit)
+    expect(openingHand).toHaveLength(6)
+    expect(openingHand.every((card) => card.subtypes.includes('Basic'))).toBe(true)
+
+    const activePikachu = { ...pikachu, instanceId: 'pikachu-active' }
+    const stage1Side: TcgBattleSideState = {
+      deck: [],
+      hand: [raichu, raichuPrime].map((card, index) => ({
+        ...card,
+        instanceId: `evolution-${index}`,
+      })),
+      front: [activePikachu],
+      back: [],
+      discard: [],
+      energy: 5,
+    }
+    expect(getTcgBattleEvolutionOptions(stage1Side, 2)).toHaveLength(1)
+
+    const firstEvolution = applyTcgBattleEvolution(
+      stage1Side,
+      activePikachu.instanceId,
+      raichu.id,
+      2,
+    )
+    expect(firstEvolution?.target).toMatchObject({
+      instanceId: 'pikachu-active',
+      name: 'Raichu',
+      hp: 100,
+      currentHp: 80,
+      statusConditions: undefined,
+    })
+    expect(firstEvolution?.target.evolutionStack?.map((card) => card.name)).toEqual(['Pikachu'])
+    expect(stage1Side.hand.map((card) => card.id)).toEqual([raichuPrime.id])
+    expect(getTcgBattleEvolutionOptions(stage1Side, 2)).toHaveLength(0)
+    expect(getTcgBattleEvolutionOptions(stage1Side, 3)).toHaveLength(1)
+
+    const secondEvolution = applyTcgBattleEvolution(
+      stage1Side,
+      activePikachu.instanceId,
+      raichuPrime.id,
+      3,
+    )
+    expect(secondEvolution?.target.currentHp).toBe(130)
+    expect(secondEvolution?.target.evolutionStack?.map((card) => card.name)).toEqual([
+      'Pikachu',
+      'Raichu',
+    ])
+    secondEvolution!.target.currentHp = 0
+    compactTcgBattleBoard(stage1Side)
+    expect(stage1Side.discard.map((card) => card.name)).toEqual([
+      'Pikachu',
+      'Raichu',
+      'Raichu Prime',
+    ])
   })
 
   test('parses leading attack damage values', () => {
@@ -171,7 +469,7 @@ describe('TCG battle utilities', () => {
       }),
     ])
 
-    expect(attacks).toHaveLength(4)
+    expect(attacks).toHaveLength(5)
     expect(attacks.every((attack) => attack.battleEffect)).toBe(true)
   })
 
@@ -931,40 +1229,32 @@ describe('TCG battle utilities', () => {
     expect(mewtwoV && calculateTcgBattleCardCost(mewtwoV)).toBe(10)
   })
 
-  test('validates test encounter opponent decks resolve to legal cards', async () => {
+  test('keeps retired TCG battle test encounters out of the activity catalog', () => {
     const tcgBattleGames = allGames.filter(
       (game): game is TcgBattleGameConfig =>
         game.gameType === 'tcg-battle' && game.subCategory === 'Test',
     )
-    expect(tcgBattleGames.length).toBe(3)
-
-    for (const game of tcgBattleGames) {
-      const opponentDeckCardIds = game.settings.opponentDeckCardIds!
-      expect(opponentDeckCardIds).toHaveLength(15)
-      const cards = await Promise.all(
-        opponentDeckCardIds.map((cardId) => buildTcgBattleCardSummary(cardId)),
-      )
-      expect(cards.every(Boolean)).toBe(true)
-    }
+    expect(tcgBattleGames).toHaveLength(0)
   })
 
-  test('awards 100 Pokédollars for each test battle win', () => {
-    const testBattles = allGames.filter(
+  test('keeps every authored TCG opponent deck legal with its evolution lines', async () => {
+    const authoredBattles = allGames.filter(
       (game): game is TcgBattleGameConfig =>
-        game.gameType === 'tcg-battle' && game.subCategory === 'Test',
+        game.gameType === 'tcg-battle' &&
+        Boolean(game.settings.opponentDeckCardIds?.length),
     )
 
-    expect(testBattles).toHaveLength(3)
-    for (const battle of testBattles) {
-      expect(battle.rewards).toContainEqual({
-        type: 'currency',
-        targetId: 'pokedollars',
-        quantity: 100,
-      })
+    for (const game of authoredBattles) {
+      const cardIds = game.settings.opponentDeckCardIds!
+      const validation = await validateTcgBattleDeck(
+        cardIds,
+        Object.fromEntries(cardIds.map((cardId) => [cardId, 1])),
+      )
+      expect(validation.valid, `${game.id}: ${validation.errors.join(' ')}`).toBe(true)
     }
   })
 
-  test('rejects decks over the format cost cap', async () => {
+  test('rejects decks over the shared 60-point cost cap', async () => {
     const cardIds = [
       'base1-4',
       'base1-2',
@@ -983,10 +1273,10 @@ describe('TCG battle utilities', () => {
       'pgo-58',
     ]
     const collection = Object.fromEntries(cardIds.map((cardId) => [cardId, 1]))
-    const result = await validateTcgBattleDeck(cardIds, collection, 'baby')
+    const result = await validateTcgBattleDeck(cardIds, collection)
 
     expect(result.valid).toBe(false)
-    expect(result.totalCost).toBeGreaterThan(TCG_BATTLE_FORMATS.baby.deckCostLimit)
+    expect(result.totalCost).toBeGreaterThan(TCG_BATTLE_FORMATS.standard.deckCostLimit)
   })
 
   test('ramps attack energy caps by turn bands', () => {
@@ -1000,6 +1290,7 @@ describe('TCG battle utilities', () => {
     expect(getAllowedTcgBattleAttackCost(9)).toBe(4)
     expect(getAllowedTcgBattleAttackCost(10)).toBe(Number.POSITIVE_INFINITY)
   })
+
 
   test('applies turn-15 selected energy cost reductions from both sides', () => {
     const attack = makeAttack({
@@ -1036,21 +1327,6 @@ describe('TCG battle utilities', () => {
     expect(getEffectiveTcgBattleAttackCost(state, mixedAttack)).toBe(2)
   })
 
-  test('gates high-tier cards by turn', () => {
-    expect(getTcgBattleCardUnlockTurn(1)).toBe(1)
-    expect(getTcgBattleCardUnlockTurn(5)).toBe(1)
-    expect(getTcgBattleCardUnlockTurn(10)).toBe(7)
-    expect(getTcgBattleCardUnlockTurn(15)).toBe(10)
-    expect(isTcgBattleCardUnlocked(10, 6)).toBe(false)
-    expect(isTcgBattleCardUnlocked(10, 7)).toBe(true)
-    expect(isTcgBattleCardUnlocked(15, 9)).toBe(false)
-    expect(isTcgBattleCardUnlocked(15, 10)).toBe(true)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 3, subtypes: ['Stage 1'] })).toBe(3)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 5, subtypes: ['Stage 2'] })).toBe(5)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 10, subtypes: ['Basic'] })).toBe(7)
-    expect(getTcgBattleCardUnlockTurnForCard({ cost: 15, subtypes: ['Stage 2'] })).toBe(10)
-  })
-
   test('advances TCG battle turns after both sides have acted', () => {
     expect(getNextTcgBattleTurnNumber(1, 'player', 'opponent')).toBe(1)
     expect(getNextTcgBattleTurnNumber(1, 'opponent', 'player')).toBe(2)
@@ -1067,13 +1343,17 @@ describe('TCG battle utilities', () => {
         format: 'champions',
         phase: 'arranging',
         player: makeBattleSide(playerCard, 5, {
+          deck: [makeBattleCard('player-deck-1', 1), makeBattleCard('player-deck-2', 1)],
           hand: [playerCard],
           front: [playerCard],
+          turnDraw: { instanceId: playerCard.instanceId, turnNumber: 1 },
           selectedEnergy: 'Fire',
         }),
         opponent: makeBattleSide(opponentCard, 5, {
+          deck: [makeBattleCard('opponent-deck-1', 1), makeBattleCard('opponent-deck-2', 1), makeBattleCard('opponent-deck-3', 1)],
           hand: [opponentCard],
           front: [opponentCard],
+          turnDraw: { instanceId: opponentCard.instanceId, turnNumber: 1 },
           selectedEnergy: 'Water',
         }),
       }),
@@ -1091,6 +1371,10 @@ describe('TCG battle utilities', () => {
       'opponent-private',
     ])
     expect(perspective?.opponent.deck).toEqual([])
+    expect(perspective?.opponent.deckCount).toBe(2)
+    expect(perspective?.player.turnDraw?.instanceId).toBe(opponentCard.instanceId)
+    expect(perspective?.opponent.turnDraw).toBeUndefined()
+    expect(shared.player.turnDraw?.instanceId).toBe(playerCard.instanceId)
     expect(perspective?.opponent.hand).toEqual([])
     expect(perspective?.opponent.front).toEqual([])
     expect(perspective?.opponent.back).toEqual([])
@@ -1110,9 +1394,11 @@ describe('TCG battle utilities', () => {
         activeSide: 'opponent',
         winner: 'player',
         player: makeBattleSide(playerCard, 5, {
+          deck: [makeBattleCard('canonical-player-deck-1', 1), makeBattleCard('canonical-player-deck-2', 1)],
           selectedEnergy: 'Fire',
         }),
         opponent: makeBattleSide(opponentCard, 5, {
+          deck: [makeBattleCard('canonical-opponent-deck-1', 1), makeBattleCard('canonical-opponent-deck-2', 1), makeBattleCard('canonical-opponent-deck-3', 1)],
           selectedEnergy: 'Water',
         }),
         playerTrainer: { name: 'Collector A' },
@@ -1163,6 +1449,12 @@ describe('TCG battle utilities', () => {
     expect(perspective?.lastAction?.side).toBe('player')
     expect(perspective?.lastDamageEvent?.targetSide).toBe('opponent')
     expect(perspective?.lastCoinFlipEvent?.side).toBe('player')
+    expect(perspective?.opponent.deck).toEqual([])
+    expect(perspective?.opponent.deckCount).toBe(2)
+    const canonicalPlayerPerspective = toTcgPvpPerspectiveState(shared, 'user-a')
+    expect(canonicalPlayerPerspective?.opponent.deck).toEqual([])
+    expect(canonicalPlayerPerspective?.opponent.deckCount).toBe(3)
+    expect(shared.player.deck).toHaveLength(2)
     expect(perspective?.lastEffectEvents?.[0]).toMatchObject({
       kind: 'energy',
       side: 'opponent',
@@ -1220,35 +1512,22 @@ describe('TCG battle utilities', () => {
         .map((attack) => ({ cardId: card.id, name: attack.name })),
     )
     const intentionallyUnsupported = new Set([
-      'Call for Family',
-      'Call for Friend',
-      'Devolution Beam',
-      'Dizziness',
-      'Eek',
       'Energy Control',
-      'Energy Conversion',
-      'Fetch',
       'Fling',
-      'Headache',
-      "Let's Play!",
-      'Mischief',
       'Prophecy',
-      'Rapid Evolution',
       'Scavenge',
-      'Sprout',
       'Third Eye',
-      'Vanish',
       'Wildfire',
     ])
 
     expect(cards).toHaveLength(406)
-    expect(unsupported).toHaveLength(31)
+    expect(unsupported).toHaveLength(9)
     expect(new Set(unsupported.map((attack) => attack.name))).toEqual(
       intentionallyUnsupported,
     )
     expect(
       cards.filter((card) => !isTcgBattleCardLegal(card)).map((card) => card.id),
-    ).toEqual(['base3-3', 'base3-18', 'basep-31', 'basep-35'])
+    ).toEqual(['base3-3', 'base3-18'])
   })
 
   test('resolves classic counter, shared-energy, and remaining-HP formulas', () => {
@@ -1329,7 +1608,7 @@ describe('TCG battle utilities', () => {
     expect(getValidTcgBattleTargets(state, 'player', attacker, lure)).toEqual([target])
     expect(validateTcgBattleAttackChoice({ state, sideKey: 'player', attacker, attack: lure, target, paidAttackCost: 1 })).toBe('Choose how that attack should resolve.')
     expect(validateTcgBattleAttackChoice({ state, sideKey: 'player', attacker, attack: lure, target, choice: { kind: 'benchSwitch', cardId: bench.instanceId }, paidAttackCost: 1 })).toBeNull()
-    expect(validateTcgBattleAttackChoice({ state, sideKey: 'player', attacker, attack: paint, target, choice: { kind: 'typeChange', type: 'Colorless' }, paidAttackCost: 1 })).toBe('Choose a non-Colorless type.')
+    expect(validateTcgBattleAttackChoice({ state, sideKey: 'player', attacker, attack: paint, target, choice: { kind: 'typeChange', type: 'Colorless' }, paidAttackCost: 1 })).toBe('Choose an allowed type.')
   })
 
   test('copies only supported attacks and carries their required choice', () => {
@@ -1337,9 +1616,9 @@ describe('TCG battle utilities', () => {
     const target = makeBattleCard('copy-target', 1)
     const bench = makeBattleCard('copy-bench', 1)
     const unsupported = makeAttack({
-      name: 'Fetch',
+      name: 'Energy Transfer',
       damage: '',
-      text: 'Draw a card.',
+      text: 'Move an Energy from this Pokémon to 1 of your Benched Pokémon.',
     })
     const lure = makeAttack({
       name: 'Lure',
@@ -1370,7 +1649,7 @@ describe('TCG battle utilities', () => {
 
     expect(choice).toEqual({
       kind: 'copiedAttack',
-      attackIndex: 1,
+      attackIndex: 0,
       followUp: { kind: 'benchSwitch', cardId: bench.instanceId },
     })
     expect(

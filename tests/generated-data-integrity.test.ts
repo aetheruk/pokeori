@@ -362,6 +362,8 @@ describe('generated data integrity', () => {
       if (
         item.category !== 'berry' &&
         item.heldConfig?.effect.type !== 'damage-block' &&
+        item.heldConfig?.effect.type !== 'type-immunity-until-hit' &&
+        item.heldConfig?.effect.type !== 'damage-dealt-heal' &&
         item.heldConfig?.effect.type !== 'ev-training' &&
         item.heldConfig?.effect.type !== 'type-damage-boost' &&
         item.heldConfig?.effect.type !== 'stance-damage-multiplier' &&
@@ -369,6 +371,7 @@ describe('generated data integrity', () => {
         item.heldConfig?.effect.type !== 'attack-status-chance' &&
         item.heldConfig?.effect.type !== 'crit-chance-multiplier' &&
         item.heldConfig?.effect.type !== 'reward-multiplier' &&
+        item.heldConfig?.effect.type !== 'pokemon-research-xp-bonus' &&
         item.heldConfig?.effect.type !== 'item-charge'
       ) {
         expect(item.battleEffect, item.id).toBeDefined()
@@ -379,6 +382,7 @@ describe('generated data integrity', () => {
       expect(heldConfig?.effect, item.id).toBeDefined()
       if (
         heldConfig?.effect.type === 'attack-status-chance' ||
+        heldConfig?.effect.type === 'damage-dealt-heal' ||
         heldConfig?.effect.type === 'stance-damage-multiplier' ||
         heldConfig?.effect.type === 'held-stat-multiplier' ||
         heldConfig?.effect.type === 'crit-chance-multiplier' ||
@@ -416,7 +420,7 @@ describe('generated data integrity', () => {
         expect(heldConfig.consumeChance, item.id).toBeLessThanOrEqual(100)
       }
       if (heldConfig?.consumeTrigger !== undefined) {
-        expect(['activation', 'battle-win', 'attack'], item.id).toContain(
+        expect(['activation', 'battle-win', 'battle-end', 'attack'], item.id).toContain(
           heldConfig.consumeTrigger,
         )
       }

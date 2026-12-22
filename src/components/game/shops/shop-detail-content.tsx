@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { ShopConfig } from '@/data/shops/types'
 import { useUser } from '@/context/UserContext'
 import { Card } from '@/components/ui/card'
@@ -20,6 +20,7 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import { toast } from 'sonner'
 import { purchaseShopItem, PurchaseItemResult } from '@/utilities/shops/actions'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { PokemonRarityEggSprite } from '@/components/game/shared/PokemonRarityEggSprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { cn } from '@/lib/utils'
@@ -31,15 +32,30 @@ import {
   type ShopPurchaseData,
 } from '@/utilities/shops/stock'
 import { shouldShowShopPurchaseOverlay } from '@/utilities/shops/purchase-presentation'
+import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import { checkShopItemRequirements, checkShopRequirements } from '@/utilities/shops/requirements'
 
 interface ShopDetailContentProps {
   shop: ShopConfig
 }
 
+type PendingShopPurchase = Pick<ShopConfig['items'][number], 'id' | 'name' | 'cost'> & {
+  requestId: string
+}
+
+// Keep an uncertain purchase available when the player closes and reopens the shop.
+const unresolvedPurchases = new Map<string, PendingShopPurchase>()
+const inFlightPurchases = new Set<string>()
+
 export function ShopDetailContent({ shop }: ShopDetailContentProps) {
   const userData = useGameUserData()
-  const { refreshUser } = useUser()
+  const { refreshUser, applyConfirmedResources } = useUser()
+  const purchaseKey = userData ? JSON.stringify([userData.user.id, shop.id]) : null
+  const [unresolved, setUnresolved] = useState<PendingShopPurchase | null>(null)
+  const purchaseInFlight = useRef(false)
+  useEffect(() => {
+    setUnresolved(purchaseKey ? unresolvedPurchases.get(purchaseKey) ?? null : null)
+  }, [purchaseKey])
   const containerRef = useRef<HTMLDivElement>(null)
 
   const [purchasingItem, setPurchasingItem] = useState<string | null>(null)
@@ -65,17 +81,18 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
     )
   }
 
-  const executeBuy = async (itemId: string, itemName: string) => {
-    if (purchasingItem) return
+  const executeBuy = async (purchase: PendingShopPurchase) => {
+    if (!purchaseKey || purchaseInFlight.current || inFlightPurchases.has(purchaseKey)) return
+    const { id: itemId, name: itemName } = purchase
+    purchaseInFlight.current = true
+    inFlightPurchases.add(purchaseKey)
+    unresolvedPurchases.set(purchaseKey, purchase)
     setPurchasingItem(itemId)
 
     try {
-      const result = await purchaseShopItem(
-        shop.id,
-        itemId,
-        crypto.randomUUID(),
-        shop.items.find(item => item.id === itemId)?.cost,
-      )
+      const result = await purchaseShopItem(shop.id, itemId, purchase.requestId, purchase.cost)
+      unresolvedPurchases.delete(purchaseKey)
+      setUnresolved(null)
       if (result.success) {
         const purchaseData = result.purchaseData
         if (purchaseData) {
@@ -85,7 +102,17 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
           }))
         }
         setLastPurchasedItemName(itemName)
-        refreshUser()
+        const receipt = result.confirmedResources
+        const invalidates: GameDataKeys[] = ['inventory', 'shopPurchases']
+        if (result.rewards?.eggs?.length) invalidates.push('ordinaryEggCount')
+        if (result.rewards?.cards?.length) invalidates.push('tcg')
+        if (result.rewards?.pokemon?.length) invalidates.push('pokemon', 'pokedex')
+        else if (result.rewards?.researchXp?.length) invalidates.push('pokedex')
+        if (result.rewards?.tasksCompleted?.length) invalidates.push('completedTasks')
+        void (receipt ? applyConfirmedResources(receipt) : Promise.resolve())
+          .catch(console.error)
+          .then(() => refreshUser(true, invalidates))
+          .catch(console.error)
 
         if (shouldShowShopPurchaseOverlay(result)) {
           setPurchaseResult(result)
@@ -95,21 +122,26 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
       } else {
         toast.error(result.message || 'Purchase failed')
       }
-    } catch (e) {
-      toast.error('An error occurred')
+    } catch {
+      setUnresolved(purchase)
     } finally {
+      purchaseInFlight.current = false
+      inFlightPurchases.delete(purchaseKey)
       setPurchasingItem(null)
     }
   }
 
   const requestBuy = (item: ShopConfig['items'][number]) => {
-    if (purchasingItem) return
+    if (purchaseInFlight.current || (purchaseKey && unresolvedPurchases.has(purchaseKey))) return
     setPendingPurchase(item)
   }
 
   const shopPurchases = {
     ...((userData.shopPurchases || {}) as Record<string, ShopPurchaseData>),
-    ...purchaseOverrides,
+    ...Object.fromEntries(Object.entries(purchaseOverrides).filter(([id, receipt]) => {
+      const newer = (userData.shopPurchases as Record<string, ShopPurchaseData> | undefined)?.[id]
+      return !newer?.lastPurchasedAt || Date.parse(newer.lastPurchasedAt) <= Date.parse(receipt.lastPurchasedAt ?? '')
+    })),
   }
   const visibleItems = shop.items.filter((item) => {
     return (
@@ -133,8 +165,6 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
       amount: userCurrency[currencyId] || 0,
     }))
     .filter(({ currency }) => !!currency)
-  const shopCurrencyId = shopCurrencyBalances[0]?.id
-
   return (
     <div ref={containerRef} className="relative z-10">
       <RewardResultOverlay
@@ -173,7 +203,7 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
                 if (!pendingPurchase) return
                 const purchase = pendingPurchase
                 setPendingPurchase(null)
-                void executeBuy(purchase.id, purchase.name)
+                void executeBuy({ id: purchase.id, name: purchase.name, cost: purchase.cost, requestId: crypto.randomUUID() })
               }}
             >
               Confirm purchase
@@ -183,6 +213,16 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
       </AlertDialog>
 
       <div className="space-y-6">
+        {unresolved && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-game-border p-3">
+            <p role="status" className="text-sm text-game-muted">
+              Couldn’t confirm the purchase of {unresolved.name}. Retry to check the same purchase.
+            </p>
+            <Button type="button" variant="outline" disabled={!!purchasingItem} onClick={() => void executeBuy(unresolved)}>
+              Retry purchase
+            </Button>
+          </div>
+        )}
         <SectionDivider className="mb-6" variant="chip">
           Available Items
         </SectionDivider>
@@ -205,6 +245,8 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
           {visibleItems.map((item) => {
             const purchaseData = shopPurchases[item.id]
             const outOfStock = isOutOfStock(item, purchaseData)
+            const itemCurrencyId = item.cost.find((cost) => cost.type === 'currency')?.id
+            const eggReward = item.rewards.find((reward) => reward.type === 'egg')
 
             // Check Can Afford
             let canAfford = true
@@ -243,7 +285,14 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
                 />
 
                 <div className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center">
-                  {item.icon ? (
+                  {eggReward ? (
+                    <PokemonRarityEggSprite
+                      rarity={eggReward.eggData?.rarity}
+                      alt=""
+                      className="size-10"
+                      sizes="40px"
+                    />
+                  ) : item.icon ? (
                     <TaskIconDisplay
                       icon={item.icon}
                       normalizeVisibleBounds
@@ -298,7 +347,7 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      disabled={outOfStock || !canAfford || purchasingItem === item.id}
+                      disabled={outOfStock || !canAfford || !!purchasingItem || !!unresolved}
                       onClick={() => requestBuy(item)}
                       aria-label={`Buy ${item.name}`}
                       title={`Buy ${item.name}`}
@@ -306,9 +355,9 @@ export function ShopDetailContent({ shop }: ShopDetailContentProps) {
                     >
                       {purchasingItem === item.id ? (
                         <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-                      ) : shopCurrencyId ? (
+                      ) : itemCurrencyId ? (
                         <CurrencySprite
-                          currencyId={shopCurrencyId}
+                          currencyId={itemCurrencyId}
                           width={24}
                           height={24}
                           alt=""

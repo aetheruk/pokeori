@@ -100,12 +100,28 @@ export function RewardSummaryDisplay({
     hasResearchRewards ||
     hasMainRewards ||
     hasAdditionalRewards ||
+    Boolean(summary.researchRequestNote) ||
     (summary.pokemonExperience || []).length > 0
 
   if (!hasRewards) return null
 
   return (
     <div className="w-full space-y-5 px-0 py-4 sm:px-1">
+      {summary.researchRequestNote && (
+        <div>
+          <SectionDivider>Notes</SectionDivider>
+          <RewardLedgerRow>
+            <TaskIconDisplay icon={summary.researchRequestNote.icon} className="h-8 w-8 shrink-0" />
+            <div className="min-w-0 flex-1 text-left">
+              <p className="text-sm font-semibold text-game-ink">{summary.researchRequestNote.title}</p>
+              <p className="text-xs text-game-muted">
+                {summary.researchRequestNote.request} · {summary.researchRequestNote.points}/{summary.researchRequestNote.goal}
+              </p>
+            </div>
+            <span className={REWARD_VALUE_CLASS}>+{summary.researchRequestNote.awarded}</span>
+          </RewardLedgerRow>
+        </div>
+      )}
       {hasAdditionalRewards && (
         <>
           <SectionDivider>Other</SectionDivider>

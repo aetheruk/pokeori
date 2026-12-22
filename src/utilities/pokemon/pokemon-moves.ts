@@ -1,4 +1,4 @@
-import { items } from '@/data/items'
+import { getItemByMoveId, itemsByMoveId } from '@/data/items'
 import { getAllMoves, getMove } from '@/data/moves'
 import type { MoveConfig, MoveContinuousConfig, MoveStance } from '@/data/moves/types'
 import type { BattleAiProfileId } from '@/data/types'
@@ -53,14 +53,11 @@ export function toAssignedMoveRows(moveIds: string[]): { moveId: string }[] {
 }
 
 export function getInventoryMoveIds(inventory: Record<string, number>): string[] {
-  const seen = new Set<string>()
   const moveIds: string[] = []
 
-  for (const item of items) {
-    if (!item.moveId || (inventory[item.id] || 0) <= 0) continue
-    if (seen.has(item.moveId)) continue
-    seen.add(item.moveId)
-    moveIds.push(item.moveId)
+  for (const [moveId, item] of itemsByMoveId) {
+    if ((inventory[item.id] || 0) <= 0) continue
+    moveIds.push(moveId)
   }
 
   return moveIds
@@ -85,7 +82,7 @@ export function canPokemonUseMove(params: {
   } = params
   if (move.aiOnly || move.manualOnly) return false
 
-  const tmItem = items.find((item) => item.moveId === move.id)
+  const tmItem = getItemByMoveId(move.id)
   const isSketchedMove =
     isSmeargle(pokemonFormId) && sketchedMoveIds.includes(move.id)
   const isAvailable = isSketchedMove || (tmItem ? (inventory[tmItem.id] || 0) > 0 : false)

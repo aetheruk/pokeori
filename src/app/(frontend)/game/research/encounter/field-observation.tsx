@@ -29,12 +29,16 @@ import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverla
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { useAudio } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useAudioActions } from '@/context/AudioContext'
+import { useGameActions } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { getFieldObservationPokemonSpriteSources } from '@/utilities/pokemon/local-sprites'
+import {
+  isFieldObservationPositionQuestion,
+  getFieldObservationSpawnPosition,
+} from '@/utilities/research/field-observation-visuals'
 import type {
   FieldObservationAvailablePokemon,
   FieldObservationPublicCollectibleDrop,
@@ -57,8 +61,8 @@ export function FieldObservationGame({
   useGameMusic(encounter)
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const roundData = initialState?.roundData as
     | FieldObservationPublicRoundData
     | undefined
@@ -260,6 +264,9 @@ export function FieldObservationGame({
     )
   }
 
+  const questionType = roundData.question.visualClues ? roundData.question.type : undefined
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
+
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden game-night bg-game-night-canvas text-game-night-ink">
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 flex items-center justify-between gap-3">
@@ -309,6 +316,7 @@ export function FieldObservationGame({
                       key={spawn.id}
                       spawn={spawn}
                       elapsedMs={now - startTime}
+                      questionType={questionType}
                     />
                   ))}
                 </div>
@@ -322,7 +330,7 @@ export function FieldObservationGame({
                     />
                   ))}
                 </div>
-                {activeSpawns.some((spawn) => spawn.event) && (
+                {!positionQuestion && activeSpawns.some((spawn) => spawn.event) && (
                   <div className="pointer-events-none absolute inset-0 animate-pulse bg-game-ochre/10" />
                 )}
               </>
@@ -408,6 +416,15 @@ export function FieldObservationGame({
                               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-game-moss font-mono text-xs font-bold text-game-cream">
                                 {String.fromCharCode(65 + optionIndex)}
                               </span>
+                              {(option.pairSpeciesIds ?? (option.speciesId ? [option.speciesId] : [])).map((speciesId) => (
+                                <Image key={speciesId}
+                                  src={getFieldObservationPokemonSpriteSources(option.formId ?? speciesId)[0]}
+                                  alt=""
+                                  width={32}
+                                  height={32}
+                                  className="size-8 shrink-0 object-contain"
+                                />
+                              ))}
                               <span className="min-w-0 flex-1 leading-snug">
                                 {option.label}
                               </span>
@@ -571,7 +588,7 @@ function FieldCountPanel({
       <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 p-2">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="text-xs font-bold uppercase tracking-wide text-game-muted">
-            Count report
+            Tap each Pokémon as it appears
           </div>
           <Button
             type="button"
@@ -835,30 +852,33 @@ function FieldNotesCanvas({ resetKey }: { resetKey: string }) {
   )
 }
 
-function FieldDropButton({
+export function FieldDropButton({
   drop,
   collecting,
   onCollect,
+  collectOnRelease = false,
 }: {
   drop: FieldObservationPublicCollectibleDrop
   collecting: boolean
   onCollect: () => void
+  collectOnRelease?: boolean
 }) {
   return (
     <button
       type="button"
       aria-label={`Collect ${drop.label}`}
       onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return
+        if (collectOnRelease || !event.isPrimary || event.button !== 0) return
         onCollect()
       }}
       onClick={(event) => {
-        if (event.detail === 0) onCollect()
+        if (collectOnRelease || event.detail === 0) onCollect()
       }}
       disabled={collecting}
       className={cn(
-        'game-focus-ring absolute z-[220] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation select-none items-center justify-center rounded-full border border-transparent bg-transparent transition-transform active:scale-90',
-        collecting && 'field-observation-drop-collect pointer-events-none',
+        'game-focus-ring absolute z-[220] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 select-none items-center justify-center rounded-full border border-transparent bg-transparent transition-transform active:scale-90',
+        collectOnRelease ? 'touch-none' : 'touch-manipulation',
+        collecting ? 'field-observation-drop-collect pointer-events-none' : 'field-observation-drop-enter',
       )}
       aria-busy={collecting}
       style={{
@@ -900,15 +920,18 @@ type NoteStroke = {
 function ObservedPokemon({
   spawn,
   elapsedMs,
+  questionType,
 }: {
   spawn: FieldObservationSpawn
   elapsedMs: number
+  questionType?: string
 }) {
   const progress = Math.max(
     0,
     Math.min(1, (elapsedMs - spawn.startMs) / spawn.durationMs),
   )
-  const position = getSpawnPosition(spawn, progress)
+  const position = getFieldObservationSpawnPosition(spawn, progress)
+  const positionQuestion = questionType && isFieldObservationPositionQuestion(questionType)
   const size = Math.round(82 * spawn.scale)
   const spriteSources = useMemo(
     () =>
@@ -940,12 +963,10 @@ function ObservedPokemon({
         left: `${position.x}%`,
         top: `${position.y}%`,
         transform: 'translate(-50%, -50%)',
-        opacity: spawn.hidden ? 0.55 : 1,
-        filter: spawn.hidden ? 'brightness(0.75) blur(0.5px)' : undefined,
         zIndex: Math.round(spawn.scale * 100),
       }}
     >
-      {spawn.event && (
+      {!positionQuestion && spawn.event && (
         <div className="absolute -inset-2 animate-ping rounded-full border border-game-ochre/35" />
       )}
       <Image
@@ -953,27 +974,10 @@ function ObservedPokemon({
         alt={spawn.name}
         width={size}
         height={size}
-        className="object-contain"
+        className={cn('object-contain', spawn.hidden && 'opacity-55 brightness-75 blur-[0.5px]')}
         onError={handleSpriteError}
         priority
       />
     </div>
   )
-}
-
-function getSpawnPosition(spawn: FieldObservationSpawn, progress: number) {
-  const travel = 16
-  if (spawn.movement === 'left-to-right') {
-    return { x: spawn.x - travel / 2 + travel * progress, y: spawn.y }
-  }
-  if (spawn.movement === 'right-to-left') {
-    return { x: spawn.x + travel / 2 - travel * progress, y: spawn.y }
-  }
-  if (spawn.movement === 'up') {
-    return { x: spawn.x, y: spawn.y + travel / 2 - travel * progress }
-  }
-  if (spawn.movement === 'down') {
-    return { x: spawn.x, y: spawn.y - travel / 2 + travel * progress }
-  }
-  return { x: spawn.x, y: spawn.y }
 }

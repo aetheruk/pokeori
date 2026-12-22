@@ -169,6 +169,8 @@ export interface GridObjectPlacement extends GridPosition {
   objectId: string
   /** Optional per-placement character sheet or trainer class marker override. */
   overworldSpriteId?: string
+  /** Visual scale around the feet, without changing grid position or collision. */
+  overworldSpriteScale?: number
   trainerClassId?: string
   /** Whether to remove this placement after its activity succeeds. Defaults to true. */
   removeOnSuccess?: boolean

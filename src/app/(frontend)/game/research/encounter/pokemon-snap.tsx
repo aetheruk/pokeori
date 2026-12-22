@@ -7,15 +7,18 @@ import { Camera, Check, Crosshair } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { completeFieldResearch, startFieldResearch, submitFieldResearchAnswer } from '@/app/(frontend)/game/field-research/actions'
 import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { FieldResearchShinyCatchChoice } from '@/app/(frontend)/game/field-research/shiny-catch-choice'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getPokemonForm, getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getFieldResearchSnapWindows } from '@/utilities/research/field-research-snap'
 import {
   completeGame,
   startGame,
@@ -25,6 +28,8 @@ import {
 interface PokemonSnapGameProps {
   encounter: GameItem
   initialState?: any
+  fieldResearch?: boolean
+  targetFormId?: string
 }
 
 type CompletionResult = Awaited<ReturnType<typeof completeGame>>
@@ -59,30 +64,40 @@ function preloadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-function getSnapPokemonImageUrls(id: number) {
+function getSnapPokemonImageUrls(formId: string, shiny: boolean) {
   return [
-    getPokemonImageUrl(id.toString(), 'home'),
-    getPokemonImageUrl(id.toString(), 'sprite'),
+    getPokemonImageUrl(formId, 'home', shiny),
+    getPokemonImageUrl(formId, 'sprite', shiny),
   ]
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { logger } from '@/utilities/logger'
 
 export function PokemonSnapGame({
   encounter,
   initialState,
+  fieldResearch = false,
+  targetFormId,
 }: PokemonSnapGameProps) {
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
-  const { playSfx } = useAudio()
-  const { refreshUser } = useUser()
+  const { playSfx } = useAudioActions()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const targetPokemonId =
     typeof encounter.settings.target === 'number'
       ? encounter.settings.target
       : null
   const isTargetMode = targetPokemonId !== null
+  const targetShiny = fieldResearch && initialState?.roundData?.shiny === true
+  const resolveFormId = useCallback(
+    (id: number) => id === targetPokemonId && targetFormId ? targetFormId : String(id),
+    [targetPokemonId, targetFormId],
+  )
+  const startActivity = fieldResearch ? startFieldResearch : startGame
+  const submitAnswer = fieldResearch ? submitFieldResearchAnswer : submitGameAnswer
+  const completeActivity = fieldResearch ? completeFieldResearch : completeGame
   const targetMissMessage =
     typeof encounter.settings.targetMissMessage === 'string'
       ? encounter.settings.targetMissMessage
@@ -108,6 +123,7 @@ export function PokemonSnapGame({
   const [pokemonPool, setPokemonPool] = useState<number[]>([])
   const [spritesReady, setSpritesReady] = useState(false)
   const [result, setResult] = useState<any | null>(null)
+  const [showCatchChoice, setShowCatchChoice] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [timeLeft, setTimeLeft] = useState(
     initialState?.timeLeft ?? (encounter.settings.timeLimit || 60),
@@ -162,7 +178,7 @@ export function PokemonSnapGame({
 
     setSpritesReady(false)
     Promise.all(
-      pool.flatMap((id) => getSnapPokemonImageUrls(id).map(preloadImage)),
+      pool.flatMap((id) => getSnapPokemonImageUrls(resolveFormId(id), targetShiny && id === targetPokemonId).map(preloadImage)),
     ).then(() => {
       if (!cancelled) setSpritesReady(true)
     })
@@ -170,14 +186,14 @@ export function PokemonSnapGame({
     return () => {
       cancelled = true
     }
-  }, [encounter.settings.pokemonPool, isTargetMode, targetPokemonId])
+  }, [encounter.settings.pokemonPool, isTargetMode, targetPokemonId, resolveFormId, targetShiny])
 
   // Start game / Restore Session
   const initGame = useCallback(async () => {
     if (gameStarted) return
 
     // Start or get existing session
-    const result = await startGame(encounter.id)
+    const result = await startActivity(encounter.id)
 
     if (!result.success) {
       console.error('Failed to start encounter:', result.error)
@@ -222,6 +238,7 @@ export function PokemonSnapGame({
     encounter.settings.timeLimit,
     gameStarted,
     isTargetMode,
+    startActivity,
     targetPokemonId,
   ])
 
@@ -239,21 +256,28 @@ export function PokemonSnapGame({
       setSuccess(didWin)
       playSfx(didWin ? 'good' : 'bad')
 
-      const completeResult = await completeGame(encounter.id, didWin)
+      const completeResult = await completeActivity(encounter.id, didWin)
       completionInvalidatesRef.current = completeResult.invalidates
       setResult({
         success: didWin && completeResult.success,
         rewards: completeResult.summary,
         expeditionProgress: getCompletionExpeditionProgress(completeResult),
+        shinyCatchAvailable: 'snapCatch' in completeResult && !!completeResult.snapCatch,
         message,
       })
     },
-    [encounter.id, playSfx],
+    [encounter.id, playSfx, completeActivity],
   )
+
+  useEffect(() => {
+    if (!fieldResearch || !initialState?.history?.length) return
+    const didWin = initialState.wins >= 1
+    void endGame(didWin, didWin ? 'Field photo accepted.' : 'Field photo rejected.')
+  }, [fieldResearch, initialState, endGame])
 
   // Handle snap button click
   const handleSnap = useCallback(async () => {
-    if (isProcessing || gameEnded || !gameStarted) return
+    if (isProcessing || gameEnded || !gameStarted || (fieldResearch && targetGameEndedRef.current)) return
     setIsProcessing(true)
 
     // Trigger camera flash effect
@@ -274,7 +298,7 @@ export function PokemonSnapGame({
       targetMissTimeoutRef.current = null
     }
 
-    const result = await submitGameAnswer(snappedId)
+    const result = await submitAnswer(snappedId)
 
     if (!result.success) {
       if (result.error === 'Session expired or not found') {
@@ -282,7 +306,7 @@ export function PokemonSnapGame({
         return
       }
       if (result.gameOver) {
-        const completeResult = await completeGame(encounter.id, false)
+        const completeResult = await completeActivity(encounter.id, false)
         completionInvalidatesRef.current = completeResult.invalidates
         setGameEnded(true)
         setSuccess(false)
@@ -336,7 +360,7 @@ export function PokemonSnapGame({
       const didWin = wins >= requiredWins
       targetGameEndedRef.current = true
       setGameEnded(true)
-      const completeResult = await completeGame(encounter.id, didWin)
+      const completeResult = await completeActivity(encounter.id, didWin)
       completionInvalidatesRef.current = completeResult.invalidates
       if (didWin && completeResult.success && completeResult.summary) {
         setSuccess(true)
@@ -345,7 +369,8 @@ export function PokemonSnapGame({
           success: true,
           rewards: completeResult.summary,
           expeditionProgress: getCompletionExpeditionProgress(completeResult),
-          message: `You snapped ${wins} correct photo${wins === 1 ? '' : 's'}!`,
+          shinyCatchAvailable: 'snapCatch' in completeResult && !!completeResult.snapCatch,
+          message: targetShiny ? 'You photographed a shiny Pokémon!' : `You snapped ${wins} correct photo${wins === 1 ? '' : 's'}!`,
         })
       } else {
         // Maybe lost?
@@ -377,6 +402,10 @@ export function PokemonSnapGame({
     winRateNum,
     playSfx,
     router,
+    submitAnswer,
+    completeActivity,
+    fieldResearch,
+    targetShiny,
   ])
 
   // Handle key press
@@ -405,10 +434,14 @@ export function PokemonSnapGame({
   useEffect(() => {
     if (!gameStarted || gameEnded) return
     const timer = setInterval(() => {
-      setTimeLeft((prev: number) => Math.max(0, prev - 1))
-    }, 1000)
+      if (fieldResearch && typeof initialState?.expiry === 'number') {
+        setTimeLeft(Math.max(0, Math.ceil((initialState.expiry - Date.now()) / 1000)))
+      } else {
+        setTimeLeft((prev: number) => Math.max(0, prev - 1))
+      }
+    }, fieldResearch ? 250 : 1000)
     return () => clearInterval(timer)
-  }, [gameStarted, gameEnded])
+  }, [gameStarted, gameEnded, fieldResearch, initialState?.expiry])
 
   // Effect to handle time running out
   useEffect(() => {
@@ -417,7 +450,7 @@ export function PokemonSnapGame({
     }
   }, [timeLeft, gameStarted, gameEnded, endGame])
 
-  // Target mode: one scheduled target window, optional decoys from pokemonPool.
+  // Target mode: scheduled target windows, optional decoys from pokemonPool.
   useEffect(() => {
     if (
       !isTargetMode ||
@@ -436,20 +469,28 @@ export function PokemonSnapGame({
       typeof roundData.snapTargetAppearAtMs === 'number'
         ? roundData.snapTargetAppearAtMs
         : 0
-    const targetStartAt = sessionStartTime + targetAppearAtMs
-    const targetEndAt = targetStartAt + threshold
+    const targetStarts = (fieldResearch
+      ? getFieldResearchSnapWindows(targetAppearAtMs)
+      : [targetAppearAtMs]
+    ).map((offset) => sessionStartTime + offset)
     const decoyPool = pokemonPool.filter((id) => id !== targetPokemonId)
     const timers: NodeJS.Timeout[] = []
 
-    const showTarget = () => {
-      if (targetGameEndedRef.current) return
+    const showTarget = (targetStartAt: number) => {
+      const remaining = targetStartAt + threshold - Date.now()
+      if (targetGameEndedRef.current || (fieldResearch && remaining <= 0)) return
       setCurrentPokemon(targetPokemonId)
       setPokemonVisible(true)
       setRoundActive(true)
 
       targetMissTimeoutRef.current = setTimeout(() => {
-        endGame(false, targetMissMessage)
-      }, threshold)
+        if (fieldResearch) {
+          setPokemonVisible(false)
+          setRoundActive(false)
+        } else {
+          endGame(false, targetMissMessage)
+        }
+      }, fieldResearch ? remaining : threshold)
     }
 
     const scheduleDecoy = (delay: number) => {
@@ -457,8 +498,10 @@ export function PokemonSnapGame({
         if (targetGameEndedRef.current || decoyPool.length === 0) return
 
         const now = Date.now()
-        if (now >= targetStartAt - threshold && now <= targetEndAt) {
-          scheduleDecoy(Math.max(200, targetEndAt - now + threshold))
+        const overlappingTarget = targetStarts.find((start) =>
+          now >= start - threshold && now <= start + threshold)
+        if (overlappingTarget !== undefined) {
+          scheduleDecoy(Math.max(200, overlappingTarget + threshold * 2 - now))
           return
         }
 
@@ -479,15 +522,18 @@ export function PokemonSnapGame({
     }
 
     const now = Date.now()
-    if (now >= targetEndAt) {
+    if (!fieldResearch && now >= targetStarts[0] + threshold) {
       endGame(false, targetMissMessage)
       return
     }
 
-    if (now >= targetStartAt) {
-      showTarget()
-    } else {
-      timers.push(setTimeout(showTarget, targetStartAt - now))
+    for (const targetStartAt of targetStarts) {
+      if (now >= targetStartAt + threshold) continue
+      if (now >= targetStartAt) {
+        showTarget(targetStartAt)
+      } else {
+        timers.push(setTimeout(() => showTarget(targetStartAt), targetStartAt - now))
+      }
     }
 
     if (decoyPool.length > 0) {
@@ -509,6 +555,7 @@ export function PokemonSnapGame({
     pokemonPool,
     targetMissMessage,
     endGame,
+    fieldResearch,
   ])
 
   // Main round loop: show Pokémon for successThreshold, then break, then next
@@ -579,6 +626,8 @@ export function PokemonSnapGame({
     ? pokemonData.find((p) => p.id === currentPokemon)
     : null
   const pokemonName =
+    (currentPokemon === targetPokemonId && targetFormId
+      ? getPokemonForm(targetFormId)?.name : undefined) ||
     pokemon?.forms.find((f) => f.form === 'base')?.name ||
     pokemon?.forms[0]?.name ||
     '???'
@@ -586,6 +635,7 @@ export function PokemonSnapGame({
     ? pokemonData.find((p) => p.id === requestedPokemon)
     : null
   const requestedName =
+    (targetFormId ? getPokemonForm(targetFormId)?.name : undefined) ||
     requested?.forms.find((f) => f.form === 'base')?.name ||
     requested?.forms[0]?.name ||
     '???'
@@ -670,7 +720,7 @@ export function PokemonSnapGame({
                       AVIF URLs, so the first flash renders instantly instead of
                       waiting on the image optimizer's /_next/image URL. */}
                   <Image
-                    src={getPokemonImageUrl(currentPokemon.toString(), 'home')}
+                    src={getPokemonImageUrl(resolveFormId(currentPokemon), 'home', targetShiny && currentPokemon === targetPokemonId)}
                     alt={pokemonName}
                     width={192}
                     height={192}
@@ -694,7 +744,7 @@ export function PokemonSnapGame({
                   {requestedPokemon ? (
                     <Image
                       src={getPokemonImageUrl(
-                        requestedPokemon.toString(),
+                        resolveFormId(requestedPokemon),
                         'sprite',
                       )}
                       alt={requestedName}
@@ -710,6 +760,11 @@ export function PokemonSnapGame({
                     />
                   )}
                 </div>
+                {fieldResearch && (
+                  <div className="ml-4 text-sm">
+                    <p className="font-semibold">Photograph {requestedName}</p>
+                  </div>
+                )}
               </div>
 
               {wrongPhotoId !== null && (
@@ -742,7 +797,7 @@ export function PokemonSnapGame({
                     ) : (
                       <Image
                         src={getPokemonImageUrl(
-                          wrongPhotoId.toString(),
+                        resolveFormId(wrongPhotoId),
                           'sprite',
                         )}
                         alt=""
@@ -788,8 +843,9 @@ export function PokemonSnapGame({
                             )}
                             <Image
                               src={getPokemonImageUrl(
-                                photo.id.toString(),
+                                resolveFormId(photo.id),
                                 'sprite',
+                                targetShiny && photo.id === targetPokemonId,
                               )}
                               alt={name}
                               width={144}
@@ -831,7 +887,15 @@ export function PokemonSnapGame({
           </div>
         </div>
       </main>
-      {result && (
+      {showCatchChoice && (
+        <FieldResearchShinyCatchChoice
+          activityId={encounter.id}
+          startedAt={initialState.startTime}
+          pokemonName={requestedName}
+          onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
+        />
+      )}
+      {result && !showCatchChoice && (
         <RewardResultOverlay
           result={result}
           background={encounter.background}
@@ -842,14 +906,15 @@ export function PokemonSnapGame({
           icon={encounter.icon}
           iconAlt={encounter.name}
           title={result.success ? 'Success' : 'Fail'}
+          onFollowUp={result.shinyCatchAvailable ? () => setShowCatchChoice(true) : undefined}
           secondaryAction={
-            initialState?.encounter?.isEligibleForReplay ||
-            encounter?.isEligibleForReplay ? (
+            !result.shinyCatchAvailable && (initialState?.encounter?.isEligibleForReplay ||
+            encounter?.isEligibleForReplay) ? (
               <Button
                 size="lg"
                 onClick={async () => {
                   try {
-                    const res = await startGame(
+                    const res = await startActivity(
                       (initialState?.encounter || encounter).id,
                       true,
                     )

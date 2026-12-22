@@ -71,12 +71,17 @@ Use targeted tests when possible, then run `typecheck` and `lint` for cross-file
 ## Data Authoring Notes
 
 - Static entries usually live in per-area files under `src/data/<system>/entries`.
+- Use existing trainer, Pokémon, item, or local sprites for story task cards and dialogue; don't substitute generic Lucide glyphs.
+- Keep numbered route activities under their associated town or existing Explore area. Use the route name on the activity cards; don’t add a separate area for each new route.
 - Imported but empty future Kanto area files are normal.
 - `requirements` control visibility/unlock. `criteria` control entry/completion/cost.
 - `hide` and `overrides` are used to replace older Explore entries.
 - After adding data, run `bun run validate:data`.
 
 ## Documentation Expectations
+
+- When adding, moving, or rewriting a major main-story beat, check `src/data/journal/journey-journal.ts` in the same change. Add or revise a short first-person note if the beat changes what the player would need to remember or where they should go next. Use an existing one-time story task ID and keep entries in authored story order, not completion timestamp order.
+- Keep journal notes spoiler-safe for their checkpoint and valid across every route that reaches it. For parallel leads, prefer one briefing and one shared follow-up over separate entries for each lead. Do not add notes for routine activities, dailies, or side quests. If a mapped task is renamed or removed, update its journal entry and run `bun test tests/explore-journal.test.tsx`.
 
 - Always update `docs/current-game-state.md` whenever content progress is made. This includes new or changed tasks, locations, battles, rewards, unlocks, gates, route handoffs, hidden blockers, authored progression, and any meaningful change to what a player can do next.
 - Always update `docs/game-data/battle-mechanics-inventory.md` when changing Pokemon abilities, ability patches, battle moves, TMs, HMs, battle powers, power key items, Tera/Z/Mega/Dynamax data, or their authored unlock/reward locations.

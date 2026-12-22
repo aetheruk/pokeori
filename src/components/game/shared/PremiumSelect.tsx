@@ -22,6 +22,7 @@ interface PremiumSelectProps {
   value: string
   onValueChange: (value: string) => void
   label?: string
+  ariaLabel?: string
   placeholder?: string
   className?: string
 }
@@ -31,6 +32,7 @@ export function PremiumSelect({
   value,
   onValueChange,
   label,
+  ariaLabel,
   placeholder = 'Select option',
   className,
 }: PremiumSelectProps) {
@@ -41,7 +43,7 @@ export function PremiumSelect({
       )}
 
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className="w-full font-medium">
+        <SelectTrigger className="w-full font-medium" aria-label={ariaLabel}>
           <div className="flex min-w-0 items-center gap-3">
             <SelectValue placeholder={placeholder} />
           </div>

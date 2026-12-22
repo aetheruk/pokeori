@@ -1,4 +1,4 @@
-import { items, type Item, type PokemonStatType } from '@/data/items'
+import { getItemById, items, type Item, type PokemonStatType } from '@/data/items'
 
 export type HeldItemDefinition = Item & {
   heldConfig: NonNullable<Item['heldConfig']>
@@ -17,7 +17,7 @@ export function getHeldItemDefinition(
   itemId: string | null | undefined,
 ): HeldItemDefinition | null {
   if (!itemId) return null
-  const item = items.find((entry) => entry.id === itemId)
+  const item = getItemById(itemId)
   return isHeldItemDefinition(item) ? item : null
 }
 
@@ -124,12 +124,25 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
     return `Blocks up to ${item.heldConfig.effect.blockAmount || 0} damage once`
   }
 
+  if (effect.type === 'type-immunity-until-hit') {
+    const type = effect.attackType ?? ''
+    return `Immune to ${type.charAt(0).toUpperCase()}${type.slice(1)} attacks until it takes ${effect.hitsToBreak ?? 1} damaging hits`
+  }
+
+  if (effect.type === 'damage-dealt-heal') {
+    return 'Restores HP equal to one eighth of the damage dealt by direct attacks'
+  }
+
   if (effect.type === 'crit-chance-multiplier') {
     if (effect.critStageBonus) {
       return `Raises critical-hit ratio by ${effect.critStageBonus} stages`
     }
     const multiplier = effect.critChanceMultiplier || 1
     return `Multiplies Chansey's critical-hit chance by ${multiplier}x`
+  }
+
+  if (effect.type === 'pokemon-research-xp-bonus') {
+    return `+${effect.rewardBonus ?? 0} Pokémon Research XP on wins; ${item.heldConfig.consumeChance ?? 0}% chance to break after each battle the holder takes part in`
   }
 
   if (effect.type === 'reward-multiplier' && effect.rewardType === 'wild-battle-candy') {

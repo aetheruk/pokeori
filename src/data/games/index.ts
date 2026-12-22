@@ -3,7 +3,6 @@
 // Shared types
 export * from './shared'
 export * from './grid-tiles'
-export * from './overworld-sprites'
 import { SpriteConfig, ParallaxLayer } from './shared'
 
 // Silhouette game (whos-that-pokemon)
@@ -214,6 +213,7 @@ import { procedureOrderGames } from './procedure-order'
 import { battleBetsGames } from './battle-bets'
 import { brickBreakerGames } from './brick-breaker'
 import { snakeGames } from './snake'
+import { rockSmashGames } from './rock-smash'
 import type { BaseGameConfig } from './shared'
 
 export type GameType =
@@ -247,6 +247,7 @@ export type GameType =
   | 'battle-bets'
   | 'brick-breaker'
   | 'snake'
+  | 'rock-smash'
 
 export type FieldResearchGameType = Extract<GameType, 'field-observation'>
 export type MiniGameType = Exclude<GameType, FieldResearchGameType>
@@ -365,6 +366,7 @@ export interface GameSettings {
   }
   sky?: string
   fishingSprite?: string
+  gatheringMode?: 'headbutt'
   waterAnimationSpeed?: number
   safariCapture?: {
     balls: number
@@ -406,7 +408,6 @@ export interface GameSettings {
   previewSeconds?: number
   pointsPerCorrect?: number
   // TCG Battle specific
-  deckFormat?: import('@/utilities/tcg/tcg-battle').TcgBattleDeckFormat
   requiredSeries?: string
   opponentDeckCardIds?: string[]
   opponentEnergyType?: import('@/utilities/tcg/tcg-battle').TcgBattleEnergyType
@@ -441,6 +442,7 @@ export interface GameSettings {
   maxRotations?: number
   // Rock Tunnel Echo Map specific
   revealDurationMs?: number
+  light?: boolean
   // Art Academy specific
   formId?: string
   paletteSize?: number
@@ -522,6 +524,7 @@ export const allGames: GameItem[] = [
   ...battleBetsGames.map((g) => ({ ...g, gameType: 'battle-bets' as const })),
   ...brickBreakerGames.map((g) => ({ ...g, gameType: 'brick-breaker' as const })),
   ...snakeGames.map((g) => ({ ...g, gameType: 'snake' as const })),
+  ...rockSmashGames,
 ]
 
 export const fieldResearchGames = allGames.filter(
@@ -533,3 +536,14 @@ export const miniGames = allGames.filter(
   (game): game is GameItem & { gameType: MiniGameType } =>
     game.gameType !== 'field-observation',
 )
+
+const GAME_BY_ID = new Map<string, GameItem>(
+  allGames.map((game) => [game.id, game]),
+)
+
+export function getGameById(
+  id: string | null | undefined,
+): GameItem | undefined {
+  if (!id) return undefined
+  return GAME_BY_ID.get(id)
+}

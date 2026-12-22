@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import {
   DAY_CARE_EGG_HATCH_COST_CRYSTALS,
@@ -12,27 +11,14 @@ import {
   resolveEggRarity,
 } from '@/utilities/day-care/eggs'
 import { getUser } from './utils'
+import { loadPokemonBoxEggsForUser } from '@/utilities/pokemon/box-read'
 import { getEconomyActionErrorMessage, runEconomyAction } from '@/utilities/economy/transactions'
 
 export async function getEggsForBox() {
   const user = await getUser()
   if (!user) throw new Error('Unauthorized')
   const payload = await getPayload({ config })
-  const { docs } = await payload.find({
-    collection: 'user-eggs' as any,
-    where: { and: [{ user: { equals: user.id } }, { status: { equals: 'incubating' } }] },
-    sort: '-createdAt',
-    pagination: false,
-    depth: 0,
-  })
-  return docs.map((egg: any) => ({
-    id: egg.id,
-    foundAt: egg.foundAt,
-    hatchAt: egg.hatchAt,
-    rarity: resolveEggRarity(egg.rarity),
-    sourceLocation: egg.sourceLocation,
-    sourceBackground: egg.sourceBackground,
-  }))
+  return loadPokemonBoxEggsForUser(payload, user.id)
 }
 
 export async function hatchEgg(eggId: string, clientActionId: string) {
@@ -64,7 +50,6 @@ export async function hatchEgg(eggId: string, clientActionId: string) {
   return { success: true, summary, eggRarity, message: `${summary.pokemon[0]?.name || 'A Pokemon'} hatched from the egg!` }
     },
   )
-  revalidatePath('/game/pokemon')
   return response
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

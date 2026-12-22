@@ -25,7 +25,7 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { TaskIcon } from '@/data/tasks/types'
 import { getTrainerSpriteUrl } from '@/data/trainers'
 import { cn } from '@/lib/utils'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { getVisibleBoundsImageStyle } from '@/utilities/visible-image-bounds'
 
 const LUCIDE_ICONS: Record<string, any> = {
@@ -51,7 +51,7 @@ interface TaskIconDisplayProps {
   icon: TaskIcon
   className?: string
   priority?: boolean
-  normalizeVisibleBounds?: boolean
+  normalizeVisibleBounds?: boolean | 'height'
   outlineVisiblePixels?: boolean
   outlineColor?: string
 }
@@ -78,7 +78,10 @@ export function TaskIconDisplay({
       if (!normalizeVisibleBounds) return
 
       const image = event.currentTarget
-      const style = getVisibleBoundsImageStyle(image)
+      const style = getVisibleBoundsImageStyle(
+        image,
+        normalizeVisibleBounds === 'height' ? 'height' : 'fit',
+      )
       if (style) setVisibleImageStyle(style)
     },
     [normalizeVisibleBounds],
@@ -110,7 +113,11 @@ export function TaskIconDisplay({
         style={visiblePixelOutlineStyle}
       >
         <Image
-          src={getPokemonImageUrl(icon.id, 'sprite')}
+          src={getBundledPokemonSpriteUrl({
+            formId: icon.id,
+            family: 'gen-v',
+            direction: 'front',
+          })}
           alt="Icon"
           width={48}
           height={48}

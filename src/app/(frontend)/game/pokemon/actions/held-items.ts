@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
 import {
   TRAINER_HELD_ITEM_LEVEL,
@@ -16,6 +15,7 @@ import {
   setUserInventoryMap,
 } from '@/utilities/user-state'
 import { resolveHeldItemFormId } from '@/utilities/pokemon/held-item-form-swaps'
+import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { getEconomyActionErrorMessage, runEconomyAction } from '@/utilities/economy/transactions'
 
 export async function setHeldItem(
@@ -47,6 +47,17 @@ export async function setHeldItem(
 
   const nextItemId = itemId || null
   const currentHeldItemId = pokemon.heldItemId || null
+  const rarityInventory = nextItemId && getRestrictedPokemonRarityLabel(pokemon)
+    ? await getUserInventoryMap(payload as any, user.id, { req })
+    : undefined
+  const restrictedRarity = getRestrictedPokemonRarityLabel(pokemon, rarityInventory)
+  if (restrictedRarity && nextItemId) {
+    return {
+      success: false,
+      message: `${restrictedRarity} Pokemon cannot hold items.`,
+    }
+  }
+
   const nextFormId = resolveHeldItemFormId({
     speciesId: pokemon.speciesId,
     currentFormId: pokemon.formId,
@@ -107,7 +118,7 @@ export async function setHeldItem(
     }
   }
 
-  const inventory = await getUserInventoryMap(payload as any, user.id, { req })
+  const inventory = rarityInventory ?? await getUserInventoryMap(payload as any, user.id, { req })
 
   if (currentHeldItemId) {
     inventory[currentHeldItemId] = (inventory[currentHeldItemId] || 0) + 1
@@ -148,7 +159,6 @@ export async function setHeldItem(
   }
       },
     )
-    revalidatePath('/game/pokemon')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

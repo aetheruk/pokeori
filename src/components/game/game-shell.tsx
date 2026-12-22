@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { GameAccountCache } from './shared/GameAccountCache'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
 import { GameNavigation } from '@/components/game/game-navigation'
+import { GameStartupScreen, useGameStartupReady } from '@/components/game/game-startup'
 import { GameActionRecovery } from '@/components/game/shared/GameActionRecovery'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider, useUser } from '@/context/UserContext'
@@ -11,62 +13,6 @@ import { useAuthSessionKeepalive } from '@/hooks/use-auth-session-keepalive'
 import { cn } from '@/lib/utils'
 import type { User } from '@/payload-types'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
-
-export function GameShell({
-  children,
-  user,
-  initialTakeover = false,
-}: {
-  children: React.ReactNode
-  user?: User | null
-  initialTakeover?: boolean
-}) {
-  const pathname = usePathname()
-  const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
-  useAuthSessionKeepalive()
-
-  useEffect(() => {
-    if (initialTakeover) {
-      document.body.classList.add('pokeori-blackout')
-    }
-  }, [initialTakeover])
-
-  const isEncounter = pathname.startsWith('/game/locations/encounter')
-  const isGameActivity =
-    pathname.startsWith('/game/games/') ||
-    pathname.startsWith('/game/field-research') ||
-    pathname.startsWith('/game/research/encounter')
-  const isBattle = pathname.startsWith('/game/battles/encounter')
-  const isFullscreen = isEncounter || isBattle || isGameActivity
-
-  // Pages that need full-width content but still show navigation
-  const isNoPadding =
-    pathname === '/game/explore' ||
-    pathname === '/game' ||
-    pathname === '/game/inventory' ||
-    pathname === '/game/spirit-channeling' ||
-    pathname === '/game/pokemon' ||
-    pathname === '/game/artisan' ||
-    pathname === '/game/dex' ||
-    pathname === '/game/tcg' ||
-    pathname === '/game/pokedex' ||
-    pathname === '/game/movedex' ||
-    pathname === '/game/abilitydex'
-  // The Trainer journal has its own secondary rail. Keep its canvas anchored
-  // directly to the primary navigation instead of centering it like a grid page.
-  const isTrainerDashboard = pathname === '/game'
-  const isRscManagedRoute = [
-    '/game',
-    '/game/explore',
-    '/game/pokemon',
-    '/game/artisan',
-    '/game/dex',
-    '/game/inventory',
-    '/game/pokedex',
-    '/game/movedex',
-    '/game/abilitydex',
-    '/game/tcg',
-  ].includes(pathname)
 
 const TAKEOVER_ALLOWED_PREFIXES = [
   '/game/games/',
@@ -119,10 +65,6 @@ function TakeoverActiveProbe({
     onTakeoverChange(takeoverActive)
   }, [gameData, onTakeoverChange, storeTakeover, takeoverActive])
 
-  // Apply the blackout palette only from confident state. During an initial
-  // sync or a dev hot-reload gap `gameData` can be transiently missing; toggling
-  // the class off then would flash (and stick to) the light theme until the next
-  // fetch, so leave the class untouched while the server data is unavailable.
   useEffect(() => {
     const hasLoadedData = gameData !== undefined && gameData !== null
     if (!hasLoadedData && storeTakeover === null) return
@@ -132,16 +74,72 @@ function TakeoverActiveProbe({
   return null
 }
 
+export function GameShell({
+  children,
+  user,
+  initialCoreData,
+  initialTakeover = false,
+  accountId,
+}: {
+  children: React.ReactNode
+  user?: User | null
+  initialCoreData?: import('@/utilities/requirements').RequirementData | null
+  initialTakeover?: boolean
+  accountId?: string
+}) {
+  const pathname = usePathname()
+  const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
+  const startupReady = useGameStartupReady()
+  useAuthSessionKeepalive()
+
+  useEffect(() => {
+    if (initialTakeover) {
+      document.body.classList.add('pokeori-blackout')
+    }
+  }, [initialTakeover])
+
+  const isEncounter = pathname.startsWith('/game/locations/encounter')
+  const isGameActivity =
+    pathname.startsWith('/game/games/') ||
+    pathname.startsWith('/game/field-research') ||
+    pathname.startsWith('/game/research/encounter')
+  const isBattle = pathname.startsWith('/game/battles/encounter')
+  const isFullscreen = isEncounter || isBattle || isGameActivity
+
+  // Pages that need full-width content but still show navigation
+  const isNoPadding =
+    pathname === '/game/explore' ||
+    pathname === '/game' ||
+    pathname === '/game/inventory' ||
+    pathname === '/game/spirit-channeling' ||
+    pathname === '/game/pokemon' ||
+    pathname === '/game/artisan' ||
+    pathname === '/game/dex' ||
+    pathname === '/game/tcg' ||
+    pathname === '/game/pokedex' ||
+    pathname === '/game/movedex' ||
+    pathname === '/game/abilitydex'
+  // The Trainer journal has its own secondary rail. Keep its canvas anchored
+  // directly to the primary navigation instead of centering it like a grid page.
+  const isTrainerDashboard = pathname === '/game'
+  // Sub-routes that still mount their own nested RSC GameRouteDataBoundary.
+  // The main nav tabs and Pokédex/MoveDex/AbilityDex share GameShell's unified account-store provider.
+  const hasNestedScopedProvider = pathname === '/game/tcg'
+
   return (
-    <UserProvider
-      initialUser={user || null}
-      scopeOverride={isRscManagedRoute ? 'core' : undefined}
-    >
-      <TakeoverRouteGuard />
-      <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
-      <AudioProvider>
-        <GameActionRecovery />
-        <GameErrorBoundary>
+    <GameAccountCache accountId={accountId}>
+      <UserProvider
+        mode="unified"
+        initialUser={user || null}
+        initialGameData={initialCoreData}
+        revalidateOnFocus={!hasNestedScopedProvider}
+        refreshInterval={hasNestedScopedProvider ? 0 : 5 * 60 * 1000}
+      >
+        <TakeoverRouteGuard />
+        <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />
+        <AudioProvider>
+          {!startupReady && <GameStartupScreen />}
+          <GameActionRecovery />
           <div className="game-paper-background fixed inset-0 flex flex-col bg-game-canvas text-game-ink">
             <a href="#game-content" className="game-skip-link">
               Skip to game content
@@ -179,12 +177,12 @@ function TakeoverActiveProbe({
                     : '',
                 )}
               >
-                {children}
+                <GameErrorBoundary resetKey={pathname}>{children}</GameErrorBoundary>
               </div>
             </main>
           </div>
-        </GameErrorBoundary>
-      </AudioProvider>
-    </UserProvider>
+        </AudioProvider>
+      </UserProvider>
+    </GameAccountCache>
   )
 }

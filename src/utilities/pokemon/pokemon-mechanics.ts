@@ -1,15 +1,14 @@
 import type { Pokemon } from '@/payload-types'
 import { NATURES, NatureName } from '@/data/natures'
-import pokemonData from '@/data/pokemon-data'
 import type {
-  PokemonData,
   PokemonGender,
   PokemonStats as BasePokemonStats,
 } from '@/data/pokemon-data'
 import type { Payload } from 'payload'
-import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getPokemonForm, getPokemonSpecies, getSpeciesIdForForm } from '@/utilities/pokemon/pokedex'
 import { getTotalPokemonExperienceForLevel } from '@/utilities/pokemon/experience'
 import { addPokemonEvs, normalizePokemonEvs } from '@/utilities/pokemon/evs'
+import { isPokemonNameLocked, POKEMON_NAME_LOCKED_MESSAGE } from '@/utilities/pokemon/name-lock'
 
 export interface PokemonIVs {
   hp: number
@@ -49,29 +48,31 @@ function getBaseData(
   formId: string,
   gender?: PokemonGender | null,
 ) {
-  const data = pokemonData as PokemonData
-  const species = data.find((s) => s.id === speciesId)
-  if (!species) throw new Error(`Species ${speciesId} not found`)
-
-  const form = species.forms.find((f) => f.id === formId) || species.forms[0]
-  if (!form) throw new Error(`Form ${formId} not found`)
-
-  const genderVariant =
-    gender && gender !== 'genderless' ? form.genderVariants?.[gender] : undefined
-  if (genderVariant) {
-    return { ...form, stats: genderVariant.stats, evYield: genderVariant.evYield }
-  }
-
+  const form =
+    getSpeciesIdForForm(formId) === speciesId
+      ? getPokemonForm(formId, gender)
+      : getPokemonSpecies(speciesId, undefined, gender)
+  if (!form) throw new Error(`Species ${speciesId} not found`)
   return form
 }
 
 function getPokemonGrowthRate(speciesId: number, formId: string) {
   return getPokemonForm(formId)?.growth_rate ||
-    (pokemonData as PokemonData).find((species) => species.id === speciesId)?.growth_rate ||
+    getPokemonSpecies(speciesId)?.growth_rate ||
     'medium-slow'
 }
 
 // --- Core Logic Functions (operate on the object) ---
+
+const natureKeys = Object.keys(NATURES) as NatureName[]
+
+export function rollPokemonNature(random = Math.random): NatureName {
+  return natureKeys[Math.floor(random() * natureKeys.length)]
+}
+
+export function rollHerbNature(nature: NatureName, random = Math.random): NatureName {
+  return random() < 1 / 3 ? nature : rollPokemonNature(random)
+}
 
 export function generatePokemonAttributes(baseHeight: number, baseWeight: number, random = Math.random) {
   // Generate IVs
@@ -85,8 +86,7 @@ export function generatePokemonAttributes(baseHeight: number, baseWeight: number
   }
 
   // Generate Nature
-  const natureKeys = Object.keys(NATURES) as NatureName[]
-  const nature = natureKeys[Math.floor(random() * natureKeys.length)]
+  const nature = rollPokemonNature(random)
 
   // Generate Size
   // Variance between -0.20 and +0.20
@@ -586,6 +586,8 @@ export async function renamePokemon(
 ): Promise<Pokemon> {
   const pokemon = await payload.findByID({ collection: 'pokemon', id: pokemonId })
   if (!pokemon) throw new Error('Pokemon not found')
+
+  if (isPokemonNameLocked(pokemon)) throw new Error(POKEMON_NAME_LOCKED_MESSAGE)
 
   // Sanitize input: trim whitespace
   const sanitizedName = newName.trim()

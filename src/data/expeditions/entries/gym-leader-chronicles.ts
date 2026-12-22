@@ -154,7 +154,7 @@ export const gymLeaderChronicleExpeditions: ExpeditionConfig[] = KANTO_GYM_CHRON
     return {
       id: chronicle.expeditionId,
       name: `${chronicle.leaderName}: ${chronicle.title}`,
-      description: `Step into the memory held by the ${chronicle.badgeName} and witness the choices that shaped ${chronicle.leaderName}.`,
+      description: chronicle.hook,
       category: 'Kanto',
       subCategory: 'Pokemon Tower',
       buttonText: 'Enter the Memory',
@@ -163,6 +163,7 @@ export const gymLeaderChronicleExpeditions: ExpeditionConfig[] = KANTO_GYM_CHRON
       maxLosses: 3,
       canFail: false,
       chronicle: {
+        completionMessage: chronicle.closing,
         playerName: chronicle.leaderName,
         playerIcon: chronicle.trainerSprite,
         playerTitle: chronicle.playerTitle,

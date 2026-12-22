@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
 import type { RockPushGameConfig } from '@/data/games/rock-push/types'
-import { testbasicEntries } from '@/data/games/rock-push/entries/test'
+import { gridAdventureCourseFixture } from './fixtures/grid-adventure-course'
 import { gauntletGridAdventureEntries } from '@/data/games/rock-push/entries/gauntlets'
 import { celadonGameCornerbasicEntries } from '@/data/games/rock-push/entries/celadon-game-corner'
 
@@ -27,7 +27,7 @@ describe('rock-push transcript verification', () => {
   })
 
   test('open-choice course clears after three distinct verified Route 1 battles', () => {
-    const course = testbasicEntries[0].settings
+    const course = gridAdventureCourseFixture.settings
     const moves = [
       'interact:right', 'right', 'right', 'interact:right',
       'right', 'right', 'right', 'right', 'interact:right',

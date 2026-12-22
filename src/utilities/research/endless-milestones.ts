@@ -1,5 +1,6 @@
 import type { Reward } from '@/utilities/rewards/reward-logic'
 import type { EndlessScoreInterval } from '@/data/games/shared'
+import { getResearchForageItemIds } from './berry-drops'
 
 export interface EndlessMilestone {
   score: number
@@ -9,7 +10,28 @@ export interface EndlessMilestone {
 export interface EndlessRepeatingReward {
   everyScore: EndlessScoreInterval
   random?: boolean
+  randomPool?: 'research-forage'
   rewards?: Reward[]
+}
+
+/** Snapshot eligible items and an exact spawn cadence into the arcade round. */
+export function resolveArcadeRepeatingRewards(
+  entries: EndlessRepeatingReward[],
+  researchingLevel: number,
+): EndlessRepeatingReward[] {
+  return entries.map((entry) => {
+    if (entry.randomPool !== 'research-forage' || !entry.random ||
+      typeof entry.everyScore !== 'number') return entry
+    return {
+      ...entry,
+      everyScore: { min: entry.everyScore, max: entry.everyScore },
+      rewards: getResearchForageItemIds(researchingLevel).map((targetId) => ({
+        type: 'item',
+        targetId,
+        quantity: 1,
+      })),
+    }
+  })
 }
 
 export function getEndlessScoreIntervalMinimum(
@@ -104,11 +126,13 @@ function multiplyRewardQuantity(
 export function getEarnedRepeatingRewards(
   repeatingRewards: EndlessRepeatingReward[],
   finalScore: number | undefined,
+  researchingLevel = 1,
+  random: () => number = Math.random,
 ): Reward[] {
   const normalizedScore = normalizeFinalScore(finalScore)
   if (normalizedScore === null) return []
 
-  return repeatingRewards.flatMap((entry) => {
+  return repeatingRewards.flatMap<Reward>((entry) => {
     if (entry.random) return []
     if (
       typeof entry.everyScore !== 'number' ||
@@ -118,6 +142,21 @@ export function getEarnedRepeatingRewards(
       return []
     const multiplier = Math.floor(normalizedScore / entry.everyScore)
     if (multiplier <= 0) return []
+
+    if (entry.randomPool === 'research-forage') {
+      // Old in-flight rounds still settle under the rules they started with.
+      const itemIds = getResearchForageItemIds(researchingLevel)
+      const quantities = new Map<string, number>()
+      for (let i = 0; i < multiplier; i++) {
+        const itemId = itemIds[Math.floor(random() * itemIds.length)]
+        quantities.set(itemId, (quantities.get(itemId) || 0) + 1)
+      }
+      return [...quantities].map(([targetId, quantity]) => ({
+        type: 'item' as const,
+        targetId,
+        quantity,
+      }))
+    }
 
     return (entry.rewards || []).map((reward) => ({
       ...reward,
@@ -213,6 +252,6 @@ export function getMaxAllowedEndlessScore(
     )
   }
 
-  const scorePerSecond = 10
+  const scorePerSecond = (gameType === 'run' && settings.pointsPerSecond) || 10
   return elapsedSeconds * scorePerSecond * 1.5
 }

@@ -10,16 +10,14 @@ import {
 import {
   getUserStateData,
   toSlimUser,
-  USER_STATE_COLLECTIONS,
 } from '@/utilities/user-state'
-import {
-  deriveStoryStateFromTasks,
-  SAFFRON_ESCAPE_COMPLETE_TASK_ID,
-  SAFFRON_GYM_AMBUSH_TASK_ID,
-} from '@/utilities/story-state'
-import { ensureUserWeatherSlot } from '@/utilities/weather'
+import { deriveStoryStateFromTasks } from '@/utilities/story-state'
+import { ensureUserWeatherSlot, ensureUserWeatherSlotForRead } from '@/utilities/weather'
 import { normalizeKidModeExpeditionSteps } from '@/utilities/expeditions/path-builder'
 import { loadExplorePokemonReadModel } from '@/utilities/pokemon/explore-read-model'
+import { compactExplorePokemonForWire } from '@/utilities/pokemon/explore-wire-compact'
+import { getStoryTaskRowsForUser } from '@/utilities/game-request-context'
+import { ordinaryPrimoEggWhere } from '@/utilities/day-care/primo-eggs'
 
 interface ActiveExpeditionData {
   id: string
@@ -62,13 +60,13 @@ export async function getGameUserData(
   // Helper to check if we should fetch a key
   const shouldFetch = (key: GameDataKeys) => fetchAll || keys.has(key)
 
-  const loadPokemon = async () => {
+  const readPokemon = async () => {
     let pokemonData: Pokemon[] = []
 
     if (shouldFetch('pokemon')) {
       if (options.pokemonPayload === 'explore' && !options.req) {
         const readModel = await loadExplorePokemonReadModel(payload, user.id)
-        if (readModel) return readModel
+        if (readModel) return readModel.map(compactExplorePokemonForWire)
       }
       // Always manual fetch to avoid pagination limits on the join field.
       // The explore payload keeps only fields needed for requirements and selection UI.
@@ -100,51 +98,40 @@ export async function getGameUserData(
             }
           : {}),
       } as any)
-      pokemonData = manualFetch.docs as Pokemon[]
+      const docs = manualFetch.docs as Pokemon[]
+      pokemonData =
+        options.pokemonPayload === 'explore'
+          ? docs.map(compactExplorePokemonForWire)
+          : docs
     }
 
     return pokemonData
   }
 
-  const loadStoryTasks = async () => {
-    if (shouldFetch('completedTasks')) return []
-    const storyTaskRows =
-      (
-        (await payload.find({
-          collection: USER_STATE_COLLECTIONS.tasks,
-          where: {
-            and: [
-              { user: { equals: user.id } },
-              {
-                taskId: {
-                  in: [
-                    SAFFRON_GYM_AMBUSH_TASK_ID,
-                    SAFFRON_ESCAPE_COMPLETE_TASK_ID,
-                  ],
-                },
-              },
-            ],
-          },
-          pagination: false,
-          depth: 0,
-          overrideAccess: true,
-          select: { taskId: true },
-          ...requestOptions,
-        })) as unknown as { docs?: Array<{ taskId?: unknown }> }
-      ).docs || []
-    return storyTaskRows
+  const loadPokemon = async () => {
+    if (process.env.GAME_PERFORMANCE_LOGS !== 'true' || options.req ||
+        options.pokemonPayload !== 'explore' || !shouldFetch('pokemon')) return readPokemon()
+    const start = performance.now()
+    const rows = await readPokemon()
+    console.info(JSON.stringify({
+      event: 'explore-pokemon-read',
+      rows: rows.length,
+      readAndCompactMs: performance.now() - start,
+    }))
+    return rows
   }
 
-  const loadWeather = async () =>
-    shouldFetch('weather')
-      ? await ensureUserWeatherSlot(
-          payload as any,
-          user as User,
-          new Date(),
-          Math.random,
-          options.req,
-        )
-      : null
+  const loadStoryTasks = async () => {
+    if (shouldFetch('completedTasks')) return []
+    return getStoryTaskRowsForUser(payload, user.id, options.req ? requestOptions : undefined)
+  }
+
+  const loadWeather = async () => {
+    if (!shouldFetch('weather')) return null
+    return options.req
+      ? ensureUserWeatherSlot(payload, user, new Date(), Math.random, options.req)
+      : ensureUserWeatherSlotForRead(payload, user)
+  }
 
   const loadExpedition = async () => {
     let activeExpedition: ActiveExpeditionData | null = null
@@ -266,6 +253,14 @@ export async function getGameUserData(
   // sequential: MongoDB does not support parallel operations on one session.
   const loadUserState = () =>
     getUserStateData(payload as any, user, requiredData, requestOptions)
+  const loadOrdinaryEggCount = async () =>
+    keys.has('ordinaryEggCount')
+      ? (await payload.count({
+          collection: 'user-eggs',
+          where: ordinaryPrimoEggWhere(user.id),
+          ...requestOptions,
+        })).totalDocs
+      : undefined
   const [
     pokemonData,
     userState,
@@ -273,6 +268,7 @@ export async function getGameUserData(
     weatherState,
     activeExpedition,
     rivalTrainer,
+    ordinaryEggCount,
   ] = options.req
     ? [
         await loadPokemon(),
@@ -281,6 +277,7 @@ export async function getGameUserData(
         await loadWeather(),
         await loadExpedition(),
         await loadRival(),
+        await loadOrdinaryEggCount(),
       ]
     : await Promise.all([
         loadPokemon(),
@@ -289,6 +286,7 @@ export async function getGameUserData(
         loadWeather(),
         loadExpedition(),
         loadRival(),
+        loadOrdinaryEggCount(),
       ])
   const storyState = deriveStoryStateFromTasks(
     (userState.completedTasks ?? storyTaskRows).map((row) => ({
@@ -309,6 +307,7 @@ export async function getGameUserData(
     lastRoll: (user as any).lastRoll,
   }
   if (shouldFetch('pokemon')) result.pokemon = pokemonData
+  if (ordinaryEggCount !== undefined) result.ordinaryEggCount = ordinaryEggCount
   if (storyState) result.storyState = storyState
   for (const [key, value] of Object.entries(userState)) {
     result[key] = value

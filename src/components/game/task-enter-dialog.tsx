@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react'
 interface TaskEnterDialogProps {
   taskId: string
   steps: TaskEnterModalStep[]
+  blockedSuccessMessage?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess: () => void | Promise<void>
@@ -23,6 +24,7 @@ interface TaskEnterDialogProps {
 export function TaskEnterDialog({
   taskId,
   steps,
+  blockedSuccessMessage,
   open,
   onOpenChange,
   onSuccess,
@@ -54,6 +56,7 @@ export function TaskEnterDialog({
         break
 
       case 'success':
+        if (blockedSuccessMessage) return
         setIsSubmitting(true)
         try {
           await onSuccess()
@@ -128,7 +131,13 @@ export function TaskEnterDialog({
         onOpenChange(isOpen)
       }}
       title={parseText(currentStep.title, trainerName)}
-      description={parseText(currentStep.message, trainerName)}
+      description={
+        currentStep.message?.includes('\n') ? (
+          <div className="whitespace-pre-line">{parseText(currentStep.message, trainerName)}</div>
+        ) : (
+          parseText(currentStep.message, trainerName)
+        )
+      }
       icon={iconElement}
       background={currentStep.background}
       resultLayout
@@ -171,14 +180,17 @@ export function TaskEnterDialog({
           )}
 
           {/* Buttons (hidden when password input is active) */}
+          {blockedSuccessMessage && currentStep.buttons.some(({ type }) => type === 'success') && (
+            <p className="text-center text-sm text-game-muted">{blockedSuccessMessage}</p>
+          )}
           {!activePasswordButton && (
             <div className="flex flex-col gap-2 w-full">
               {currentStep.buttons.slice(0, 4).map((button, idx) => (
                 <Button
                   key={idx}
                   onClick={() => handleButtonClick(button)}
-                  disabled={isSubmitting}
-                  className="min-h-11 w-full border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
+                  disabled={isSubmitting || (button.type === 'success' && !!blockedSuccessMessage)}
+                  className="h-auto min-h-11 w-full border border-game-charcoal bg-game-charcoal text-center leading-snug whitespace-normal text-game-cream hover:bg-game-charcoal-strong"
                 >
                   {isSubmitting && button.type === 'success' ? (
                     <>
@@ -186,7 +198,7 @@ export function TaskEnterDialog({
                       Completing…
                     </>
                   ) : (
-                    parseText(button.text, trainerName)
+                    <span className="min-w-0 wrap-anywhere">{parseText(button.text, trainerName)}</span>
                   )}
                 </Button>
               ))}

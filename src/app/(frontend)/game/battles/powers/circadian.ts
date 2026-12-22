@@ -10,6 +10,7 @@ import { getUser } from '../helpers/user'
 import { getActiveBattleState } from '../helpers/state-management'
 import { finalizeTurn } from '../helpers/turn-finalization'
 import { validateSelectedPokemonPower } from '@/utilities/pokemon/pokemon-powers'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { needsPlayerReplacement } from '@/utilities/battle/switching'
 import {
   getSkillLevel,
@@ -88,8 +89,9 @@ export async function useCircadian(
     const activeIndex = state.activePlayerIndex
     const playerMon = state.playerTeam[activeIndex]
 
-    if (playerMon?.isShadow) {
-      return { success: false, error: 'Shadow Pokemon cannot use Powers!' }
+    const restrictedRarity = playerMon && getBattleRestrictedPokemonRarityLabel(playerMon)
+    if (restrictedRarity) {
+      return { success: false, error: `${restrictedRarity} Pokemon cannot use Powers!` }
     }
 
     const selectedPowerError = validateSelectedPokemonPower({

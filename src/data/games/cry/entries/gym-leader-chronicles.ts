@@ -3,8 +3,8 @@ import type { CryConfig } from '../types'
 export const gymLeaderChronicleCryEntries: CryConfig[] = [
   {
     id: 'chronicle-v2-misty-listen-across-the-water',
-    name: "Follow Horsea's Call",
-    description: 'Pick Horsea out from the wild Pokemon calls echoing around Cerulean Cape.',
+    name: 'Calls Beyond the Stage Door',
+    description: 'Pick out the Pokémon calls along the canal and listen for the cry Misty heard from the theatre.',
     category: 'Secret',
     subCategory: 'Misty Chronicle',
     icon: { type: 'pokemon', id: '116' },
@@ -22,7 +22,7 @@ export const gymLeaderChronicleCryEntries: CryConfig[] = [
   {
     id: 'chronicle-v2-surge-voices-in-the-dark',
     name: 'Voices in the Dark',
-    description: 'Identify the Pokémon calling from different rooms while the Gym shelters Vermilion.',
+    description: 'Identify the Pokémon calling from the dark side rooms so Hana can clear them safely.',
     category: 'Secret',
     subCategory: 'Lt. Surge Chronicle',
     icon: { type: 'pokemon', id: '26' },

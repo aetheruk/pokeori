@@ -19,6 +19,7 @@ import {
   getPokemonResearchLevelItemRewards,
   getPokemonResearchLevelTmUnlocks,
   getRecoverableResearchTmRewards,
+  hasPendingResearchTmUnlock,
   shouldAwardFieldObservationResearchXp,
 } from '@/utilities/research/research-levels'
 import {
@@ -264,6 +265,20 @@ describe('skill unlock helpers', () => {
     })
   })
 
+  test('the Box marks only research TMs not yet unlocked or owned', () => {
+    expect(hasPendingResearchTmUnlock('1', 0, {})).toBe(true)
+    expect(hasPendingResearchTmUnlock('1', 0, { 'tm-leafage': 1 })).toBe(true)
+    expect(hasPendingResearchTmUnlock('1', 0, {
+      'tm-leafage': 1,
+      'tm-razor-leaf': 1,
+      'tm-vine-whip': 1,
+    })).toBe(false)
+    expect(hasPendingResearchTmUnlock('1', 1, {})).toBe(false)
+    expect(hasPendingResearchTmUnlock('235', 0, {})).toBe(true)
+    expect(hasPendingResearchTmUnlock('235', 1, {})).toBe(false)
+    expect(hasPendingResearchTmUnlock('not-an-authored-form', 0, {})).toBe(false)
+  })
+
   test('pokemon research level TM unlock notes list all authored TMs for a form', () => {
     expect(
       getPokemonResearchLevelTmUnlocks('25', [
@@ -367,12 +382,12 @@ describe('skill unlock helpers', () => {
     expect(getRecoverableResearchTmRewards(pokedex, {}, rewards)).toEqual([])
   })
 
-  test('field observation primary material caps scale with Researcher level', () => {
-    expect(getFieldObservationPrimaryMaterialLimit(1)).toBe(3)
-    expect(getFieldObservationPrimaryMaterialLimit(21)).toBe(3)
-    expect(getFieldObservationPrimaryMaterialLimit(22)).toBe(4)
-    expect(getFieldObservationPrimaryMaterialLimit(38)).toBe(4)
-    expect(getFieldObservationPrimaryMaterialLimit(39)).toBe(5)
+  test('field observation material slots scale with Researcher level', () => {
+    expect(getFieldObservationPrimaryMaterialLimit(1)).toBe(2)
+    expect(getFieldObservationPrimaryMaterialLimit(21)).toBe(2)
+    expect(getFieldObservationPrimaryMaterialLimit(22)).toBe(3)
+    expect(getFieldObservationPrimaryMaterialLimit(38)).toBe(3)
+    expect(getFieldObservationPrimaryMaterialLimit(39)).toBe(4)
   })
 
   test('battle powers have trainer level gates', () => {
@@ -675,9 +690,9 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Additional Nut Drops',
+        label: 'Additional Apricorn Drops',
         itemId: 'nut-red',
-        level: 37,
+        level: 36,
         source: 'authored',
       }),
     )
@@ -697,6 +712,14 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({ itemId: 'lum-berry', level: 38 }),
+    )
+    expect(researcherGuide).toContainEqual(
+      expect.objectContaining({
+        itemId: 'wiki-berry',
+        label: 'Wiki Berry',
+        level: 70,
+        source: 'authored',
+      }),
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
@@ -759,14 +782,14 @@ describe('skill unlock helpers', () => {
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Cap 4',
+        label: 'Study Material Rolls: 3',
         level: 22,
         source: 'authored',
       }),
     )
     expect(researcherGuide).toContainEqual(
       expect.objectContaining({
-        label: 'Study Material Cap 5',
+        label: 'Study Material Rolls: 4',
         level: 39,
         source: 'authored',
       }),

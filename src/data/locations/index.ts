@@ -31,6 +31,14 @@ import { victoryRoadLocations } from './entries/victory-road'
 import { indigoPlateauLocations } from './entries/indigo-plateau'
 import { ceruleanCaveLocations } from './entries/cerulean-cave'
 import { testLocations } from './entries/test'
+import { route29Locations } from './entries/route-29'
+import { route30Locations } from './entries/route-30'
+import { route31Locations } from './entries/route-31'
+import { route32Locations } from './entries/route-32'
+import { ruinsOfAlphLocations } from './entries/ruins-of-alph'
+import { sproutTowerLocations } from './entries/sprout-tower'
+import { darkCaveWestLocations } from './entries/dark-cave-west'
+import { darkCaveEastLocations } from './entries/dark-cave-east'
 
 export * from '../types'
 
@@ -64,5 +72,22 @@ export const locations: Location[] = [
   ...victoryRoadLocations,
   ...indigoPlateauLocations,
   ...ceruleanCaveLocations,
+  ...route29Locations,
+  ...route30Locations,
+  ...route31Locations,
+  ...route32Locations,
+  ...ruinsOfAlphLocations,
+  ...sproutTowerLocations,
+  ...darkCaveWestLocations,
+  ...darkCaveEastLocations,
   ...testLocations,
 ]
+
+const LOCATION_BY_ID = new Map(
+  locations.map((location) => [location.id, location]),
+)
+
+export function getLocationById(id: string | null | undefined) {
+  if (!id) return undefined
+  return LOCATION_BY_ID.get(id)
+}
