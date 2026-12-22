@@ -125,3 +125,7 @@ The 0.69.171 standalone build passed the enforced CSP and script checks on 11 ro
 With 160 synthetic Pokémon, desktop Box rendered 18 cards initially and exposed all 160 after scrolling. The inspector returned focus on Escape. There were no sync reads on a fresh revisit. One 60 ms long task occurred during scrolling.
 
 Three mobile samples used 390 × 844 touch Chromium, 2× CPU slowdown, 90 ms latency, 10 Mbps down and 3 Mbps up. Median warm tap-to-usable times were 84 ms for Inventory, 189 ms for Box and 251 ms for Explore. Box and Inventory had zero tracked app requests during all warm samples. Explore still issued route requests. The median cold Explore open took 2,440 ms. These are local harness observations including readiness detection. They do not predict field percentiles.
+
+## Phase 11 (0.69.173)
+
+Explore uses generated card data for non-task activities and loads complete definitions for inspectors and direct actions. Rebuild both indexes with bun run generate:explore. Live event cards retain their own definitions. The region and area indexes follow the unlocked snapshot. Task completion and inventory checks reuse results only for the same immutable domain array.

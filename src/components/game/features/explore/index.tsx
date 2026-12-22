@@ -1,5 +1,6 @@
 'use client'
 
+import { activityCards } from './activity-cards'
 import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUESTS_ID } from '@/data/research-requests'
 import { MOM_BANK_ACTIVITY_ID, MOM_BANK_BACKGROUND, MOM_BANK_ICON, MOM_BANK_NAME, MOM_BANK_TASK_ID } from '@/data/mom-bank'
 
@@ -78,8 +79,6 @@ import {
 
 // Utils
 import { parseText } from '@/utilities/text-parsing'
-import { voyages } from '@/data/voyages'
-import { expeditions } from '@/data/expeditions'
 import { completeTask, refreshDailyTasks } from '@/utilities/tasks/actions'
 import { shouldUseCompletedExpeditionTaskReplay } from '@/utilities/expeditions/task-replay'
 import {
@@ -200,6 +199,8 @@ const getRegionData = (
 }
 
 const EMPTY_EVENT_ITEMS: ExploreItem[] = []
+
+const { expeditions, voyages } = activityCards
 
 export function ExploreList() {
   const userData = useGameUserData()

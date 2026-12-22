@@ -65,6 +65,10 @@ const steps = [
     flag: '--skip-entry-scaffold',
   },
   {
+    name: 'Build Explore indexes',
+    command: ['bun', 'run', 'generate:explore'],
+  },
+  {
     name: 'Validate generated data',
     command: ['bun', 'run', 'validate:data'],
     flag: '--skip-validate',
