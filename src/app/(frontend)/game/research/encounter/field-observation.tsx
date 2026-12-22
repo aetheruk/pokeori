@@ -30,7 +30,7 @@ import { useGridActivityReturn } from '@/components/game/shared/GridActivityRetu
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
@@ -62,7 +62,7 @@ export function FieldObservationGame({
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const roundData = initialState?.roundData as
     | FieldObservationPublicRoundData
     | undefined

@@ -33,7 +33,7 @@ import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { useHaptics } from '@haptics/react'
 import type { TcgBattleGameConfig } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -732,7 +732,7 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
   useGameMusic(encounter)
   const { playSfx } = useAudioActions()
   const { trigger: triggerHaptic } = useHaptics()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
   const [state, setState] = useState<TcgBattleState | null>(null)
   const [frontIds, setFrontIds] = useState<string[]>([])

@@ -13,7 +13,7 @@ import React, {
   lazy,
 } from 'react'
 import { useGameUserData } from '@/hooks/useGameUserData'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { useAudioActions } from '@/context/AudioContext'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
@@ -203,7 +203,7 @@ const EMPTY_EVENT_ITEMS: ExploreItem[] = []
 
 export function ExploreList() {
   const userData = useGameUserData()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
 
   if (!userData) {
     return <GamePageSkeleton variant="explore" />

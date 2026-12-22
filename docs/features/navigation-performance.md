@@ -105,3 +105,7 @@ Battle and capture returns refresh affected domains plus reward dependencies. In
 ## Phase 7 (0.69.168)
 
 Explore uses a generated task index and loads dialogue and reward definitions on selection. Run `bun scripts/generate-explore-tasks.ts` after editing task cards, visibility or criteria. Live event and daily definitions stay intact. Card anchors augment pixel scroll restoration. Server activity lookups resolve one indexed base and eligible event content.
+
+## Phase 8 (0.69.169)
+
+Actions, navigation, snapshots and collection data have independent subscriptions under both providers. The Bag and Box share inventory indexes by snapshot identity. Direct Box visits warm the roster alongside missing domains.

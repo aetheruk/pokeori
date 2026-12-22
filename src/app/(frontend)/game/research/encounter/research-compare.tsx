@@ -269,7 +269,7 @@ function DropZone({
   )
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 
 export function ResearchCompareGame({
   encounter,
@@ -284,7 +284,7 @@ export function ResearchCompareGame({
   const reduceMotion = useReducedMotion()
   const { playSfx } = useAudioActions()
   const router = useRouter()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const [gameStarted, setGameStarted] = useState(!!initialState)
   const winRateNum =

@@ -9,7 +9,7 @@ import {
 } from '@/components/game/shared/GamePageSkeleton'
 import { GameSyncNotice } from '@/components/game/shared/GameSyncNotice'
 import { Button } from '@/components/ui/button'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { isAuthenticationError } from '@/utilities/auth/session-policy'
 import {
   GAME_DATA_SCOPE_KEYS,
@@ -37,7 +37,7 @@ export function GameDomainGate({
   children: React.ReactNode
 }) {
   const router = useRouter()
-  const { retryRefresh } = useUser()
+  const { retryRefresh } = useGameActions()
   const requiredDomains = GAME_DATA_SCOPE_KEYS[scope]
   const pokemonPayload = getPokemonPayloadForScope(scope)
 
@@ -49,6 +49,14 @@ export function GameDomainGate({
   const syncError = useGameAccountStore((s) => s.syncError)
   const ensureDomains = useGameAccountStore((s) => s.ensureDomains)
   const getDomainsToFetch = useGameAccountStore((s) => s.getDomainsToFetch)
+
+  // Direct links have no hover/touch warm-up. Start the independent Box
+  // request alongside the gate read. PokemonList joins the same promise.
+  useEffect(() => {
+    if (scope === 'pokemon-box' && accountId) {
+      void useGameAccountStore.getState().prefetchPokemonBox().catch(() => {})
+    }
+  }, [scope, accountId])
 
   const { missing, toFetch } = getDomainsToFetch(requiredDomains, {
     pokemonPayload,

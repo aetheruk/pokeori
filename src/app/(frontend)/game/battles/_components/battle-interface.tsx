@@ -52,7 +52,7 @@ import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { BattleExpeditionProgressIcon } from './battle-expedition-progress-icon'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { getBattleById } from '@/data/battles'
 import { getMove } from '@/data/moves'
 import type { TcgCard } from '@/data/tcg/types'
@@ -146,7 +146,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
   const gridPuzzleReturnTo =
     returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : null
   const isGridExploreActivity = isGridExploreReturnPath(gridPuzzleReturnTo)
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const {
     battleState,
     anim,

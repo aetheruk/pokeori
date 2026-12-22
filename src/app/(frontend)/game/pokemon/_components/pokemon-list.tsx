@@ -78,7 +78,8 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { Label } from '@/components/ui/label'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
+import { useGameActions, useCollectionData } from '@/context/UserContext'
+import { inventoryIndex } from '@/utilities/inventory-index'
 import { getItemById } from '@/data/items'
 import { isFreshServerSnapshot } from '@/utilities/game-data-snapshot'
 import type { PokemonData } from '@/data/pokemon-data'
@@ -153,7 +154,8 @@ export function PokemonList({
 }: {
   initialBoxState?: InitialPokemonBoxState
 }) {
-  const { user, gameData, refreshUser } = useUser()
+  const { user, gameData } = useCollectionData()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectForItem = searchParams.get('selectFor')
@@ -224,13 +226,7 @@ export function PokemonList({
       .finally(() => { managerLoading.current = false })
   }, [TeamManager])
   const [rosterSelectedPokemonId, setRosterSelectedPokemonId] = useState<string | null>(null)
-  const inventoryMap = useMemo(
-    () =>
-      Object.fromEntries(
-        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
-      ),
-    [gameData?.inventory],
-  )
+  const inventoryMap = inventoryIndex(gameData?.inventory)
   const researchLevelByForm = useMemo(
     () => new Map(
       gameData?.pokedex?.map((entry) => [

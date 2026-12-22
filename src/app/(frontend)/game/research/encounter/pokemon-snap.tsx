@@ -71,7 +71,7 @@ function getSnapPokemonImageUrls(formId: string, shiny: boolean) {
   ]
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { logger } from '@/utilities/logger'
 
 export function PokemonSnapGame({
@@ -83,7 +83,7 @@ export function PokemonSnapGame({
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const targetPokemonId =
     typeof encounter.settings.target === 'number'

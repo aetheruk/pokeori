@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { checkpointArcade } from '@/app/(frontend)/game/research/games/arcade'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import { recoverGameAction } from '@/utilities/games/action-recovery'
 import {
   completeGame,
@@ -54,7 +54,7 @@ export function useArcadeSession(
 ) {
   const router = useRouter()
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [simulation, setSimulation] = useState<ArcadeSimulation | null>(null)
   const [countdown, setCountdown] = useState(3)
   const [saving, setSaving] = useState(false)

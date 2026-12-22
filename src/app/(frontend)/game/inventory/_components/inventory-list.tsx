@@ -26,7 +26,8 @@ import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useUser } from '@/context/UserContext'
+import { useGameActions, useCollectionData } from '@/context/UserContext'
+import { inventoryIndex } from '@/utilities/inventory-index'
 import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { currencies } from '@/data/currencies'
 import { getItemById, items } from '@/data/items'
@@ -366,7 +367,8 @@ function getInventoryDisplayLabel(
 export function InventoryList() {
   const { trigger: triggerHaptic } = useHaptics()
   const scrollClickGuard = useScrollClickGuard()
-  const { user, gameData, refreshUser } = useUser()
+  const { user, gameData } = useCollectionData()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
   const [activeGroup, setActiveGroupState] =
     useState<InventoryDisplayGroup | null>(
@@ -417,13 +419,7 @@ export function InventoryList() {
     skipReveal?: boolean
   } | null>(null)
 
-  const inventoryMap = useMemo(
-    () =>
-      Object.fromEntries(
-        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
-      ),
-    [gameData?.inventory],
-  )
+  const inventoryMap = inventoryIndex(gameData?.inventory)
   const currencyBalances = useMemo<InventoryCurrencyBalance[]>(() => {
     const userCurrency = (user?.currency || {}) as Record<string, number>
 

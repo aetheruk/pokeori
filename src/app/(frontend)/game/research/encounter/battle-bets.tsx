@@ -30,7 +30,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useBattleManager } from '@/utilities/battle/engine/useBattleManager'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
@@ -80,7 +80,7 @@ export function BattleBetsGame({
 }) {
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [state, setState] = useState(initialState)
   const [busy, setBusy] = useState(false)
   const [selectedSide, setSelectedSide] = useState<BattleBetsSide>()

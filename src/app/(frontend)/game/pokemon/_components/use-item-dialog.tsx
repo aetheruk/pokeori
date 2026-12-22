@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type { Pokemon } from '@/payload-types'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
 import { getRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
@@ -72,7 +72,7 @@ export function UseItemDialog({
   defaultOpen?: boolean
   highlightItemId?: string
 }) {
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [open, setOpen] = useState(defaultOpen)
   const [items, setItems] = useState<UsableItem[]>([])
   const [loading, setLoading] = useState(false)

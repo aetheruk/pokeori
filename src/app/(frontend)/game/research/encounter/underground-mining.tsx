@@ -15,7 +15,7 @@ import { useGridActivityReturn } from '@/components/game/shared/GridActivityRetu
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type {
   UndergroundMiningConfig,
   UndergroundMiningTool,
@@ -64,7 +64,7 @@ export function UndergroundMiningGame({
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const [round, setRound] = useState<UndergroundMiningPublicRound | null>(null)
   const [selectedTool, setSelectedTool] =
     useState<UndergroundMiningTool>('pickaxe')

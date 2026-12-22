@@ -10,7 +10,7 @@ import { NavigationPending } from '@/components/game/navigation-pending'
 import { GridPlayerSprite } from '@/components/game/shared/grid-player-sprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useNavigationTrainer } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import { getIcon } from '@/data/user'
 import { prefetchRouteIntent } from '@/app/(frontend)/store/game-account-store'
@@ -62,7 +62,7 @@ export function GameNavigation() {
   const pathname = usePathname()
   const router = useRouter()
   const { playSfx } = useAudioActions()
-  const { user } = useUser()
+  const user = useNavigationTrainer()
   const [tapPulse, setTapPulse] = useState<{
     href: string
     id: number

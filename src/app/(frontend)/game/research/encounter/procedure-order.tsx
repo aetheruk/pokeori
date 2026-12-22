@@ -43,7 +43,7 @@ import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverla
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type {
   ProcedureOrderCard,
   ProcedureOrderGameConfig,
@@ -119,7 +119,7 @@ export function ProcedureOrderGame({
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const completionRef = useRef(false)
