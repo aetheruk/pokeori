@@ -43,7 +43,7 @@ interface CryRecognitionGameProps {
   fieldResearch?: boolean
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 
 export function CryRecognitionGame({
   encounter,
@@ -53,7 +53,7 @@ export function CryRecognitionGame({
   useGameMusic(encounter)
   const { playSfx, playPokemonCry, isAudioEnabled } = useAudio()
   const router = useRouter()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const startActivity = fieldResearch ? startFieldResearch : startGame
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const winRateNum =

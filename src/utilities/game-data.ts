@@ -60,7 +60,7 @@ export async function getGameUserData(
   // Helper to check if we should fetch a key
   const shouldFetch = (key: GameDataKeys) => fetchAll || keys.has(key)
 
-  const loadPokemon = async () => {
+  const readPokemon = async () => {
     let pokemonData: Pokemon[] = []
 
     if (shouldFetch('pokemon')) {
@@ -106,6 +106,19 @@ export async function getGameUserData(
     }
 
     return pokemonData
+  }
+
+  const loadPokemon = async () => {
+    if (process.env.GAME_PERFORMANCE_LOGS !== 'true' || options.req ||
+        options.pokemonPayload !== 'explore' || !shouldFetch('pokemon')) return readPokemon()
+    const start = performance.now()
+    const rows = await readPokemon()
+    console.info(JSON.stringify({
+      event: 'explore-pokemon-read',
+      rows: rows.length,
+      readAndCompactMs: performance.now() - start,
+    }))
+    return rows
   }
 
   const loadStoryTasks = async () => {

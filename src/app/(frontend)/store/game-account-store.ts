@@ -1,5 +1,6 @@
 'use client'
 
+import { collectionRevision, decodeCollection, type CollectionWire } from '@/utilities/pokemon/collection-wire'
 import { create } from 'zustand'
 import type { Pokemon, User } from '@/payload-types'
 import { useInventoryStore } from '@/app/(frontend)/store/inventory-store'
@@ -147,6 +148,7 @@ export interface GameAccountStoreState {
     options?: {
       pokemonPayload?: PokemonPayloadTier
       maxAgeMs?: number
+      speculative?: boolean
       force?: boolean
     },
   ) => Promise<RequirementData | undefined>
@@ -332,6 +334,8 @@ function inFlightKey(generation: number, domain: string) {
 async function fetchSyncDomains(
   domains: readonly GameDataKeys[],
   pokemonPayload?: PokemonPayloadTier,
+  previous?: Pokemon[],
+  negotiate = true,
 ): Promise<RequirementData> {
   const params = new URLSearchParams()
   const uniqueDomains = Array.from(
@@ -340,6 +344,9 @@ async function fetchSyncDomains(
   params.set('domains', uniqueDomains.join(','))
   if (uniqueDomains.includes('pokemon') && pokemonPayload) {
     params.set('pokemonPayload', pokemonPayload)
+    if (negotiate && pokemonPayload === 'explore') {
+      params.set('pokemonBase', collectionRevision(previous) ?? 'initial')
+    }
   }
 
   const res = await fetch(`/api/game/sync?${params.toString()}`, {
@@ -356,7 +363,12 @@ async function fetchSyncDomains(
     )
   }
 
-  return res.json()
+  const data: RequirementData & CollectionWire = await res.json()
+  if (!decodeCollection(data, previous)) {
+    if (negotiate) return fetchSyncDomains(domains, pokemonPayload, undefined, false)
+    throw new Error('Invalid collection revision')
+  }
+  return data
 }
 
 export const useGameAccountStore = create<GameAccountStoreState>((set, get) => ({
@@ -673,6 +685,12 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       invalidateSet.add('storyState')
     }
 
+    // A read started before this mutation cannot acknowledge it, even for
+    // a domain that has never finished loading.
+    for (const domain of invalidateSet ?? DOMAIN_KEY_SET) {
+      inFlightByDomain.delete(inFlightKey(state.generation, domain))
+    }
+
     for (const [key, meta] of Object.entries(nextDomainMeta) as Array<
       [GameDataKeys, DomainFreshnessMeta | undefined]
     >) {
@@ -687,6 +705,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       invalidateSet.has('pokemon') ||
       invalidateSet.has('ordinaryEggCount')
 
+    if (shouldDirtyBox) inFlightPokemonBox.delete(state.generation)
     set({
       domainMeta: nextDomainMeta,
       pokemonBox:
@@ -806,31 +825,36 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
 
     if (domainsToRequest.length > 0) {
       set({ isSyncing: true })
-      const requestPromise = (async () => {
+      const owns = (domain: GameDataKeys): boolean =>
+        inFlightByDomain.get(inFlightKey(generation, domain)) === requestPromise
+      const requestPromise: Promise<RequirementData | undefined> = (async () => {
         try {
           const snapshot = await fetchSyncDomains(
             domainsToRequest,
             pokemonPayload,
+            state.domains.pokemon,
           )
           if (get().generation !== generation) return undefined
+          const current = domainsToRequest.filter(owns)
+          if (current.length !== domainsToRequest.length) {
+            // Discard the old snapshot including account-wide totals. Rejoin
+            // newer reads and retrieve any siblings that still need data.
+            for (const key of current) inFlightByDomain.delete(inFlightKey(generation, key))
+            return get().ensureDomains(domainsToRequest, {
+              ...options, force: false,
+            })
+          }
           get().hydrateSnapshot(snapshot, {
-            domains: domainsToRequest,
+            domains: current,
             pokemonPayload,
           })
           return get().gameData ?? snapshot
         } catch (error) {
-          if (get().generation === generation) {
-            set({
-              syncError:
-                error instanceof Error
-                  ? error
-                  : new Error('Game data refresh failed'),
-            })
-          }
+          if (!domainsToRequest.some(owns)) return undefined
           throw error
         } finally {
           for (const domain of domainsToRequest) {
-            inFlightByDomain.delete(inFlightKey(generation, domain))
+            if (owns(domain)) inFlightByDomain.delete(inFlightKey(generation, domain))
           }
           if (get().generation === generation) {
             const anyRemaining = Array.from(inFlightByDomain.keys()).some(
@@ -847,7 +871,16 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       pendingPromises.push(requestPromise)
     }
 
-    await Promise.all(pendingPromises)
+    try {
+      await Promise.all(pendingPromises)
+    } catch (error) {
+      // Report a failed warm-up only if a visible route joined the read.
+      if (!options?.speculative && get().generation === generation) {
+        set({ syncError: error instanceof Error ? error : new Error('Game data refresh failed') })
+      }
+      throw error
+    }
+    if (get().generation !== generation) return undefined
     return get().gameData ?? undefined
   },
 
@@ -893,15 +926,17 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
     const existing = inFlightPokemonBox.get(generation)
     if (existing) return existing
 
+    const ownsBox = (): boolean => inFlightPokemonBox.get(generation) === requestPromise
     const requestPromise = (async (): Promise<PokemonBoxInitialSnapshot | null> => {
       try {
         const controller = new AbortController()
         const fresh = await fetchPokemonBoxInitialState(controller.signal)
         if (get().generation !== generation) return null
+        if (!ownsBox()) return get().prefetchPokemonBox()
         get().setPokemonBoxInitialState(fresh)
         return fresh
       } finally {
-        inFlightPokemonBox.delete(generation)
+        if (ownsBox()) inFlightPokemonBox.delete(generation)
       }
     })()
 
@@ -936,6 +971,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
   },
 
   markPokemonBoxDirty: () => {
+    inFlightPokemonBox.delete(get().generation)
     set((state) => {
       if (!state.pokemonBox) return state
       return { pokemonBox: { ...state.pokemonBox, dirty: true } }
@@ -996,7 +1032,7 @@ export function prefetchRouteIntent(href: string) {
     pokemonPayload,
   })
   if (toFetch.length > 0) {
-    void store.ensureDomains(requiredDomains, { pokemonPayload }).catch(() => {})
+    void store.ensureDomains(requiredDomains, { pokemonPayload, speculative: true }).catch(() => {})
   }
   if (href === '/game/pokemon') {
     void store.prefetchPokemonBox().catch(() => {})

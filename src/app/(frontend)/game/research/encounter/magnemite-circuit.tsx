@@ -10,7 +10,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type {
   MagnemiteCircuitGameConfig,
   MagnemiteCircuitPosition,
@@ -123,7 +123,7 @@ export function MagnemiteCircuitGame({
 }: MagnemiteCircuitGameProps) {
   useGameMusic(encounter)
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
   const { cols, rows } = encounter.settings.gridSize

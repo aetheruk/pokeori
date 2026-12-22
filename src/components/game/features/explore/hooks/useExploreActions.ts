@@ -32,7 +32,6 @@ import {
   startVsSeekerBattle,
 } from '@/app/(frontend)/game/battles/actions'
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
-import { getTaskById } from '@/data/tasks'
 import type { Task } from '@/data/tasks/types'
 import { acceptEventTask } from '@/utilities/events/actions'
 import { expeditions } from '@/data/expeditions'
@@ -169,10 +168,11 @@ export function useExploreActions(
     return (userData as any)?.activeExpedition || null
   }
 
-  const buildTaskExploreItem = (
+  const buildTaskExploreItem = async (
     taskId: string,
     fromExpeditionTaskStep = false,
-  ): ExploreItem | null => {
+  ): Promise<ExploreItem | null> => {
+    const { getTaskById } = await import('@/data/tasks')
     const taskDefinition = getTaskById(taskId)
     if (!taskDefinition) {
       return null
@@ -418,7 +418,7 @@ export function useExploreActions(
       }
 
       if (currentStep.activityType === 'task') {
-        const taskExploreItem = buildTaskExploreItem(
+        const taskExploreItem = await buildTaskExploreItem(
           currentStep.activityId,
           true,
         )
@@ -504,11 +504,28 @@ export function useExploreActions(
     }
   }
 
+  const loadingTask = useRef(false)
   const handleAction = async (item: any) => {
     if (!userData?.user) return
 
     resumeMusic()
     playSelectSfx()
+
+    if (item.deferredTask) {
+      if (loadingTask.current) return
+      loadingTask.current = true
+      setLoadingId(item.id)
+      try {
+        const { expandTask } = await import('../expand-task')
+        item = expandTask(item)
+      } catch {
+        toast.error('Could not load this task. Please try again.')
+        return
+      } finally {
+        loadingTask.current = false
+        setLoadingId(null)
+      }
+    }
 
     // Task Logic
     if (item.type === 'task') {
@@ -972,6 +989,7 @@ export function useExploreActions(
         return
       }
 
+      const { getTaskById } = await import('@/data/tasks')
       const task = getTaskById(failedTaskId)
       setLastCompletedTask(task || null)
       setCompletionResult({

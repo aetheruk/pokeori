@@ -75,7 +75,7 @@ function areSlotsComplete(slots: string[], targetName: string) {
   )
 }
 
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 
 export function WhosThatPokemonGame({
   encounter,
@@ -84,7 +84,7 @@ export function WhosThatPokemonGame({
   useGameMusic(encounter)
   const { playSfx } = useAudioActions()
   const router = useRouter()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const winRateNum =
     typeof encounter.settings.winRate === 'number'

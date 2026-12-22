@@ -180,3 +180,24 @@ Secret replacement tests cover Staryu's five-Pool-Scale gate and 1-in-8 boundary
 Relicanth coverage also verifies the five-unit Rock material requirement across bundles and the exclusive 1-in-64 roll boundary on every rod.
 
 `bun test tests/fishing-bite-marker.test.ts tests/fishing-secret-pokemon.test.ts tests/alpha-pokemon.test.ts` checks all shared bite markers, Alpha/rarity/net-condition priority, replacement provenance, and the cast-time Alpha result surviving hook and capture without rerolling.
+
+## Performance checks
+
+Run `bun run perf:check` for the account-store races, Explore catalogue parity, render counters and collection-transfer checks. The synthetic catch loop uses 10, 500 and 2,000 Pokémon. Large one-catch deltas must use less than half the full roster's gzip bytes. It also checks that a fresh revisit needs no sync. These are deterministic store and payload tests, without database or browser timings.
+
+For browser measurements use only the [isolated standalone setup](../audit/production-browser-verification.md) and temporary example.test fixtures. First seed users and Run. Use the empty player for script budgets, then seed the 160 Pokémon before the interaction profile. Set CHROME_PATH to use an installed Chromium. The performance config expects a running standalone server and skips starting Next dev.
+
+```sh
+STANDALONE_CSP_SMOKE=1 bun run test:e2e --config playwright.performance.config.ts production-csp
+# After scripts/prepare-production-smoke.ts --seed-pokemon
+STANDALONE_CSP_SMOKE=1 bun run test:e2e --config playwright.performance.config.ts production-interactions
+```
+
+For paired mobile runs, start matching isolated baseline and candidate builds on loopback ports 3112 and 3113. The existing harness applies 2x CPU slowdown, 90 ms latency and a 390 by 844 touch viewport with PROFILE=mobile. Use at least three samples per build. Split large menus into groups to respect rate limits.
+
+```sh
+PROFILE=mobile MENU_FILTER=inventory,box,explore SAMPLES=3 node scripts/benchmark-paired-menus.cjs > /tmp/pokeori-pairs.jsonl
+PERF_GATE=1 node scripts/compare-paired-menus.cjs /tmp/pokeori-pairs.jsonl baseline candidate
+```
+
+The gate fails for errored samples, fewer than three valid pairs or a median paired slowdown above both 10% of the baseline and 25 ms. Inspect the request counts, server timing and render tail in the local report. Keep raw traces and authenticated fixtures out of git. Run the fixture cleanup after testing.

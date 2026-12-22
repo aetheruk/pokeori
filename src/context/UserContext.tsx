@@ -50,6 +50,64 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined)
 
+type GameActions = Pick<UserContextType, 'refreshUser' | 'retryRefresh' | 'applyConfirmedResources'>
+type NavigationTrainer = Partial<Pick<User, 'trainerName' | 'trainerGender' | 'icon'>> & {
+  currency: Pick<NonNullable<User['currency']>, 'pokedollars' | 'crystals'>
+}
+type CollectionData = Partial<Pick<RequirementData, 'inventory' | 'pokedex' | 'gameResults'>>
+
+const Actions = createContext<GameActions | null>(null)
+const Trainer = createContext<NavigationTrainer | null>(null)
+const Snapshot = createContext<RequirementData | null>(null)
+const Collections = createContext<{ user: User | null; gameData: CollectionData | null } | null>(null)
+
+// Both scoped routes and the unified shell must expose the same confirmed
+// snapshot, including receipts and the server-rendered first frame.
+export function GameSubscriptions({ value, children }: {
+  value: UserContextType
+  children: React.ReactNode
+}) {
+  const { user, gameData, refreshUser, retryRefresh, applyConfirmedResources } = value
+  const actions = useMemo(() => ({ refreshUser, retryRefresh, applyConfirmedResources }),
+    [refreshUser, retryRefresh, applyConfirmedResources])
+  const { trainerName, trainerGender, icon, currency } = user ?? {}
+  const { pokedollars, crystals } = currency ?? {}
+  const signedIn = Boolean(user)
+  const trainer = useMemo(() => signedIn ? {
+    trainerName, trainerGender, icon, currency: { pokedollars, crystals },
+  } : null, [signedIn, trainerName, trainerGender, icon, pokedollars, crystals])
+  const { inventory, pokedex, gameResults } = gameData ?? {}
+  const collections = useMemo(() => ({
+    user, gameData: inventory ? { inventory, pokedex, gameResults } : null,
+  }), [user, inventory, pokedex, gameResults])
+  return (
+    <UserContext.Provider value={value}>
+      <Actions.Provider value={actions}>
+        <Trainer.Provider value={trainer}>
+          <Snapshot.Provider value={gameData}>
+            <Collections.Provider value={collections}>{children}</Collections.Provider>
+          </Snapshot.Provider>
+        </Trainer.Provider>
+      </Actions.Provider>
+    </UserContext.Provider>
+  )
+}
+
+export function useGameActions() {
+  const actions = useContext(Actions)
+  if (!actions) throw new Error('useGameActions requires UserProvider')
+  return actions
+}
+
+export function useCollectionData() {
+  const collections = useContext(Collections)
+  if (!collections) throw new Error('useCollectionData requires UserProvider')
+  return collections
+}
+
+export const useNavigationTrainer = () => useContext(Trainer)
+export const useGameSnapshot = () => useContext(Snapshot)
+
 const FOCUS_DEDUPE_MS = 5_000
 
 const fetcher = async (url: string) => {
@@ -208,7 +266,7 @@ function UnifiedUserProvider({
       lastFocusSyncRef.current = now
       const domains = GAME_DATA_SCOPE_KEYS[routeScope]
       const pokemonPayload = getPokemonPayloadForScope(routeScope)
-      void ensureDomains(domains, { pokemonPayload, force: true }).catch(() => {})
+      void ensureDomains([...domains, 'storyState'], { pokemonPayload, maxAgeMs: 60_000 }).catch(() => {})
     }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
@@ -341,7 +399,7 @@ function UnifiedUserProvider({
     ],
   )
 
-  return <UserContext.Provider value={value}>{children}</UserContext.Provider>
+  return <GameSubscriptions value={value}>{children}</GameSubscriptions>
 }
 
 function ScopedUserProvider({
@@ -612,7 +670,7 @@ function ScopedUserProvider({
     [user, gameData, setUser, refreshUser, updateUserContext, isLoading, resolvedData, applyConfirmedResources, hasRefreshError, retryRefresh],
   )
 
-  return <UserContext.Provider value={value}>{children}</UserContext.Provider>
+  return <GameSubscriptions value={value}>{children}</GameSubscriptions>
 }
 
 export function useUser() {

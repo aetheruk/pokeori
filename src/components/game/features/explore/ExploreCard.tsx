@@ -266,6 +266,7 @@ function ExploreCardComponent({
 
   return (
     <Card
+      data-scroll-anchor={entry.kind === 'group' ? entry.group.id : item.id}
       className={cn(
         activityCardFrame,
         'flex flex-row items-center gap-4 p-4',

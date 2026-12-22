@@ -19,6 +19,7 @@ export interface ExploreItem {
   icon: any
   type: ExploreItemType
   originalData: any
+  deferredTask?: boolean
   requirements?: any[]
   overrides?: string
   criteria?: any[]

@@ -11,7 +11,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
-import { useUser } from '@/context/UserContext'
+import { useGameActions } from '@/context/UserContext'
 import type { TcgInspectionGameConfig } from '@/data/games'
 import type { InspectionCard, InspectionQuestion, InspectionRound } from '@/utilities/research/tcg-inspection'
 import { submitTcgInspectionAnswer } from '../games/tcg-inspection'
@@ -33,7 +33,7 @@ export function TcgInspectionGame({
 }: TcgInspectionGameProps) {
   useGameMusic(encounter)
   const { playSfx } = useAudioActions()
-  const { refreshUser } = useUser()
+  const { refreshUser } = useGameActions()
   const router = useRouter()
 
   const settings = encounter.settings
