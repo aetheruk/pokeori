@@ -129,7 +129,7 @@ describe('Mirror Wing', () => {
       state, attacker, defender, move, attackerSide: sourceSide, attackerName: 'Trainer',
       playerMove: move, enemyMove: move, currentTurn: state.turn, random: () => 0,
     })
-    expect(attacker.secondaryStatuses?.[0]).toMatchObject({ id: mirror.id, remainingTurns: 3 })
+    expect(attacker.secondaryStatuses?.[0]).toMatchObject({ id: mirror.id, remainingTurns: 1 })
   }
 
   test('requires the Flying TM and supports only the authored regional bird families; Research never grants it', () => {
@@ -146,7 +146,7 @@ describe('Mirror Wing', () => {
     expect(canUse('144', 1)).toBe(false)
   })
 
-  test('returns Electric damage for exactly three turns, not other damage, and does not bounce twice', () => {
+  test('returns Electric damage only on the activation turn, not other damage, and does not bounce twice', () => {
     const state = makeBattleState()
     const [bird, attacker] = [state.playerTeam[0], state.enemyTeam[0]]
     activate(state)
@@ -154,18 +154,83 @@ describe('Mirror Wing', () => {
     const attack = { state, attacker, defender: bird, defenderSide: 'player' as const, baseDamage: 13 }
     expect(applyRepeatedHitDamage({ ...attack, attackType: 'water' }).damage).toBe(13)
     expect(applyRepeatedHitDamage({ ...attack, attackType: 'electric', baseDamage: 0 }).reflected).toBeUndefined()
-    for (let turn = 0; turn < 3; turn++) {
-      expect(applyRepeatedHitDamage({ ...attack, attackType: 'Electric', hitCount: 3 })).toMatchObject({
-        damage: 0, reflected: true,
-      })
-      expect(bird.currentHp).toBe(87)
-      expect(attacker.currentHp).toBe(100 - 13 * (turn + 1))
-      processSecondaryStatusesForTurnEnd(state)
-      state.turn++
-    }
+    expect(applyRepeatedHitDamage({ ...attack, attackType: 'Electric', hitCount: 3 })).toMatchObject({
+      damage: 0, reflected: true,
+    })
+    expect(bird.currentHp).toBe(87)
+    expect(attacker.currentHp).toBe(87)
+    const messages = processSecondaryStatusesForTurnEnd(state)
+    expect(messages.join(' ')).toContain("Enemy One's Defense fell!")
+    expect(bird.statStages?.defense ?? 0).toBe(0)
+    expect(attacker.statStages?.defense).toBe(-1)
+    expect(bird.secondaryStatuses).toBeUndefined()
+    expect(attacker.secondaryStatuses).toBeUndefined()
+    state.turn++
     expect(applyRepeatedHitDamage({ ...attack, attackType: 'electric' }).damage).toBe(13)
     expect(bird.currentHp).toBe(74)
   })
+
+  test('a missed prediction costs one Defense stage, never repeatedly after expiry', () => {
+    const state = makeBattleState()
+    const [bird, attacker] = [state.playerTeam[0], state.enemyTeam[0]]
+    activate(state)
+    expect(applyRepeatedHitDamage({ state, attacker, defender: bird, baseDamage: 0, attackType: 'electric' }).reflected).toBeUndefined()
+    const messages = processSecondaryStatusesForTurnEnd(state)
+    expect(messages.join(' ')).toContain('Mirror Wing failed to reflect')
+    expect(bird.statStages?.defense).toBe(-1)
+    expect(bird.secondaryStatuses).toBeUndefined()
+    expect(processSecondaryStatusesForTurnEnd(state)).toEqual([])
+    expect(bird.statStages?.defense).toBe(-1)
+    activate(state)
+    processSecondaryStatusesForTurnEnd(state)
+    expect(bird.statStages?.defense).toBe(-2)
+  })
+
+  test('status-only Electric moves do not avert the Defense penalty', () => {
+    const state = makeBattleState()
+    const [bird, attacker] = [state.playerTeam[0], state.enemyTeam[0]]
+    bird.types = ['Flying']
+    activate(state)
+    resolvePvpCombat({
+      state, attacker, defender: bird, attackerSide: 'enemy', attackerName: 'Trainer',
+      move: { stance: 'tech', specialMoveId: 'thunder-wave' }, playerMove: { stance: 'tech' },
+      enemyMove: { stance: 'tech', specialMoveId: 'thunder-wave' }, currentTurn: state.turn, random: () => 0,
+    })
+    expect(bird.status?.id).toBe('paralysis')
+    processSecondaryStatusesForTurnEnd(state)
+    expect(bird.statStages?.defense).toBe(-1)
+  })
+
+  for (const faster of [true, false]) {
+    for (const side of ['player', 'enemy'] as const) {
+      test('PvP singles uses normal speed ordering: ' + side + ' Mirror Wing ' + (faster ? 'faster' : 'slower'), async () => {
+        const state = makeBattleState()
+        state.isPvp = true
+        const bird = side === 'player' ? state.playerTeam[0] : state.enemyTeam[0]
+        const attacker = side === 'player' ? state.enemyTeam[0] : state.playerTeam[0]
+        bird.types = ['Flying']
+        bird.stats.speed = faster ? 100 : 10
+        attacker.types = ['Electric']
+        attacker.stats.speed = 50
+        bird.currentHp = bird.maxHp = attacker.currentHp = attacker.maxHp = 999
+        const mirrorMove = { stance: 'tech', specialMoveId: mirror.id } as const
+        const electric = { stance: 'tech', attackType: 'electric' } as const
+        await resolvePvpTurn(state, side === 'player' ? mirrorMove : electric,
+          side === 'enemy' ? mirrorMove : electric, { persist: false, random: () => 0.1 })
+        expect(bird.secondaryStatuses).toBeUndefined()
+        expect(bird.statStages?.defense ?? 0).toBe(faster ? 0 : -1)
+        if (faster) {
+          expect(bird.currentHp).toBe(999)
+          expect(attacker.currentHp).toBeLessThan(999)
+          expect(state.history[0].message).toContain('Mirror Wing reflected')
+        } else {
+          expect(bird.currentHp).toBeLessThan(999)
+          expect(attacker.currentHp).toBe(999)
+          expect(state.history[0].message).toContain('Mirror Wing failed to reflect')
+        }
+      })
+    }
+  }
 
   test('PvP reflects a damaging move without applying its status; a status-only move is not reflected', () => {
     const state = makeBattleState()
@@ -201,6 +266,9 @@ describe('Mirror Wing', () => {
     expect(enemyMon.currentHp).toBe(0)
     expect(playerMon.currentHp).toBe(100)
     expect(state.moveHistory?.damage?.lastTakenBySide?.enemy).toMatchObject({ moveId: mirror.id, damage: 9 })
+    processSecondaryStatusesForTurnEnd(state)
+    expect(playerMon.statStages?.defense ?? 0).toBe(0)
+    expect(playerMon.secondaryStatuses).toBeUndefined()
   })
 })
 

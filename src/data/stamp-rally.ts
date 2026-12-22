@@ -8,6 +8,7 @@ export const STAMP_RALLY_BACKGROUND = '/backgrounds/pokemon-center.avif'
 export const STAMP_RALLY_ICON: TaskIcon = { type: 'item', id: STAMP_CARD_ITEM_ID }
 export const STAMPS_PER_CARD = 5
 export const SHINY_STAMP_ODDS = 50
+export const STAMP_CLAIM_REWARD = 10
 export const STAMP_CARD_BASE_REWARD = 100
 export const STAMP_TYPE_REWARD_3 = 250
 export const STAMP_TYPE_REWARD_5 = 1_000

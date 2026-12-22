@@ -764,7 +764,7 @@ function ExploreListContent({
             state={stampState}
             onClose={() => setShowStampRally(false)}
             onClaimed={() => {
-              void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
+              void refreshUser(true, ['inventory', 'completedTasks', 'storyState', 'currency']).catch(console.error)
             }}
           />
         </Suspense>

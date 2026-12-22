@@ -199,6 +199,7 @@ export interface BattleSecondaryStatusInstance {
   targetSide?: 'player' | 'enemy'
   remainingTurns?: number
   delayTurns?: number
+  reflectedAttack?: boolean
 }
 
 export interface BattleMoveLock {

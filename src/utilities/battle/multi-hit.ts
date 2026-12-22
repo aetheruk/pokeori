@@ -42,6 +42,7 @@ export function tryReflectAttackDamage(params: {
 
   const damageReturned = Math.min(Math.max(0, attacker.currentHp), Math.floor(params.baseDamage))
   attacker.currentHp -= damageReturned
+  reflection.reflectedAttack = true
   const sourceSide = params.attackerSide ??
     (defenderSide ? (defenderSide === 'player' ? 'enemy' : 'player') : undefined)
   if (defenderSide && sourceSide) {
