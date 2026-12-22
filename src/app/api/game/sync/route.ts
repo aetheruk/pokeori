@@ -1,3 +1,4 @@
+import { encodeCollection } from '@/utilities/pokemon/collection-revisions'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
@@ -26,6 +27,7 @@ const SyncQuerySchema = z.object({
     .trim()
     .max(400)
     .optional(),
+  pokemonBase: z.union([z.literal('initial'), z.uuid()]).optional(),
   pokemonPayload: z.enum(['full', 'explore', 'channeling']).optional(),
 })
 
@@ -55,12 +57,14 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   let scope: GameDataScope
   let domains: SyncableGameDataKey[] | null
+  let pokemonBase: string | undefined
   let pokemonPayload: PokemonPayloadTier | undefined
   try {
     const parsed = validateQuery(searchParams, SyncQuerySchema)
     scope = parsed.scope ?? 'core'
     domains = parseSyncDomains(parsed.domains)
     pokemonPayload = parsed.pokemonPayload
+    pokemonBase = parsed.pokemonBase
   } catch {
     return errorResponse('Invalid query parameters', 400, requestId)
   }
@@ -100,10 +104,15 @@ export async function GET(request: Request) {
     if (!gameData) return errorResponse('Unauthorized', 401, requestId)
     const gameDataMs = performance.now() - startedAt
     const serializationStartedAt = performance.now()
-    const body = JSON.stringify(gameData)
+    let wire: typeof gameData | Omit<typeof gameData, 'pokemon'> = gameData
+    if (pokemonBase && domains?.includes('pokemon') && pokemonPayload === 'explore' &&
+        Array.isArray(gameData.pokemon)) {
+      const { pokemon, ...rest } = gameData
+      wire = { ...rest, ...encodeCollection(user.id, pokemon, pokemonBase) }
+    }
+    const body = JSON.stringify(wire)
     const serializationMs = performance.now() - serializationStartedAt
     const totalMs = performance.now() - requestStartedAt
-    const responseBytes = new TextEncoder().encode(body).byteLength
     if (process.env.GAME_PERFORMANCE_LOGS === 'true') {
       console.info(
         JSON.stringify({
@@ -114,7 +123,9 @@ export async function GET(request: Request) {
           gameDataMs,
           serializationMs,
           totalMs,
-          responseBytes,
+          responseBytes: Buffer.byteLength(body),
+          pokemonRows: gameData.pokemon?.length,
+          pokemonDelta: 'pokemonDelta' in wire,
         }),
       )
     }

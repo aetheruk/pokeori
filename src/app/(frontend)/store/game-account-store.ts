@@ -1,5 +1,6 @@
 'use client'
 
+import { collectionRevision, decodeCollection, type CollectionWire } from '@/utilities/pokemon/collection-wire'
 import { create } from 'zustand'
 import type { Pokemon, User } from '@/payload-types'
 import { useInventoryStore } from '@/app/(frontend)/store/inventory-store'
@@ -333,6 +334,8 @@ function inFlightKey(generation: number, domain: string) {
 async function fetchSyncDomains(
   domains: readonly GameDataKeys[],
   pokemonPayload?: PokemonPayloadTier,
+  previous?: Pokemon[],
+  negotiate = true,
 ): Promise<RequirementData> {
   const params = new URLSearchParams()
   const uniqueDomains = Array.from(
@@ -341,6 +344,9 @@ async function fetchSyncDomains(
   params.set('domains', uniqueDomains.join(','))
   if (uniqueDomains.includes('pokemon') && pokemonPayload) {
     params.set('pokemonPayload', pokemonPayload)
+    if (negotiate && pokemonPayload === 'explore') {
+      params.set('pokemonBase', collectionRevision(previous) ?? 'initial')
+    }
   }
 
   const res = await fetch(`/api/game/sync?${params.toString()}`, {
@@ -357,7 +363,12 @@ async function fetchSyncDomains(
     )
   }
 
-  return res.json()
+  const data: RequirementData & CollectionWire = await res.json()
+  if (!decodeCollection(data, previous)) {
+    if (negotiate) return fetchSyncDomains(domains, pokemonPayload, undefined, false)
+    throw new Error('Invalid collection revision')
+  }
+  return data
 }
 
 export const useGameAccountStore = create<GameAccountStoreState>((set, get) => ({
@@ -821,6 +832,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
           const snapshot = await fetchSyncDomains(
             domainsToRequest,
             pokemonPayload,
+            state.domains.pokemon,
           )
           if (get().generation !== generation) return undefined
           const current = domainsToRequest.filter(owns)

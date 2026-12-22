@@ -109,3 +109,7 @@ Explore uses a generated task index and loads dialogue and reward definitions on
 ## Phase 8 (0.69.169)
 
 Actions, navigation, snapshots and collection data have independent subscriptions under both providers. The Bag and Box share inventory indexes by snapshot identity. Direct Box visits warm the roster alongside missing domains.
+
+## Phase 9 (0.69.170)
+
+Explore domain reads negotiate collection revisions. Numeric entries copy existing rows by index and omissions represent removals. The server still reads authoritative ownership and eligibility on every sync. A process-local cache retains only row digests and indices for up to 50,000 rows or 250 trainers. Missing, expired or mismatched revisions receive a full snapshot. Other Pokémon projections and older clients keep the original format.
