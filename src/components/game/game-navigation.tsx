@@ -13,6 +13,7 @@ import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import { getIcon } from '@/data/user'
+import { prefetchRouteIntent } from '@/app/(frontend)/store/game-account-store'
 import { cn } from '@/lib/utils'
 import { scheduleBodyPointerEventsRestore } from '@/utilities/ui/pointer-events'
 
@@ -71,6 +72,13 @@ export function GameNavigation() {
   const tapPulseId = useRef(0)
   const tapPulseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const warmNavigationTarget = (href: string) => {
+    setPrefetchIntent(href)
+    if (pathname !== href) {
+      prefetchRouteIntent(href)
+    }
+  }
+
   useEffect(() => {
     return scheduleBodyPointerEventsRestore()
   }, [pathname])
@@ -120,8 +128,8 @@ export function GameNavigation() {
                 key={item.href}
                 href={item.href}
                 prefetch={prefetchIntent === item.href}
-                onPointerEnter={() => setPrefetchIntent(item.href)}
-                onFocus={() => setPrefetchIntent(item.href)}
+                onPointerEnter={() => warmNavigationTarget(item.href)}
+                onFocus={() => warmNavigationTarget(item.href)}
                 onClick={playSelectSfx}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
@@ -155,8 +163,8 @@ export function GameNavigation() {
           <Link
             href="/game"
             prefetch={prefetchIntent === '/game'}
-            onPointerEnter={() => setPrefetchIntent('/game')}
-            onFocus={() => setPrefetchIntent('/game')}
+            onPointerEnter={() => warmNavigationTarget('/game')}
+            onFocus={() => warmNavigationTarget('/game')}
             className="game-focus-ring relative flex items-center justify-center gap-3 overflow-hidden rounded-md px-2 py-2 transition-colors hover:bg-game-surface lg:justify-start"
           >
             <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
@@ -206,8 +214,8 @@ export function GameNavigation() {
               prefetch={prefetchIntent === item.href}
               onClick={() => handleMobileNavClick(item.href)}
               onNavigate={() => setLatestMobileNavigation(item.href)}
-              onPointerEnter={() => setPrefetchIntent(item.href)}
-              onFocus={() => setPrefetchIntent(item.href)}
+              onPointerEnter={() => warmNavigationTarget(item.href)}
+              onFocus={() => warmNavigationTarget(item.href)}
               onPointerDownCapture={(event) => {
                 event.currentTarget.setAttribute('data-pointer-focus', 'true')
                 // Touch has no useful hover lead time, so start the route
@@ -215,7 +223,7 @@ export function GameNavigation() {
                 if (event.pointerType === 'touch') {
                   router.prefetch(item.href)
                 }
-                setPrefetchIntent(item.href)
+                warmNavigationTarget(item.href)
               }}
               onBlur={(event) => {
                 event.currentTarget.removeAttribute('data-pointer-focus')

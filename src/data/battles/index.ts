@@ -113,3 +113,14 @@ export const battles: BattleConfig[] = authoredBattles.map((battle) => {
   const levelCap = BATTLE_LEVEL_CAP_OVERRIDES[battle.id]
   return typeof levelCap === 'number' ? { ...battle, levelCap } : battle
 })
+
+const BATTLE_BY_ID = new Map<string, BattleConfig>(
+  battles.map((battle) => [battle.id, battle]),
+)
+
+export function getBattleById(
+  id: string | null | undefined,
+): BattleConfig | undefined {
+  if (!id) return undefined
+  return BATTLE_BY_ID.get(id)
+}

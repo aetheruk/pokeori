@@ -1,10 +1,10 @@
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
 import MoveDexClient from './movedex-client'
 
 export default function MoveDexPage() {
   return (
-    <GameRouteDataBoundary scope="movedex">
+    <GameDomainGate scope="movedex" skeleton="dex">
       <MoveDexClient />
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

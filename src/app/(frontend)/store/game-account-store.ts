@@ -17,10 +17,14 @@ import {
   type ConfirmedGameResources,
 } from '@/utilities/confirmed-game-resources'
 import {
+  GAME_DATA_SCOPE_KEYS,
+  getPokemonPayloadForScope,
   isPokemonPayloadSufficient,
   SYNCABLE_GAME_DATA_KEYS,
+  type GameDataScope,
   type PokemonPayloadTier,
 } from '@/utilities/game-data-scopes'
+import { fetchPokemonBoxInitialState } from '@/utilities/pokemon/box-client'
 import type { RequirementData } from '@/utilities/requirements'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import type { StoryState } from '@/utilities/story-state'
@@ -147,16 +151,10 @@ export interface GameAccountStoreState {
     },
   ) => Promise<RequirementData | undefined>
 
-  setPokemonBoxInitialState: (initial: {
-    docs: Pokemon[]
-    hasNextPage: boolean
-    nextPage: number | null | undefined
-    eggs: BoxEgg[]
-    totalPokemonCount: number
-    battleTeam: Pokemon[]
-    companion: Pokemon | null
-    readStartedAt?: string
-  }) => void
+  setPokemonBoxInitialState: (initial: PokemonBoxInitialSnapshot) => void
+  prefetchPokemonBox: (options?: {
+    force?: boolean
+  }) => Promise<PokemonBoxInitialSnapshot | null>
   setPokemonBoxPage: (
     boxId: string | null,
     page: Omit<CachedBoxPageState, 'loadedAt'>,
@@ -168,6 +166,17 @@ export interface GameAccountStoreState {
   setInventoryUi: (partial: Partial<MainTabUiState['inventory']>) => void
   setArtisanUi: (partial: Partial<MainTabUiState['artisan']>) => void
   setPokemonUi: (partial: Partial<MainTabUiState['pokemon']>) => void
+}
+
+export interface PokemonBoxInitialSnapshot {
+  docs: Pokemon[]
+  hasNextPage: boolean
+  nextPage: number | null | undefined
+  eggs: BoxEgg[]
+  totalPokemonCount: number
+  battleTeam: Pokemon[]
+  companion: Pokemon | null
+  readStartedAt?: string
 }
 
 const DEFAULT_TAB_UI: MainTabUiState = {
@@ -314,6 +323,7 @@ function syncMirrorStores(gameData: RequirementData | null) {
 // Track concurrent per-domain fetches so overlapping route/tab mounts never
 // fire duplicate HTTP requests for the same domain.
 const inFlightByDomain = new Map<string, Promise<RequirementData | undefined>>()
+const inFlightPokemonBox = new Map<number, Promise<PokemonBoxInitialSnapshot | null>>()
 
 function inFlightKey(generation: number, domain: string) {
   return `${generation}:${domain}`
@@ -379,6 +389,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       return
     }
     inFlightByDomain.clear()
+    inFlightPokemonBox.clear()
     useInventoryStore.getState().setInventory({})
     useStoryStateStore.getState().setSaffronTakeover(null)
     set({
@@ -865,6 +876,39 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
     }))
   },
 
+  prefetchPokemonBox: async (options) => {
+    const state = get()
+    if (!state.accountId && !state.user) return null
+    const nowMs = Date.now()
+    if (
+      !options?.force &&
+      state.pokemonBox &&
+      !state.pokemonBox.dirty &&
+      nowMs - state.pokemonBox.loadedAt < POKEMON_BOX_STALE_MS
+    ) {
+      return null
+    }
+
+    const generation = state.generation
+    const existing = inFlightPokemonBox.get(generation)
+    if (existing) return existing
+
+    const requestPromise = (async (): Promise<PokemonBoxInitialSnapshot | null> => {
+      try {
+        const controller = new AbortController()
+        const fresh = await fetchPokemonBoxInitialState(controller.signal)
+        if (get().generation !== generation) return null
+        get().setPokemonBoxInitialState(fresh)
+        return fresh
+      } finally {
+        inFlightPokemonBox.delete(generation)
+      }
+    })()
+
+    inFlightPokemonBox.set(generation, requestPromise)
+    return requestPromise
+  },
+
   setPokemonBoxPage: (boxId, page) => {
     const key = boxId ?? MAIN_BOX_CACHE_KEY
     const nowMs = Date.now()
@@ -922,3 +966,39 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       },
     })),
 }))
+
+const ROUTE_INTENT_SCOPE_MAP: Record<string, GameDataScope> = {
+  '/game': 'trainer',
+  '/game/inventory': 'inventory',
+  '/game/explore': 'explore',
+  '/game/pokemon': 'pokemon-box',
+  '/game/artisan': 'artisan',
+  '/game/dex': 'trainer-collection',
+  '/game/pokedex': 'pokedex',
+  '/game/movedex': 'movedex',
+  '/game/abilitydex': 'abilitydex',
+}
+
+/**
+ * Warms missing or dirty domains (and the initial Pokémon Box payload for
+ * `/game/pokemon`) on hover, focus, or touch-start intent before navigation
+ * commits. Deduplicated per account generation and silent on network error.
+ */
+export function prefetchRouteIntent(href: string) {
+  const scope = ROUTE_INTENT_SCOPE_MAP[href]
+  if (!scope) return
+  const store = useGameAccountStore.getState()
+  if (!store.accountId && !store.user) return
+
+  const requiredDomains = GAME_DATA_SCOPE_KEYS[scope]
+  const pokemonPayload = getPokemonPayloadForScope(scope)
+  const { toFetch } = store.getDomainsToFetch(requiredDomains, {
+    pokemonPayload,
+  })
+  if (toFetch.length > 0) {
+    void store.ensureDomains(requiredDomains, { pokemonPayload }).catch(() => {})
+  }
+  if (href === '/game/pokemon') {
+    void store.prefetchPokemonBox().catch(() => {})
+  }
+}

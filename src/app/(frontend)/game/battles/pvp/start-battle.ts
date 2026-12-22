@@ -2,7 +2,7 @@ import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
-import { battles } from '@/data/battles'
+import { getBattleById } from '@/data/battles'
 import { initializeBattlePokemon } from '@/utilities/battle/battle-logic'
 import { createInitialPowersState } from '@/data/powers'
 import type { BattleState } from '@/utilities/battle/types'
@@ -31,7 +31,7 @@ export async function initializeSharedPvpBattle(
   matchData: { player1: string; player2: string; configId: string },
 ): Promise<BattleState | null> {
   const payload = await getPayload({ config: configPromise })
-  const battleConfig = battles.find((b) => b.id === matchData.configId)
+  const battleConfig = getBattleById(matchData.configId)
   if (!battleConfig) return null
 
   // Fetch Team Helper

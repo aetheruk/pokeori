@@ -301,8 +301,6 @@ export async function beginSpiritChanneling(
       },
     )
     revalidatePath('/game/spirit-channeling')
-    revalidatePath('/game/inventory')
-    revalidatePath('/game/explore')
     await setIdempotentResult(idemKey, result, 30)
     return result
   } finally {

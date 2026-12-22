@@ -9,7 +9,7 @@ import {
 } from '@/data/moves'
 import type { MoveConfig } from '@/data/moves'
 import type { BattleAiProfileId } from '@/data/types'
-import { items, type Item } from '@/data/items'
+import { getItemById, type Item } from '@/data/items'
 import type { WeatherType } from '@/data/weather'
 import type { BattlePokemon, BattleStance, BattleState } from './types'
 import {
@@ -2112,7 +2112,7 @@ function chooseEnemyItemAction(params: {
 
   for (const entry of state.trainerItems) {
     if (!entry.quantity || entry.quantity <= 0) continue
-    const item = items.find((candidate) => candidate.id === entry.itemId)
+    const item = getItemById(entry.itemId)
     if (!item?.battleEffect) continue
 
     const score = randomizeScore(

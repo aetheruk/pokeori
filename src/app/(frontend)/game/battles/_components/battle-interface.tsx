@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import { attemptBattleCapture } from '../actions/alpha-capture'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { BattleStance, BattleState } from '@/utilities/battle/types'
 import {
   getDefaultDoublesTarget,
@@ -52,9 +52,8 @@ import { BattleExpeditionProgressIcon } from './battle-expedition-progress-icon'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
-import { battles } from '@/data/battles'
+import { getBattleById } from '@/data/battles'
 import { getMove } from '@/data/moves'
-import { tasks } from '@/data/tasks'
 import type { TcgCard } from '@/data/tcg/types'
 import { getIcon } from '@/data/user/icons'
 import { getTrainerBattleResultDialogue } from '@/data/battles/trainer-result-dialogue'
@@ -200,8 +199,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
   const isMountedRef = useRef(true)
   const resultBattleConfig = useMemo(
     () =>
-      battleState.dynamicBattleConfig ||
-      battles.find((battle) => battle.id === battleState.battleId),
+      battleState.dynamicBattleConfig || getBattleById(battleState.battleId),
     [battleState.battleId, battleState.dynamicBattleConfig],
   )
   const resultIcon = useMemo(() => {
@@ -228,7 +226,7 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
         ? trainerResultDialogue.loseMessage
         : undefined
 
-  const { playSfx, playMusic, stopMusic } = useAudio()
+  const { playSfx, playMusic, stopMusic } = useAudioActions()
   const [showAlphaIntro, setShowAlphaIntro] = useState(false)
   const isAlphaBattle = initialState.enemyTeam.some((pokemon) => pokemon.isAlpha)
 

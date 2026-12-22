@@ -1,4 +1,4 @@
-import { items, type BattleEffect } from '@/data/items'
+import { getItemById, type BattleEffect } from '@/data/items'
 import type { TrainerBattleItemConfig } from '@/data/types'
 import { Z_MOVE_DAMAGE_MULTIPLIER } from '@/data/powers'
 import { applyBattleItemEffect, getBattleItemRarityRestriction } from './item-effects'
@@ -34,7 +34,8 @@ export function getTrainerItemZMoveMultiplier(result: TrainerItemUseResult): num
 }
 
 function getItemDefinition(itemId: string) {
-  return items.find((item) => item.id === itemId && item.battleEffect)
+  const item = getItemById(itemId)
+  return item?.battleEffect ? item : undefined
 }
 
 function statusMatches(

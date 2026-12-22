@@ -123,13 +123,8 @@ export function GameShell({
   // directly to the primary navigation instead of centering it like a grid page.
   const isTrainerDashboard = pathname === '/game'
   // Sub-routes that still mount their own nested RSC GameRouteDataBoundary.
-  // The 6 main nav tabs share GameShell's unified account-store provider.
-  const hasNestedScopedProvider = [
-    '/game/pokedex',
-    '/game/movedex',
-    '/game/abilitydex',
-    '/game/tcg',
-  ].includes(pathname)
+  // The main nav tabs and Pokédex/MoveDex/AbilityDex share GameShell's unified account-store provider.
+  const hasNestedScopedProvider = pathname === '/game/tcg'
 
   return (
     <GameAccountCache accountId={accountId}>

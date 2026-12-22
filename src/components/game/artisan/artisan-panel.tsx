@@ -22,7 +22,6 @@ import {
 import { toast } from 'sonner'
 import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import type { RewardItem } from '@/components/game/reward-carousel'
-import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
@@ -1876,13 +1875,29 @@ export function ArtisanPanel({
           selectedRecipe.bulk,
         )
       : undefined
+  const [criteriaMapper, setCriteriaMapper] = useState<
+    | typeof import('@/components/game/shared/criteria-mapping').mapCriteriaToDisplayItem
+    | null
+  >(null)
+  const selectedRecipeHasCriteria = Boolean(selectedRecipe?.criteria?.length)
+  useEffect(() => {
+    if (!selectedRecipeHasCriteria || criteriaMapper) return
+    let active = true
+    void import('@/components/game/shared/criteria-mapping').then((mod) => {
+      if (active) setCriteriaMapper(() => mod.mapCriteriaToDisplayItem)
+    })
+    return () => {
+      active = false
+    }
+  }, [criteriaMapper, selectedRecipeHasCriteria])
+
   const selectedRequirements =
-    selectedRecipe && gameData
+    selectedRecipe && gameData && selectedRecipeHasCriteria && criteriaMapper
       ? [...(selectedRecipe.criteria || [])].map((condition) => {
           const progress = getRequirementProgress(gameData, condition)
 
           return {
-            ...mapCriteriaToDisplayItem(condition, {
+            ...criteriaMapper(condition, {
               activeCompanion: gameData.pokemon.find(
                 (pokemon) => pokemon.isCompanion,
               ),

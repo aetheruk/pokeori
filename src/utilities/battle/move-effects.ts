@@ -1,5 +1,5 @@
 import { getAllMoves, getMove, POKEMON_TYPES } from '@/data/moves'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import type {
   BuffConfig,
   MoveConfig,
@@ -1499,9 +1499,7 @@ export function applyMoveRuntimeEffects(params: {
     let consumed = 0
     for (const target of targets) {
       const item = getRuntimeHeldItem(target)
-      const definition = item
-        ? items.find((entry) => entry.id === item.id)
-        : undefined
+      const definition = item ? getItemById(item.id) : undefined
       if (!item || definition?.category !== 'berry') continue
       if (target === defender) {
         const protectedMessage = getBattleHeldItemProtectionMessage(defender)

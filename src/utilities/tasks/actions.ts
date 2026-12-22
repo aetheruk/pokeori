@@ -604,10 +604,6 @@ export async function completeTask(
     )
 
     revalidatePath('/game/tasks')
-    if (result.success && PRIMO_TV_HANDOVER_IDS.some((id) => id === taskId)) {
-      revalidatePath('/game/pokemon')
-      revalidatePath('/game/explore')
-    }
     return result
   } catch (error) {
     console.error('Failed to complete task transaction', error)

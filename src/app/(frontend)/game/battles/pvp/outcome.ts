@@ -1,6 +1,6 @@
 import 'server-only'
 import type { BattleState } from '@/utilities/battle/types'
-import { battles } from '@/data/battles'
+import { getBattleById } from '@/data/battles'
 import { createEconomyRequestId, runEconomyAction } from '@/utilities/economy/transactions'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import { incrementUserActivityResult, registerUserSketchedMove } from '@/utilities/user-state'
@@ -26,7 +26,7 @@ export async function settlePvpOutcome(state: BattleState): Promise<BattleState>
   }, async ({payload, req}) => {
     const next = structuredClone(state)
     const winnerId = next.status === 'won' ? p1Id : next.status === 'lost' ? p2Id : undefined
-    const config = battles.find((battle) => battle.id === next.battleId)
+    const config = getBattleById(next.battleId)
 
     if (config?.pvp_type === 'ranked') {
       const p1 = await payload.findByID({

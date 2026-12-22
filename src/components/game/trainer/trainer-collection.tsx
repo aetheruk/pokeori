@@ -10,6 +10,7 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
 import { getIcon } from '@/data/user'
+import { prefetchRouteIntent } from '@/app/(frontend)/store/game-account-store'
 import { usePokedex } from '@/hooks/usePokedex'
 import { useTCG } from '@/hooks/useTCG'
 import type { DexCollectionSummary } from '@/utilities/dex/collection-summary'
@@ -252,6 +253,9 @@ function CollectionPanel({
           <Link
             href={href}
             data-haptic-manual="true"
+            onPointerEnter={() => prefetchRouteIntent(href)}
+            onFocus={() => prefetchRouteIntent(href)}
+            onPointerDownCapture={() => prefetchRouteIntent(href)}
             onClick={() => triggerHaptic('selection')}
           >
             <span>View {title}</span>

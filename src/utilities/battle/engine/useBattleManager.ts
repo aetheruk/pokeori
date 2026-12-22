@@ -8,8 +8,7 @@ import {
 } from './types'
 import { generateBattleEvents } from './event-generator'
 import { getCombinedImpactDamage } from './impact-group'
-import { useAudio } from '@/context/AudioContext'
-import { tasks } from '@/data/tasks'
+import { useAudioActions } from '@/context/AudioContext'
 import { prependBattleHistory, trimBattleHistory } from '../history'
 import type { BattlePresentationEvent } from '../types'
 
@@ -231,7 +230,7 @@ export function useBattleManager(initialState: BattleState) {
   const [isWaitingForOpponent, setIsWaitingForOpponent] = useState(false)
   const showResultScreenRef = useRef(showResultScreen)
 
-  const { playSfx, playPokemonCry } = useAudio()
+  const { playSfx, playPokemonCry } = useAudioActions()
 
   // Queue Refs
   const queueRef = useRef<BattleEvent[]>([])
@@ -408,13 +407,18 @@ export function useBattleManager(initialState: BattleState) {
         setTaskExitModalData(taskExitModals[0])
         setShowTaskExitModal(true)
       } else if (r.tasksCompleted?.length > 0) {
-        const task = r.tasksCompleted.find(
-          (tc: any) => tasks.find((t) => t.id === tc.id)?.exitModal,
+        const completedIds = new Set(
+          r.tasksCompleted.map((tc: any) => String(tc.id)),
         )
-        if (task) {
-          setTaskExitModalData(tasks.find((t) => t.id === task.id)?.exitModal)
-          setShowTaskExitModal(true)
-        }
+        void import('@/data/tasks').then(({ tasks }) => {
+          const matched = tasks.find(
+            (t) => completedIds.has(t.id) && Boolean(t.exitModal),
+          )
+          if (matched?.exitModal) {
+            setTaskExitModalData(matched.exitModal)
+            setShowTaskExitModal(true)
+          }
+        })
       }
       const breakthroughs = r.researchBreakthroughs
       if (Array.isArray(breakthroughs) && breakthroughs.length > 0) {
