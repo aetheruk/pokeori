@@ -329,10 +329,15 @@ function UnifiedUserProvider({
     }
   }, [refreshActiveRoute, router, setSyncError, syncError])
 
-  const resolvedData = useMemo(
-    () => selectFreshestGameData(storeGameData ?? undefined, initialGameData) ?? null,
-    [initialGameData, storeGameData],
-  )
+  // GameLayout supplies only account/story fields, not a full route snapshot.
+  // A newer core RSC read must never replace the assembled domain snapshot,
+  // even for one render before the hydration effect runs. The store reconciles
+  // the incoming account fields by timestamp and retains the loaded domains.
+  // An initial snapshot for a different account must not expose old data.
+  const resolvedData =
+    storeGameData && (!initialGameData || storeGameData.user.id === initialGameData.user.id)
+      ? storeGameData
+      : initialGameData ?? null
   const resolvedUser = resolvedData?.user ?? storeUser ?? initialGameData?.user ?? null
 
   const refreshUser = useCallback(

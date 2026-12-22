@@ -9,11 +9,12 @@ import {
 } from '@/components/game/shared/GamePageSkeleton'
 import { GameSyncNotice } from '@/components/game/shared/GameSyncNotice'
 import { Button } from '@/components/ui/button'
-import { useGameActions } from '@/context/UserContext'
+import { useGameActions, useGameSnapshot } from '@/context/UserContext'
 import { isAuthenticationError } from '@/utilities/auth/session-policy'
 import {
   GAME_DATA_SCOPE_KEYS,
   getPokemonPayloadForScope,
+  isPokemonPayloadSufficient,
   type GameDataScope,
 } from '@/utilities/game-data-scopes'
 
@@ -38,11 +39,13 @@ export function GameDomainGate({
 }) {
   const router = useRouter()
   const { retryRefresh } = useGameActions()
+  const snapshot = useGameSnapshot()
   const requiredDomains = GAME_DATA_SCOPE_KEYS[scope]
   const pokemonPayload = getPokemonPayloadForScope(scope)
 
   const user = useGameAccountStore((s) => s.user)
   const accountId = useGameAccountStore((s) => s.accountId)
+  const accountSnapshot = useGameAccountStore((s) => s.gameData)
   const domainMeta = useGameAccountStore((s) => s.domainMeta)
   const loadedPokemonPayload = useGameAccountStore((s) => s.pokemonPayload)
   const isSyncing = useGameAccountStore((s) => s.isSyncing)
@@ -58,7 +61,7 @@ export function GameDomainGate({
     }
   }, [scope, accountId])
 
-  const { missing, toFetch } = getDomainsToFetch(requiredDomains, {
+  const { toFetch } = getDomainsToFetch(requiredDomains, {
     pokemonPayload,
   })
   const needsFetch = !user || toFetch.length > 0
@@ -85,7 +88,16 @@ export function GameDomainGate({
     }
   }, [accountId, isSyncing, router, syncError, user])
 
-  const ready = Boolean(user) && missing.length === 0 && Boolean(domainMeta)
+  // Gate against the same assembled snapshot the children actually consume,
+  // not an imperative read of potentially newer store state. A core-only
+  // provider fallback (or a different account) is not usable route data.
+  const ready = Boolean(
+    user && snapshot && snapshot === accountSnapshot &&
+    snapshot.user.id === accountId &&
+    requiredDomains.every((domain) => Boolean(domainMeta[domain])) &&
+    (!requiredDomains.includes('pokemon') ||
+      isPokemonPayloadSufficient(loadedPokemonPayload, pokemonPayload)),
+  )
 
   if (!ready) {
     if (syncError && !isSyncing && !isAuthenticationError(syncError)) {
