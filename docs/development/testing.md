@@ -203,3 +203,5 @@ PERF_GATE=1 node scripts/compare-paired-menus.cjs /tmp/pokeori-pairs.jsonl basel
 The gate fails for errored samples, fewer than three valid pairs or a median paired slowdown above both 10% of the baseline and 25 ms. Inspect the request counts, server timing and render tail in the local report. Keep raw traces and authenticated fixtures out of git. Run the fixture cleanup after testing.
 
 Run `bun test tests/phase11.test.ts` for phase 11 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase12.test.ts` for phase 12 regression coverage. This is included in `bun run perf:check`.

@@ -11,7 +11,7 @@ import {
   type TimingSimulation,
 } from './timing-arcade'
 import type { SurfObstacleConfig } from '@/data/games/surf/types'
-import { ALPHA_CHANCE } from '@/utilities/pokemon/alpha'
+import { ALPHA_CHANCE } from '@/utilities/pokemon/alpha-chance'
 import {
   resolveGeneratedPokemonRarity,
   resolveRarityChances,

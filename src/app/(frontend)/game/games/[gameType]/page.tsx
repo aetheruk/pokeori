@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { isArcadeGameType } from '@/utilities/research/arcade-authority'
 import { GameClient } from './game-client'
 import { getBattleBetsState } from '@/app/(frontend)/game/games/battle-bets-actions'
 import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
@@ -222,9 +223,10 @@ export default async function GamePage({
     )
   }
 
+  const scope = isArcadeGameType(gameType) ? 'core' : 'inventory'
   const [state, initialGameData] = await Promise.all([
     getGameState(),
-    getGameRouteData('inventory'),
+    getGameRouteData(scope),
   ])
   if (!initialGameData) redirect('/auth')
   if (!state) redirect('/game/explore')
@@ -238,7 +240,7 @@ export default async function GamePage({
 
   return (
     <GameRouteDataBoundary
-      scope="inventory"
+      scope={scope}
       initialGameData={initialGameData}
       allowDuringTakeover
     >

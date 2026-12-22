@@ -4,7 +4,7 @@ import { DoorOpen } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { Button } from '@/components/ui/button'
 import type { SnakeGameConfig, SnakePosition } from '@/data/games/snake/types'
@@ -26,7 +26,7 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
   const pressedKeysRef = useRef(new Set<string>())
   const headingRef = useRef(normalizeAngle(settings.initialHeading))
   const targetHeadingRef = useRef(normalizeAngle(settings.initialHeading))
-  const session = useArcadeSession('snake', encounter, actions, { inputForTick: (simulation) => {
+  const session = useArcadeSession('snake', encounter, actions, { initialState, inputForTick: (simulation) => {
     const state = simulation.trajectory
     if (!state) return []
     const keyboard = getSnakeKeyboardHeading(pressedKeysRef.current)

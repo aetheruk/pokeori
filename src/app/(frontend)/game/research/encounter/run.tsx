@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
@@ -16,9 +16,10 @@ interface RunGameProps {
   actions?: Parameters<typeof useArcadeSession>[2]
 }
 
-export function RunGame({ encounter, actions }: RunGameProps) {
+export function RunGame({ encounter, initialState, actions }: RunGameProps) {
   useGameMusic(encounter)
   const session = useArcadeSession('run', encounter, actions, {
+    initialState,
     publishEveryTicks: 6,
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session

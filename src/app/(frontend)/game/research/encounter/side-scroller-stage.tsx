@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import {
   getRegionTimeZone,
   getTimeZoneClockTime,
-} from '@/utilities/requirements'
+} from '@/utilities/requirements/region-time'
 
 const STAGE_SIZE = 600
 const TAP_DISTANCE_PX = 24
