@@ -51,6 +51,12 @@ import {
 } from 'react'
 import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
+import {
+  MAIN_BOX_CACHE_KEY,
+  POKEMON_BOX_STALE_MS,
+  useGameAccountStore,
+} from '@/app/(frontend)/store/game-account-store'
+import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
@@ -132,10 +138,20 @@ type InitialPokemonBoxState = {
   readStartedAt?: string
 }
 
+const EMPTY_BOX_STATE: InitialPokemonBoxState = {
+  docs: [],
+  hasNextPage: false,
+  nextPage: null,
+  eggs: [],
+  totalPokemonCount: 0,
+  battleTeam: [],
+  companion: null,
+}
+
 export function PokemonList({
   initialBoxState,
 }: {
-  initialBoxState: InitialPokemonBoxState
+  initialBoxState?: InitialPokemonBoxState
 }) {
   const { user, gameData, refreshUser } = useUser()
   const router = useRouter()
@@ -147,7 +163,51 @@ export function PokemonList({
     itemToUse?.effects?.maximizeOneIv || itemToUse?.effects?.fusePokemon,
   )
 
-  const [isPanelExpanded, setIsPanelExpanded] = useState(false)
+  // Read cached box state synchronously on client revisits (when initialBoxState
+  // is not explicitly supplied by a test fixture).
+  const initialCachedBox = useRef(
+    initialBoxState ? null : useGameAccountStore.getState().pokemonBox,
+  ).current
+  const resolvedInitialBox = useMemo<InitialPokemonBoxState>(() => {
+    if (initialBoxState) return initialBoxState
+    if (!initialCachedBox) return EMPTY_BOX_STATE
+    const pageKey = initialCachedBox.selectedBoxId ?? MAIN_BOX_CACHE_KEY
+    const cachedPage =
+      initialCachedBox.byBoxId[pageKey] ??
+      initialCachedBox.byBoxId[MAIN_BOX_CACHE_KEY]
+    return {
+      docs: cachedPage?.docs ?? [],
+      hasNextPage: cachedPage?.hasNextPage ?? false,
+      nextPage: cachedPage?.nextPage ?? null,
+      eggs: initialCachedBox.eggs,
+      totalPokemonCount: initialCachedBox.totalPokemonCount,
+      battleTeam: initialCachedBox.battleTeam,
+      companion: initialCachedBox.companion,
+      readStartedAt: initialCachedBox.readStartedAt,
+    }
+  }, [initialBoxState, initialCachedBox])
+
+  const [hasLoadedBox, setHasLoadedBox] = useState(
+    Boolean(initialBoxState || initialCachedBox),
+  )
+  const [isPanelExpanded, setIsPanelExpandedState] = useState(
+    () =>
+      initialBoxState
+        ? false
+        : useGameAccountStore.getState().tabUi.pokemon.isPanelExpanded,
+  )
+  const setIsPanelExpanded = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setIsPanelExpandedState((prev) => {
+        const value = typeof next === 'function' ? next(prev) : next
+        if (!initialBoxState) {
+          useGameAccountStore.getState().setPokemonUi({ isPanelExpanded: value })
+        }
+        return value
+      })
+    },
+    [initialBoxState],
+  )
   const [isBattleTeamManagerOpen, setBattleTeamManagerVisible] = useState(false)
   const [TeamManager, setTeamManager] = useState<typeof GridAdventurePartyManager | null>(null)
   const managerLoading = useRef(false)
@@ -182,23 +242,25 @@ export function PokemonList({
   )
 
   const [pokemonList, setPokemonList] = useState<Pokemon[]>(
-    initialBoxState.docs,
+    resolvedInitialBox.docs,
   )
-  const [eggs, setEggs] = useState<BoxEgg[]>(initialBoxState.eggs)
+  const [eggs, setEggs] = useState<BoxEgg[]>(resolvedInitialBox.eggs)
   const [hatchingEggId, setHatchingEggId] = useState<string | null>(null)
   const [eggHatchResult, setEggHatchResult] = useState<any | null>(null)
   const [eggHatchAnimation, setEggHatchAnimation] = useState<any | null>(null)
   const [battleTeam, setBattleTeam] = useState<Pokemon[]>(
-    initialBoxState.battleTeam,
+    resolvedInitialBox.battleTeam,
   )
   const [companion, setCompanion] = useState<Pokemon | null>(
-    initialBoxState.companion,
+    resolvedInitialBox.companion,
   )
 
-  const [hasNextPage, setHasNextPage] = useState(initialBoxState.hasNextPage)
-  const [nextPage, setNextPage] = useState(initialBoxState.nextPage ?? null)
+  const [hasNextPage, setHasNextPage] = useState(resolvedInitialBox.hasNextPage)
+  const [nextPage, setNextPage] = useState(resolvedInitialBox.nextPage ?? null)
   const [loading, setLoading] = useState(false)
-  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null)
+  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(
+    initialBoxState ? null : (initialCachedBox?.selectedBoxId ?? null),
+  )
   const [openingBox, setOpeningBox] = useState<{ id: string | null } | null>(null)
   const [boxReadError, setBoxReadError] = useState<
     { type: 'select'; boxId: string | null } | { type: 'page' | 'initial' } | null
@@ -207,7 +269,9 @@ export function PokemonList({
   const activeBoxRead = useRef<number | null>(null)
   const activeBoxController = useRef<AbortController | null>(null)
   const [initialRetry, setInitialRetry] = useState(0)
-  const desiredBoxId = useRef<string | null>(null)
+  const desiredBoxId = useRef<string | null>(
+    initialBoxState ? null : (initialCachedBox?.selectedBoxId ?? null),
+  )
   const boxWriteVersion = useRef(0)
   const [isCreatingBox, setIsCreatingBox] = useState(false)
   const [isRenamingBox, setIsRenamingBox] = useState(false)
@@ -249,22 +313,84 @@ export function PokemonList({
   const longPressTriggeredRef = useRef(false)
   const longPressStartRef = useRef<{ x: number; y: number } | null>(null)
   const [totalPokemonCount, setTotalPokemonCount] = useState(
-    initialBoxState.totalPokemonCount,
+    resolvedInitialBox.totalPokemonCount,
   )
 
+  // Persist live box state into the account-scoped store so returning from
+  // another tab renders the player's current box, pagination, and roster on frame 1.
+  useEffect(() => {
+    if (initialBoxState || !hasLoadedBox) return
+    const store = useGameAccountStore.getState()
+    const key = selectedBoxId ?? MAIN_BOX_CACHE_KEY
+    if (!store.pokemonBox) {
+      store.setPokemonBoxInitialState({
+        docs: pokemonList,
+        hasNextPage,
+        nextPage,
+        eggs,
+        totalPokemonCount,
+        battleTeam,
+        companion,
+      })
+      return
+    }
+    store.patchPokemonBox((prev) => ({
+      ...prev,
+      selectedBoxId,
+      battleTeam,
+      companion,
+      eggs,
+      totalPokemonCount,
+      byBoxId: {
+        ...prev.byBoxId,
+        [key]: {
+          docs: pokemonList,
+          hasNextPage,
+          nextPage,
+          loadedAt: prev.byBoxId[key]?.loadedAt ?? Date.now(),
+        },
+      },
+    }))
+  }, [
+    battleTeam,
+    companion,
+    eggs,
+    hasLoadedBox,
+    hasNextPage,
+    initialBoxState,
+    nextPage,
+    pokemonList,
+    selectedBoxId,
+    totalPokemonCount,
+  ])
+
   // The box is separate from the scoped user snapshot. Reconcile a prefetched
-  // box on entry without clearing the grid or overwriting edits/pagination that
-  // the player has made while the request was in flight.
+  // or stale cached box on entry without clearing the grid or overwriting
+  // edits/pagination that the player has made while the request was in flight.
   const reconcileInitialBox = useEffectEvent(
     (fresh: InitialPokemonBoxState) => {
+      if (!initialBoxState) {
+        useGameAccountStore.getState().setPokemonBoxInitialState(fresh)
+      }
+      if (!hasLoadedBox) {
+        setPokemonList(fresh.docs)
+        setEggs(fresh.eggs)
+        setBattleTeam(fresh.battleTeam)
+        setCompanion(fresh.companion)
+        setHasNextPage(fresh.hasNextPage)
+        setNextPage(fresh.nextPage ?? null)
+        setTotalPokemonCount(fresh.totalPokemonCount)
+        setHasLoadedBox(true)
+        return
+      }
       if (
         selectedBoxId !== null ||
         loading ||
-        pokemonList !== initialBoxState.docs ||
-        eggs !== initialBoxState.eggs ||
-        battleTeam !== initialBoxState.battleTeam ||
-        companion !== initialBoxState.companion ||
-        totalPokemonCount !== initialBoxState.totalPokemonCount
+        pokemonList !== resolvedInitialBox.docs ||
+        eggs !== resolvedInitialBox.eggs ||
+        battleTeam !== resolvedInitialBox.battleTeam ||
+        companion !== resolvedInitialBox.companion ||
+        totalPokemonCount !== resolvedInitialBox.totalPokemonCount
       )
         return
 
@@ -279,11 +405,23 @@ export function PokemonList({
   )
 
   useEffect(() => {
-    if (
-      initialRetry === 0 &&
-      isFreshServerSnapshot(initialBoxState.readStartedAt)
-    ) {
-      return
+    if (initialRetry === 0) {
+      if (
+        initialBoxState &&
+        isFreshServerSnapshot(initialBoxState.readStartedAt)
+      ) {
+        return
+      }
+      if (!initialBoxState) {
+        const cached = useGameAccountStore.getState().pokemonBox
+        if (
+          cached &&
+          !cached.dirty &&
+          Date.now() - cached.loadedAt < POKEMON_BOX_STALE_MS
+        ) {
+          return
+        }
+      }
     }
     const controller = new AbortController()
     const request = boxReads.begin()
@@ -298,7 +436,7 @@ export function PokemonList({
         }
       })
     return () => controller.abort()
-  }, [boxReads, initialBoxState.readStartedAt, initialRetry])
+  }, [boxReads, initialBoxState, initialRetry])
 
   useEffect(() => () => activeBoxController.current?.abort(), [])
 
@@ -1262,6 +1400,9 @@ export function PokemonList({
     bulkReleaseIds.length > 0 && bulkReleaseIds.length >= totalPokemonCount
 
   if (!user) return null
+  if (!hasLoadedBox && !boxReadError) {
+    return <GamePageSkeleton variant="pokemon" />
+  }
 
   return (
     <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">

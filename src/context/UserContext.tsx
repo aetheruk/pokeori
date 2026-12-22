@@ -6,15 +6,21 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from 'react'
 import type { User } from '@/payload-types'
 import { useRouter } from 'next/navigation'
 import useSWR, { useSWRConfig } from 'swr'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { useInventoryStore } from '@/app/(frontend)/store/inventory-store'
 
 import type { RequirementData } from '@/utilities/requirements'
 import { useGameDataScope } from '@/hooks/use-game-data-scope'
-import type { GameDataScope } from '@/utilities/game-data-scopes'
+import {
+  GAME_DATA_SCOPE_KEYS,
+  getPokemonPayloadForScope,
+  type GameDataScope,
+} from '@/utilities/game-data-scopes'
 import {
   selectFreshestGameData,
   shouldRevalidateSnapshotOnMount,
@@ -44,6 +50,8 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined)
 
+const FOCUS_DEDUPE_MS = 5_000
+
 const fetcher = async (url: string) => {
   const res = await fetch(url, {
     credentials: 'include',
@@ -63,6 +71,280 @@ const fetcher = async (url: string) => {
 }
 
 export function UserProvider({
+  children,
+  initialUser,
+  initialGameData,
+  scopeOverride,
+  mode = 'scoped',
+  revalidateOnFocus = true,
+  refreshInterval = 5 * 60 * 1000,
+}: {
+  children: React.ReactNode
+  initialUser?: User | null
+  initialGameData?: RequirementData | null
+  scopeOverride?: GameDataScope
+  mode?: 'scoped' | 'unified'
+  revalidateOnFocus?: boolean
+  refreshInterval?: number
+}) {
+  if (mode === 'unified') {
+    return (
+      <UnifiedUserProvider
+        initialGameData={initialGameData}
+        revalidateOnFocus={revalidateOnFocus}
+        refreshInterval={refreshInterval}
+      >
+        {children}
+      </UnifiedUserProvider>
+    )
+  }
+
+  return (
+    <ScopedUserProvider
+      initialUser={initialUser}
+      initialGameData={initialGameData}
+      scopeOverride={scopeOverride}
+      revalidateOnFocus={revalidateOnFocus}
+      refreshInterval={refreshInterval}
+    >
+      {children}
+    </ScopedUserProvider>
+  )
+}
+
+function UnifiedUserProvider({
+  children,
+  initialGameData,
+  revalidateOnFocus = true,
+  refreshInterval = 5 * 60 * 1000,
+}: {
+  children: React.ReactNode
+  initialGameData?: RequirementData | null
+  revalidateOnFocus?: boolean
+  refreshInterval?: number
+}) {
+  const router = useRouter()
+  const routeScope = useGameDataScope()
+  const { mutate: globalMutate } = useSWRConfig()
+  const lastFocusSyncRef = useRef(0)
+
+  const storeUser = useGameAccountStore((s) => s.user)
+  const storeGameData = useGameAccountStore((s) => s.gameData)
+  const isSyncing = useGameAccountStore((s) => s.isSyncing)
+  const syncError = useGameAccountStore((s) => s.syncError)
+  const hydrateSnapshot = useGameAccountStore((s) => s.hydrateSnapshot)
+  const ensureDomains = useGameAccountStore((s) => s.ensureDomains)
+  const markDomainsDirty = useGameAccountStore((s) => s.markDomainsDirty)
+  const applyConfirmedReceipt = useGameAccountStore((s) => s.applyConfirmedReceipt)
+  const storeSetUser = useGameAccountStore((s) => s.setUser)
+  const storeUpdateUser = useGameAccountStore((s) => s.updateUser)
+  const setSyncError = useGameAccountStore((s) => s.setSyncError)
+
+  // Seed initial core account data from GameLayout immediately into the store.
+  useEffect(() => {
+    if (!initialGameData) return
+    hydrateSnapshot(initialGameData, { domains: ['storyState'] })
+  }, [hydrateSnapshot, initialGameData])
+
+  // If the shell mounted with no server snapshot (or an older prefetched one)
+  // and no route gate is handling it, ensure at least core account data loads.
+  useEffect(() => {
+    if (storeUser) return
+    if (initialGameData && !shouldRevalidateSnapshotOnMount(initialGameData)) {
+      return
+    }
+    const domains = GAME_DATA_SCOPE_KEYS[routeScope]
+    const pokemonPayload = getPokemonPayloadForScope(routeScope)
+    void ensureDomains(domains, { pokemonPayload }).catch(() => {})
+  }, [ensureDomains, initialGameData, routeScope, storeUser])
+
+  const refreshActiveRoute = useCallback(
+    async (force = true, invalidates?: GameDataKeys[]) => {
+      if (invalidates) {
+        markDomainsDirty(invalidates)
+      } else if (force) {
+        markDomainsDirty()
+      }
+
+      const activeDomains = GAME_DATA_SCOPE_KEYS[routeScope]
+      const pokemonPayload = getPokemonPayloadForScope(routeScope)
+
+      let domainsToFetch: GameDataKeys[]
+      if (invalidates && invalidates.length > 0) {
+        const invalidateSet = new Set<GameDataKeys>(invalidates)
+        if (invalidateSet.has('completedTasks')) invalidateSet.add('storyState')
+        const overlap = activeDomains.filter((d) => invalidateSet.has(d))
+        domainsToFetch = overlap.length > 0 ? overlap : ['storyState']
+      } else {
+        domainsToFetch = [...activeDomains]
+      }
+
+      const refreshed = await ensureDomains(domainsToFetch, {
+        pokemonPayload,
+        force: true,
+      })
+
+      if (refreshed) {
+        await globalMutate(
+          (key) => typeof key === 'string' && key.startsWith('/api/game/sync?'),
+          (cached: RequirementData | undefined) =>
+            mergeRefreshedAccount(cached, refreshed),
+          { revalidate: false },
+        )
+      }
+      void globalMutate((key) => isAffectedGameScope(key, invalidates))
+      return refreshed
+    },
+    [ensureDomains, globalMutate, markDomainsDirty, routeScope],
+  )
+
+  // Single focus + interval revalidation for the active main route.
+  useEffect(() => {
+    if (!revalidateOnFocus) return
+    const onFocus = () => {
+      if (document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastFocusSyncRef.current < FOCUS_DEDUPE_MS) return
+      lastFocusSyncRef.current = now
+      const domains = GAME_DATA_SCOPE_KEYS[routeScope]
+      const pokemonPayload = getPokemonPayloadForScope(routeScope)
+      void ensureDomains(domains, { pokemonPayload, force: true }).catch(() => {})
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [ensureDomains, revalidateOnFocus, routeScope])
+
+  useEffect(() => {
+    if (!refreshInterval || refreshInterval <= 0) return
+    const id = setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      const domains = GAME_DATA_SCOPE_KEYS[routeScope]
+      const pokemonPayload = getPokemonPayloadForScope(routeScope)
+      void ensureDomains(domains, { pokemonPayload, force: true }).catch(() => {})
+    }, refreshInterval)
+    return () => clearInterval(id)
+  }, [ensureDomains, refreshInterval, routeScope])
+
+  // Confirm apparent auth failures before leaving the current game screen.
+  useEffect(() => {
+    if (!syncError || !isAuthenticationError(syncError)) return
+
+    let cancelled = false
+
+    const confirmAuthenticationLoss = async () => {
+      try {
+        const response = await fetch('/api/auth/check', {
+          method: 'POST',
+          credentials: 'include',
+          cache: 'no-store',
+        })
+
+        if (cancelled) return
+
+        if (response.ok) {
+          setSyncError(null)
+          void refreshActiveRoute(true).catch(() => {})
+          return
+        }
+
+        if (response.status !== 401) {
+          console.error(
+            `Unable to confirm authentication after game sync returned ${syncError instanceof ApiResponseError ? syncError.status : 'unknown'}`,
+          )
+          return
+        }
+
+        useGameAccountStore.getState().resetForAccount(null)
+        router.replace('/auth')
+      } catch (authCheckError) {
+        console.error(
+          'Unable to confirm authentication after game sync failed',
+          authCheckError,
+        )
+      }
+    }
+
+    void confirmAuthenticationLoss()
+
+    return () => {
+      cancelled = true
+    }
+  }, [refreshActiveRoute, router, setSyncError, syncError])
+
+  const resolvedData = useMemo(
+    () => selectFreshestGameData(storeGameData ?? undefined, initialGameData) ?? null,
+    [initialGameData, storeGameData],
+  )
+  const resolvedUser = resolvedData?.user ?? storeUser ?? initialGameData?.user ?? null
+
+  const refreshUser = useCallback(
+    async (skipRouterRefresh = true, invalidates?: GameDataKeys[]) => {
+      const refreshedData = await refreshActiveRoute(true, invalidates)
+      if (skipRouterRefresh === false) {
+        router.refresh()
+      }
+      return refreshedData
+    },
+    [refreshActiveRoute, router],
+  )
+
+  const applyConfirmedResources = useCallback(
+    async (confirmed: ConfirmedGameResources) => {
+      applyConfirmedReceipt(confirmed)
+      const receiptKey = `game-resource-receipt:${confirmed.userId}`
+      await globalMutate(
+        receiptKey,
+        (previous: ConfirmedGameResources[] = []) => {
+          if (previous.some((entry) => isSameGameResourceReceipt(entry, confirmed))) {
+            return previous
+          }
+          return [...previous, confirmed]
+            .sort((a, b) => Date.parse(a.confirmedAt) - Date.parse(b.confirmedAt))
+            .slice(-16)
+        },
+        { revalidate: false },
+      )
+    },
+    [applyConfirmedReceipt, globalMutate],
+  )
+
+  const hasRefreshError = Boolean(
+    resolvedData && syncError && !isAuthenticationError(syncError),
+  )
+  const retryRefresh = useCallback(
+    () => refreshActiveRoute(true),
+    [refreshActiveRoute],
+  )
+
+  const value = useMemo<UserContextType>(
+    () => ({
+      user: resolvedUser,
+      gameData: resolvedData,
+      setUser: storeSetUser,
+      refreshUser,
+      updateUserContext: storeUpdateUser,
+      isLoading: isSyncing && !resolvedData,
+      applyConfirmedResources,
+      hasRefreshError,
+      retryRefresh,
+    }),
+    [
+      resolvedUser,
+      resolvedData,
+      storeSetUser,
+      refreshUser,
+      storeUpdateUser,
+      isSyncing,
+      applyConfirmedResources,
+      hasRefreshError,
+      retryRefresh,
+    ],
+  )
+
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>
+}
+
+function ScopedUserProvider({
   children,
   initialUser,
   initialGameData,
@@ -88,6 +370,22 @@ export function UserProvider({
     [initialGameData],
   )
 
+  // Mirror scoped sub-route updates into the unified account store when the
+  // active account matches, so returning to a main tab stays immediately warm.
+  const mirrorToUnifiedStore = useCallback(
+    (snapshot: RequirementData | undefined) => {
+      if (!snapshot?.user?.id) return
+      const store = useGameAccountStore.getState()
+      if (store.accountId && store.accountId === snapshot.user.id) {
+        store.hydrateSnapshot(snapshot, {
+          domains: GAME_DATA_SCOPE_KEYS[scope],
+          pokemonPayload: getPokemonPayloadForScope(scope),
+        })
+      }
+    },
+    [scope],
+  )
+
   // Use SWR for data fetching with automatic revalidation
   const { data, error, isLoading, mutate } = useSWR<RequirementData>(
     syncUrl,
@@ -100,6 +398,7 @@ export function UserProvider({
       shouldRetryOnError: (refreshError) =>
         !isAuthenticationError(refreshError),
       onSuccess: (freshData) => {
+        mirrorToUnifiedStore(freshData)
         if (scope === 'core') return
         void globalMutate(
           '/api/game/sync?scope=core',
@@ -131,6 +430,7 @@ export function UserProvider({
   // network request so cross-scope account propagation and revisits stay warm.
   useEffect(() => {
     if (!initialGameData || revalidateOnMount) return
+    mirrorToUnifiedStore(initialGameData)
     void mutate(
       (current) => selectFreshestGameData(current, initialGameData),
       { revalidate: false },
@@ -142,7 +442,7 @@ export function UserProvider({
         { revalidate: false },
       )
     }
-  }, [globalMutate, initialGameData, mutate, revalidateOnMount, scope])
+  }, [globalMutate, initialGameData, mirrorToUnifiedStore, mutate, revalidateOnMount, scope])
 
   const baseData = useMemo(
     () => selectFreshestGameData(data, initialGameData),
@@ -250,8 +550,13 @@ export function UserProvider({
 
   const refreshUser = useCallback(
     async (skipRouterRefresh = true, invalidates?: GameDataKeys[]) => {
+      const store = useGameAccountStore.getState()
+      if (store.accountId && baseData?.user?.id === store.accountId) {
+        store.markDomainsDirty(invalidates)
+      }
       const refreshedData = await mutate()
       if (refreshedData) {
+        mirrorToUnifiedStore(refreshedData)
         await globalMutate(
           (key) => typeof key === 'string' && key.startsWith('/api/game/sync?') && key !== syncUrl,
           (cached: RequirementData | undefined) => mergeRefreshedAccount(cached, refreshedData),
@@ -268,11 +573,15 @@ export function UserProvider({
       }
       return refreshedData
     },
-    [globalMutate, mutate, router, syncUrl],
+    [baseData?.user?.id, globalMutate, mirrorToUnifiedStore, mutate, router, syncUrl],
   )
 
   const applyConfirmedResources = useCallback(async (confirmed: ConfirmedGameResources) => {
     if (!receiptKey || confirmed.userId !== baseData?.user.id) return
+    const store = useGameAccountStore.getState()
+    if (store.accountId === confirmed.userId) {
+      store.applyConfirmedReceipt(confirmed)
+    }
     await globalMutate(
       receiptKey,
       (previous: ConfirmedGameResources[] = []) => {
