@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import type { RequirementData } from '@/utilities/requirements'
-import { selectFreshestGameData } from '@/utilities/game-data-snapshot'
+import {
+  isFreshServerSnapshot,
+  selectFreshestGameData,
+  shouldRevalidateSnapshotOnMount,
+} from '@/utilities/game-data-snapshot'
 
 function snapshot(updatedAt: string, marker: string) {
   return {
@@ -81,5 +85,30 @@ describe('game data snapshot selection', () => {
     )
 
     expect(selectFreshestGameData(cached, server)).toBe(cached)
+  })
+
+  test('treats recent server reads as fresh and older prefetches or skewed timestamps as stale', () => {
+    const now = Date.parse('2026-12-22T10:00:10.000Z')
+    expect(isFreshServerSnapshot('2026-12-22T10:00:09.500Z', now)).toBe(true)
+    expect(isFreshServerSnapshot('2026-12-22T10:00:05.000Z', now)).toBe(true)
+    expect(isFreshServerSnapshot('2026-12-22T10:00:04.999Z', now)).toBe(false)
+    expect(isFreshServerSnapshot('2026-12-22T10:00:11.500Z', now)).toBe(true)
+    expect(isFreshServerSnapshot('2026-12-22T10:00:15.000Z', now)).toBe(false)
+    expect(isFreshServerSnapshot(undefined, now)).toBe(false)
+    expect(isFreshServerSnapshot('not-a-date', now)).toBe(false)
+
+    const freshSnapshot = {
+      readStartedAt: '2026-12-22T10:00:09.000Z',
+      snapshotAt: '2026-12-22T10:00:09.200Z',
+      user: { id: 'user-1', updatedAt: '2026-12-22T09:00:00.000Z' },
+    } as unknown as RequirementData
+    const stalePrefetch = {
+      snapshotAt: '2026-12-22T09:59:00.000Z',
+      user: { id: 'user-1', updatedAt: '2026-12-22T09:00:00.000Z' },
+    } as unknown as RequirementData
+
+    expect(shouldRevalidateSnapshotOnMount(freshSnapshot, now)).toBe(false)
+    expect(shouldRevalidateSnapshotOnMount(stalePrefetch, now)).toBe(true)
+    expect(shouldRevalidateSnapshotOnMount(null, now)).toBe(true)
   })
 })

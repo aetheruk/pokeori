@@ -13,6 +13,38 @@ function getSnapshotTimestamp(data?: RequirementData | null) {
   return Date.parse(value)
 }
 
+export const FRESH_SERVER_SNAPSHOT_MAX_AGE_MS = 5_000
+const FRESH_SERVER_SNAPSHOT_FUTURE_SKEW_MS = 2_000
+
+/**
+ * Returns true when a server read timestamp is recent enough that mounting a
+ * freshly rendered RSC route does not need an immediate duplicate /api/game/sync
+ * or /api/game/box request. Older prefetched payloads (or skewed clocks outside
+ * the narrow window) fall back to background revalidation.
+ */
+export function isFreshServerSnapshot(
+  timestamp?: string | null,
+  nowMs = Date.now(),
+  maxAgeMs = FRESH_SERVER_SNAPSHOT_MAX_AGE_MS,
+): boolean {
+  if (!timestamp) return false
+  const parsed = Date.parse(timestamp)
+  if (!Number.isFinite(parsed)) return false
+  const ageMs = nowMs - parsed
+  return ageMs >= -FRESH_SERVER_SNAPSHOT_FUTURE_SKEW_MS && ageMs <= maxAgeMs
+}
+
+export function shouldRevalidateSnapshotOnMount(
+  serverSnapshot?: RequirementData | null,
+  nowMs = Date.now(),
+): boolean {
+  if (!serverSnapshot) return true
+  return !isFreshServerSnapshot(
+    serverSnapshot.readStartedAt ?? serverSnapshot.snapshotAt,
+    nowMs,
+  )
+}
+
 export function selectFreshestGameData(
   cachedData?: RequirementData,
   serverSnapshot?: RequirementData | null,

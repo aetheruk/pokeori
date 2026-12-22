@@ -14,7 +14,7 @@ import React, {
 } from 'react'
 import { useGameUserData } from '@/hooks/useGameUserData'
 import { useUser } from '@/context/UserContext'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
 import { cn } from '@/lib/utils'
@@ -60,15 +60,9 @@ import {
 
 // Modals
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
-import { EggHatchOverlay } from '@/app/(frontend)/game/pokemon/_components/box-egg'
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
 import { TaskEnterDialog } from '@/components/game/task-enter-dialog'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
-import { PvpModal } from '@/app/(frontend)/game/battles/pvp/pvp-modal'
-import { PvpQueueModal } from '@/app/(frontend)/game/battles/pvp/pvp-queue-modal'
-import { TcgPvpModal } from '@/app/(frontend)/game/research/games/tcg-pvp-modal'
-import { DailyRefreshModal } from '@/components/game/modals/DailyRefreshModal'
-import { RivalSelectionDialog } from '@/components/game/rivals/rival-selection-dialog'
 import { getExpeditionReturn } from './expedition-return'
 import { usesDirectChatExit } from './task-result-flow'
 
@@ -111,6 +105,36 @@ const ExploreDetailsModal = lazy(() =>
 
 const ShopModal = lazy(() => import('@/components/game/shops/shop-modal').then((module) => ({ default: module.ShopModal })))
 const VoyageSelectionModal = lazy(() => import('@/components/game/voyages/voyage-selection-modal').then((module) => ({ default: module.VoyageSelectionModal })))
+const EggHatchOverlay = lazy(() =>
+  import('@/app/(frontend)/game/pokemon/_components/box-egg').then((module) => ({
+    default: module.EggHatchOverlay,
+  })),
+)
+const PvpModal = lazy(() =>
+  import('@/app/(frontend)/game/battles/pvp/pvp-modal').then((module) => ({
+    default: module.PvpModal,
+  })),
+)
+const PvpQueueModal = lazy(() =>
+  import('@/app/(frontend)/game/battles/pvp/pvp-queue-modal').then((module) => ({
+    default: module.PvpQueueModal,
+  })),
+)
+const TcgPvpModal = lazy(() =>
+  import('@/app/(frontend)/game/research/games/tcg-pvp-modal').then((module) => ({
+    default: module.TcgPvpModal,
+  })),
+)
+const DailyRefreshModal = lazy(() =>
+  import('@/components/game/modals/DailyRefreshModal').then((module) => ({
+    default: module.DailyRefreshModal,
+  })),
+)
+const RivalSelectionDialog = lazy(() =>
+  import('@/components/game/rivals/rival-selection-dialog').then((module) => ({
+    default: module.RivalSelectionDialog,
+  })),
+)
 
 function ExploreDialogLoading() {
   return <p role="status" className="pointer-events-none fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-game-charcoal px-3 py-1 text-sm text-game-cream">Opening…</p>
@@ -329,7 +353,7 @@ function ExploreListContent({
   const currentTitle = isDailies ? 'Tasks & Rewards' : regionData.currentTitle
   const currentMusic = regionData.currentMusic
 
-  const { changeMusic: updateMusic } = useAudio()
+  const { changeMusic: updateMusic } = useAudioActions()
 
   useEffect(() => {
     if (!isSubCategoryLoaded) return
@@ -942,11 +966,13 @@ function ExploreListContent({
       })()}
 
       {actions.taskCutscene?.cutscene === JOHTO_SHADOW_EGG_CUTSCENE.id && (
-        <EggHatchOverlay
-          rarity={JOHTO_SHADOW_EGG_CUTSCENE.rarity}
-          reveal={JOHTO_SHADOW_EGG_CUTSCENE}
-          onComplete={() => void actions.completeTaskCutscene()}
-        />
+        <Suspense fallback={null}>
+          <EggHatchOverlay
+            rarity={JOHTO_SHADOW_EGG_CUTSCENE.rarity}
+            reveal={JOHTO_SHADOW_EGG_CUTSCENE}
+            onComplete={() => void actions.completeTaskCutscene()}
+          />
+        </Suspense>
       )}
 
       <TaskExitDialog
@@ -1121,65 +1147,83 @@ function ExploreListContent({
       )}
 
       {actions.rivalSelectionTask && (
-        <RivalSelectionDialog
-          taskId={actions.rivalSelectionTask.id}
-          open={actions.isRivalSelectionOpen}
-          onOpenChange={(open) => {
-            actions.setIsRivalSelectionOpen(open)
-            if (!open) {
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <RivalSelectionDialog
+            taskId={actions.rivalSelectionTask.id}
+            open={actions.isRivalSelectionOpen}
+            onOpenChange={(open) => {
+              actions.setIsRivalSelectionOpen(open)
+              if (!open) {
+                actions.setRivalSelectionTask(null)
+                actions.setExpeditionEnterModalTaskId(null)
+              }
+            }}
+            onSuccess={async (result) => {
+              const task = actions.rivalSelectionTask
+              const isExpeditionTaskFlow =
+                !!task && actions.expeditionEnterModalTaskId === task.id
+
+              if (isExpeditionTaskFlow) {
+                actions.setSelectedItem(null)
+                actions.setLastCompletedTask(task)
+                actions.setCompletionResult({
+                  success: true,
+                  message: `${result.rivalName || 'Your rival'} was selected.`,
+                  expeditionProgress: result.expeditionProgress,
+                })
+              } else {
+                actions.setSelectedItem(null)
+              }
+
               actions.setRivalSelectionTask(null)
               actions.setExpeditionEnterModalTaskId(null)
-            }
-          }}
-          onSuccess={async (result) => {
-            const task = actions.rivalSelectionTask
-            const isExpeditionTaskFlow =
-              !!task && actions.expeditionEnterModalTaskId === task.id
-
-            if (isExpeditionTaskFlow) {
-              actions.setSelectedItem(null)
-              actions.setLastCompletedTask(task)
-              actions.setCompletionResult({
-                success: true,
-                message: `${result.rivalName || 'Your rival'} was selected.`,
-                expeditionProgress: result.expeditionProgress,
-              })
-            } else {
-              actions.setSelectedItem(null)
-            }
-
-            actions.setRivalSelectionTask(null)
-            actions.setExpeditionEnterModalTaskId(null)
-            refreshUser()
-          }}
-        />
+              refreshUser()
+            }}
+          />
+        </Suspense>
       )}
 
-      <DailyRefreshModal
-        open={showDailyRefresh}
-        onOpenChange={setShowDailyRefresh}
-        onLetsGo={openDailyChallenges}
-      />
+      {showDailyRefresh && (
+        <Suspense fallback={null}>
+          <DailyRefreshModal
+            open={showDailyRefresh}
+            onOpenChange={setShowDailyRefresh}
+            onLetsGo={openDailyChallenges}
+          />
+        </Suspense>
+      )}
 
       {userData?.user && (
         <>
-          <PvpModal
-            open={actions.showPvpModal}
-            onOpenChange={actions.setShowPvpModal}
-            configId={actions.pvpConfigId || ''}
-            userId={userData.user.id}
-          />
-          <PvpQueueModal
-            open={actions.showQueueModal}
-            onOpenChange={actions.setShowQueueModal}
-            configId={actions.pvpConfigId || ''}
-            userId={userData.user.id}
-          />
-          <TcgPvpModal
-            open={actions.showTcgPvpModal}
-            onOpenChange={actions.setShowTcgPvpModal}
-            encounterId={actions.tcgPvpConfigId || ''}
-          />
+          {actions.showPvpModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <PvpModal
+                open={actions.showPvpModal}
+                onOpenChange={actions.setShowPvpModal}
+                configId={actions.pvpConfigId || ''}
+                userId={userData.user.id}
+              />
+            </Suspense>
+          )}
+          {actions.showQueueModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <PvpQueueModal
+                open={actions.showQueueModal}
+                onOpenChange={actions.setShowQueueModal}
+                configId={actions.pvpConfigId || ''}
+                userId={userData.user.id}
+              />
+            </Suspense>
+          )}
+          {actions.showTcgPvpModal && (
+            <Suspense fallback={<ExploreDialogLoading />}>
+              <TcgPvpModal
+                open={actions.showTcgPvpModal}
+                onOpenChange={actions.setShowTcgPvpModal}
+                encounterId={actions.tcgPvpConfigId || ''}
+              />
+            </Suspense>
+          )}
         </>
       )}
     </div>

@@ -45,3 +45,11 @@ export const items: Item[] = [
   ...boosterPackItems,
   ...artisanItems,
 ]
+
+export const itemsById: ReadonlyMap<string, Item> = new Map(
+  items.map((item) => [item.id, item]),
+)
+
+export function getItemById(itemId: string): Item | undefined {
+  return itemsById.get(itemId)
+}

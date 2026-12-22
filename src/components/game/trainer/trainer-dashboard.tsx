@@ -1,19 +1,15 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
+import { TrainerLeveling } from '@/components/game/trainer-leveling'
 const EventStudio = lazy(() =>
   import('@/components/game/events/event-studio').then((module) => ({
     default: module.EventStudio,
   })),
 )
 
-const TrainerLeveling = lazy(() =>
-  import('@/components/game/trainer-leveling').then((module) => ({
-    default: module.TrainerLeveling,
-  })),
-)
 const TrainerSearch = lazy(() =>
   import('@/components/game/trainer/trainer-search').then((module) => ({
     default: module.TrainerSearch,
@@ -68,8 +64,12 @@ import {
 export function TrainerDashboard() {
   const { user, gameData } = useUser()
   const requestedSection = useSearchParams().get('section')
-  const inventory = Object.fromEntries(
-    (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
+  const inventory = useMemo(
+    () =>
+      Object.fromEntries(
+        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
+      ),
+    [gameData?.inventory],
   )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
   const isKidMode = user?.kidMode === true

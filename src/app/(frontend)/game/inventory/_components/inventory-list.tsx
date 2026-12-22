@@ -28,7 +28,7 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
 import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { currencies } from '@/data/currencies'
-import { items } from '@/data/items'
+import { getItemById, items } from '@/data/items'
 import {
   getInventoryDisplayPlacement,
   getInventorySubCategoryLabel,
@@ -428,7 +428,7 @@ export function InventoryList() {
     () =>
       inventory
         .map((invItem) => {
-          const itemDetails = items.find((i) => i.id === invItem.itemId)
+          const itemDetails = getItemById(invItem.itemId)
           if (!itemDetails) {
             return null
           }

@@ -17,7 +17,9 @@ export default async function PokemonPage() {
   return (
     <UserProvider initialGameData={initialGameData} scopeOverride="pokemon-box">
       <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
-        <PokemonList initialBoxState={initialBoxState} />
+        <PokemonList
+          initialBoxState={{ ...initialBoxState, readStartedAt }}
+        />
       </div>
       <GameSyncNotice />
     </UserProvider>

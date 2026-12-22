@@ -77,11 +77,13 @@ function TakeoverActiveProbe({
 export function GameShell({
   children,
   user,
+  initialCoreData,
   initialTakeover = false,
   accountId,
 }: {
   children: React.ReactNode
   user?: User | null
+  initialCoreData?: import('@/utilities/requirements').RequirementData | null
   initialTakeover?: boolean
   accountId?: string
 }) {
@@ -137,7 +139,10 @@ export function GameShell({
     <GameAccountCache accountId={accountId}>
       <UserProvider
         initialUser={user || null}
+        initialGameData={initialCoreData}
         scopeOverride={isRscManagedRoute ? 'core' : undefined}
+        revalidateOnFocus={!isRscManagedRoute}
+        refreshInterval={isRscManagedRoute ? 0 : 5 * 60 * 1000}
       >
         <TakeoverRouteGuard />
         <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />

@@ -15,7 +15,10 @@ import { useInventoryStore } from '@/app/(frontend)/store/inventory-store'
 import type { RequirementData } from '@/utilities/requirements'
 import { useGameDataScope } from '@/hooks/use-game-data-scope'
 import type { GameDataScope } from '@/utilities/game-data-scopes'
-import { selectFreshestGameData } from '@/utilities/game-data-snapshot'
+import {
+  selectFreshestGameData,
+  shouldRevalidateSnapshotOnMount,
+} from '@/utilities/game-data-snapshot'
 import { isAffectedGameScope, mergeRefreshedAccount } from '@/utilities/game-data-invalidation'
 import { isSameGameResourceReceipt, mergeConfirmedGameResources, type ConfirmedGameResources } from '@/utilities/confirmed-game-resources'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
@@ -64,29 +67,46 @@ export function UserProvider({
   initialUser,
   initialGameData,
   scopeOverride,
+  revalidateOnFocus = true,
+  refreshInterval = 5 * 60 * 1000,
 }: {
   children: React.ReactNode
   initialUser?: User | null
   initialGameData?: RequirementData | null
   scopeOverride?: GameDataScope
+  revalidateOnFocus?: boolean
+  refreshInterval?: number
 }) {
   const router = useRouter()
   const routeScope = useGameDataScope()
   const scope = scopeOverride || routeScope
   const setInventory = useInventoryStore((state) => state.setInventory)
+  const { mutate: globalMutate } = useSWRConfig()
   const syncUrl = `/api/game/sync?scope=${scope}`
+  const revalidateOnMount = useMemo(
+    () => shouldRevalidateSnapshotOnMount(initialGameData),
+    [initialGameData],
+  )
 
   // Use SWR for data fetching with automatic revalidation
   const { data, error, isLoading, mutate } = useSWR<RequirementData>(
     syncUrl,
     fetcher,
     {
-      refreshInterval: 5 * 60 * 1000, // Revalidate every 5 minutes
+      refreshInterval,
       dedupingInterval: 5 * 1000,
-      revalidateOnFocus: true,
+      revalidateOnFocus,
       revalidateIfStale: true,
       shouldRetryOnError: (refreshError) =>
         !isAuthenticationError(refreshError),
+      onSuccess: (freshData) => {
+        if (scope === 'core') return
+        void globalMutate(
+          '/api/game/sync?scope=core',
+          (cached: RequirementData | undefined) => mergeRefreshedAccount(cached, freshData),
+          { revalidate: false },
+        )
+      },
       fallbackData:
         initialGameData ||
         (initialUser
@@ -101,11 +121,28 @@ export function UserProvider({
               requirements: { skills: {}, currencies: {}, pokedex: {} },
             } as unknown as RequirementData)
           : undefined),
-      // A fully prefetched route may carry an older server snapshot. Render it
-      // immediately, then reconcile in the background (also on cached revisits).
-      revalidateOnMount: true,
+      // Fresh click-time RSC snapshots skip the immediate duplicate fetch; older
+      // prefetched snapshots render immediately and reconcile in the background.
+      revalidateOnMount,
     },
   )
+
+  // Seed fresh RSC snapshots into SWR's cache without triggering a duplicate
+  // network request so cross-scope account propagation and revisits stay warm.
+  useEffect(() => {
+    if (!initialGameData || revalidateOnMount) return
+    void mutate(
+      (current) => selectFreshestGameData(current, initialGameData),
+      { revalidate: false },
+    )
+    if (scope !== 'core') {
+      void globalMutate(
+        '/api/game/sync?scope=core',
+        (cached: RequirementData | undefined) => mergeRefreshedAccount(cached, initialGameData),
+        { revalidate: false },
+      )
+    }
+  }, [globalMutate, initialGameData, mutate, revalidateOnMount, scope])
 
   const baseData = useMemo(
     () => selectFreshestGameData(data, initialGameData),
@@ -210,8 +247,6 @@ export function UserProvider({
     },
     [mutate, resolvedData],
   )
-
-  const { mutate: globalMutate } = useSWRConfig()
 
   const refreshUser = useCallback(
     async (skipRouterRefresh = true, invalidates?: GameDataKeys[]) => {
