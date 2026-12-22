@@ -31,5 +31,16 @@ const output=keys.map(k=>{
     latestDataBefore:median(matched.map(([x])=>x.latestDataEndMs)),latestDataAfter:median(matched.map(([,y])=>y.latestDataEndMs)),
     renderTailBefore:median(matched.map(([x])=>x.afterLatestDataEndMs)),renderTailAfter:median(matched.map(([,y])=>y.afterLatestDataEndMs))}
 })
+// Opt-in gate for repeated runs of the same synthetic mobile fixture.
+// Require both a meaningful absolute delay and a relative regression.
+if (process.env.PERF_GATE === '1') {
+  if (!output.length || output.some(row =>
+    row.bad || row.pairs < 3 || !Number.isFinite(row.pairedDelta) ||
+    row.pairedDelta > Math.max(25, row.before * 0.1)
+  )) {
+    console.error('Menu regression or insufficient valid measurements')
+    process.exitCode = 1
+  }
+}
 if(process.env.JSON==='1') console.log(JSON.stringify(output,null,2))
 else console.table(metrics==='table'?output.map(({latestDataBefore,latestDataAfter,renderTailBefore,renderTailAfter,...item})=>item):output)

@@ -53,7 +53,7 @@ const menu = [
   {id:'dex',href:'/game/dex',ready:p=>heading(p,/^Pokedex\s*[0-9,]+\/[0-9,]+$/i)},
   {id:'pokedex',href:'/game/pokedex',from:'/game/dex',ready:p=>any(p.locator('[aria-label="Pokédex records"]'),btn(p,/Unknown Pokémon #[0-9]+/))},
   {id:'movedex',href:'/game/movedex',from:'/game/dex',ready:p=>any(heading(p,/^No known TMs yet$|^No moves recorded yet$|^No records match$/),p.locator('section[aria-label$=" list"] button'))},
-  {id:'abilitydex',href:'/game/abilitydex',from:'/game/dex',ready:p=>any(heading(p,/^No registered abilities match$|^No ability records match$/),p.locator('section[aria-label="Ability records"] button'))},
+  {id:'abilitydex',href:'/game/abilitydex',from:'/game/dex',ready:p=>any(heading(p,/^No registered abilities yet$|^No registered abilities match$|^No ability records match$/),p.locator('section[aria-label="Ability records"] button'))},
   {id:'carddex',href:'/game/tcg',from:'/game/dex',ready:p=>any(txt(p,'No binders recorded yet'),txt(p,'No cards match this view'),btn(p,/^Uncollected card, slot [0-9]+$|^View .+ card \S+$/i))},
 ]
 const explore = {id:'explore',href:'/game/explore',ready:p=>shown(p.locator('[data-explore-ready="true"]'))}

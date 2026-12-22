@@ -113,3 +113,15 @@ Actions, navigation, snapshots and collection data have independent subscription
 ## Phase 9 (0.69.170)
 
 Explore domain reads negotiate collection revisions. Numeric entries copy existing rows by index and omissions represent removals. The server still reads authoritative ownership and eligibility on every sync. A process-local cache retains only row digests and indices for up to 50,000 rows or 250 trainers. Missing, expired or mismatched revisions receive a full snapshot. Other Pokémon projections and older clients keep the original format.
+
+## Phase 10 (0.69.171)
+
+See the performance checks in the testing guide for synthetic collection sizes, mobile navigation sampling and route script budgets.
+
+### Isolated Chromium results
+
+The 0.69.171 standalone build passed the enforced CSP and script checks on 11 routes with no page errors. The empty-player Run sample measured 759,036 compressed script bytes, exceeding the historical 641,024-byte limit. The updated ceiling records current behaviour and leaves this size increase visible for investigation. No direct before/after speed comparison was made.
+
+With 160 synthetic Pokémon, desktop Box rendered 18 cards initially and exposed all 160 after scrolling. The inspector returned focus on Escape. There were no sync reads on a fresh revisit. One 60 ms long task occurred during scrolling.
+
+Three mobile samples used 390 × 844 touch Chromium, 2× CPU slowdown, 90 ms latency, 10 Mbps down and 3 Mbps up. Median warm tap-to-usable times were 84 ms for Inventory, 189 ms for Box and 251 ms for Explore. Box and Inventory had zero tracked app requests during all warm samples. Explore still issued route requests. The median cold Explore open took 2,440 ms. These are local harness observations including readiness detection. They do not predict field percentiles.
