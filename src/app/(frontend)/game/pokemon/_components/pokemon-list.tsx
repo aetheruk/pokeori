@@ -1424,7 +1424,7 @@ export function PokemonList({
   }
 
   return (
-    <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
+    <div data-box-ready={hasLoadedBox || undefined} className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
       <PremiumHeader
         title="POKEMON BOX"
         subtitle={`${totalPokemonCount} / ${user?.maxPokemon || 50}`}

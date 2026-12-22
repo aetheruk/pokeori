@@ -217,3 +217,5 @@ After seeding the isolated 160-Pokémon fixture, run
 The 30-minute touch Chromium test repeats Explore, Box, inspection and scrolling.
 Compare retained heap, DOM nodes, listener counts and long tasks after warmup.
 Repeat foreground and background checks on a physical iPhone separately.
+
+Run `bun test tests/phase16.test.ts` for phase 16 regression coverage. This is included in `bun run perf:check`.

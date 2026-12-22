@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GameAccountCache } from './shared/GameAccountCache'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
@@ -79,18 +79,37 @@ export function GameShell({
   user,
   initialCoreData,
   initialTakeover = false,
+  samplePerformance = false,
   accountId,
 }: {
   children: React.ReactNode
   user?: User | null
   initialCoreData?: import('@/utilities/requirements').RequirementData | null
   initialTakeover?: boolean
+  samplePerformance?: boolean
   accountId?: string
 }) {
   const pathname = usePathname()
   const [takeoverActive, setTakeoverActive] = useState(initialTakeover)
   const startupReady = useGameStartupReady()
   useAuthSessionKeepalive()
+
+  const monitor = useRef<ReturnType<typeof import('./performance-monitor').monitorPerformance> | null>(null)
+  useEffect(() => {
+    if (!samplePerformance || !accountId || navigator.doNotTrack === '1' ||
+        ('globalPrivacyControl' in navigator && navigator.globalPrivacyControl) ||
+        Math.random() >= 0.01) return
+    let active = true
+    void import('./performance-monitor').then(({ monitorPerformance }) => {
+      if (active) monitor.current = monitorPerformance()
+    }).catch(() => {})
+    return () => {
+      active = false
+      monitor.current?.stop()
+      monitor.current = null
+    }
+  }, [accountId, samplePerformance])
+  useEffect(() => { monitor.current?.route(pathname) }, [pathname])
 
   useEffect(() => {
     if (initialTakeover) {

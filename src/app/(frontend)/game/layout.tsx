@@ -24,12 +24,14 @@ async function GameContent({
   // Seed the shell takeover and core account state from the server so a player
   // lands directly with navigation wallet/avatar and dark blackout chrome ready.
   let initialTakeover = false
+  let samplePerformance = false
   let accountId: string | undefined
   let initialCoreData: RequirementData | null = null
   try {
     const { payload, user, readStartedAt } = await getGameRequestContext()
     if (user) {
       accountId = user.id
+      samplePerformance = process.env.GAME_PERFORMANCE_SAMPLING === 'true' && !user.kidMode
       initialTakeover = await getSaffronTakeoverForUser(payload, user)
       initialCoreData = buildCoreGameDataForUser(
         user,
@@ -44,6 +46,7 @@ async function GameContent({
   return (
     <GameShell
       user={null}
+      samplePerformance={samplePerformance}
       initialCoreData={initialCoreData}
       accountId={accountId}
       initialTakeover={initialTakeover}
