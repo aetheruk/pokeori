@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { brickBreakerGames } from '@/data/games/brick-breaker'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
+import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
 import type { BrickBreakerGameSettings } from '@/data/games/brick-breaker/types'
 import {
   clampBrickBreakerPaddleX,
@@ -166,7 +169,15 @@ describe('Brick Breaker presentation', () => {
     ).text()
 
     expect(source).toContain('settings.brickPokemonIds[')
-    expect(source).toContain("getPokemonImageUrl(pokemonId, 'sprite')")
+    expect(source).toContain("getBundledPokemonSpriteUrl({ formId: pokemonId, family: 'gen-v' })")
+    expect(source).not.toContain('@/utilities/pokemon/pokedex')
+    for (const game of brickBreakerGames) {
+      for (const formId of game.settings.brickPokemonIds) {
+        expect(getBundledPokemonSpriteUrl({ formId, family: 'gen-v' })).toBe(
+          getPokemonImageUrl(formId, 'sprite'),
+        )
+      }
+    }
     expect(source).toContain(
       ['aspectRatio: `', '$', '{width} / ', '$', '{height}`'].join(''),
     )

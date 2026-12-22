@@ -360,6 +360,7 @@ export function useArcadeSession(
     abandonRef.current = () => save(true)
 
     void (async () => {
+      const setupStarted = performance.now()
       const initial = actions === defaultActions
         ? initialArcadeRound(controlsRef.current?.initialState, encounter.id, gameType, Date.now())
         : null
@@ -389,6 +390,7 @@ export function useArcadeSession(
         alpha: 1,
       }
       setSimulation(round.simulation)
+      window.dispatchEvent(new CustomEvent('pokeori:arcade-setup', { detail: performance.now() - setupStarted }))
       visibility()
     })()
 

@@ -145,3 +145,11 @@ TCG PvP polls return an unchanged marker for matching participant, match ID and 
 ## Phase 15 (0.69.177)
 
 The Box lets the browser skip painting offscreen grid cells without removing focus targets. Arcade frame callbacks stop in hidden documents. Side-scroller image reuse is bounded and failed loads can retry. Disabled audio releases effects and pending cries. PvP countdown updates stay within the clock and resume from the absolute deadline.
+
+## Phase 16 (0.69.178)
+
+Pull requests check the phase tests, types and standalone script budgets using disposable loopback services. Explore and Run have tighter limits after the catalogue and arcade changes.
+
+Optional first-party performance sampling is off by default. Set GAME_PERFORMANCE_SAMPLING=true on the server to sample about 1% of eligible shell mounts. Kid Mode, Do Not Track and Global Privacy Control are excluded. The server rechecks authentication and Kid Mode. Batches contain fixed histograms and the server adds its build version. The game logger omits account and device identifiers, typed input, URLs and exact timings. Use the existing server log retention policy. No new database records or analytics provider are required.
+
+Sum counts by version and metric before deriving percentiles. Each index is the first matching inclusive upper bound in milliseconds (16, 25, 50, 100, 200, 300, 500, 1000, 2000, 4000, then overflow). Batches flush after 60 seconds or on hide and can be dropped. Open Explore includes document startup. The three tab timers run from click through content readiness and a paint opportunity. Sync measures resource duration. Arcade setup covers round initialisation after the monitor loads. Battle frame intervals cover the first ten seconds on entry or resume. Long tasks and interaction event durations depend on browser support. Event Timing has a 16 ms floor and is not a page-level INP measurement.
