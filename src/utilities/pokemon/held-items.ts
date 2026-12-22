@@ -1,4 +1,4 @@
-import { items, type Item, type PokemonStatType } from '@/data/items'
+import { getItemById, items, type Item, type PokemonStatType } from '@/data/items'
 
 export type HeldItemDefinition = Item & {
   heldConfig: NonNullable<Item['heldConfig']>
@@ -17,7 +17,7 @@ export function getHeldItemDefinition(
   itemId: string | null | undefined,
 ): HeldItemDefinition | null {
   if (!itemId) return null
-  const item = items.find((entry) => entry.id === itemId)
+  const item = getItemById(itemId)
   return isHeldItemDefinition(item) ? item : null
 }
 

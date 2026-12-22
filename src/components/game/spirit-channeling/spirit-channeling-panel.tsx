@@ -336,7 +336,7 @@ export function SpiritChannelingPanel() {
       if (result.success && result.summary) {
         setCeremonyState('ghost')
         await sleep(1200)
-        refreshUser()
+        refreshUser(true, ['inventory', 'pokemon', 'pokedex', 'abilityDex', 'completedTasks'])
         setRewardResult({
           success: true,
           message: result.message,

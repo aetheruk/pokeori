@@ -1,10 +1,10 @@
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
 import AbilityDexClient from './abilitydex-client'
 
 export default function AbilityDexPage() {
   return (
-    <GameRouteDataBoundary scope="abilitydex">
+    <GameDomainGate scope="abilitydex" skeleton="dex">
       <AbilityDexClient />
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

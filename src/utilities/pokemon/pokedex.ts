@@ -41,52 +41,100 @@ export interface FlattenedPokemon extends PokemonForm {
   color?: string
 }
 
+let pokemonIndexes: {
+  baseBySpeciesId: Map<string, FlattenedPokemon>
+  bySpeciesIdAndForm: Map<string, FlattenedPokemon>
+  byFormId: Map<string, FlattenedPokemon>
+  speciesIdByFormId: Map<string, number>
+} | null = null
+
+function flattenPokemonForm(
+  species: PokemonData[number],
+  form: PokemonForm,
+): FlattenedPokemon {
+  return {
+    id: form.id,
+    growth_rate: species.growth_rate,
+    height: form.height,
+    weight: form.weight,
+    base_experience: form.base_experience,
+    name: form.name,
+    form: form.form,
+    types: form.types,
+    stats: form.stats,
+    evYield: form.evYield,
+    capture_rate: species.capture_rate,
+    gender_rate: species.gender_rate,
+    has_gender_differences: species.has_gender_differences,
+    is_baby: species.is_baby,
+    is_legendary: species.is_legendary,
+    is_mythical: species.is_mythical,
+    habitat: (species as any).habitat,
+    shape: (species as any).shape,
+    color: (species as any).color,
+  }
+}
+
+function getPokemonIndexes() {
+  if (pokemonIndexes) return pokemonIndexes
+
+  const baseBySpeciesId = new Map<string, FlattenedPokemon>()
+  const bySpeciesIdAndForm = new Map<string, FlattenedPokemon>()
+  const byFormId = new Map<string, FlattenedPokemon>()
+  const speciesIdByFormId = new Map<string, number>()
+
+  for (const species of pokemonData as PokemonData) {
+    const speciesKey = species.id.toString()
+    let baseEntry: FlattenedPokemon | undefined
+    let firstEntry: FlattenedPokemon | undefined
+
+    for (const form of species.forms) {
+      const flattened = flattenPokemonForm(species, form)
+      if (!firstEntry) firstEntry = flattened
+      if (form.form === 'base' && !baseEntry) baseEntry = flattened
+
+      const formNameKey = `${speciesKey}:${form.form}`
+      if (!bySpeciesIdAndForm.has(formNameKey)) {
+        bySpeciesIdAndForm.set(formNameKey, flattened)
+      }
+      if (!byFormId.has(form.id)) {
+        byFormId.set(form.id, flattened)
+      }
+      if (!speciesIdByFormId.has(form.id)) {
+        speciesIdByFormId.set(form.id, species.id)
+      }
+    }
+
+    const defaultEntry = baseEntry ?? firstEntry
+    if (defaultEntry && !baseBySpeciesId.has(speciesKey)) {
+      baseBySpeciesId.set(speciesKey, defaultEntry)
+    }
+  }
+
+  pokemonIndexes = {
+    baseBySpeciesId,
+    bySpeciesIdAndForm,
+    byFormId,
+    speciesIdByFormId,
+  }
+  return pokemonIndexes
+}
+
 /**
  * Get a Pokemon species by ID, optionally filtered by form name
  * If no form name is supplied, returns the base form
  * Returns flattened data structure with species properties moved to top level
  */
-export function getPokemonSpecies(id: string | number, formName?: string): FlattenedPokemon | null {
+export function getPokemonSpecies(
+  id: string | number,
+  formName?: string,
+): FlattenedPokemon | null {
+  const indexes = getPokemonIndexes()
   const speciesId = id.toString()
-  // Search for the species first
-  const species = (pokemonData as PokemonData).find((s) => s.id.toString() === speciesId)
-
-  if (species) {
-    // Find the specific form
-    let form
-    if (formName) {
-      form = species.forms.find((f) => f.form === formName)
-    } else {
-      form = species.forms.find((f) => f.form === 'base') || species.forms[0]
-    }
-
-    if (form) {
-      // Flatten the structure by moving species-level properties to top level
-      return {
-        id: form.id,
-        growth_rate: species.growth_rate,
-        height: form.height,
-        weight: form.weight,
-        base_experience: form.base_experience,
-        name: form.name,
-        form: form.form,
-        types: form.types,
-        stats: form.stats,
-        evYield: form.evYield,
-        capture_rate: species.capture_rate,
-        gender_rate: species.gender_rate,
-        has_gender_differences: species.has_gender_differences,
-        is_baby: species.is_baby,
-        is_legendary: species.is_legendary,
-        is_mythical: species.is_mythical,
-        habitat: (species as any).habitat,
-        shape: (species as any).shape,
-        color: (species as any).color,
-      }
-    }
+  if (formName) {
+    return indexes.bySpeciesIdAndForm.get(`${speciesId}:${formName}`) ?? null
   }
-
-  return null
+  return indexes.baseBySpeciesId.get(speciesId) ?? null
 }
 
 /**
@@ -94,38 +142,7 @@ export function getPokemonSpecies(id: string | number, formName?: string): Flatt
  * Returns flattened data structure with species properties moved to top level
  */
 export function getPokemonForm(id: string | number): FlattenedPokemon | null {
-  const targetId = id.toString()
-  // Search through all species to find the matching form
-  for (const species of pokemonData as PokemonData) {
-    const form = species.forms.find((f) => f.id === targetId)
-
-    if (form) {
-      // Flatten the structure by moving species-level properties to top level
-      return {
-        id: form.id,
-        growth_rate: species.growth_rate,
-        height: form.height,
-        weight: form.weight,
-        base_experience: form.base_experience,
-        name: form.name,
-        form: form.form,
-        types: form.types,
-        stats: form.stats,
-        evYield: form.evYield,
-        capture_rate: species.capture_rate,
-        gender_rate: species.gender_rate,
-        has_gender_differences: species.has_gender_differences,
-        is_baby: species.is_baby,
-        is_legendary: species.is_legendary,
-        is_mythical: species.is_mythical,
-        habitat: (species as any).habitat,
-        shape: (species as any).shape,
-        color: (species as any).color,
-      }
-    }
-  }
-
-  return null
+  return getPokemonIndexes().byFormId.get(id.toString()) ?? null
 }
 
 /**
@@ -216,12 +233,7 @@ export function getByType(type: string): number[] {
  * Get the species ID for a given form ID
  */
 export function getSpeciesIdForForm(formId: string | number): number | null {
-  const targetId = formId.toString()
-  for (const species of pokemonData as PokemonData) {
-    const form = species.forms.find((f) => f.id === targetId)
-    if (form) return species.id
-  }
-  return null
+  return getPokemonIndexes().speciesIdByFormId.get(formId.toString()) ?? null
 }
 
 export default pokemonData

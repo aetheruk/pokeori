@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useRarePokemonLossConfirmation } from '@/components/game/shared/rare-pokemon-loss-confirmation'
 import { checkRequirement } from '@/utilities/requirements'
+import type { GameDataKeys } from '@/utilities/requirements/analysis'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import {
   completeTask,
   type CompleteTaskResult,
@@ -46,10 +48,13 @@ import {
 
 export function useExploreActions(
   userData: RequirementData | null,
-  refreshUser: () => Promise<RequirementData | undefined>,
+  refreshUser: (
+    force?: boolean,
+    invalidates?: GameDataKeys[],
+  ) => Promise<RequirementData | undefined>,
 ) {
   const router = useRouter()
-  const { playSfx, resumeMusic } = useAudio()
+  const { playSfx, resumeMusic } = useAudioActions()
   const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
 
   const [loadingId, setLoadingId] = useState<string | null>(null)
@@ -134,7 +139,13 @@ export function useExploreActions(
     try {
       const result = await completeVoyage(voyageId, crypto.randomUUID())
       if (result.success) {
-        refreshUser()
+        refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(
+            (result as any).rewards || (result as any).summary,
+            { baseDomains: ['inventory', 'completedTasks'] },
+          ),
+        )
         setSelectedItem(null)
         setVoyageRewardResult({ ...result, voyageId })
       } else {
@@ -226,7 +237,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition', 'inventory'])
     } catch (error) {
       toast.error(`Failed to start ${expeditionLabel.toLowerCase()}`)
     } finally {
@@ -247,12 +258,18 @@ export function useExploreActions(
         return
       }
 
+      const rewards = (result as any).rewards || (result as any).summary
       setExpeditionRewardResult({
         ...result,
-        rewards: (result as any).rewards || (result as any).summary,
+        rewards,
         expeditionId,
       })
-      refreshUser()
+      refreshUser(
+        true,
+        deriveInvalidatedDomainsFromRewardSummary(rewards, {
+          baseDomains: ['activeExpedition', 'expeditionResults'],
+        }),
+      )
     } catch (error) {
       toast.error(`Failed to claim ${expeditionLabel.toLowerCase()} rewards`)
     } finally {
@@ -280,7 +297,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition', 'expeditionResults', 'inventory'])
       setIsAbandonExpeditionConfirmOpen(false)
       setSelectedItem(null)
     } catch (error) {
@@ -443,7 +460,7 @@ export function useExploreActions(
         return
       }
 
-      refreshUser()
+      refreshUser(true, ['activeExpedition'])
     } catch (error) {
       toast.error('Failed to choose branch')
     } finally {
@@ -463,13 +480,20 @@ export function useExploreActions(
     try {
       const result = await completeTask(id, undefined, cutsceneCompletion.current.requestId)
       if (result.success) {
-        await refreshUser()
+        await refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+            baseDomains: ['completedTasks', 'storyState'],
+            criteria: taskCutscene.criteria,
+            expeditionProgress: result.expeditionProgress,
+          }),
+        )
         cutsceneCompletion.current = null
         setSelectedItem(null)
       } else {
         cutsceneCompletion.current = null
         toast.error(result.message || 'Could not complete the task. Try again.')
-        await refreshUser()
+        await refreshUser(true, ['completedTasks', 'storyState'])
       }
     } catch {
       // A lost response can be retried with the same server-side idempotency key.
@@ -556,7 +580,14 @@ export function useExploreActions(
               setSelectedItem(null)
               setCompletionResult(result)
               setLastCompletedTask(task)
-              await refreshUser()
+              await refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+                  baseDomains: ['completedTasks', 'storyState', 'activeExpedition'],
+                  criteria: task.criteria,
+                  expeditionProgress: result.expeditionProgress,
+                }),
+              )
             } else {
               toast.error(result.message || 'Failed to complete task')
             }
@@ -579,7 +610,14 @@ export function useExploreActions(
             setExitModalData(task.exitModal)
             setIsChatExitBackdropOpen(true)
             setIsExitModalOpen(true)
-            await refreshUser()
+            await refreshUser(
+              true,
+              deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+                baseDomains: ['completedTasks', 'storyState'],
+                criteria: task.criteria,
+                expeditionProgress: result.expeditionProgress,
+              }),
+            )
           } else toast.error(result.message || 'Failed to complete task')
         } catch (e) {
           toast.error('Error completing task')
@@ -653,7 +691,16 @@ export function useExploreActions(
             setCompletionResult(result)
             setLastCompletedTask(task) // Store task object
           }
-          await refreshUser()
+          await refreshUser(
+            true,
+            deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+              baseDomains: isExpeditionTaskFlow
+                ? ['completedTasks', 'storyState', 'activeExpedition']
+                : ['completedTasks', 'storyState'],
+              criteria: task.criteria,
+              expeditionProgress: result.expeditionProgress,
+            }),
+          )
         } else {
           toast.error(result.message || 'Failed to complete task')
         }
@@ -935,7 +982,7 @@ export function useExploreActions(
             : `${expeditionLabel} step failed.`,
         expeditionProgress: result.expedition,
       })
-      await refreshUser()
+      await refreshUser(true, ['activeExpedition', 'expeditionResults'])
     } catch (error) {
       toast.error(`Failed to record ${expeditionLabelLower} step failure`)
     } finally {
@@ -1010,7 +1057,16 @@ export function useExploreActions(
         }
         setSelectedTaskForCompletion(null)
         setIsSelectionModalOpen(false)
-        await refreshUser()
+        await refreshUser(
+          true,
+          deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
+            baseDomains: shouldClearExpeditionContext
+              ? ['completedTasks', 'storyState', 'pokemon', 'activeExpedition']
+              : ['completedTasks', 'storyState', 'pokemon'],
+            criteria: task.criteria,
+            expeditionProgress: result.expeditionProgress,
+          }),
+        )
         setSelectedPokemonIds([])
       } else {
         toast.error(result.message || 'Failed to complete task')

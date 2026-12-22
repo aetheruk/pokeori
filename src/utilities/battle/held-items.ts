@@ -1,6 +1,6 @@
 import type { BattlePokemon, BattleState } from './types'
 import { NATURES } from '@/data/natures'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import type { HeldItemConfig } from '@/data/items'
 import { applyBattleItemEffect } from './item-effects'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
@@ -619,7 +619,7 @@ export function applyHeldItemChargeOnHit(params: {
   }
 
   const reward =
-    items.find((entry) => entry.id === rewardItemId)?.name ||
+    (rewardItemId ? getItemById(rewardItemId)?.name : undefined) ||
     rewardItemId ||
     'item'
   return {

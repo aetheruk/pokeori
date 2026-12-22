@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
@@ -50,7 +49,6 @@ export async function recoverLostResearchTms(): Promise<{
   })
 
   await setUserInventoryMap(payload as any, user.id, inventory)
-  revalidatePath('/game/movedex')
 
   return {
     success: true,

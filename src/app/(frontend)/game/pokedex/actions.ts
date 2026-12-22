@@ -3,7 +3,6 @@
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
-import { revalidatePath } from 'next/cache'
 import {
   getMaxResearchLevelForXp,
   getPokemonResearchLevelItemRewards,
@@ -101,7 +100,6 @@ export async function levelUpResearch(formId: string) {
     }
   }
 
-  revalidatePath('/game/pokedex')
   return {
     success: true,
     newLevel,

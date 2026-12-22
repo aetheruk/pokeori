@@ -73,7 +73,7 @@ export function RenameDialog({
       if (onRename) {
         onRename(updatedPokemon)
       }
-      refreshUser()
+      refreshUser(true, ['pokemon'])
     } catch (error) {
       toast.error('Failed to rename Pokemon')
       if (process.env.NODE_ENV === 'development') {

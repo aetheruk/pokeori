@@ -35,7 +35,7 @@ import type {
   FishingItemEntry,
 } from '@/data/games/fishing/types'
 import type { UndergroundMiningSettings } from '@/data/games/underground-mining/types'
-import { items } from '@/data/items'
+import { getItemById, items } from '@/data/items'
 import { isCatchEncounterSpawnItem, isEncounterSpawnItem, isRepelItemId } from '@/data/items/types'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
@@ -374,7 +374,7 @@ function getRewardSkillId(reward: any): string {
 function getRewardItem(reward: any) {
   const targetId = getRewardTargetId(reward)
   if (!targetId) return undefined
-  return items.find((item) => item.id === targetId)
+  return getItemById(targetId)
 }
 
 function isPokemonMaterialReward(reward: any): boolean {
@@ -618,7 +618,7 @@ export function getFormattedProperties(selectedItem: any) {
       selectedItem.activeExpeditionRun || (selectedItem as any).activeExpedition
     const maxLives = expedition?.maxLosses ?? 0
     const mapItemName = expedition?.mapItemId
-      ? items.find((item) => item.id === expedition.mapItemId)?.name ||
+      ? getItemById(expedition.mapItemId)?.name ||
         expedition.mapItemId
       : undefined
 
@@ -1080,7 +1080,7 @@ export function getFormattedRewards(
 
       for (const entry of itemPool) {
         if (!entry.itemId) continue
-        const item = items.find((candidate) => candidate.id === entry.itemId)
+        const item = getItemById(entry.itemId)
         const isUnclaimedUnique =
           !!item?.unique && (userInventory[item.id] || 0) <= 0
 

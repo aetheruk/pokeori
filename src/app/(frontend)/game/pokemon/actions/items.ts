@@ -2,7 +2,6 @@
 
 import { getPayload, Where } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -819,9 +818,6 @@ export async function applyItemToPokemon(
         }
       },
     )
-    if (items.find((item) => item.id === itemId)?.effects?.unlockResearchTmsThroughLevel && result.success) {
-      revalidatePath('/game/pokedex')
-    }
     return result
   } catch (error) {
     logger.error('Error applying item to Pokemon:', error)

@@ -681,7 +681,7 @@ function MountedPokemonDetailsDialog({
           isCompanion: false,
         })
       }
-      refreshUser()
+      refreshUser(true, ['pokemon'])
     } else {
       toast.error(result.message || 'Could not move Pokemon')
     }
@@ -906,7 +906,7 @@ function MountedPokemonDetailsDialog({
       if (result.success) {
         toast.success(itemId ? 'Held item set' : 'Held item cleared')
         if (result.pokemon && onRename) onRename(result.pokemon)
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory'])
         setHeldItemPickerOpen(false)
       } else {
         toast.error(result.message || 'Could not set held item')
@@ -2450,8 +2450,7 @@ function MountedPokemonDetailsDialog({
               onComplete={() => {
                 setEvolutionTarget(null)
                 setIsOpen(false)
-                router.refresh()
-                refreshUser()
+                refreshUser(true, ['pokemon', 'pokedex', 'inventory', 'abilityDex'])
                 if (evolvedPokemon && onRename) {
                   onRename(evolvedPokemon)
                 }

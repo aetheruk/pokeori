@@ -19,6 +19,7 @@ import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 import { useStoryStateStore } from '@/app/(frontend)/store/story-state-store'
 import { cn } from '@/lib/utils'
 import { isToday } from '@/utilities/date-utils'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { getBanner, getIcon } from '@/data/user'
 import type { TaskIcon } from '@/data/tasks/types'
 import {
@@ -59,9 +60,7 @@ import {
 } from '@/utilities/story-state'
 
 // Modals
-import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
-import { TaskEnterDialog } from '@/components/game/task-enter-dialog'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { getExpeditionReturn } from './expedition-return'
 import { usesDirectChatExit } from './task-result-flow'
@@ -96,6 +95,18 @@ import {
 } from '@/data/sub-region-map'
 
 const mapPinIcon: TaskIcon = { type: 'lucide', id: 'MapPin' }
+
+const TaskExitDialog = lazy(() =>
+  import('@/components/game/task-exit-dialog').then((module) => ({
+    default: module.TaskExitDialog,
+  })),
+)
+
+const TaskEnterDialog = lazy(() =>
+  import('@/components/game/task-enter-dialog').then((module) => ({
+    default: module.TaskEnterDialog,
+  })),
+)
 
 const ExploreDetailsModal = lazy(() =>
   import('./ExploreDetailsModal').then((module) => ({
@@ -875,7 +886,13 @@ function ExploreListContent({
             onOpenChange={(open) => !open && actions.setActiveVoyage(null)}
             userData={userData}
             onSuccess={(result) => {
-              refreshUser()
+              refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(
+                  (result as any)?.rewards || (result as any)?.summary,
+                  { baseDomains: ['inventory', 'completedTasks'] },
+                ),
+              )
               actions.setActiveVoyage(null)
               actions.setSelectedItem(null)
               actions.setVoyageRewardResult(result)
@@ -984,22 +1001,26 @@ function ExploreListContent({
         </Suspense>
       )}
 
-      <TaskExitDialog
-        data={actions.exitModalData}
-        open={actions.isExitModalOpen}
-        onOpenChange={(open) => {
-          actions.setIsExitModalOpen(open)
-          if (!open) {
-            actions.setIsChatExitBackdropOpen(false)
-            const expeditionId = getExpeditionReturn()
-            if (expeditionId) {
-              void actions.reopenExpeditionPanel(expeditionId)
-            } else {
-              actions.setSelectedItem(null)
-            }
-          }
-        }}
-      />
+      {actions.isExitModalOpen && actions.exitModalData && (
+        <Suspense fallback={null}>
+          <TaskExitDialog
+            data={actions.exitModalData}
+            open={actions.isExitModalOpen}
+            onOpenChange={(open) => {
+              actions.setIsExitModalOpen(open)
+              if (!open) {
+                actions.setIsChatExitBackdropOpen(false)
+                const expeditionId = getExpeditionReturn()
+                if (expeditionId) {
+                  void actions.reopenExpeditionPanel(expeditionId)
+                } else {
+                  actions.setSelectedItem(null)
+                }
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
       {actions.isChatExitBackdropOpen && (
         <div
@@ -1038,7 +1059,8 @@ function ExploreListContent({
       </AlertDialog>
 
       {actions.enterModalTask?.enterModal && (
-        <TaskEnterDialog
+        <Suspense fallback={<ExploreDialogLoading />}>
+          <TaskEnterDialog
           taskId={actions.enterModalTask.id}
           steps={actions.enterModalTask.enterModal}
           blockedSuccessMessage={getTaskEnterBlockedMessage(userData, actions.enterModalTask)}
@@ -1106,6 +1128,16 @@ function ExploreListContent({
                   ...(userData?.completedTasks || []),
                   { taskId: task.id },
                 ])
+                const invalidated = deriveInvalidatedDomainsFromRewardSummary(
+                  result.rewards,
+                  {
+                    baseDomains: isExpeditionTaskFlow
+                      ? ['completedTasks', 'storyState', 'activeExpedition']
+                      : ['completedTasks', 'storyState'],
+                    criteria: task.criteria,
+                    expeditionProgress: result.expeditionProgress,
+                  },
+                )
                 if (
                   !isExpeditionTaskFlow &&
                   takeoverStarted &&
@@ -1116,7 +1148,7 @@ function ExploreListContent({
                   actions.setCompletionResult(null)
                   actions.setIsEnterModalOpen(false)
                   actions.setEnterModalTask(null)
-                  await refreshUser()
+                  await refreshUser(true, invalidated)
                   return
                 }
                 if (
@@ -1128,13 +1160,13 @@ function ExploreListContent({
                   actions.setIsExitModalOpen(true)
                   actions.setIsEnterModalOpen(false)
                   actions.setEnterModalTask(null)
-                  await refreshUser()
+                  await refreshUser(true, invalidated)
                   return
                 }
                 actions.setCompletionResult(result)
                 actions.setIsEnterModalOpen(false)
                 actions.setEnterModalTask(null)
-                await refreshUser()
+                await refreshUser(true, invalidated)
               } else {
                 actions.setIsEnterModalOpen(false)
                 actions.setEnterModalTask(null)
@@ -1152,7 +1184,8 @@ function ExploreListContent({
             }
           }}
           onFail={actions.handleEnterModalFail}
-        />
+          />
+        </Suspense>
       )}
 
       {actions.rivalSelectionTask && (
@@ -1186,7 +1219,13 @@ function ExploreListContent({
 
               actions.setRivalSelectionTask(null)
               actions.setExpeditionEnterModalTaskId(null)
-              refreshUser()
+              refreshUser(
+                true,
+                deriveInvalidatedDomainsFromRewardSummary(undefined, {
+                  baseDomains: ['completedTasks', 'storyState', 'rivalTrainer'],
+                  expeditionProgress: result.expeditionProgress,
+                }),
+              )
             }}
           />
         </Suspense>

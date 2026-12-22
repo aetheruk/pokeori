@@ -73,13 +73,15 @@ export async function getAvailableMoves(
     })
   }
 
-  const payload = await getPayload({ config: configPromise })
-  const userInventory = state?.chronicle
-    ? state.chronicleInventory || {}
-    : await getUserInventoryMap(payload as any, user.id)
-  const sketchedMoveIds = state?.chronicle
-    ? []
-    : await getUserSketchedMoveIds(payload as any, user.id)
+  const [userInventory, sketchedMoveIds] = state?.chronicle
+    ? [state.chronicleInventory || {}, [] as string[]]
+    : await (async () => {
+        const payload = await getPayload({ config: configPromise })
+        return Promise.all([
+          getUserInventoryMap(payload as any, user.id),
+          getUserSketchedMoveIds(payload as any, user.id),
+        ])
+      })()
 
   if (assignedMoves !== undefined) {
     const researcherLevel = getSkillLevel(user.skills, 'researching')

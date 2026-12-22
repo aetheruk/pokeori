@@ -414,20 +414,43 @@ export function PokemonList({
       }
       if (!initialBoxState) {
         const cached = useGameAccountStore.getState().pokemonBox
-        if (
-          cached &&
-          !cached.dirty &&
-          Date.now() - cached.loadedAt < POKEMON_BOX_STALE_MS
-        ) {
-          return
+        if (cached) {
+          if (!hasLoadedBox) {
+            const pageKey = cached.selectedBoxId ?? MAIN_BOX_CACHE_KEY
+            const cachedPage =
+              cached.byBoxId[pageKey] ?? cached.byBoxId[MAIN_BOX_CACHE_KEY]
+            reconcileInitialBox({
+              docs: cachedPage?.docs ?? [],
+              hasNextPage: cachedPage?.hasNextPage ?? false,
+              nextPage: cachedPage?.nextPage ?? null,
+              eggs: cached.eggs,
+              totalPokemonCount: cached.totalPokemonCount,
+              battleTeam: cached.battleTeam,
+              companion: cached.companion,
+              readStartedAt: cached.readStartedAt,
+            })
+          }
+          if (
+            !cached.dirty &&
+            Date.now() - cached.loadedAt < POKEMON_BOX_STALE_MS
+          ) {
+            return
+          }
         }
       }
     }
     const controller = new AbortController()
     const request = boxReads.begin()
-    void fetchPokemonBoxInitialState(controller.signal)
+    const initialLoad = !initialBoxState
+      ? useGameAccountStore
+          .getState()
+          .prefetchPokemonBox({ force: initialRetry > 0 })
+      : fetchPokemonBoxInitialState(controller.signal)
+    void initialLoad
       .then((fresh) => {
-        if (!controller.signal.aborted && boxReads.isLatest(request)) reconcileInitialBox(fresh)
+        if (fresh && !controller.signal.aborted && boxReads.isLatest(request)) {
+          reconcileInitialBox(fresh)
+        }
       })
       .catch((error) => {
         if (!controller.signal.aborted && boxReads.isLatest(request)) {

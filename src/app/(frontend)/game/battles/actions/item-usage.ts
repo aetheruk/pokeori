@@ -106,8 +106,8 @@ export async function useBattleItem(
       }
     }
 
-    const { items } = await import('@/data/items')
-    const item = items.find((i) => i.id === itemId)
+    const { getItemById } = await import('@/data/items')
+    const item = getItemById(itemId)
     if (!item) return { success: false, error: 'Item not found' }
     if (!item.battleEffect)
       return { success: false, error: 'This item cannot be used in battle' }

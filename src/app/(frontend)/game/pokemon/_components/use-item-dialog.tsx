@@ -235,7 +235,7 @@ export function UseItemDialog({
         const newLevel = result.pokemon.level || 1
         setCurrentLevel(newLevel)
         onUpdate?.(result.pokemon)
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory', 'pokedex', 'abilityDex'])
         loadItems(newLevel, result.pokemon.experience) // Reload items to update quantity and XP checks
         setSelectedItemForStat(null) // Reset selection view
         setSelectedFusionItem(null)
@@ -537,7 +537,7 @@ export function UseItemDialog({
           }}
           onClose={() => {
             setRewardResult(null)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'inventory', 'pokedex', 'abilityDex'])
           }}
           title={`${rewardResult.itemName} Used`}
           message={rewardResult.message}

@@ -28,7 +28,7 @@ import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { locations } from '@/data/locations'
 import { type TaskIcon, tasks } from '@/data/tasks'
 import { cn } from '@/lib/utils'
@@ -336,7 +336,9 @@ function ExpeditionModalContent({
   const maxLosses = activeRun?.maxLosses ?? expedition?.maxLosses ?? 0
   const livesLeft = Math.max(0, maxLosses - losses)
   const canFail = expedition?.canFail !== false
-  const mapItem = items.find((entry) => entry.id === expedition?.mapItemId)
+  const mapItem = expedition?.mapItemId
+    ? getItemById(expedition.mapItemId)
+    : undefined
   const hasExpeditionStats = !!expeditionResult
   const canAbandonExpedition =
     !!activeRun &&
