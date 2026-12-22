@@ -97,3 +97,7 @@ Use `scripts/benchmark-paired-menus.cjs` to alternate two local standalone origi
 `e2e/navigation-feedback.pw.ts` checks keyboard activation, pending feedback, retained outgoing content, and desktop/mobile bounds. `e2e/scoped-sync.pw.ts` checks that a prefetched snapshot stays visible during a held refresh, then updates and survives a revisit without reverting to the older server snapshot. Run these alongside the existing PWA update tests.
 
 Automatic prefetching is production-only: development browser checks do not establish production prefetch timings. On an isolated production build, wait for the complete prefetch response before clicking a main link: the screen should switch without a document request or click-time RSC wait. Repeat between Explore, Pokémon, Trainer and Open Bag; throttle a cold destination and confirm the outgoing page remains until it is ready. Check rapid section selection, catch/reward return, box pagination during refresh, auth loss, and takeover redirects. The optional `e2e/production-interactions.pw.ts` provides a populated-box fixture for this check.
+
+## Phase 6 (0.69.167)
+
+Battle and capture returns refresh affected domains plus reward dependencies. Invalidations detach earlier reads. Speculative failures stay local unless a foreground caller joined the request. Focus refreshes skip snapshots younger than one minute. Battle Continue waits for cleanup and allows retry.

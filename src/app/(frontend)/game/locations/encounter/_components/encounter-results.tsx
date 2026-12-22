@@ -2,6 +2,7 @@ import { Heart, MapIcon } from 'lucide-react'
 import nextDynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { GameResult } from '@/components/game/ResearchResult'
 import { markExpeditionReturn } from '@/components/game/features/explore/expedition-return'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
@@ -74,7 +75,7 @@ interface EncounterResultsProps {
   encounter: any
   locationName: string
   background?: string
-  refreshUser: () => void
+  refreshUser: ReturnType<typeof import('@/context/UserContext').useUser>['refreshUser']
   taskExitModalData?: TaskExitModal | null
   showTaskExitModal: boolean
   setShowTaskExitModal: (show: boolean) => void
@@ -315,7 +316,13 @@ export function EncounterResults({
         returnText="Continue"
         onReturn={() => {
           markExpeditionReturn(expeditionProgress?.expeditionId)
-          refreshUser()
+          void refreshUser(true, deriveInvalidatedDomainsFromRewardSummary(
+            captureResult.rewards, {
+              baseDomains: ['locationEncounterResults', 'inventory', 'pokedex',
+                'completedTasks', ...(captureResult.caught ? ['pokemon', 'abilityDex'] as const : [])],
+              expeditionProgress,
+            },
+          )).catch(() => {})
           if (returnPath && !encounter.locationId?.startsWith('fishing:')) {
             const separator = returnPath.includes('?') ? '&' : '?'
             const outcome =

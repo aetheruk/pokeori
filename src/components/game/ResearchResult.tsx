@@ -105,7 +105,7 @@ interface GameResultProps {
   /** Keep the shared folio frame around additional content. */
   additionalContentFrame?: boolean
   /** callback for return button instead of navigation */
-  onReturn?: () => void
+  onReturn?: () => void | Promise<void>
   /** Render inside an existing dialog without creating a second activity frame. */
   embedded?: boolean
 }
@@ -130,11 +130,22 @@ export function GameResult({
   const router = useRouter()
   const resultBackground = background || '/backgrounds/lab.avif'
 
-  const handleReturn = () => {
-    if (onReturn) {
-      onReturn()
-    } else {
-      router.push(returnPath)
+  const returning = React.useRef(false)
+  const [pending, setPending] = React.useState(false)
+  const [failed, setFailed] = React.useState(false)
+  const handleReturn = async () => {
+    if (returning.current) return
+    returning.current = true
+    setPending(true)
+    setFailed(false)
+    try {
+      if (onReturn) await onReturn()
+      else router.push(returnPath)
+    } catch {
+      setFailed(true)
+    } finally {
+      returning.current = false
+      setPending(false)
     }
   }
 
@@ -263,10 +274,12 @@ export function GameResult({
               className={cn('min-w-0', secondaryAction ? 'flex-1' : 'w-full')}
             >
               <ResultActionButton
+                disabled={pending}
+                aria-busy={pending}
                 onClick={handleReturn}
                 className="transition-colors"
               >
-                {returnText}
+                {pending ? 'Returning…' : failed ? 'Couldn’t return. Retry' : returnText}
               </ResultActionButton>
             </div>
           </div>

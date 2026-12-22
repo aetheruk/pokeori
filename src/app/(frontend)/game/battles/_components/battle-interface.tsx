@@ -45,6 +45,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ResearchLevelUpModal } from '@/app/(frontend)/game/pokedex/_components/ResearchLevelUpModal'
 import { VSAnimation } from '@/components/game/battles/VSAnimation'
 import { LevelUpModal } from '@/components/game/level-up-modal'
+import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
 import { GameResult } from '@/components/game/ResearchResult'
 import { markExpeditionReturn } from '@/components/game/features/explore/expedition-return'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
@@ -1184,9 +1185,16 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
             }
             additionalContentFrame={false}
             onReturn={async () => {
+              const cleared = await clearBattleState()
+              if (!cleared.success) throw new Error('Could not clear battle')
               markExpeditionReturn(expeditionProgress?.expeditionId)
-              await clearBattleState()
-              refreshUser(true)
+              void refreshUser(true, deriveInvalidatedDomainsFromRewardSummary(
+                battleState.rewards, {
+                  baseDomains: ['battleResults', 'pokemon', 'inventory', 'pokedex',
+                    'completedTasks', 'rivalTrainer', 'sketchedMoves'],
+                  expeditionProgress,
+                },
+              )).catch(() => {})
               if (gridPuzzleReturnTo) {
                 const outcome = battleState.status === 'won' ? 'won' : 'lost'
                 const separator = gridPuzzleReturnTo.includes('?') ? '&' : '?'

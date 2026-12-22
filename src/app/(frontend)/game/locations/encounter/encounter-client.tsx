@@ -1132,7 +1132,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           expeditionProgress: result.expeditionProgress,
         })
         if (result.abilityLost) {
-          void refreshUser()
+          void refreshUser(true, ['pokemon', 'abilityDex']).catch(() => {})
         }
         setPhase('result')
         return false

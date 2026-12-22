@@ -208,7 +208,7 @@ function UnifiedUserProvider({
       lastFocusSyncRef.current = now
       const domains = GAME_DATA_SCOPE_KEYS[routeScope]
       const pokemonPayload = getPokemonPayloadForScope(routeScope)
-      void ensureDomains(domains, { pokemonPayload, force: true }).catch(() => {})
+      void ensureDomains([...domains, 'storyState'], { pokemonPayload, maxAgeMs: 60_000 }).catch(() => {})
     }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
