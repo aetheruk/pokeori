@@ -207,3 +207,5 @@ Run `bun test tests/phase11.test.ts` for phase 11 regression coverage. This is i
 Run `bun test tests/phase12.test.ts` for phase 12 regression coverage. This is included in `bun run perf:check`.
 
 Run `bun test tests/phase13.test.ts` for phase 13 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase14.test.ts` for phase 14 regression coverage. This is included in `bun run perf:check`.

@@ -6,7 +6,8 @@ let database = {p1Wins: 0, p2Losses: 0, rewards: 0, expeditions: 0, held: 0, kos
 let failHeld = true
 const receipts = new Map<string, any>()
 mock.module('server-only', () => ({}))
-mock.module('@/data/battles', () => ({battles: [{id: 'pvp-test-battle', rewards: [{type: 'currency', targetId: 'pokedollars', quantity: 10}]}]}))
+const battles = [{id: 'pvp-test-battle', rewards: [{type: 'currency', targetId: 'pokedollars', quantity: 10}]}]
+mock.module('@/data/battles', () => ({battles, getBattleById: (id: string) => battles.find(b => b.id === id)}))
 mock.module('@/utilities/economy/transactions', () => ({
   createEconomyRequestId: (id: string) => id,
   runEconomyAction: async (options: any, operation: any) => {

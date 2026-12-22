@@ -1,5 +1,6 @@
 'use client'
 
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { ArrowUp, LockKeyhole, X } from 'lucide-react'
 import Image from 'next/image'
@@ -2078,34 +2079,27 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
     }
 
     let cancelled = false
-    let inFlight = false
-    const poll = async () => {
-      if (inFlight) return
-      inFlight = true
-      try {
-        const response = await actions.refresh()
-        if (cancelled || !response.success) return
-        const currentRevision = state.revision || 0
-        const nextRevision = response.state.revision || 0
-        if (nextRevision <= currentRevision) return
-        const actionId = response.state.lastAction?.id
-        if (actionId && lastAnimatedActionRef.current === actionId) return
-        if (actionId) lastAnimatedActionRef.current = actionId
+    const stop = visiblePoll(async () => {
+      const response = await actions.refresh({ matchId: state.matchId, revision: state.revision })
+      if (cancelled || !response.success || 'unchanged' in response) return
+      if ((response.state.revision || 0) <= (state.revision || 0)) return
+      const actionId = response.state.lastAction?.id
+      if (actionId && lastAnimatedActionRef.current === actionId) return
+      if (actionId) lastAnimatedActionRef.current = actionId
 
-        if (response.state.lastAction?.side === 'opponent') {
-          animateRemoteActionResult(state, response.state)
-        } else {
-          commitActionResult(response.state)
-        }
-      } finally {
-        inFlight = false
+      if (response.state.lastAction?.side === 'opponent') {
+        animateRemoteActionResult(state, response.state)
+      } else {
+        commitActionResult(response.state)
       }
-    }
-
-    const interval = window.setInterval(() => void poll(), 1000)
+    }, 1000, attempts => {
+      const remaining = (state.deadlineAt ?? Infinity) - Date.now()
+      if (remaining <= 3000) return 750
+      return attempts > 10 ? 1750 : 1000
+    })
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stop()
     }
   }, [
     actions,

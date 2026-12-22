@@ -1,5 +1,6 @@
 'use client'
 
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { Check, Copy, Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -46,22 +47,18 @@ export function PvpModal({
 
   // Polling for Host
   useEffect(() => {
-    if (mode === 'host' && lobbyCode) {
-      const interval = setInterval(async () => {
-        try {
-          const status = await getLobbyStatus(lobbyCode)
-          if (
-            status &&
-            (status.status === 'starting' || status.status === 'active')
-          ) {
-            toast.success('Player joined! Starting...')
-            router.push('/game/battles/encounter')
-          }
-        } catch (e) {}
-      }, 2000)
-      return () => clearInterval(interval)
-    }
-  }, [mode, lobbyCode, router])
+    if (!open || mode !== 'host' || !lobbyCode) return
+    let cancelled = false
+    const stop = visiblePoll(async () => {
+      const status = await getLobbyStatus(lobbyCode)
+      if (!cancelled && status && (status.status === 'starting' || status.status === 'active')) {
+        toast.success('Player joined! Starting...')
+        router.push('/game/battles/encounter')
+        return 'stop'
+      }
+    }, 2000, tries => tries < 8 ? 2000 : 3000)
+    return () => { cancelled = true; stop() }
+  }, [open, mode, lobbyCode, router])
 
   const handleCreate = async () => {
     setLoading(true)
