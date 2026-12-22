@@ -1,0 +1,87 @@
+.scene {
+  --ink: #fff4dc;
+  --gold: #ffc978;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #261a14;
+  color: var(--ink);
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.backdrop {
+  position: absolute; inset: 0; z-index: -2;
+  background-size: cover; background-position: center;
+}
+.scene::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(23,15,12,.87), rgba(29,19,14,.22) 30%, rgba(37,25,20,.36) 48%, rgba(23,15,12,.9) 90%);
+}
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 30px 12px 12px; }
+.board {
+  position: relative; display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0,1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0,1fr));
+  gap: 3px 2px; width: min(100%, 450px, calc((100dvh - 216px) * .78));
+  aspect-ratio: .78; padding: 7px 3px 5px;
+  border-radius: 42% 36% 30% 32% / 20% 20% 25% 23%;
+  background: radial-gradient(ellipse at 50% 55%, #93653b61 0%, #82572c31 49%, transparent 77%);
+}
+.holeButton { position: relative; display: block; min-width: 0; min-height: 0; overflow: visible; border: 0; background: transparent; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.holeButton[data-active], .holeButton[data-impacting] { z-index: 1; }
+.holeButton:focus-visible { outline: 2px solid #ffe1a1; border-radius: 12px; outline-offset: -3px; }
+.holeButton:disabled { cursor: default; }
+.hole {
+  position: absolute; bottom: 8%; left: 7%; width: 86%; height: 36%;
+  border-radius: 45% 53% 49% 48% / 48% 44% 52% 46%;
+  background: linear-gradient(165deg,#c2925a44,#312113b0), var(--cave-texture) center bottom / 270px auto;
+  box-shadow: 0 4px 4px #170c08a6, -1px -2px 2px #b3814f44;
+  transform: rotate(-3deg);
+}
+.hole::before {
+  content: ''; position: absolute; inset: 11% 7% 13%;
+  border-radius: 48% 46% 44% 50%;
+  background: radial-gradient(ellipse at 50% 30%, #100b08 0%, #24160c 45%, #42291a 73%, #75502f 96%);
+  box-shadow: inset 0 3px 5px #170d0866;
+}
+.holeButton:nth-child(3n) .hole { transform: rotate(4deg); }
+.holeButton:nth-child(4n+2) .hole { transform: rotate(-5deg); }
+.lip {
+  position: absolute; z-index: 3; bottom: 7%; left: 8%; width: 84%; height: 20%;
+  background: linear-gradient(170deg, #d1a36b45, #67462355 45%, #291c10b0), var(--cave-texture) 30% bottom / 270px auto;
+  clip-path: polygon(0 9%, 9% 37%, 19% 49%, 29% 40%, 38% 60%, 48% 49%, 58% 64%, 68% 44%, 80% 50%, 90% 30%, 100% 9%, 97% 48%, 89% 73%, 76% 88%, 64% 97%, 48% 100%, 35% 93%, 21% 86%, 9% 66%, 3% 39%);
+  pointer-events: none;
+}
+.spriteWindow { position: absolute; inset: 0 -4% 15%; z-index: 2; overflow: hidden; clip-path: inset(-10% -10% 0 -10% round 0 0 36% 36%); pointer-events: none; }
+.pokemon { position: absolute; left: 50%; bottom: -1%; width: 115%; height: 100%; object-fit: contain; object-position: center bottom; transform: translateX(-50%); filter: drop-shadow(0 4px 3px #1a0e08b0); animation: rise 130ms cubic-bezier(.18,.8,.25,1.12) both; }
+.hazard { width: 98%; height: 100%; }
+.struck { animation: sink 210ms ease-in both; }
+@keyframes sink { from { transform: translate(-50%, 0) scale(1); } 35% { transform: translate(-50%, 10%) scale(1.09,.72); } to { transform: translate(-50%, 110%) scale(.8); } }
+@keyframes rise { from { transform: translate(-50%, 100%) scale(.91); } to { transform: translate(-50%, 0) scale(1); } }
+.impact { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
+.mallet { position: absolute; top: -8%; left: 27%; width: 72%; height: 72%; object-fit: contain; transform-origin: 35% 86%; animation: strike 280ms ease-out both; filter: drop-shadow(0 4px 2px #150905c0); }
+@keyframes strike { 0% { transform: rotate(-52deg) translateY(-20%); opacity: 1; } 42% { transform: rotate(21deg) translateY(20%); opacity: 1; } 100% { transform: rotate(-14deg) translateY(-8%); opacity: 0; } }
+.burst { position: absolute; left: 27%; bottom: 27%; width: 46%; aspect-ratio: 1; border: 2px solid #ffd99a; border-radius: 50%; animation: puff 280ms ease-out both; }
+.impact[data-impact='hazard'] .burst { border-color: #ff9c82; }
+.impact[data-impact='miss'] .burst, .impact[data-impact='late'] .burst { border-color: #b8a58b; }
+@keyframes puff { from { transform: scale(.2); opacity: .95; } to { transform: scale(1.8); opacity: 0; } }
+.points, .penalty, .missed { position: absolute; top: -5%; left: 50%; white-space: nowrap; transform: translateX(-50%); font-size: 22px; font-weight: 900; color: #ffe29a; text-shadow: 0 2px #25190d, 1px 0 #25190d, -1px 0 #25190d; animation: float 600ms ease-out both; }
+.penalty { color: #ff9b88; font-size: 18px; }
+.missed { color: #f2e3c5; font-size: 12px; }
+@keyframes float { from { transform: translate(-50%, 10px) scale(.85); opacity: 1; } 30% { transform: translate(-50%, 0) scale(1.1); opacity: 1; } to { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
+.stageOverlay { position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.stageOverlay[data-finished='true'] { align-items: start; }
+.stageOverlay[data-finished='true'] span { font-size: 14px; padding: 7px 12px; }
+.stageOverlay span { padding: 12px 20px; border: 1px solid #deb17a; background: #281a12e8; color: var(--gold); border-radius: 14px; font-size: 22px; font-weight: 800; text-shadow: 0 2px #150905; box-shadow: 0 6px 18px #1a0d07a0; }
+.guide { width: min(100%, 520px); align-self: center; display: grid; grid-template-columns: 1fr 1fr; padding: 12px 15px max(24px, env(safe-area-inset-bottom)); gap: 10px; }
+.guide > div { display: flex; align-items: center; min-width: 0; gap: 8px; padding: 8px 6px; border-top: 1px solid #b38b5d7d; }
+.guide img { width: 50px; height: 50px; object-fit: contain; }
+.guide b { font-size: 13px; display: block; line-height: 1.2; }
+.guide small { font-size: 11px; color: #d8bf98; display: block; margin-top: 3px; }
+.status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media(max-height: 690px) { .stage { padding: 18px 10px 6px; } .guide { padding-bottom: 8px; } .board { width: min(100%, 450px, calc((100dvh - 171px) * .78)); } }
+@media(prefers-reduced-motion: reduce) { .pokemon, .struck, .mallet, .burst, .points, .penalty, .missed { animation-duration: 1ms; } }
