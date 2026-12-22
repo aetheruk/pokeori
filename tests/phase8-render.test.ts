@@ -13,3 +13,9 @@ test('background refreshes leave action consumers and wallet alone', async () =>
   const error = await new Response(child.stderr).text()
   expect({ code: await child.exited, error }).toEqual({ code: 0, error: '' })
 })
+
+test('a newer core server read cannot replace hydrated Explore state during render', async () => {
+  const child = Bun.spawn(['bun', 'tests/fixtures/unified-explore-render.tsx'], { stderr: 'pipe' })
+  const error = await new Response(child.stderr).text()
+  expect({ code: await child.exited, error }).toEqual({ code: 0, error: '' })
+})

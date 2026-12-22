@@ -1,5 +1,11 @@
 # Navigation performance
 
+## Unified snapshot consistency (0.69.181)
+
+The shell's server-rendered core snapshot contains only account and story fields. A newer core read is merged into the normalized account store by its hydration effect; it must not replace the assembled route snapshot before that effect runs. Main tab gates require the actual context snapshot to be the same account's assembled store snapshot, with all required domains loaded and the appropriate Pokémon payload tier. A missing collection is not treated as an empty one. Warm tabs retain their already loaded domains during core refreshes, while an account change or cold tab waits for its required data.
+
+The synthetic React regression in `tests/phase8-render.test.ts` exercises the real unified provider, gate and Explore catalog hook with a newer core snapshot, then a different account and a delayed domain fetch. It verifies no missing-task crash, no extra sync on a warm refresh, and no rendering of the previous account's tasks.
+
 ## Opening the installed app
 
 The game layout streams a lightweight Ditto splash on a cold open or update reload. Its artwork is part of the initial HTML, so it does not need the service worker, image optimizer or another download. The game shell dismisses it on mount, independently of nested route data or account refresh. The splash does not disable the page or intercept input. CSS removes the overlay after eight seconds even if JavaScript has not loaded; a still-pending server fallback then offers a plain Reload link. In-game tab switches and foreground syncs do not show it. Reduced motion uses a static sprite.
