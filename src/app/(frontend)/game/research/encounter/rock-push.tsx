@@ -17,6 +17,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
+import { GridPrizePot } from '@/components/game/shared/grid-prize-pot'
 import { PixelGridBoard } from '@/components/game/shared/pixel-grid-board'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import {
@@ -1815,10 +1816,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
             {/* Objective Chip */}
             <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-xs font-bold text-game-ink shadow-sm backdrop-blur-sm">
               {cashOutPot !== null ? (
-                <span>
-                  Prize pot: ₽{cashOutPot.money.toLocaleString('en-GB')}
-                  {cashOutPot.hasTrainerXp && ` · ${cashOutPot.trainerXp.toLocaleString('en-GB')} Trainer XP`}
-                </span>
+                <GridPrizePot {...cashOutPot} />
               ) : requiredActivitySuccesses !== null ? (
                 <>
                   <Star className="h-3 w-3 fill-game-ochre text-game-ochre" />
