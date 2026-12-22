@@ -50,6 +50,15 @@ Keep the existing Next routes and account-scoped client state. The full client-f
 - Explore starts its ordinary egg count alongside its other independent reads outside transactions. The count and number of queries are unchanged. Bag downloads the TM/HM compatibility panel only when opened and defers its owned-form lookup to that panel.
 - `POKEORI_PUBLIC_TRAINER_COUNTS_CACHE=true` is an optional, default-off Redis experiment. It caches only public display counts (cards, Pokédex seen/caught) for 24 seconds. Auth and permissions, relationships, party, balances, unlocks and sessions remain live. Cache reads have a short deadline; misses and failures fall back to MongoDB. In a local fixture with six mature synthetic trainers, median summary assembly was 118 ms without the cache and 6 ms on hits, with 3 vs. 1 Payload collection reads. This is not a page-load measurement. Keep the flag off until realistic traffic shows a useful hit rate and adequate Redis memory headroom.
 
+## Navigation and client-state quick wins (0.69.161)
+
+- `GameLayout` now projects its already-authenticated user and Saffron takeover state into `GameShell`'s `core` `UserProvider`, avoiding a redundant cold-start `/api/game/sync?scope=core` request and populating navigation wallet/avatar state on initial render. On RSC-managed routes, the outer `core` provider suppresses duplicate focus/interval syncs while inner scoped providers propagate account updates back to `core`.
+- `UserProvider` and `PokemonList` gate immediate mount revalidation on snapshot freshness (`readStartedAt` / `snapshotAt` within 5 seconds): freshly rendered click-time RSC payloads seed SWR cache without firing a duplicate `/api/game/sync` or `/api/game/box?initial=1` request, while older prefetched payloads still render immediately and reconcile in the background.
+- Desktop sidebar links mirror mobile hover/focus intent prefetching without adding startup preloads.
+- `AudioContext` is split into memoized actions (`useAudioActions`) and playback state so area music transitions do not re-render `GameNavigation` or `ExploreList`.
+- `checkRequirement` lazily indexes `RequirementData` arrays per snapshot via `WeakMap` and caches `Intl.DateTimeFormat` per time zone; `src/data/items` exports an O(1) `getItemById` map used by Inventory, Artisan, and Pokémon Box.
+- `TrainerDashboard` statically imports its default `TrainerLeveling` tab, `ExploreList` defers closed PVP/DailyRefresh/EggHatch/Rival dialogs behind `lazy()` + `Suspense`, and `usePersistentState` caches hydrated keys in session memory to eliminate the Pallet Town default flash on Explore revisits.
+
 Use `scripts/benchmark-paired-menus.cjs` to alternate two local standalone origins under identical mobile emulation and `scripts/compare-paired-menus.cjs` to compare results. Never aim the harness at production or use a real player fixture.
 
 ## Verification

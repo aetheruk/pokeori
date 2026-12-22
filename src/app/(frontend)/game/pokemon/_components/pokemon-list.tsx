@@ -73,7 +73,8 @@ import { Label } from '@/components/ui/label'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
+import { isFreshServerSnapshot } from '@/utilities/game-data-snapshot'
 import type { PokemonData } from '@/data/pokemon-data'
 import pokemonData from '@/data/pokemon-data'
 import { cn } from '@/lib/utils'
@@ -128,6 +129,7 @@ type InitialPokemonBoxState = {
   totalPokemonCount: number
   battleTeam: Pokemon[]
   companion: Pokemon | null
+  readStartedAt?: string
 }
 
 export function PokemonList({
@@ -139,9 +141,7 @@ export function PokemonList({
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectForItem = searchParams.get('selectFor')
-  const itemToUse = selectForItem
-    ? items.find((i) => i.id === selectForItem)
-    : null
+  const itemToUse = selectForItem ? getItemById(selectForItem) ?? null : null
   const isSelectingPokemonForItem = !!itemToUse
   const selectedItemUsesDetailsDialog = Boolean(
     itemToUse?.effects?.maximizeOneIv || itemToUse?.effects?.fusePokemon,
@@ -279,6 +279,12 @@ export function PokemonList({
   )
 
   useEffect(() => {
+    if (
+      initialRetry === 0 &&
+      isFreshServerSnapshot(initialBoxState.readStartedAt)
+    ) {
+      return
+    }
     const controller = new AbortController()
     const request = boxReads.begin()
     void fetchPokemonBoxInitialState(controller.signal)
@@ -292,7 +298,7 @@ export function PokemonList({
         }
       })
     return () => controller.abort()
-  }, [boxReads, initialRetry])
+  }, [boxReads, initialBoxState.readStartedAt, initialRetry])
 
   useEffect(() => () => activeBoxController.current?.abort(), [])
 

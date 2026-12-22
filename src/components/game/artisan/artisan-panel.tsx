@@ -45,7 +45,7 @@ import {
   artisanRecipes,
 } from '@/data/artisan'
 import { getCurrency } from '@/data/currencies'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
 import {
@@ -230,7 +230,7 @@ const RECIPE_SUBCATEGORIES: RecipeSubcategoryDefinition[] = [
 const STANDARD_BALL_ITEM_IDS = new Set(['poke-ball', 'great-ball', 'ultra-ball'])
 
 function getItemName(itemId: string) {
-  return items.find((item) => item.id === itemId)?.name || itemId
+  return getItemById(itemId)?.name || itemId
 }
 
 function getCurrencyName(currencyId: string) {
@@ -1592,9 +1592,7 @@ export function ArtisanPanel({
     [user?.currency],
   )
   const artisanLevel = getSkillLevel(user?.skills as any, 'artisan')
-  const ingredientItem = ingredientId
-    ? items.find((item) => item.id === ingredientId)
-    : undefined
+  const ingredientItem = ingredientId ? getItemById(ingredientId) : undefined
 
   const recipeStates = useMemo(
     () =>

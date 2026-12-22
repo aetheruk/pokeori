@@ -194,6 +194,22 @@ function getTimeZoneMinutes(date: Date, timeZone: string): number {
   return hour * 60 + minute
 }
 
+const TIME_ZONE_FORMATTERS = new Map<string, Intl.DateTimeFormat>()
+
+function getTimeZoneFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = TIME_ZONE_FORMATTERS.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    TIME_ZONE_FORMATTERS.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 export function getTimeZoneClockTime(
   dateInput: string | number | Date = new Date(),
   timeZone = UTC_TIME_ZONE,
@@ -201,12 +217,7 @@ export function getTimeZoneClockTime(
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput)
 
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(date)
+    const parts = getTimeZoneFormatter(timeZone).formatToParts(date)
 
     const hour = Number(parts.find((part) => part.type === 'hour')?.value)
     const minute = Number(parts.find((part) => part.type === 'minute')?.value)
@@ -377,6 +388,258 @@ function inferTcgSetId(cardId: string): string | undefined {
     : undefined
 }
 
+type InventoryIndex = { len: number; byId: Map<string, number> }
+type CompletedTaskIndex = {
+  len: number
+  byId: Map<string, RequirementData['completedTasks'][number]>
+}
+type PokedexIndex = {
+  len: number
+  firstBySpeciesId: Map<number, RequirementData['pokedex'][number]>
+  seenTotal: number
+  caughtTotal: number
+}
+type TcgIndex = {
+  len: number
+  byCardId: Map<string, number>
+  uniqueTotal: number
+  cardTotal: number
+  bySet: Map<string, { unique: number; total: number }>
+}
+type PokemonIndex = {
+  len: number
+  bySpeciesId: Map<number, Pokemon[]>
+}
+type ResultMapIndex<T> = { len: number; byId: Map<string, T> }
+
+const inventoryIndexCache = new WeakMap<readonly unknown[], InventoryIndex>()
+const completedTasksIndexCache = new WeakMap<readonly unknown[], CompletedTaskIndex>()
+const pokedexIndexCache = new WeakMap<readonly unknown[], PokedexIndex>()
+const tcgIndexCache = new WeakMap<readonly unknown[], TcgIndex>()
+const pokemonIndexCache = new WeakMap<readonly unknown[], PokemonIndex>()
+const battleResultsIndexCache = new WeakMap<
+  readonly unknown[],
+  ResultMapIndex<RequirementData['battleResults'][number]>
+>()
+const locationResultsIndexCache = new WeakMap<
+  readonly unknown[],
+  ResultMapIndex<RequirementData['locationEncounterResults'][number]>
+>()
+const gameResultsIndexCache = new WeakMap<
+  readonly unknown[],
+  ResultMapIndex<RequirementData['gameResults'][number]>
+>()
+const fieldResearchResultsIndexCache = new WeakMap<
+  readonly unknown[],
+  ResultMapIndex<RequirementData['fieldResearchResults'][number]>
+>()
+const expeditionResultsIndexCache = new WeakMap<
+  readonly unknown[],
+  ResultMapIndex<ExpeditionResult> & { totalWins: number; totalLosses: number }
+>()
+
+const EMPTY_STRING_NUM_MAP = new Map<string, number>()
+const EMPTY_TASK_MAP = new Map<string, RequirementData['completedTasks'][number]>()
+const EMPTY_POKEMON_MAP = new Map<number, Pokemon[]>()
+const EMPTY_POKEDEX_INDEX: PokedexIndex = {
+  len: 0,
+  firstBySpeciesId: new Map(),
+  seenTotal: 0,
+  caughtTotal: 0,
+}
+const EMPTY_TCG_INDEX: TcgIndex = {
+  len: 0,
+  byCardId: EMPTY_STRING_NUM_MAP,
+  uniqueTotal: 0,
+  cardTotal: 0,
+  bySet: new Map(),
+}
+const EMPTY_EXPEDITION_INDEX = {
+  len: 0,
+  byId: new Map<string, ExpeditionResult>(),
+  totalWins: 0,
+  totalLosses: 0,
+}
+
+function getInventoryIndex(inventory?: RequirementData['inventory']): Map<string, number> {
+  if (!inventory || inventory.length === 0) return EMPTY_STRING_NUM_MAP
+  const cached = inventoryIndexCache.get(inventory)
+  if (cached && cached.len === inventory.length) return cached.byId
+  const byId = new Map<string, number>()
+  for (const item of inventory) {
+    if (!byId.has(item.itemId)) byId.set(item.itemId, item.quantity || 0)
+  }
+  inventoryIndexCache.set(inventory, { len: inventory.length, byId })
+  return byId
+}
+
+function getCompletedTasksIndex(
+  completedTasks?: RequirementData['completedTasks'],
+): Map<string, RequirementData['completedTasks'][number]> {
+  if (!completedTasks || completedTasks.length === 0) return EMPTY_TASK_MAP
+  const cached = completedTasksIndexCache.get(completedTasks)
+  if (cached && cached.len === completedTasks.length) return cached.byId
+  const byId = new Map<string, RequirementData['completedTasks'][number]>()
+  for (const task of completedTasks) {
+    if (!byId.has(task.taskId)) byId.set(task.taskId, task)
+  }
+  completedTasksIndexCache.set(completedTasks, { len: completedTasks.length, byId })
+  return byId
+}
+
+function getPokedexIndex(pokedex?: RequirementData['pokedex']): PokedexIndex {
+  if (!pokedex || pokedex.length === 0) return EMPTY_POKEDEX_INDEX
+  const cached = pokedexIndexCache.get(pokedex)
+  if (cached && cached.len === pokedex.length) return cached
+  const firstBySpeciesId = new Map<number, RequirementData['pokedex'][number]>()
+  let seenTotal = 0
+  let caughtTotal = 0
+  for (const entry of pokedex) {
+    if (!firstBySpeciesId.has(entry.speciesId)) {
+      firstBySpeciesId.set(entry.speciesId, entry)
+    }
+    if (entry.seen) seenTotal += 1
+    if (entry.caught) caughtTotal += 1
+  }
+  const index: PokedexIndex = {
+    len: pokedex.length,
+    firstBySpeciesId,
+    seenTotal,
+    caughtTotal,
+  }
+  pokedexIndexCache.set(pokedex, index)
+  return index
+}
+
+function getTcgIndex(tcg?: RequirementData['tcg']): TcgIndex {
+  if (!tcg || tcg.length === 0) return EMPTY_TCG_INDEX
+  const cached = tcgIndexCache.get(tcg)
+  if (cached && cached.len === tcg.length) return cached
+  const byCardId = new Map<string, number>()
+  const bySet = new Map<string, { unique: number; total: number }>()
+  let uniqueTotal = 0
+  let cardTotal = 0
+  for (const entry of tcg) {
+    const qty = entry.quantity || 0
+    if (!byCardId.has(entry.cardId)) byCardId.set(entry.cardId, qty)
+    if (qty > 0) uniqueTotal += 1
+    cardTotal += qty
+    const explicitSetId = String(entry.setId || '').trim().toLowerCase()
+    const inferredSetId = inferTcgSetId(entry.cardId)
+    const keys = new Set<string>()
+    if (explicitSetId) keys.add(explicitSetId)
+    if (inferredSetId) keys.add(inferredSetId)
+    for (const setKey of keys) {
+      let bucket = bySet.get(setKey)
+      if (!bucket) {
+        bucket = { unique: 0, total: 0 }
+        bySet.set(setKey, bucket)
+      }
+      if (qty > 0) bucket.unique += 1
+      bucket.total += qty
+    }
+  }
+  const index: TcgIndex = {
+    len: tcg.length,
+    byCardId,
+    uniqueTotal,
+    cardTotal,
+    bySet,
+  }
+  tcgIndexCache.set(tcg, index)
+  return index
+}
+
+function getPokemonIndex(pokemon?: Pokemon[]): Map<number, Pokemon[]> {
+  if (!pokemon || pokemon.length === 0) return EMPTY_POKEMON_MAP
+  const cached = pokemonIndexCache.get(pokemon)
+  if (cached && cached.len === pokemon.length) return cached.bySpeciesId
+  const bySpeciesId = new Map<number, Pokemon[]>()
+  for (const mon of pokemon) {
+    let bucket = bySpeciesId.get(mon.speciesId)
+    if (!bucket) {
+      bucket = []
+      bySpeciesId.set(mon.speciesId, bucket)
+    }
+    bucket.push(mon)
+  }
+  pokemonIndexCache.set(pokemon, { len: pokemon.length, bySpeciesId })
+  return bySpeciesId
+}
+
+function getBattleResultsIndex(
+  results?: RequirementData['battleResults'],
+): Map<string, RequirementData['battleResults'][number]> {
+  if (!results || results.length === 0) return new Map()
+  const cached = battleResultsIndexCache.get(results)
+  if (cached && cached.len === results.length) return cached.byId
+  const byId = new Map<string, RequirementData['battleResults'][number]>()
+  for (const row of results) {
+    if (!byId.has(row.battleId)) byId.set(row.battleId, row)
+  }
+  battleResultsIndexCache.set(results, { len: results.length, byId })
+  return byId
+}
+
+function getLocationResultsIndex(
+  results?: RequirementData['locationEncounterResults'],
+): Map<string, RequirementData['locationEncounterResults'][number]> {
+  if (!results || results.length === 0) return new Map()
+  const cached = locationResultsIndexCache.get(results)
+  if (cached && cached.len === results.length) return cached.byId
+  const byId = new Map<string, RequirementData['locationEncounterResults'][number]>()
+  for (const row of results) {
+    if (!byId.has(row.locationId)) byId.set(row.locationId, row)
+  }
+  locationResultsIndexCache.set(results, { len: results.length, byId })
+  return byId
+}
+
+function getGameResultsIndex(
+  results?: RequirementData['gameResults'],
+): Map<string, RequirementData['gameResults'][number]> {
+  if (!results || results.length === 0) return new Map()
+  const cached = gameResultsIndexCache.get(results)
+  if (cached && cached.len === results.length) return cached.byId
+  const byId = new Map<string, RequirementData['gameResults'][number]>()
+  for (const row of results) {
+    if (!byId.has(row.gameId)) byId.set(row.gameId, row)
+  }
+  gameResultsIndexCache.set(results, { len: results.length, byId })
+  return byId
+}
+
+function getFieldResearchResultsIndex(
+  results?: RequirementData['fieldResearchResults'],
+): Map<string, RequirementData['fieldResearchResults'][number]> {
+  if (!results || results.length === 0) return new Map()
+  const cached = fieldResearchResultsIndexCache.get(results)
+  if (cached && cached.len === results.length) return cached.byId
+  const byId = new Map<string, RequirementData['fieldResearchResults'][number]>()
+  for (const row of results) {
+    if (!byId.has(row.fieldResearchId)) byId.set(row.fieldResearchId, row)
+  }
+  fieldResearchResultsIndexCache.set(results, { len: results.length, byId })
+  return byId
+}
+
+function getExpeditionResultsIndex(results?: ExpeditionResult[]) {
+  if (!results || results.length === 0) return EMPTY_EXPEDITION_INDEX
+  const cached = expeditionResultsIndexCache.get(results)
+  if (cached && cached.len === results.length) return cached
+  const byId = new Map<string, ExpeditionResult>()
+  let totalWins = 0
+  let totalLosses = 0
+  for (const row of results) {
+    if (!byId.has(row.expeditionId)) byId.set(row.expeditionId, row)
+    totalWins += row.wins || 0
+    totalLosses += row.losses || 0
+  }
+  const index = { len: results.length, byId, totalWins, totalLosses }
+  expeditionResultsIndexCache.set(results, index)
+  return index
+}
+
 export function getRequirementProgress(
   data: RequirementData,
   condition: TaskCondition,
@@ -407,16 +670,18 @@ export function getRequirementProgress(
     }
 
     case 'item_owned': {
+      const inventoryById = getInventoryIndex(inventory)
       if (Array.isArray(condition.targetId)) {
         // Check if user has ANY of the items in the array
-        const hasAny = condition.targetId.some((id) => {
-          const item = inventory.find((i) => i.itemId === id)
-          return (item?.quantity || 0) >= target
-        })
+        const hasAny = condition.targetId.some(
+          (id) => (inventoryById.get(String(id)) || 0) >= target,
+        )
         current = hasAny ? target : 0
       } else {
-        const item = inventory.find((i) => i.itemId === condition.targetId)
-        current = item?.quantity || 0
+        current =
+          condition.targetId !== undefined
+            ? inventoryById.get(String(condition.targetId)) || 0
+            : 0
       }
       break
     }
@@ -442,80 +707,82 @@ export function getRequirementProgress(
     }
 
     case 'pokemon_owned': {
-      current = pokemon.filter((p) => {
-        if (condition.consume && (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p))) return false
-        if (condition.pokemonCriteria) {
-          return isPokemonEligible(p, condition.pokemonCriteria)
-        }
-        if (condition.targetId) {
-          return p.speciesId === Number(condition.targetId)
-        }
-        return true
-      }).length
+      const speciesFilter = condition.pokemonCriteria?.speciesId ??
+        (!condition.pokemonCriteria && condition.targetId
+          ? Number(condition.targetId)
+          : undefined)
+      const candidates =
+        speciesFilter !== undefined
+          ? getPokemonIndex(pokemon).get(speciesFilter) || []
+          : pokemon
+
+      if (!condition.consume && !condition.pokemonCriteria) {
+        current = candidates.length
+        break
+      }
+
+      let count = 0
+      for (const p of candidates) {
+        if (condition.consume && (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p))) continue
+        if (condition.pokemonCriteria && !isPokemonEligible(p, condition.pokemonCriteria)) continue
+        count += 1
+      }
+      current = count
       break
     }
 
     case 'card_collected_total': {
-      if (condition.unique) {
-        current = tcg.filter((entry) => (entry.quantity || 0) > 0).length
-      } else {
-        current = tcg.reduce((sum, entry) => sum + (entry.quantity || 0), 0)
-      }
+      const tcgIndex = getTcgIndex(tcg)
+      current = condition.unique ? tcgIndex.uniqueTotal : tcgIndex.cardTotal
       break
     }
 
     case 'card_collected_set': {
       const targetSetId = String(condition.targetId || '').trim().toLowerCase()
-      const setCards = tcg.filter((entry) => {
-        const explicitSetId = String(entry.setId || '').trim().toLowerCase()
-        const inferredSetId = inferTcgSetId(entry.cardId)
-        return explicitSetId === targetSetId || inferredSetId === targetSetId
-      })
-      if (condition.unique) {
-        current = setCards.filter((entry) => (entry.quantity || 0) > 0).length
-      } else {
-        current = setCards.reduce(
-          (sum, entry) => sum + (entry.quantity || 0),
-          0,
-        )
-      }
+      const bucket = getTcgIndex(tcg).bySet.get(targetSetId)
+      current = condition.unique ? (bucket?.unique || 0) : (bucket?.total || 0)
       break
     }
 
     case 'card_collected_specific': {
-      const card = tcg.find((entry) => entry.cardId === condition.targetId)
-      current = card?.quantity || 0
+      current =
+        typeof condition.targetId === 'string'
+          ? getTcgIndex(tcg).byCardId.get(condition.targetId) || 0
+          : 0
       break
     }
 
     case 'pokedex_seen_total': {
-      current = pokedex.filter((entry) => entry.seen).length
+      current = getPokedexIndex(pokedex).seenTotal
       break
     }
 
     case 'pokedex_caught_total': {
-      current = pokedex.filter((entry) => entry.caught).length
+      current = getPokedexIndex(pokedex).caughtTotal
       break
     }
 
     case 'pokedex_seen_specific': {
-      const entry = pokedex.find(
-        (e) => e.speciesId === Number(condition.targetId),
+      const entry = getPokedexIndex(pokedex).firstBySpeciesId.get(
+        Number(condition.targetId),
       )
       current = entry?.seen ? 1 : 0
       break
     }
 
     case 'pokedex_caught_specific': {
-      const entry = pokedex.find(
-        (e) => e.speciesId === Number(condition.targetId),
+      const entry = getPokedexIndex(pokedex).firstBySpeciesId.get(
+        Number(condition.targetId),
       )
       current = entry?.caught ? 1 : 0
       break
     }
 
     case 'task_completed': {
-      const task = completedTasks.find((t) => t.taskId === condition.targetId)
+      const task =
+        typeof condition.targetId === 'string'
+          ? getCompletedTasksIndex(completedTasks).get(condition.targetId)
+          : undefined
       current = task ? (typeof task.count === 'number' ? task.count : 1) : 0
       break
     }
@@ -569,7 +836,7 @@ export function getRequirementProgress(
 
     case 'battle_result': {
       const battleId = condition.targetId as string
-      const result = data.battleResults.find((r) => r.battleId === battleId)
+      const result = getBattleResultsIndex(data.battleResults).get(battleId)
       if (condition.battleStatus === 'loss') {
         current = result?.losses || 0
       } else {
@@ -586,9 +853,7 @@ export function getRequirementProgress(
       ) return { current: 0, target, completed: false }
 
       // Historical personal best, not cumulative catches or the current streak.
-      current = data.locationEncounterResults.find(
-        (result) => result.locationId === locationId,
-      )?.highScore ?? 0
+      current = getLocationResultsIndex(data.locationEncounterResults).get(locationId)?.highScore ?? 0
       break
     }
 
@@ -596,10 +861,11 @@ export function getRequirementProgress(
       const locationIds = Array.isArray(condition.targetId)
         ? condition.targetId.map(String)
         : [String(condition.targetId)]
+      const locationResultsById = getLocationResultsIndex(
+        data.locationEncounterResults,
+      )
       current = locationIds.reduce((sum, locationId) => {
-        const result = data.locationEncounterResults.find(
-          (r) => r.locationId === locationId,
-        )
+        const result = locationResultsById.get(locationId)
         return (
           sum +
           (condition.battleStatus === 'loss'
@@ -612,7 +878,7 @@ export function getRequirementProgress(
 
     case 'game_result': {
       const gameId = condition.targetId as string
-      const result = data.gameResults.find((r) => r.gameId === gameId)
+      const result = getGameResultsIndex(data.gameResults).get(gameId)
       if (condition.battleStatus === 'loss') {
         current = result?.losses || 0
       } else {
@@ -623,8 +889,8 @@ export function getRequirementProgress(
 
     case 'field_research_result': {
       const fieldResearchId = condition.targetId as string
-      const result = data.fieldResearchResults.find(
-        (r) => r.fieldResearchId === fieldResearchId,
+      const result = getFieldResearchResultsIndex(data.fieldResearchResults).get(
+        fieldResearchId,
       )
       if (condition.battleStatus === 'loss') {
         current = result?.losses || 0
@@ -637,17 +903,17 @@ export function getRequirementProgress(
     case 'expedition_result': {
       const results = data.expeditionResults || []
       const status = condition.expeditionStatus || 'completed'
+      const expeditionIndex = getExpeditionResultsIndex(results)
 
       if (condition.targetId) {
         const expeditionId = String(condition.targetId)
-        const result = results.find((r) => r.expeditionId === expeditionId)
+        const result = expeditionIndex.byId.get(expeditionId)
         current = status === 'failed' ? result?.losses || 0 : result?.wins || 0
       } else {
-        current = results.reduce(
-          (sum, result) =>
-            sum + (status === 'failed' ? result.losses || 0 : result.wins || 0),
-          0,
-        )
+        current =
+          status === 'failed'
+            ? expeditionIndex.totalLosses
+            : expeditionIndex.totalWins
       }
 
       break

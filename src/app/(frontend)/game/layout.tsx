@@ -5,6 +5,8 @@ import {
   getGameRequestContext,
   getSaffronTakeoverForUser,
 } from '@/utilities/game-request-context'
+import { buildCoreGameDataForUser } from '@/utilities/game-route-data'
+import type { RequirementData } from '@/utilities/requirements'
 
 export default function GameLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,20 +21,34 @@ async function GameContent({
 }: {
   children: React.ReactNode
 }) {
-  // Seed the shell takeover state from the server so a player who reopens the
-  // app mid-blackout lands directly on the dark Unown Explore page instead of
-  // flashing the light Trainer page before the client sync.
+  // Seed the shell takeover and core account state from the server so a player
+  // lands directly with navigation wallet/avatar and dark blackout chrome ready.
   let initialTakeover = false
   let accountId: string | undefined
+  let initialCoreData: RequirementData | null = null
   try {
-    const { payload, user } = await getGameRequestContext()
+    const { payload, user, readStartedAt } = await getGameRequestContext()
     if (user) {
       accountId = user.id
       initialTakeover = await getSaffronTakeoverForUser(payload, user)
+      initialCoreData = buildCoreGameDataForUser(
+        user,
+        initialTakeover,
+        readStartedAt,
+      )
     }
   } catch {
     // Fall back to client-side derivation if the server query fails.
   }
 
-  return <GameShell user={null} accountId={accountId} initialTakeover={initialTakeover}>{children}</GameShell>
+  return (
+    <GameShell
+      user={null}
+      initialCoreData={initialCoreData}
+      accountId={accountId}
+      initialTakeover={initialTakeover}
+    >
+      {children}
+    </GameShell>
+  )
 }

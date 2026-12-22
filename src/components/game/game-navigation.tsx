@@ -9,7 +9,7 @@ import { BrandLockup } from '@/components/game/shared/BrandLockup'
 import { NavigationPending } from '@/components/game/navigation-pending'
 import { GridPlayerSprite } from '@/components/game/shared/grid-player-sprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import { getIcon } from '@/data/user'
@@ -60,7 +60,7 @@ const navItems: NavItem[] = [
 export function GameNavigation() {
   const pathname = usePathname()
   const router = useRouter()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { user } = useUser()
   const [tapPulse, setTapPulse] = useState<{
     href: string
@@ -119,7 +119,9 @@ export function GameNavigation() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
+                prefetch={prefetchIntent === item.href}
+                onPointerEnter={() => setPrefetchIntent(item.href)}
+                onFocus={() => setPrefetchIntent(item.href)}
                 onClick={playSelectSfx}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
@@ -152,7 +154,9 @@ export function GameNavigation() {
           </div>
           <Link
             href="/game"
-            prefetch={false}
+            prefetch={prefetchIntent === '/game'}
+            onPointerEnter={() => setPrefetchIntent('/game')}
+            onFocus={() => setPrefetchIntent('/game')}
             className="game-focus-ring relative flex items-center justify-center gap-3 overflow-hidden rounded-md px-2 py-2 transition-colors hover:bg-game-surface lg:justify-start"
           >
             <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">

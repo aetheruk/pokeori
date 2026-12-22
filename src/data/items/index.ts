@@ -1,3 +1,3 @@
 export * from './types'
-export { items } from './all-items'
+export { getItemById, items, itemsById } from './all-items'
 export * from './utils'

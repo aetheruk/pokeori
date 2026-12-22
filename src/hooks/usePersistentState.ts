@@ -1,28 +1,35 @@
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+// Remember already-hydrated values within the current browser session so
+// revisiting a client route initializes directly to the saved preference
+// without flashing the default value, while cold SSR hydration still matches
+// server markup on first render.
+const hydratedValues = new Map<string, unknown>()
 
 /**
  * A hook to persist state to localStorage with support for hydration.
  *
  * @param key The localStorage key
  * @param defaultValue The default value if nothing is in storage
- * @returns [state, setState]
+ * @returns [state, setState, isLoaded]
  */
 export function usePersistentState<T>(
   key: string,
   defaultValue: T,
 ): [T, (value: T) => void, boolean] {
-  // Initialize with default value to match server-side rendering
-  const [state, setState] = useState<T>(defaultValue)
-  const [isLoaded, setIsLoaded] = useState(false)
+  const [state, setState] = useState<T>(() =>
+    hydratedValues.has(key) ? (hydratedValues.get(key) as T) : defaultValue,
+  )
+  const [isLoaded, setIsLoaded] = useState<boolean>(() =>
+    hydratedValues.has(key),
+  )
 
-  // One-time effect to load from localStorage on mount
+  // One-time effect to load from localStorage on mount (or key change)
   useEffect(() => {
-    // Determine the stored value
     let valueToUse = defaultValue
     try {
       const saved = localStorage.getItem(key)
       if (saved !== null) {
-        // Attempt to parse JSON, or fallback to string if simple string
         try {
           valueToUse = JSON.parse(saved)
         } catch {
@@ -33,21 +40,26 @@ export function usePersistentState<T>(
       if (process.env.NODE_ENV === 'development') console.warn('Error reading from localStorage', e)
     }
 
-    // Update state to reflect storage
+    hydratedValues.set(key, valueToUse)
     setState(valueToUse)
     setIsLoaded(true)
   }, [key, defaultValue])
 
-  // Wrapper to update both state and localStorage
-  const setPersistentState = (newValue: T) => {
-    try {
-      const valueToStore = typeof newValue === 'string' ? newValue : JSON.stringify(newValue)
-      localStorage.setItem(key, valueToStore)
-    } catch (e) {
-      if (process.env.NODE_ENV === 'development') console.warn('Error writing to localStorage', e)
-    }
-    setState(newValue)
-  }
+  // Wrapper to update memory cache, state, and localStorage
+  const setPersistentState = useCallback(
+    (newValue: T) => {
+      hydratedValues.set(key, newValue)
+      try {
+        const valueToStore =
+          typeof newValue === 'string' ? newValue : JSON.stringify(newValue)
+        localStorage.setItem(key, valueToStore)
+      } catch (e) {
+        if (process.env.NODE_ENV === 'development') console.warn('Error writing to localStorage', e)
+      }
+      setState(newValue)
+    },
+    [key],
+  )
 
   return [state, setPersistentState, isLoaded]
 }
