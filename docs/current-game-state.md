@@ -1,3 +1,5 @@
+**Mirror Wing and Stamp Rally:** Mirror Wing reflects damaging Electric attacks for the current turn only; unsuccessful reflection costs one Defense stage. Every successful stamp claim awards 10 PokéMiles in addition to any completed-card payout.
+
 **Field Research journal drops (0.69.147):** Per global draw with all entries unlocked and no companion bonus, Journal Page is 18%, Volume 6%, Archive 0.5%, Compendium 0.2%, and Broken Poké Ball 43.3%. The four journal tiers collectively fall from 39.25% to 24.7%; all other weights, unlocks, roll counts, and non-global drops are unchanged.
 
 **Mirror Move:** Now copies the opponent’s last successful named move in PvE and PvP singles and doubles. Doubles reads the selected opponent, not their teammate. It does not copy basic stance attacks or change Mirror Wing.

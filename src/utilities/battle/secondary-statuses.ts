@@ -337,6 +337,19 @@ function applySecondaryStatusEffects(params: {
       continue
     }
 
+    if (effect.type === 'attack-reflection' && effect.onMiss &&
+        status.remainingTurns === 1 && !status.reflectedAttack) {
+      const { stat, stages } = effect.onMiss
+      affected.statStages ??= { ...DEFAULT_STAT_STAGES }
+      const before = affected.statStages[stat]
+      affected.statStages[stat] = clampStatStage(before + stages, stat)
+      messages.push(`${affected.name}'s ${status.name} failed to reflect an attack!`)
+      if (affected.statStages[stat] !== before) {
+        messages.push(`${affected.name}'s ${formatBattleStatName(stat)} ${stages < 0 ? 'fell' : 'rose'}!`)
+      }
+      continue
+    }
+
     if (effect.type === 'stat') {
       if (effect.pokemonType && !pokemonHasEffectiveType(affected, effect.pokemonType)) continue
       if (!rollChance(effect.chance, random)) continue

@@ -9,6 +9,7 @@ import {
   getStampClaimSlot,
   POKE_MILES_ID,
   STAMP_CARD_ITEM_ID,
+  STAMP_CLAIM_REWARD,
   STAMP_RALLY_INTRO_ID,
   type StampClaimSlot,
 } from '@/data/stamp-rally'
@@ -116,17 +117,17 @@ export async function claimPokemonStamp(expectedDay: string, slot: StampClaimSlo
         }
       }
 
-      const balance = (player.currency?.[POKE_MILES_ID] ?? 0) + (next.payout?.total ?? 0)
+      const balance = (player.currency?.[POKE_MILES_ID] ?? 0) + STAMP_CLAIM_REWARD + (next.payout?.total ?? 0)
       await transaction.update({
         collection: 'users',
         id: userId,
         data: {
           stampRally: next.state,
-          ...(next.payout ? { currency: { ...player.currency, [POKE_MILES_ID]: balance } } : {}),
+          currency: { ...player.currency, [POKE_MILES_ID]: balance },
         },
         req,
       })
-      return { ok: true, ...next, stamp, balance } as const
+      return { ok: true, ...next, stamp, balance, stampReward: STAMP_CLAIM_REWARD } as const
     })
   } catch (error) {
     if (error instanceof StampClaimUnavailable) return { ok: false, error: error.message } as const

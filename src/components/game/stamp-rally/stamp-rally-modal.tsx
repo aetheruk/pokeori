@@ -7,6 +7,7 @@ import { CurrencySprite } from '@/components/ui/currency-sprite'
 import {
   getStampClaimSlot,
   POKE_MILES_ID,
+  STAMP_CLAIM_REWARD,
   type StampRallyState,
 } from '@/data/stamp-rally'
 import { getUtcDateKey } from '@/utilities/date-utils'
@@ -71,6 +72,7 @@ export function StampRallyModal({
   }
 
   const payout = result?.payout
+  const stampReward = result?.stampReward ?? 0
   const displayCard = result?.completedCard ?? current?.card ?? null
   const actionText = pending ? 'Stamping…'
     : !slot ? 'Leave'
@@ -84,7 +86,7 @@ export function StampRallyModal({
       title={payout ? 'Card complete' : 'Stamp Rally'}
       description={payout
         ? 'You earned PokéMiles and received a fresh card.'
-        : 'Five stamps fill a card. Finish one and you can stamp the next on the same day.'}
+        : `Earn ${STAMP_CLAIM_REWARD} PokéMiles for every stamp. Five stamps fill a card, then you can stamp the next on the same day.`}
       footer={
         <Button
           type="button"
@@ -104,13 +106,16 @@ export function StampRallyModal({
               <CurrencySprite currencyId={POKE_MILES_ID} width={25} height={25} alt=" " />
             </div>
             <div>
-              <p className="text-lg font-extrabold leading-tight tracking-tight">+{payout.total.toLocaleString()} PokéMiles</p>
+              <p className="text-lg font-extrabold leading-tight tracking-tight">+{(payout.total + stampReward).toLocaleString()} PokéMiles</p>
               <p className="mt-0.5 text-xs text-game-muted">{slot === 'rollover'
                 ? 'You can collect the first stamp on your new card now.'
                 : 'A fresh card has been issued.'}</p>
             </div>
           </div>
           <dl className="space-y-1.5 px-1 tabular-nums">
+            {stampReward > 0 && (
+              <div className="flex justify-between gap-3"><dt>Stamp reward</dt><dd>+{stampReward}</dd></div>
+            )}
             {payout.base > 0 && (
               <div className="flex justify-between gap-3"><dt>Standard reward</dt><dd>{payout.base.toLocaleString()}</dd></div>
             )}
@@ -124,7 +129,15 @@ export function StampRallyModal({
         </div>
       ) : (
         <>
-          {result && <p role="status" className="sr-only">New {result.stamp.shiny ? 'shiny ' : ''}stamp: {result.stamp.name}</p>}
+          {result && (
+            <div role="status" className="flex items-center justify-center gap-2 text-sm font-bold text-game-ink">
+              <span className="sr-only">New {result.stamp.shiny ? 'shiny ' : ''}stamp: {result.stamp.name}</span>
+              {stampReward > 0 && <>
+                <CurrencySprite currencyId={POKE_MILES_ID} width={20} height={20} alt=" " />
+                +{stampReward} PokéMiles
+              </>}
+            </div>
+          )}
           <StampBonusGuide card={displayCard} />
         </>
       )}

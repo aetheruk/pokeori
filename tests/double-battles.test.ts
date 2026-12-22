@@ -82,13 +82,40 @@ describe('double battles',()=>{
       [electric, hit(1, 1)], () => 0.1,
     )
     expect(bird.currentHp).toBe(999)
-    expect(bird.secondaryStatuses?.[0]).toMatchObject({ id: 'mirror-wing', remainingTurns: 2 })
+    expect(bird.secondaryStatuses).toBeUndefined()
+    expect(bird.statStages?.defense ?? 0).toBe(0)
     expect(next.enemyTeam[0].currentHp).toBeLessThan(999)
     expect(next.presentation?.events).toContainEqual(expect.objectContaining({
       type: 'hp-change', side: 'enemy', pokemonIndex: 0, kind: 'damage',
       hpAfter: next.enemyTeam[0].currentHp,
     }))
   })
+  for (const pvp of [false, true]) {
+    test('Mirror Wing fails when Electric attacks only hit its ally in ' + (pvp ? 'PvP' : 'PvE') + ' doubles', async () => {
+      const battle = state(pvp)
+      const bird = battle.playerTeam[0]
+      bird.speciesId = 16
+      bird.formId = '16'
+      bird.types = ['normal', 'flying']
+      bird.stats.speed = 120
+      bird.battleMoveIds = ['mirror-wing']
+      battle.enemyTeam[0].types = ['electric']
+      const players: DoublesAction[] = [{ slot: 0, kind: 'move', moveId: 'mirror-wing' }, hit(1, 1)]
+      const enemies: DoublesAction[] = [
+        { slot: 0, kind: 'basic', stance: 'power', attackType: 'electric', target: { side: 'opponent', slot: 1 } },
+        hit(1, 0),
+      ]
+      if (pvp) {
+        await resolvePvpTurn(battle, { stance: 'tech', actions: players }, { stance: 'tech', actions: enemies }, { persist: false, random: () => 0.1 })
+      } else {
+        resolveDoublesTurn(battle, players, enemies, () => 0.1)
+      }
+      expect(bird.secondaryStatuses).toBeUndefined()
+      expect(bird.statStages?.defense).toBe(-1)
+      expect(battle.playerTeam[1].currentHp).toBeLessThan(999)
+      expect(battle.playerTeam[1].statStages?.defense ?? 0).toBe(0)
+    })
+  }
   for (const pvp of [false, true]) {
     test(`Mirror Move copies the selected opponent in ${pvp ? 'PvP' : 'PvE'} doubles`, async () => {
       const battle = state(pvp)

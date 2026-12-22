@@ -935,7 +935,7 @@ export const newBarkTownTasks: Task[] = [
         title: 'Pokémon Center Attendant',
         background: STAMP_RALLY_BACKGROUND,
         icon: attendantIcon,
-        message: 'You get one stamp a day, picked from Pokémon you’ve seen. Fill all five and I’ll trade your card for PokéMiles. You can get a stamp on your new card straight away, too. Matching types and shinies earn extra, and there’s no deadline.',
+        message: 'You get one stamp a day, picked from Pokémon you’ve seen, and 10 PokéMiles for each stamp. Fill all five and I’ll trade your card for PokéMiles. You can get a stamp on your new card straight away, too. Matching types and shinies earn extra, and there’s no deadline.',
         buttons: [{ text: 'I’ll give it a go', type: 'success' }],
       },
     ],

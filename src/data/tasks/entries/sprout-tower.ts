@@ -625,7 +625,7 @@ export const sproutTowerStoryTasks: Task[] = [
     enterModal: dialogue('Falkner', VIOLET_GYM_FALKNER_ICON, [
       ['Amazing work, {Trainer}! It’s been a long time since I’ve been able to go all out. You have no idea how much I usually have to hold back, being so close to New Bark Town.', 'Thanks'],
       ['Truly an excellent performance. You’ve shown real mastery of the skies. That TM I gave you, Mirror Wing? I designed it myself. What’s the biggest problem with Flying Pokémon?', 'Electricity?'],
-      ['Exactly! With that TM, your bird Pokémon can shake off a damaging Electric attack like morning dew, then send it straight back at the attacker!', 'Whoa!'],
+      ['Exactly! With that TM, your bird Pokémon can shake off a damaging Electric attack like morning dew, then send it straight back at the attacker! You have to time it right, though. If you don’t reflect an attack that turn, your Pokémon’s Defense falls.', 'Whoa!'],
       ['Your accent suggests you’re not from around here. If you’re serious about the Gym challenge, your next stop should be Azalea Town. It’s not far, maybe a day’s walk.', 'Thanks'],
       ['Is there anything else I can help with?', 'A PokéGear?'],
       ['Oh, you really aren’t from Johto! All new trainers get one at the lab. The small towns around here won’t stock them, I’m afraid. Your best bet is Goldenrod City. There’s a Gym challenge there as well, but be careful. The Gym Leader there is ferocious!', 'Thanks for the tip!'],

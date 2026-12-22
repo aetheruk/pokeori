@@ -4346,7 +4346,7 @@ export function MoveDataEditor() {
               value={effect.attackType}
               onValueChange={(value) =>
                 handleUpdateSecondaryStatusEffect(statusIndex, effectIndex, () => ({
-                  type: 'attack-reflection',
+                  ...effect,
                   attackType: value as typeof SECONDARY_STATUS_ATTACK_TYPES[number],
                 }))
               }

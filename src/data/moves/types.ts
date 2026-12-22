@@ -209,6 +209,8 @@ export type SecondaryStatusEffect =
   | {
       type: 'attack-reflection'
       attackType: PokemonTypeName
+      /** Stat change on expiration if no damaging attack was reflected. */
+      onMiss?: { stat: BuffConfig['stat']; stages: number }
     }
   | {
       type: 'damage-modifier'
