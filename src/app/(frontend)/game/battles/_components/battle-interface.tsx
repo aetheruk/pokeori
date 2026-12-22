@@ -1,5 +1,7 @@
 'use client'
 
+import { battleRevision } from '@/utilities/games/pvp-revision'
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { Loader2, RefreshCw, Swords, Trophy } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -32,6 +34,7 @@ import {
   clearBattleState,
   getBattlePanelData,
   getBattleState,
+  pollBattleTurn,
 } from '../actions'
 import { submitBattleActionRequest } from '@/utilities/battle/action-api'
 
@@ -466,46 +469,21 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
     if (!isWaitingForOpponent || !battleState.isPvp) return
 
     let cancelled = false
-    let attempts = 0
-    let timerId: number | null = null
-    const latestLog = battleState.history[0]
-
-    const poll = async () => {
-      try {
-        const latestState = await getBattleState()
-        if (cancelled || !latestState) return
-
-        const latestStateLog = latestState.history[0]
-        const hasResolvedUpdate =
-          latestState.turn !== battleState.turn ||
-          latestState.status !== battleState.status ||
-          latestState.activePlayerIndex !== battleState.activePlayerIndex ||
-          latestState.activeEnemyIndex !== battleState.activeEnemyIndex ||
-          latestStateLog?.turn !== latestLog?.turn ||
-          latestStateLog?.message !== latestLog?.message
-
-        if (hasResolvedUpdate) {
-          pushTurnResult({ success: true, state: latestState })
-          return
-        }
-      } catch (error) {
-        console.error('PVP turn poll failed:', error)
-      }
-
-      if (cancelled) return
-      attempts += 1
-      timerId = window.setTimeout(poll, attempts < 14 ? 750 : 1500)
-    }
-
-    timerId = window.setTimeout(poll, 750)
-
+    const known = battleRevision(battleState)
+    const stop = visiblePoll(async () => {
+      const latest = await pollBattleTurn(known)
+      if (cancelled || !latest) return
+      pushTurnResult({ success: true, state: latest })
+      return 'stop'
+    }, 750, attempts => attempts < 14 ? 750 : 1500)
     return () => {
       cancelled = true
-      if (timerId !== null) window.clearTimeout(timerId)
+      stop()
     }
   }, [
     battleState.activeEnemyIndex,
     battleState.activePlayerIndex,
+    battleState.battleId,
     battleState.history,
     battleState.isPvp,
     battleState.status,

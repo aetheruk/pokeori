@@ -137,3 +137,7 @@ Six arcade games use the authenticated route's fresh, unplayed round once. Old, 
 ## Phase 13 (0.69.175)
 
 Each successful Pokémon write changes a private row revision. Negotiated Explore syncs with a warm base read a narrow ownership manifest, then read details only for new or revised rows. Releases, transfers and hidden fusion partners disappear by omission. The manifest still scales with collection size. Existing per-species ownership indexes remain in use. A missing revision base, changed ownership during the read, unsupported hooks or legacy defaults use the complete read path. Maintenance scripts writing outside Payload must update updatedAt or restart the game process to discard cached bases.
+
+## Phase 14 (0.69.176)
+
+TCG PvP polls return an unchanged marker for matching participant, match ID and revision. Ordinary non-expired reads avoid the mutation lock. Expired matches are re-read and resolved under lock. Standard battles compare the same turn fingerprint on the server. Both games and matchmaking pause polling while hidden and reconcile on foreground. Requests are single-flight with capped backoff.

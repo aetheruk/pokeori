@@ -1,5 +1,6 @@
 'use server'
 
+import { tcgReadDecision } from '@/utilities/games/pvp-revision'
 import { randomInt, randomUUID } from 'node:crypto'
 import { allGames, type TcgBattleGameConfig } from '@/data/games'
 import { getPayload } from 'payload'
@@ -12312,7 +12313,9 @@ export async function getTcgPvpMatchmakingStatus(encounterId: string) {
   }
 }
 
-export async function refreshTcgBattleState(): Promise<TcgBattleActionResult> {
+export async function refreshTcgBattleState(
+  known?: { matchId?: string; revision?: number },
+): Promise<TcgBattleActionResult | { success: true; unchanged: true }> {
   try {
     const user = await getUser()
     if (!user) return { success: false, error: 'Not authenticated' }
@@ -12325,9 +12328,22 @@ export async function refreshTcgBattleState(): Promise<TcgBattleActionResult> {
     if (!status?.matchId) {
       return { success: false, error: 'No active TCG PVP match.' }
     }
+    const snapshot = await loadTcgPvpSharedState(status.matchId)
+    if (!snapshot) return { success: false, error: 'TCG PVP match expired.' }
+    const decision = tcgReadDecision(snapshot, user.id, known)
+    if (decision === 'denied') return { success: false, error: 'Not a match participant.' }
+    if (decision === 'unchanged') return { success: true, unchanged: true }
+    if (decision === 'snapshot') {
+      const state = toTcgPvpPerspectiveState(snapshot, user.id)
+      return state ? { success: true, state } : { success: false, error: 'Not a match participant.' }
+    }
+    // A turn can win the race to the deadline. Reload under the mutation lock.
     return await withTcgPvpLock(status.matchId, async () => {
       const state = await loadTcgPvpSharedState(status.matchId as string)
       if (!state) return { success: false, error: 'TCG PVP match expired.' }
+      if (tcgReadDecision(state, user.id) === 'denied') {
+        return { success: false, error: 'Not a match participant.' }
+      }
       await resolveExpiredTcgPvpDeadline(state)
       const perspective = toTcgPvpPerspectiveState(state, user.id)
       if (!perspective)

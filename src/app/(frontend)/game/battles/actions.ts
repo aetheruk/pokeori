@@ -1,5 +1,6 @@
 'use server'
 
+import { battleRevision } from '@/utilities/games/pvp-revision'
 import type { BattleState, BattleStance } from '@/utilities/battle/types'
 import type { DoublesAction } from '@/utilities/battle/doubles'
 
@@ -221,6 +222,12 @@ export async function getBattleState(): Promise<BattleState | null> {
   const user = await fetchUser()
   if (!user) return null
   return fetchState(user)
+}
+
+// Reuse the authenticated battle read, but avoid serializing an unchanged team.
+export async function pollBattleTurn(known: string) {
+  const state = await getBattleState()
+  return state && battleRevision(state) !== known ? state : null
 }
 
 // Power Actions (Proxies to submitTurn)
