@@ -9,22 +9,10 @@ import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
-import { battles } from '@/data/battles'
-import { fieldResearchGames, miniGames } from '@/data/games'
-import { locations } from '@/data/locations'
-import pokemonData from '@/data/pokemon-data'
-import { tcgSetSummaries } from '@/data/tcg/summaries'
 import { getIcon } from '@/data/user'
 import { usePokedex } from '@/hooks/usePokedex'
 import { useTCG } from '@/hooks/useTCG'
-import { ALL_ABILITY_DEX_ENTRIES } from '@/utilities/pokemon/abilitydex'
-import { ALL_MOVE_DEX_ENTRIES } from '@/utilities/pokemon/movedex'
-
-const tcgSets = tcgSetSummaries
-const totalPokemon = pokemonData.length
-const totalTcgCards = tcgSets.reduce((total, set) => total + set.total, 0)
-const totalMoveDexEntries = ALL_MOVE_DEX_ENTRIES.length
-const totalAbilityDexEntries = ALL_ABILITY_DEX_ENTRIES.length
+import type { DexCollectionSummary } from '@/utilities/dex/collection-summary'
 
 type PlayStat = {
   wins?: number
@@ -33,16 +21,11 @@ type PlayStat = {
 
 type PlayStatsMap = Record<string, PlayStat | number | undefined>
 
-const battleNames = new Map(battles.map((battle) => [battle.id, battle.name]))
-const locationNames = new Map(
-  locations.map((location) => [location.id, location.name]),
-)
-const gameNames = new Map(miniGames.map((game) => [game.id, game.name]))
-const fieldResearchNames = new Map(
-  fieldResearchGames.map((study) => [study.id, study.name]),
-)
-
-export function TrainerCollection() {
+export function TrainerCollection({
+  summary,
+}: {
+  summary: DexCollectionSummary
+}) {
   const { user, gameData } = useUser()
   const { entriesByForm, isLoading: pokedexLoading } = usePokedex()
   const { summary: tcgSummary, isLoading: tcgLoading } = useTCG()
@@ -50,13 +33,12 @@ export function TrainerCollection() {
   const pokemonProgress = useMemo(() => {
     let caught = 0
 
-    for (const pokemon of pokemonData) {
-      const formEntries = pokemon.forms.map((form) => entriesByForm[form.id])
-      if (formEntries.some((entry) => entry?.caught)) caught += 1
+    for (const formIds of summary.speciesFormIds) {
+      if (formIds.some((formId) => entriesByForm[formId]?.caught)) caught += 1
     }
 
     return { caught }
-  }, [entriesByForm])
+  }, [entriesByForm, summary.speciesFormIds])
 
   const inventory = useMemo(
     () =>
@@ -65,13 +47,13 @@ export function TrainerCollection() {
       ),
     [gameData?.inventory],
   )
-  const ownedMoveDexEntries = useMemo(
-    () =>
-      ALL_MOVE_DEX_ENTRIES.filter(
-        (entry) => (inventory[entry.itemId] || 0) > 0,
-      ),
-    [inventory],
-  )
+  const ownedMoveDexCount = useMemo(() => {
+    let count = 0
+    for (const itemId of summary.moveDexItemIds) {
+      if ((inventory[itemId] || 0) > 0) count += 1
+    }
+    return count
+  }, [inventory, summary.moveDexItemIds])
   const registeredAbilityIds = useMemo(
     () =>
       new Set(
@@ -83,7 +65,7 @@ export function TrainerCollection() {
   )
   const completedTaskRuns = getCompletedTaskRuns(gameData?.completedTasks)
   const playerStats = getPlayerStats(gameData)
-  const favoriteContent = getFavoriteContent(playerStats)
+  const favoriteContent = getFavoriteContent(playerStats, summary)
   const favoriteMode = getFavoriteMode(playerStats)
 
   const loading = pokedexLoading || tcgLoading
@@ -125,7 +107,7 @@ export function TrainerCollection() {
             background="/backgrounds/friend-stadium.avif"
             progress={{
               current: pokemonProgress.caught,
-              total: totalPokemon,
+              total: summary.totalPokemon,
             }}
             loading={loading}
           />
@@ -137,7 +119,7 @@ export function TrainerCollection() {
             background="/backgrounds/inventory.avif"
             progress={{
               current: tcgSummary.uniqueCards,
-              total: totalTcgCards,
+              total: summary.totalTcgCards,
             }}
             loading={loading}
           />
@@ -148,8 +130,8 @@ export function TrainerCollection() {
             iconItemId="tm-normal"
             background="/backgrounds/gym-fighting.avif"
             progress={{
-              current: ownedMoveDexEntries.length,
-              total: totalMoveDexEntries,
+              current: ownedMoveDexCount,
+              total: summary.totalMoveDexEntries,
             }}
             loading={loading}
           />
@@ -161,7 +143,7 @@ export function TrainerCollection() {
             background="/backgrounds/chansey.avif"
             progress={{
               current: registeredAbilityIds.size,
-              total: totalAbilityDexEntries,
+              total: summary.totalAbilityDexEntries,
             }}
             loading={loading}
           />
@@ -413,14 +395,24 @@ function getFavoriteMode(stats: ReturnType<typeof getPlayerStats>) {
   }
 }
 
-function getFavoriteContent(stats: ReturnType<typeof getPlayerStats>) {
+function getFavoriteContent(
+  stats: ReturnType<typeof getPlayerStats>,
+  summary: Pick<
+    DexCollectionSummary,
+    'battleNames' | 'locationNames' | 'gameNames' | 'fieldResearchNames'
+  >,
+) {
   const entries = [
-    ...getContentPlayEntries(stats.battleStats, battleNames, 'Battle'),
-    ...getContentPlayEntries(stats.locationStats, locationNames, 'Encounter'),
-    ...getContentPlayEntries(stats.gameStats, gameNames, 'Mini Game'),
+    ...getContentPlayEntries(stats.battleStats, summary.battleNames, 'Battle'),
+    ...getContentPlayEntries(
+      stats.locationStats,
+      summary.locationNames,
+      'Encounter',
+    ),
+    ...getContentPlayEntries(stats.gameStats, summary.gameNames, 'Mini Game'),
     ...getContentPlayEntries(
       stats.fieldResearchStats,
-      fieldResearchNames,
+      summary.fieldResearchNames,
       'Field Research',
     ),
   ].sort((a, b) => b.plays - a.plays)
@@ -431,7 +423,7 @@ function getFavoriteContent(stats: ReturnType<typeof getPlayerStats>) {
 
 function getContentPlayEntries(
   stats: PlayStatsMap,
-  names: Map<string, string>,
+  names: Record<string, string>,
   fallbackType: string,
 ) {
   return Object.entries(stats).flatMap(([id, stat]) => {
@@ -440,7 +432,7 @@ function getContentPlayEntries(
     const plays = getPlayCount(stat)
     return [
       {
-        name: names.get(id) || fallbackType,
+        name: names[id] || fallbackType,
         plays,
       },
     ]

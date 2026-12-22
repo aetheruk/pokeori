@@ -2,7 +2,6 @@
 
 import { getPayload, Where } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -46,7 +45,6 @@ export async function identifyPokemon(pokemonId: string, _userLevel?: number) {
     if (ownerId !== user.id) throw new Error('Unauthorized')
     const userLevel = Math.max(1, Math.min(50, user.skills?.catching?.level || 1))
     await identifyPokemonUtil(payload, pokemonId, userLevel)
-    revalidatePath('/game/pokemon')
     return payload.findByID({ collection: 'pokemon', id: pokemonId, depth: 1, populate: POKEMON_BOX_POPULATE })
   } finally {
     await releaseActionLock(lock)
@@ -59,7 +57,6 @@ export async function increaseEV(pokemonId: string, stat: StatName, amount: numb
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await increaseEVUtil(payload, pokemonId, stat, amount)
-  revalidatePath('/game/pokemon')
 }
 
 export async function decreaseEV(pokemonId: string, stat: StatName, amount: number) {
@@ -68,7 +65,6 @@ export async function decreaseEV(pokemonId: string, stat: StatName, amount: numb
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await decreaseEVUtil(payload, pokemonId, stat, amount)
-  revalidatePath('/game/pokemon')
 }
 
 export async function increaseIV(pokemonId: string, stat: StatName, amount: number) {
@@ -77,7 +73,6 @@ export async function increaseIV(pokemonId: string, stat: StatName, amount: numb
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await increaseIVUtil(payload, pokemonId, stat, amount)
-  revalidatePath('/game/pokemon')
 }
 
 export async function decreaseIV(pokemonId: string, stat: StatName, amount: number) {
@@ -86,7 +81,6 @@ export async function decreaseIV(pokemonId: string, stat: StatName, amount: numb
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await decreaseIVUtil(payload, pokemonId, stat, amount)
-  revalidatePath('/game/pokemon')
 }
 
 export async function levelUp(pokemonId: string, levels: number) {
@@ -95,7 +89,6 @@ export async function levelUp(pokemonId: string, levels: number) {
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await levelUpUtil(payload, pokemonId, levels)
-  revalidatePath('/game/pokemon')
 }
 
 export async function changeNature(pokemonId: string, nature: NatureName) {
@@ -104,7 +97,6 @@ export async function changeNature(pokemonId: string, nature: NatureName) {
   if (!user?.isAdmin) throw new Error('Unauthorized')
 
   await changeNatureUtil(payload, pokemonId, nature)
-  revalidatePath('/game/pokemon')
 }
 
 export async function renamePokemon(pokemonId: string, newName: string) {
@@ -127,7 +119,6 @@ export async function renamePokemon(pokemonId: string, newName: string) {
   }
 
   const updatedPokemon = await renamePokemonUtil(payload, pokemonId, newName)
-  revalidatePath('/game/pokemon')
 
   return updatedPokemon
 }

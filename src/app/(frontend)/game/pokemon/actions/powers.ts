@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import {
   getAvailablePokemonPowerOptions,
   normalizeSelectedPokemonPower,
@@ -75,8 +74,6 @@ export async function setSelectedPokemonPower(
     },
     depth: 0,
   })
-
-  revalidatePath('/game/pokemon')
 
   return {
     success: true,

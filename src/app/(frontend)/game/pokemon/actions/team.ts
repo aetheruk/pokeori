@@ -2,7 +2,6 @@
 
 import { getPayload, Where } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -146,7 +145,6 @@ export async function setPokemonRosterRole(
       )
     }
 
-    revalidatePath('/game/pokemon')
     return {
       success: true,
       role,
@@ -204,7 +202,6 @@ export async function setPokemonRosterRole(
       depth: 0,
     })
 
-    revalidatePath('/game/pokemon')
     return {
       success: true,
       role,
@@ -283,7 +280,6 @@ export async function setPokemonRosterRole(
     depth: 0,
   })
 
-  revalidatePath('/game/pokemon')
   return {
     success: true,
     role,
@@ -327,7 +323,6 @@ export async function toggleLock(pokemonId: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true, locked: newLockedState }
 }
 
@@ -367,7 +362,6 @@ export async function toggleMarking(
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true, [marking]: newMarkingState }
 }
 
@@ -551,6 +545,5 @@ export async function reorderBattleTeam(placements: unknown) {
     ),
   )
 
-  revalidatePath('/game/pokemon')
   return { success: true, placements: validation.placements }
 }

@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import type { Pokemon } from '@/payload-types'
 import {
@@ -108,8 +107,6 @@ export async function releasePokemon(pokemonId: string, clientActionId: string) 
   }
       },
     )
-    revalidatePath('/game/pokemon')
-    revalidatePath('/game/inventory')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }
@@ -243,8 +240,6 @@ export async function releasePokemonBulk(pokemonIds: string[], clientActionId: s
   }
       },
     )
-    revalidatePath('/game/pokemon')
-    revalidatePath('/game/inventory')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

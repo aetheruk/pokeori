@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import {
   DAY_CARE_EGG_HATCH_COST_CRYSTALS,
@@ -51,7 +50,6 @@ export async function hatchEgg(eggId: string, clientActionId: string) {
   return { success: true, summary, eggRarity, message: `${summary.pokemon[0]?.name || 'A Pokemon'} hatched from the egg!` }
     },
   )
-  revalidatePath('/game/pokemon')
   return response
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

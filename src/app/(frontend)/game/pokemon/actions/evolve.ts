@@ -1,7 +1,6 @@
 'use server'
 
 import type { Where } from 'payload'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { logger } from '@/utilities/logger'
 import {
@@ -617,7 +616,6 @@ export async function evolvePokemon(
         }
       },
     )
-    revalidatePath('/game/pokemon')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

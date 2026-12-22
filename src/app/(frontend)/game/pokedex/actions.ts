@@ -102,9 +102,6 @@ export async function levelUpResearch(formId: string) {
   }
 
   revalidatePath('/game/pokedex')
-  if (grantedItems.length > 0) {
-    revalidatePath('/game/inventory')
-  }
   return {
     success: true,
     newLevel,

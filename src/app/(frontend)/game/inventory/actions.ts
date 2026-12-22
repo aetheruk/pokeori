@@ -174,7 +174,6 @@ export async function useScratchCard(itemId: string, clientActionId: string) {
       },
     )
 
-    if (result.success) revalidatePath('/game/inventory')
     return result
   } catch (error) {
     console.error('Error using scratch card:', error)
@@ -249,7 +248,6 @@ export async function useBoosterPack(itemId: string, clientActionId: string) {
     )
 
     if (result.success) {
-      revalidatePath('/game/inventory')
       revalidatePath('/game/tcg')
     }
     return result
@@ -336,7 +334,6 @@ export async function useAllBoosterPacks(
     )
 
     if (result.success) {
-      revalidatePath('/game/inventory')
       revalidatePath('/game/tcg')
     }
     return result
@@ -446,7 +443,6 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
       console.error('Error opening inventory pouch:', error)
@@ -480,7 +476,6 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
       console.error('Error using consumable:', error)
@@ -517,7 +512,6 @@ export async function useConsumable(
         },
       )
 
-      revalidatePath('/game/inventory')
       return response
     } catch (error) {
       console.error('Error using research consumable:', error)
@@ -604,7 +598,6 @@ export async function useConsumable(
           getGameActivityRoute(activity.gameType)
       }
 
-      revalidatePath('/game/inventory')
       return {
         success: true,
         redirect,

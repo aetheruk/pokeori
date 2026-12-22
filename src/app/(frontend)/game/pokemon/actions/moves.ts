@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import {
   toAssignedMoveRows,
@@ -95,8 +94,6 @@ export async function setAssignedMoves(pokemonId: string, moveIds: string[]) {
     },
     depth: 0,
   })
-
-  revalidatePath('/game/pokemon')
 
   return {
     success: true,

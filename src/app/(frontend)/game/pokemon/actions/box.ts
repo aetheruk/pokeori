@@ -2,7 +2,6 @@
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { ApiResponseError } from '@/utilities/auth/session-policy'
 import { logger } from '@/utilities/logger'
@@ -71,7 +70,6 @@ export async function createBox(name: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }
 
@@ -112,7 +110,6 @@ export async function deleteBox(boxId: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }
 
@@ -137,6 +134,5 @@ export async function renameBox(boxId: string, newName: string) {
     },
   })
 
-  revalidatePath('/game/pokemon')
   return { success: true }
 }

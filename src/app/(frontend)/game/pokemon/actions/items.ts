@@ -819,10 +819,8 @@ export async function applyItemToPokemon(
         }
       },
     )
-    revalidatePath('/game/pokemon')
     if (items.find((item) => item.id === itemId)?.effects?.unlockResearchTmsThroughLevel && result.success) {
       revalidatePath('/game/pokedex')
-      revalidatePath('/game/inventory')
     }
     return result
   } catch (error) {

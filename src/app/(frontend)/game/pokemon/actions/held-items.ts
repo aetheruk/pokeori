@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
 import {
   TRAINER_HELD_ITEM_LEVEL,
@@ -160,7 +159,6 @@ export async function setHeldItem(
   }
       },
     )
-    revalidatePath('/game/pokemon')
     return result
   } catch (error) {
     return { success: false, message: getEconomyActionErrorMessage(error) }

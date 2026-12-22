@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test'
 import type { Pokemon } from '@/payload-types'
 import type { PokemonCriteria, TaskCondition } from '@/data/tasks'
 import { EXPLORE_POKEMON_SELECT } from '@/utilities/game-data-scopes'
+import { compactExplorePokemonForWire } from '@/utilities/pokemon/explore-wire-compact'
+import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { getRequirementProgress, isPokemonEligible, type RequirementData } from '@/utilities/requirements'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
 
@@ -28,14 +30,77 @@ test('Explore projections preserve every Pokemon eligibility criterion and expli
   ]
   for (const pokemon of [source, { ...source, rarity: undefined, isShadow: true }, { ...source, rarity: undefined, isRadiant: true },
     { ...source, rarity: undefined, shiny: true }, { ...source, partner: false, identified: false }]) {
-    for (const criterion of criteria) expect(isPokemonEligible(project(pokemon), criterion)).toBe(isPokemonEligible(pokemon, criterion))
-    expect(project(pokemon).stats).toEqual(pokemon.stats)
-    expect(project(pokemon).ivs).toEqual(pokemon.ivs)
-    expect(project(pokemon).evs).toEqual(pokemon.evs)
+    const projected = project(pokemon)
+    const compacted = compactExplorePokemonForWire(projected)
+    for (const criterion of criteria) {
+      expect(isPokemonEligible(projected, criterion)).toBe(isPokemonEligible(pokemon, criterion))
+      expect(isPokemonEligible(compacted, criterion)).toBe(isPokemonEligible(pokemon, criterion))
+    }
+    expect(resolvePokemonRarity(compacted)).toBe(resolvePokemonRarity(pokemon))
+    expect(projected.stats).toEqual(pokemon.stats)
+    expect(projected.ivs).toEqual(pokemon.ivs)
+    expect(projected.evs).toEqual(pokemon.evs)
   }
 })
 
-test('Explore team, companion and consumable selection semantics survive projection', () => {
+test('Explore wire compaction preserves explicit identified: false, legacy rarity conflict, and shrinks typical rows', () => {
+  const typicalRow = {
+    id: 'mon-1',
+    speciesId: 16,
+    formId: '16',
+    name: 'Pidgey',
+    level: 5,
+    nature: 'hardy',
+    ballType: 'poke-ball',
+    size: 'M',
+    obtainedRegion: 'Kanto',
+    obtainedLocation: 'Route 1',
+    obtainedSourceId: 'route-1',
+    partner: false,
+    identified: true,
+    shiny: false,
+    isAlpha: false,
+    isShadow: false,
+    isRadiant: false,
+    rarity: 'normal',
+    ability: 'keen-eye',
+    heldItemId: null,
+    stats: { hp: 20, attack: 10, defense: 10, specialAttack: 9, specialDefense: 9, speed: 11 },
+    ivs: { hp: 12, attack: 8, defense: 15, specialAttack: 4, specialDefense: 9, speed: 14 },
+    evs: { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 },
+    locked: false,
+    onBattleTeam: false,
+    battleTeamPosition: null,
+    isCompanion: false,
+    gender: 'male',
+    markingSquare: false,
+    markingCircle: false,
+    markingTriangle: false,
+    markingDiamond: false,
+  } as unknown as Pokemon
+
+  const compacted = compactExplorePokemonForWire(typicalRow)
+  expect(JSON.stringify(compacted).length).toBeLessThan(JSON.stringify(typicalRow).length * 0.65)
+  expect(resolvePokemonRarity(compacted)).toBe('normal')
+  expect(isPokemonEligible(compacted, { evs: { hp: 0 } })).toBe(true)
+  expect(isPokemonEligible(compacted, { evs: { hp: 1 } })).toBe(false)
+
+  // Strict `identified === false` checks (e.g. fusion guard) must stay intact.
+  const unidentified = compactExplorePokemonForWire({ ...typicalRow, identified: false } as unknown as Pokemon)
+  expect(unidentified.identified).toBe(false)
+
+  // Explicit `rarity: 'normal'` must NOT be stripped when a legacy rarity flag is truthy,
+  // otherwise resolvePokemonRarity would fall back to the legacy flag.
+  const explicitNormalWithLegacyFlag = compactExplorePokemonForWire({
+    ...typicalRow,
+    rarity: 'normal',
+    shiny: true,
+  } as unknown as Pokemon)
+  expect(explicitNormalWithLegacyFlag.rarity).toBe('normal')
+  expect(resolvePokemonRarity(explicitNormalWithLegacyFlag)).toBe('normal')
+})
+
+test('Explore team, companion and consumable selection semantics survive projection and compaction', () => {
   const conditions: TaskCondition[] = [
     { type: 'pokemon_owned', count: 1, pokemonCriteria: { partner: true, region: 'kanto', identified: true } },
     { type: 'battle_team', battleTeamCheck: { position: 2, speciesId: 1, locationId: 'pallet-starter' } },
@@ -43,12 +108,21 @@ test('Explore team, companion and consumable selection semantics survive project
     { type: 'companion', companionCheck: { partner: true, nature: 'modest' } },
   ]
   const data = { user: { id: 'owner' }, inventory: [], pokemon: [source], tcg: [], pokedex: [], completedTasks: [], battleResults: [], locationEncounterResults: [] } as unknown as RequirementData
-  for (const condition of conditions) expect(getRequirementProgress({ ...data, pokemon: [project(source)] }, condition)).toEqual(getRequirementProgress(data, condition))
+  for (const condition of conditions) {
+    expect(getRequirementProgress({ ...data, pokemon: [project(source)] }, condition)).toEqual(getRequirementProgress(data, condition))
+    expect(getRequirementProgress({ ...data, pokemon: [compactExplorePokemonForWire(project(source))] }, condition)).toEqual(getRequirementProgress(data, condition))
+  }
   expect(project(source).locked).toBe(true)
+  expect(compactExplorePokemonForWire(project(source)).locked).toBe(true)
 })
 
 test('Explore selection cards retain female sprites and player markings', () => {
   const projected = project(source)
+  const compacted = compactExplorePokemonForWire(projected)
   expect(getOwnedPokemonGender(projected)).toBe('female')
-  for (const key of ['markingSquare', 'markingCircle', 'markingTriangle', 'markingDiamond'] as const) expect(projected[key]).toBe(source[key])
+  expect(getOwnedPokemonGender(compacted)).toBe('female')
+  for (const key of ['markingSquare', 'markingCircle', 'markingTriangle', 'markingDiamond'] as const) {
+    expect(projected[key]).toBe(source[key])
+    expect(Boolean(compacted[key])).toBe(Boolean(source[key]))
+  }
 })

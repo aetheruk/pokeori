@@ -1841,7 +1841,7 @@ export function ArtisanPanel({
         craftMultiplier: response.craftMultiplier,
         canReplay: response.canReplay,
       })
-      refreshUser(true)
+      refreshUser(true, ['inventory', 'tcg', 'completedTasks'])
     },
     [completingCraft, craftSession, refreshUser],
   )

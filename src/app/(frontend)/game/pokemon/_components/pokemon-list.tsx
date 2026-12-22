@@ -718,7 +718,7 @@ export function PokemonList({
       currentPlacements = getBattleTeamPlacements()
     } catch {
       toast.error('Your battle team is out of date. Refreshing it now.')
-      await refreshUser()
+      await refreshUser(true, ['pokemon'])
       return
     }
     if (overId === activeId) return
@@ -804,7 +804,7 @@ export function PokemonList({
           success: true,
           rewards: result.summary,
         })
-        refreshUser()
+        refreshUser(true, ['pokemon', 'inventory'])
       } else {
         toast.error(result.message)
       }
@@ -904,7 +904,7 @@ export function PokemonList({
       }
       boxWriteVersion.current += 1
       setEggs((current) => current.filter((entry) => entry.id !== egg.id))
-      await refreshUser()
+      await refreshUser(true, ['pokemon', 'pokedex', 'ordinaryEggCount'])
       if (desiredBoxId.current === selectedBoxId) await handleBoxChange(selectedBoxId)
       setEggHatchAnimation({
         ...result,
@@ -929,7 +929,7 @@ export function PokemonList({
     if (result.success) {
       setNewBoxName('')
       setIsCreatingBox(false)
-      refreshUser()
+      refreshUser(true, ['storyState'])
     }
   }
 
@@ -939,7 +939,7 @@ export function PokemonList({
     if (result.success) {
       setRenameBoxName('')
       setIsRenamingBox(false)
-      refreshUser()
+      refreshUser(true, ['storyState'])
     }
   }
 
@@ -950,7 +950,7 @@ export function PokemonList({
       handleBoxChange(null)
       setIsDeletingBox(false)
       toast.success('Box deleted')
-      refreshUser()
+      refreshUser(true, ['storyState'])
     } else {
       toast.error(result.message)
     }
@@ -963,7 +963,7 @@ export function PokemonList({
     )
     setPokemonList((prev) => prev.map((p) => (p.id === id ? updated : p)))
     setBattleTeam((prev) => prev.map((p) => (p.id === id ? updated : p)))
-    refreshUser()
+    refreshUser(true, ['pokemon', 'pokedex'])
   }
 
   const belongsInSelectedBox = (pokemon: Pokemon) => {
@@ -1041,7 +1041,7 @@ export function PokemonList({
 
       toast.success(result.message)
       if (result.pokemon) syncPokemonAssignment(result.pokemon)
-      await refreshUser()
+      await refreshUser(true, ['inventory', 'pokemon', 'pokedex', 'abilityDex'])
 
       const currentQuantity = inventoryMap[itemToUse.id] || 0
       if (result.summary) {
@@ -1374,7 +1374,7 @@ export function PokemonList({
               prev.filter((p) => p.id !== addedPokemon.id),
             )
             setTotalPokemonCount((prev) => prev + 1)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'pokedex', 'inventory'])
           }}
           onRelease={(id) => {
             boxWriteVersion.current += 1
@@ -2091,7 +2091,7 @@ export function PokemonList({
         onClose={() => {
           setReleaseResult(null)
           setReleasedPokemonResult(null)
-          refreshUser()
+          refreshUser(true, ['pokemon', 'inventory'])
         }}
         icon={
           releasedPokemonResult
@@ -2140,7 +2140,7 @@ export function PokemonList({
           onClose={() => {
             const leaveSelection = itemRewardResult.leaveSelection
             setItemRewardResult(null)
-            refreshUser()
+            refreshUser(true, ['pokemon', 'inventory', 'pokedex'])
             if (leaveSelection) router.replace('/game/pokemon')
           }}
           title={`${itemRewardResult.itemName} Used`}

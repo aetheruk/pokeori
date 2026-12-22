@@ -1,7 +1,6 @@
 'use server'
 
 import configPromise from '@payload-config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import { mysteryGifts } from '@/data/mystery-gifts'
@@ -212,7 +211,6 @@ export async function redeemMysteryGift(code: string, clientActionId: string) {
         return { success: true, summary }
       },
     )
-    revalidatePath('/game')
     return result
   } catch (error) {
     console.error('Redemption error:', error)
