@@ -747,7 +747,7 @@ export function InventoryList() {
           const result = await applyBoosterPack(item.id, crypto.randomUUID())
           if (result.success && result.cards && item.boosterPack) {
             setSelectedItem(null)
-            refreshUser()
+            refreshUser(true, ['inventory', 'tcg'])
             setPackData({
               cards: result.cards,
               skipReveal: false,
@@ -767,7 +767,7 @@ export function InventoryList() {
             result.rewards
           ) {
             setSelectedItem(null)
-            refreshUser()
+            refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
             setScratchData({
               open: true,
               background: result.background,
@@ -795,7 +795,7 @@ export function InventoryList() {
         ) {
           const result = await applyConsumable(item.id, crypto.randomUUID())
           if (result.success && result.summary) {
-            refreshUser()
+            refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon', 'gameResults'])
             setRewardResult({
               open: true,
               summary: result.summary,
@@ -834,7 +834,7 @@ export function InventoryList() {
         const result = await applyAllBoosterPacks(item.id, crypto.randomUUID())
         if (result.success && result.cards) {
           setSelectedItem(null)
-          refreshUser()
+          refreshUser(true, ['inventory', 'tcg'])
           setPackData({
             cards: result.cards,
             skipReveal: true,
@@ -1202,7 +1202,7 @@ export function InventoryList() {
         summary={scratchData?.summary}
         onClose={() => {
           setScratchData(null)
-          refreshUser()
+          refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
         }}
       />
 
@@ -1238,7 +1238,7 @@ export function InventoryList() {
             skipReveal={packData.skipReveal}
             onComplete={() => {
               setPackData(null)
-              refreshUser()
+              refreshUser(true, ['inventory', 'tcg'])
             }}
           />
         </Suspense>

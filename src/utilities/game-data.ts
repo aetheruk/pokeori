@@ -15,6 +15,7 @@ import { deriveStoryStateFromTasks } from '@/utilities/story-state'
 import { ensureUserWeatherSlot, ensureUserWeatherSlotForRead } from '@/utilities/weather'
 import { normalizeKidModeExpeditionSteps } from '@/utilities/expeditions/path-builder'
 import { loadExplorePokemonReadModel } from '@/utilities/pokemon/explore-read-model'
+import { compactExplorePokemonForWire } from '@/utilities/pokemon/explore-wire-compact'
 import { getStoryTaskRowsForUser } from '@/utilities/game-request-context'
 import { ordinaryPrimoEggWhere } from '@/utilities/day-care/primo-eggs'
 
@@ -65,7 +66,7 @@ export async function getGameUserData(
     if (shouldFetch('pokemon')) {
       if (options.pokemonPayload === 'explore' && !options.req) {
         const readModel = await loadExplorePokemonReadModel(payload, user.id)
-        if (readModel) return readModel
+        if (readModel) return readModel.map(compactExplorePokemonForWire)
       }
       // Always manual fetch to avoid pagination limits on the join field.
       // The explore payload keeps only fields needed for requirements and selection UI.
@@ -97,7 +98,11 @@ export async function getGameUserData(
             }
           : {}),
       } as any)
-      pokemonData = manualFetch.docs as Pokemon[]
+      const docs = manualFetch.docs as Pokemon[]
+      pokemonData =
+        options.pokemonPayload === 'explore'
+          ? docs.map(compactExplorePokemonForWire)
+          : docs
     }
 
     return pokemonData

@@ -2,7 +2,6 @@
 
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import payloadConfig from '@/payload.config'
-import { revalidatePath } from 'next/cache'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { artisanRecipes, type ArtisanRecipe } from '@/data/artisan'
 import { checkRequirement } from '@/utilities/requirements'
@@ -465,10 +464,6 @@ export async function completeArtisanCraft(
 
     await redis.del(sessionKey(user.id, sessionId))
     await setIdempotentResult(idemKey, result, 30)
-
-    revalidatePath('/game/artisan')
-    revalidatePath('/game/inventory')
-    revalidatePath('/game/explore')
 
     return result
   } finally {

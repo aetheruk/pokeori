@@ -51,7 +51,6 @@ export async function recoverLostResearchTms(): Promise<{
 
   await setUserInventoryMap(payload as any, user.id, inventory)
   revalidatePath('/game/movedex')
-  revalidatePath('/game/inventory')
 
   return {
     success: true,

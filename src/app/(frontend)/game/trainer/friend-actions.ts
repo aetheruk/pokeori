@@ -1,7 +1,6 @@
 'use server'
 
 import configPromise from '@payload-config'
-import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import type { User } from '@/payload-types'
@@ -110,7 +109,6 @@ async function changeFriendship(
         return { success: true }
       },
     )
-    if (result.success) revalidatePath('/game')
     return result
   } catch (error) {
     console.error('Friendship update failed:', error)

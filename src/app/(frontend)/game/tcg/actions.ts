@@ -225,7 +225,6 @@ export async function saveTcgDeck(
       data: { tcgDecksByGeneration: generationDecks } as any,
     })
 
-    revalidatePath('/game')
     revalidatePath('/game/tcg')
     return {
       ok: true,
@@ -277,7 +276,6 @@ export async function autoBuildTcgDeck(
       data: { tcgDecksByGeneration: generationDecks } as any,
     })
 
-    revalidatePath('/game')
     revalidatePath('/game/tcg')
     return {
       ok: true,

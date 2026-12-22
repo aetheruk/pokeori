@@ -211,7 +211,10 @@ function ExploreListContent({
   refreshUser,
 }: {
   userData: RequirementData
-  refreshUser: () => Promise<RequirementData | undefined>
+  refreshUser: (
+    skipRouterRefresh?: boolean,
+    invalidates?: import('@/utilities/requirements/analysis').GameDataKeys[],
+  ) => Promise<RequirementData | undefined>
 }) {
   const playerEvents = usePlayerEvents(String(userData.user.id))
   const eventItems = (playerEvents.data?.content as ExploreItem[] | undefined) ?? EMPTY_EVENT_ITEMS
@@ -239,7 +242,7 @@ function ExploreListContent({
       .then((res) => {
         if (res.success) {
           if (!isNotificationVisit) setShowDailyRefresh(true)
-          refreshUser()
+          refreshUser(true, ['completedTasks', 'storyState'])
         }
       })
       .catch(console.error)
@@ -506,7 +509,7 @@ function ExploreListContent({
         crypto.randomUUID(),
       )
       if (result.success) {
-        refreshUser()
+        refreshUser(true, ['completedTasks', 'storyState'])
       }
     } catch {
       // Struggle is a silent background completion; never surface errors.
@@ -699,7 +702,9 @@ function ExploreListContent({
         <Suspense fallback={null}>
           <ResearchRequestModal
             onClose={() => setShowResearchRequests(false)}
-            onClaimed={() => { void refreshUser().catch(console.error) }}
+            onClaimed={() => {
+              void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
+            }}
             renderHabitats={(formId) => {
               const cards = getResearchRequestHabitatCards(allUnlockedItems, formId, userData)
               return cards.length ? cards.map(({ entry, studies, availableNow, windows }) => (
@@ -734,7 +739,9 @@ function ExploreListContent({
         <Suspense fallback={null}>
           <MomBankModal
             onClose={() => setShowMomBank(false)}
-            onChanged={() => { void refreshUser().catch(console.error) }}
+            onChanged={() => {
+              void refreshUser(true, ['storyState']).catch(console.error)
+            }}
           />
         </Suspense>
       )}
@@ -744,7 +751,9 @@ function ExploreListContent({
           <StampRallyModal
             state={stampState}
             onClose={() => setShowStampRally(false)}
-            onClaimed={() => { void refreshUser().catch(console.error) }}
+            onClaimed={() => {
+              void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
+            }}
           />
         </Suspense>
       )}

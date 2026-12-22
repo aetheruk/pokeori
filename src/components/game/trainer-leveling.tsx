@@ -830,7 +830,7 @@ export function TrainerLeveling({
                 const result = await saveCustomization(changes)
                 if (result.success) {
                   updateUserContext(changes)
-                  void refreshUser(true)
+                  void refreshUser(true, ['storyState'])
                   setIsCustomizeModalOpen(false)
                   toast.success('Trainer card updated')
                 } else {

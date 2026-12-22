@@ -66,6 +66,13 @@ Keep the existing Next routes and account-scoped client state. The full client-f
 - Converted the six main navigational routes (`/game`, `/game/inventory`, `/game/explore`, `/game/pokemon`, `/game/artisan`, `/game/dex`) to non-blocking `GameDomainGate` client shells sharing `GameShell`'s unified `UserProvider`. Switching between visited tabs or tabs with overlapping domains renders immediately from memory with zero blocking RSC DB reads, while dirty domains and stale Pokémon Box caches reconcile silently in the background.
 - Preserved Pokémon Box selection/pagination/roster, Inventory pocket/search filters, and Artisan category filters in session store state across tab switches.
 
+## Payload, bundle, and invalidation cuts (0.69.163)
+
+- Split held-item ability suppression out of `src/utilities/battle/abilities.ts` into a zero-dependency helper (`src/utilities/battle/held-item-suppression.ts`) so `src/utilities/requirements/index.ts` no longer pulls ~2 MB of full move, TM, and ability catalogs into Explore, Inventory, Artisan, and mini-game client bundles.
+- Added wire compaction (`compactExplorePokemonForWire` in `src/utilities/pokemon/explore-wire-compact.ts`) for `pokemonPayload: 'explore'` responses in `getGameUserData`, stripping default-false booleans, empty optional fields, default `'normal'` rarity (when no legacy rarity flag is present), and zero-valued EV entries while keeping explicit `identified: false` and all requirement/rarity semantics intact.
+- Precomputed `/game/dex` (`TrainerCollection`) catalog totals, form-ID arrays, MoveDex item IDs, and activity name lookups once on the server (`src/utilities/dex/collection-summary.ts`), removing ~6.8 MB of static battle, game, location, Pokémon, TCG, move, and ability catalogs from the `/game/dex` client bundle.
+- Tightened `refreshUser()` calls across Trainer, Inventory, Artisan, Pokémon Box, and Explore modals to pass explicit `GameDataKeys[]` invalidation scopes, and removed redundant `revalidatePath` calls for the six client-store-managed main tabs while preserving `revalidatePath` on RSC-backed sub-routes (`/game/tcg`, `/game/pokedex`, `/game/movedex`, `/game/battles/encounter`, etc.).
+
 Use `scripts/benchmark-paired-menus.cjs` to alternate two local standalone origins under identical mobile emulation and `scripts/compare-paired-menus.cjs` to compare results. Never aim the harness at production or use a real player fixture.
 
 ## Verification

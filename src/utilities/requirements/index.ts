@@ -23,7 +23,7 @@ import {
 import { isToday } from '@/utilities/date-utils'
 import { resolveRequirementWeather } from '@/utilities/weather'
 import { isWeatherType, type WeatherType } from '@/data/weather'
-import { suppressesBattleHeldItemEffectsByAbility } from '@/utilities/battle/abilities'
+import { suppressesBattleHeldItemEffectsByAbility } from '@/utilities/battle/held-item-suppression'
 
 export interface BattleResult {
   id: string
@@ -338,26 +338,35 @@ export function isPokemonEligible(
     return false
   if (criteria.rarity && resolvePokemonRarity(pokemon) !== criteria.rarity)
     return false
-  if (criteria.shiny !== undefined && pokemon.shiny !== criteria.shiny)
+  if (
+    criteria.shiny !== undefined &&
+    Boolean(pokemon.shiny) !== criteria.shiny
+  )
     return false
   if (
     criteria.isAlpha !== undefined &&
     (pokemon.isAlpha === true) !== criteria.isAlpha
   )
     return false
-  if (criteria.isShadow !== undefined && pokemon.isShadow !== criteria.isShadow)
+  if (
+    criteria.isShadow !== undefined &&
+    Boolean(pokemon.isShadow) !== criteria.isShadow
+  )
     return false
   if (
     criteria.isRadiant !== undefined &&
-    pokemon.isRadiant !== criteria.isRadiant
+    Boolean(pokemon.isRadiant) !== criteria.isRadiant
   )
     return false
   if (
     criteria.identified !== undefined &&
-    pokemon.identified !== criteria.identified
+    Boolean(pokemon.identified) !== criteria.identified
   )
     return false
-  if (criteria.partner !== undefined && pokemon.partner !== criteria.partner)
+  if (
+    criteria.partner !== undefined &&
+    Boolean(pokemon.partner) !== criteria.partner
+  )
     return false
   if (criteria.formId && pokemon.formId !== criteria.formId) return false
 
