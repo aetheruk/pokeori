@@ -16,6 +16,7 @@ import {
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { getCurrency } from '@/data/currencies'
 import { getGameTypeLabel } from './utils'
+import { expandTask } from './expand-task'
 import type { ExploreItem } from './types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
 import {
@@ -113,7 +114,7 @@ interface ExploreDetailsModalProps {
 export function ExploreDetailsModal({
   open,
   onOpenChange,
-  item,
+  item: selectedItem,
   userData,
   trainerName,
   activeVoyages,
@@ -132,6 +133,7 @@ export function ExploreDetailsModal({
   onChooseBranch,
   onRequestAbandonExpedition,
 }: ExploreDetailsModalProps) {
+  const item = useMemo(() => expandTask(selectedItem), [selectedItem])
   const vsSeekerLevelOptions = useMemo(() => {
     if (item.type !== 'vs-seeker') return []
 

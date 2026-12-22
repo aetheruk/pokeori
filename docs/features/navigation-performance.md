@@ -101,3 +101,7 @@ Automatic prefetching is production-only: development browser checks do not esta
 ## Phase 6 (0.69.167)
 
 Battle and capture returns refresh affected domains plus reward dependencies. Invalidations detach earlier reads. Speculative failures stay local unless a foreground caller joined the request. Focus refreshes skip snapshots younger than one minute. Battle Continue waits for cleanup and allows retry.
+
+## Phase 7 (0.69.168)
+
+Explore uses a generated task index and loads dialogue and reward definitions on selection. Run `bun scripts/generate-explore-tasks.ts` after editing task cards, visibility or criteria. Live event and daily definitions stay intact. Card anchors augment pixel scroll restoration. Server activity lookups resolve one indexed base and eligible event content.

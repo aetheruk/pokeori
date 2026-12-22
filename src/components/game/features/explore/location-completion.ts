@@ -1,5 +1,5 @@
 import { getItemById } from '@/data/items'
-import { tasks } from '@/data/tasks'
+import tasks from '@/data/explore-tasks.json'
 import type { FishingItemEntry } from '@/data/games/fishing/types'
 import {
   checkRequirement,

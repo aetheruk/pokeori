@@ -9,7 +9,7 @@ import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-r
 import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
 import { locations } from '@/data/locations'
 import { shops } from '@/data/shops'
-import { tasks } from '@/data/tasks'
+import tasks from '@/data/explore-tasks.json'
 import { voyages } from '@/data/voyages'
 import type { RequirementData } from '@/utilities/requirements'
 import { checkRequirement } from '@/utilities/requirements'
@@ -66,6 +66,7 @@ const STATIC_EXPLORE_ITEMS: ExploreItem[] = [
     originalData: expedition,
   })),
   ...tasks.map((t) => ({
+    deferredTask: true,
     ...t,
     type: 'task' as const,
     originalData: t,
@@ -261,10 +262,8 @@ export function useExploreCatalog(
     const unlocked = allItems.filter((item) => isItemUnlocked(item))
 
     // Second pass: Filter out items overwritten by other UNLOCKED items
-    const valid = unlocked.filter((item) => {
-      const isOverridden = unlocked.some((other) => other.overrides === item.id)
-      return !isOverridden
-    })
+    const overridden = new Set(unlocked.map((other) => other.overrides))
+    const valid = unlocked.filter((item) => !overridden.has(item.id))
 
     if (!checkRequirement(userData, sagelySuccessCompleted)) return valid
 
