@@ -1,13 +1,14 @@
 'use client'
 
 import Image from 'next/image'
+import { createImageCache } from '@/utilities/games/image-cache'
 import { memo, useEffect, useRef, type RefObject } from 'react'
 import type { FlapGameConfig } from '@/data/games/flap/types'
 import { getItemHueRotate, getItemSpriteUrl } from '@/data/items/utils'
 import type { RunGameConfig } from '@/data/games/run/types'
 import type { LocationReward, SpriteConfig } from '@/data/games/shared'
 import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { ARCADE_TICK_RATE } from '@/utilities/research/arcade-authority'
 import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, getFlapAnimationTime } from '@/utilities/research/flap-collision'
 
@@ -21,24 +22,16 @@ type FlapSettings = FlapGameConfig['settings']
 type SideScrollerSettings = RunSettings | FlapSettings
 type CanvasImage = HTMLImageElement
 
-const imagePromises = new Map<string, Promise<CanvasImage | null>>()
-
-function loadCanvasImage(src: string) {
+const loadCanvasImage = createImageCache<CanvasImage>((src) => {
   if (!src) return Promise.resolve(null)
-
-  const cached = imagePromises.get(src)
-  if (cached) return cached
-
-  const pending = new Promise<CanvasImage | null>((resolve) => {
+  return new Promise<CanvasImage | null>((resolve) => {
     const image = new window.Image()
     image.decoding = 'async'
     image.onload = () => resolve(image)
     image.onerror = () => resolve(null)
     image.src = src
   })
-  imagePromises.set(src, pending)
-  return pending
-}
+})
 
 function isSpriteConfig(value: string | SpriteConfig | undefined): value is SpriteConfig {
   return Boolean(value && typeof value !== 'string')
@@ -211,7 +204,7 @@ function getCollectibleImageSource(reward: LocationReward) {
     return getItemSpriteUrl(String(reward.targetId))
   }
   if (reward.type === 'pokemon_research_xp' && reward.targetId) {
-    return getPokemonImageUrl(String(reward.targetId), 'sprite')
+    return getBundledPokemonSpriteUrl({ formId: String(reward.targetId), family: 'gen-v' })
   }
   return null
 }
@@ -686,10 +679,18 @@ export const SideScrollerCanvas = memo(function SideScrollerCanvas({
       }
     }
 
-    animationFrame = requestAnimationFrame(draw)
+    const resume = () => {
+      cancelAnimationFrame(animationFrame)
+      if (!document.hidden) animationFrame = requestAnimationFrame(draw)
+    }
+    document.addEventListener('visibilitychange', resume)
+    resume()
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', resume)
       cancelAnimationFrame(animationFrame)
+      images.clear()
+      wallPatterns.clear()
     }
   }, [gameType, renderFrameRef, settings])
 

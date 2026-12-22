@@ -16,6 +16,7 @@ import {
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { getCurrency } from '@/data/currencies'
 import { getGameTypeLabel } from './utils'
+import { expandActivity } from './expand-activity'
 import { expandTask } from './expand-task'
 import type { ExploreItem } from './types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
@@ -133,7 +134,15 @@ export function ExploreDetailsModal({
   onChooseBranch,
   onRequestAbandonExpedition,
 }: ExploreDetailsModalProps) {
-  const item = useMemo(() => expandTask(selectedItem), [selectedItem])
+  const item = useMemo(() => expandActivity(expandTask(selectedItem)), [selectedItem])
+  useEffect(() => {
+    if (!open || item.type !== 'game') return
+    const source = item.originalData.settings?.scene?.backdrop || item.originalData.background
+    if (typeof source !== 'string' || !/^\/(games|backgrounds)\//.test(source)) return
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.src = source
+  }, [open, item])
   const vsSeekerLevelOptions = useMemo(() => {
     if (item.type !== 'vs-seeker') return []
 

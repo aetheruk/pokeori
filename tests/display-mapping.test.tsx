@@ -3,6 +3,7 @@ import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { ItemSprite } from '@/components/ui/item-sprite'
+import { getTaskById } from '@/data/tasks'
 
 describe('display mapping copy', () => {
   test('Primo’s egg handover criterion matches the action button', () => {
@@ -113,7 +114,7 @@ describe('display mapping copy', () => {
         type: 'task_complete',
         targetId: 'charred-hiker-4',
       },
-      { checkRequirements: () => true, completedTasks: [] },
+      { checkRequirements: () => true, completedTasks: [], getTaskDef: getTaskById },
     )
 
     expect(requirement.label).toBe('Complete (Not) Cerulean Cave')
@@ -129,7 +130,7 @@ describe('display mapping copy', () => {
         targetId: 'cerulean-city-complete',
         secret: true,
       },
-      { checkRequirements: () => true, completedTasks: [] },
+      { checkRequirements: () => true, completedTasks: [], getTaskDef: getTaskById },
     )
 
     expect(reward?.label).toBe('Secret to Unlock')
@@ -141,7 +142,7 @@ describe('display mapping copy', () => {
         type: 'task_complete',
         targetId: 'mt-moon-strange-wall',
       },
-      { checkRequirements: () => true, completedTasks: [] },
+      { checkRequirements: () => true, completedTasks: [], getTaskDef: getTaskById },
     )
 
     expect(targetSecretReward?.label).toBe('Secret to Unlock')
@@ -155,7 +156,7 @@ describe('display mapping copy', () => {
         targetId: 'safari-discovery-east',
         dropChance: 25,
       },
-      { checkRequirements: (requirements) => (requirements?.length || 0) === 0, completedTasks: [] },
+      { checkRequirements: (requirements) => (requirements?.length || 0) === 0, completedTasks: [], getTaskDef: getTaskById },
     )
 
     expect(reward?.label).toBe('Secret to Unlock')

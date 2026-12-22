@@ -1,16 +1,12 @@
+import { areaIndex } from '../area-index'
+import { activityCards } from '../activity-cards'
 import { isRoamingLegendaryActivity } from '@/data/roaming-legendaries'
 import { useMemo } from 'react'
 import { getDailyTaskTitle } from '@/utilities/tasks/daily-task-title'
 // Data Imports
-import { battles } from '@/data/battles'
-import { expeditions } from '@/data/expeditions'
-import { fieldResearchGames, miniGames } from '@/data/games'
 import { getNewRootsChallengeConfig } from '@/data/games/rock-push/entries/new-roots'
 import { NEW_ROOTS_CHALLENGE_ID, sagelySuccessCompleted } from '@/data/new-roots-challenge'
-import { locations } from '@/data/locations'
-import { shops } from '@/data/shops'
 import tasks from '@/data/explore-tasks.json'
-import { voyages } from '@/data/voyages'
 import type { RequirementData } from '@/utilities/requirements'
 import { checkRequirement } from '@/utilities/requirements'
 import { getTaskProgress } from '@/utilities/tasks/task-logic'
@@ -27,6 +23,8 @@ import {
   VS_SEEKER_BACKGROUND,
 } from '@/utilities/vs-seeker'
 import type { ExploreItem } from '../types'
+
+const { battles, expeditions, fieldResearchGames, miniGames, locations, shops, voyages } = activityCards
 
 const STATIC_EXPLORE_ITEMS: ExploreItem[] = [
   ...locations.map((l) => ({
@@ -135,6 +133,25 @@ export function shouldHideIncompleteSecretTask(
   return !completedTaskIds.has(item.id)
 }
 
+// Only these predicates depend on a single immutable array. Time, events,
+// nested requirements and player-specific checks must always be reevaluated.
+const predicateCache = new WeakMap<object, WeakMap<object, boolean>>()
+function meetsRequirement(data: RequirementData, requirement: any, item: ExploreItem) {
+  const domain = requirement.type === 'task_completed' ? data.completedTasks
+    : requirement.type === 'item_owned' ? data.inventory : undefined
+  if (!domain) return checkRequirement(data, requirement, item)
+  let cache = predicateCache.get(domain)
+  if (!cache) {
+    cache = new WeakMap()
+    predicateCache.set(domain, cache)
+  }
+  const cached = cache.get(requirement)
+  if (cached !== undefined) return cached
+  const met = checkRequirement(data, requirement, item)
+  cache.set(requirement, met)
+  return met
+}
+
 export function useExploreCatalog(
   userData: RequirementData | null,
   eventItems: ExploreItem[],
@@ -210,10 +227,7 @@ export function useExploreCatalog(
         !reqs ||
         reqs.length === 0 ||
         reqs.every((req: any) =>
-          checkRequirement(userData, req, {
-            category: item.category,
-            subCategory: item.subCategory,
-          }),
+          meetsRequirement(userData, req, item),
         )
 
       // EXCEPTION: If it's an active voyage, it's always considered "unlocked"
@@ -384,24 +398,16 @@ export function useFilteredExploreItems(
   activeSubCategory: string,
 ) {
   return useMemo(() => {
-    return availableItems.filter((item) => {
+    if (!activeCategory) return []
+    const region = areaIndex(availableItems).get(activeCategory)
+    const isDailyView = activeCategory === 'Dailies'
+    const candidates = isDailyView ? availableItems
+      : activeSubCategory ? region?.areas.get(activeSubCategory) : region?.items
+    return (candidates ?? []).filter((item) => {
       // Filter out items that are marked as Random Events (they show in their own section)
       if (item.originalData.isRandomEvent) return false
 
-      if (!activeCategory) return false
-
-      const isDailyView = activeCategory === 'Dailies'
-
-      if (!isDailyView) {
-        if (item.category !== activeCategory) return false
-        if (
-          activeSubCategory &&
-          (item.subCategory || 'unassigned') !== activeSubCategory
-        )
-          return false
-      } else {
-        if (!item.originalData.daily) return false
-      }
+      if (isDailyView && !item.originalData.daily) return false
 
       // Filter out completed tasks
       if (item.type === 'task') {

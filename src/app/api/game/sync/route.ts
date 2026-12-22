@@ -51,6 +51,17 @@ function parseSyncDomains(raw?: string): SyncableGameDataKey[] | null {
   return Array.from(unique)
 }
 
+async function readCollection(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+  user: import('@/payload-types').User, readStartedAt: string, base: string,
+): Promise<import('@/utilities/pokemon/collection-wire').CollectionWire> {
+  const { readOwnedCollection } = await import('@/utilities/pokemon/explore-read-model')
+  const result = await readOwnedCollection(payload, user.id, base)
+  if (result) return result
+  const snapshot = await getGameDomainsDataForUser(['pokemon'], payload, user, readStartedAt, 'explore')
+  return encodeCollection(user.id, snapshot.pokemon, base)
+}
+
 export async function GET(request: Request) {
   const requestId = createRequestId()
   const requestStartedAt = performance.now()
@@ -92,24 +103,18 @@ export async function GET(request: Request) {
     }
 
     const startedAt = performance.now()
-    const gameData = domains !== null
-      ? await getGameDomainsDataForUser(
-          domains,
-          payload,
-          user,
-          readStartedAt,
-          pokemonPayload ?? 'explore',
-        )
-      : await getGameRouteDataForUser(scope, payload, user, readStartedAt)
+    const negotiate = pokemonBase && domains?.includes('pokemon') && pokemonPayload === 'explore'
+    const keys = negotiate ? domains!.filter(key => key !== 'pokemon') : domains
+    const [gameData, collection] = await Promise.all([
+      keys !== null
+        ? getGameDomainsDataForUser(keys, payload, user, readStartedAt, pokemonPayload ?? 'explore')
+        : getGameRouteDataForUser(scope, payload, user, readStartedAt),
+      negotiate ? readCollection(payload, user, readStartedAt, pokemonBase!) : null,
+    ])
     if (!gameData) return errorResponse('Unauthorized', 401, requestId)
     const gameDataMs = performance.now() - startedAt
     const serializationStartedAt = performance.now()
-    let wire: typeof gameData | Omit<typeof gameData, 'pokemon'> = gameData
-    if (pokemonBase && domains?.includes('pokemon') && pokemonPayload === 'explore' &&
-        Array.isArray(gameData.pokemon)) {
-      const { pokemon, ...rest } = gameData
-      wire = { ...rest, ...encodeCollection(user.id, pokemon, pokemonBase) }
-    }
+    const wire = collection ? { ...gameData, ...collection } : gameData
     const body = JSON.stringify(wire)
     const serializationMs = performance.now() - serializationStartedAt
     const totalMs = performance.now() - requestStartedAt
@@ -124,7 +129,7 @@ export async function GET(request: Request) {
           serializationMs,
           totalMs,
           responseBytes: Buffer.byteLength(body),
-          pokemonRows: gameData.pokemon?.length,
+          pokemonRows: collection?.pokemonDelta?.rows.length ?? wire.pokemon?.length,
           pokemonDelta: 'pokemonDelta' in wire,
         }),
       )

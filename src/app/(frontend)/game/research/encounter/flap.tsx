@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { GameTimer } from '@/components/game/shared/game-timer'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
@@ -21,6 +21,7 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
   useGameMusic(encounter)
   const router = useRouter()
   const session = useArcadeSession('flap', encounter, actions, {
+    initialState,
     publishEveryTicks: 6,
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session

@@ -477,7 +477,8 @@ const rod = {
 }
 const fishingConfig: any = {
   ...config,
-  id: 'alpha-fishing-route',
+  // Use an authored Kanto ID so the prebuilt origin index can resolve the catch.
+  id: 'pallet-town-seafront',
   gameType: 'fishing',
   settings: { rods: { old: rod, good: rod, super: rod } },
 }
@@ -597,10 +598,10 @@ try {
     }
     // Avoid the separate secret replacement rolls while casting.
     let castRandomCalls = 0
-    // Last cast roll determines Alpha; replacement and rarity rolls stay ordinary.
+    // The cast includes a gender roll before the Alpha roll; keep other rolls ordinary.
     Math.random = () => {
       const call = castRandomCalls++
-      return call === 0 ? 0.2 : call === 3 ? 0.005 : 0.5
+      return call === 0 ? 0.2 : call === 4 ? 0.005 : 0.5
     }
     const castResult = await castFishingLine(rodType)
     assert.equal(castResult.success, true)

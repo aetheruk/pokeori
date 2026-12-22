@@ -1,5 +1,6 @@
 'use client'
 
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -62,7 +63,7 @@ export function TcgPvpModal({
   useEffect(() => {
     if (!open || (mode !== 'host' && mode !== 'queue')) return
     let cancelled = false
-    const poll = async () => {
+    const stop = visiblePoll(async () => {
       const result = await getTcgPvpMatchmakingStatus(encounterId)
       if (cancelled || !result.success) return
       if (
@@ -71,13 +72,12 @@ export function TcgPvpModal({
         result.status === 'finished'
       ) {
         enterBattle()
+        return 'stop'
       }
-    }
-    const interval = window.setInterval(() => void poll(), 1500)
-    void poll()
+    }, 0, tries => tries < 8 ? 1500 : 3000)
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stop()
     }
   }, [encounterId, enterBattle, mode, open])
 

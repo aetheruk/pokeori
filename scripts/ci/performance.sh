@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Use a fresh hosted runner. Only the synthetic fixture may use these ports.
+[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+umask 077
+export CHROME_PATH="$(command -v google-chrome)"
+test -x "$CHROME_PATH"
+export NEXT_TELEMETRY_DISABLED=1 NEXT_IGNORE_TYPECHECK=true STANDALONE_CSP_SMOKE=1
+export DATABASE_URI='mongodb://127.0.0.1:27028/pokeori_standalone_test?replicaSet=audit-rs&directConnection=true'
+export REDIS_URL=redis://127.0.0.1:6399/14
+export RESEND_API_KEY=re_local_smoke_only
+export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+export PAYLOAD_SECRET="$(openssl rand -hex 32)"
+mongo="perf-mongo-$$"
+cache="perf-redis-$$"
+cleanup() {
+  if [[ -n "$server" ]]; then kill "$server" || true; fi
+  docker rm -f "$mongo" "$cache" >/dev/null 2>&1 || true
+}
+server=''
+trap cleanup EXIT
+
+docker run --detach --name "$mongo" -p 127.0.0.1:27028:27028 \
+  mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c \
+  --replSet audit-rs --bind_ip_all --oplogSize 50 --port 27028
+docker run --detach --name "$cache" -p 127.0.0.1:6399:6379 \
+  redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe \
+  redis-server --save '' --appendonly no
+query() {
+  docker exec "$mongo" mongosh --port 27028 --quiet --eval "$1"
+}
+for attempt in {1..30}; do
+  if query 'db.runCommand({ping:1})' >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+query 'rs.initiate({_id:"audit-rs", members:[{_id:0, host:"127.0.0.1:27028"}]})'
+for attempt in {1..30}; do
+  if query 'quit(db.hello().isWritablePrimary ? 0 : 1)'; then break; fi
+  sleep 1
+done
+query 'quit(db.hello().isWritablePrimary ? 0 : 1)'
+
+bun run build:standalone
+bun scripts/prepare-production-smoke.ts
+bun scripts/prepare-production-smoke.ts --seed-run
+(
+  cd .next/standalone
+  export NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3112
+  exec bun server.js
+) &
+server=$!
+curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3112/api/app-version
+bun run test:e2e --config playwright.performance.config.ts production-csp
+bun scripts/prepare-production-smoke.ts --seed-pokemon
+bun run test:e2e --config playwright.performance.config.ts production-interactions navigation-timings

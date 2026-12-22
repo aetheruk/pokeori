@@ -7,7 +7,8 @@ import {
   type GeneratedPokemonStats,
 } from './pokemon-mechanics'
 
-export const ALPHA_CHANCE = 1 / 55
+import { ALPHA_CHANCE } from './alpha-chance'
+export { ALPHA_CHANCE }
 export const ALPHA_CAPTURE_CHANCE = ALPHA_CHANCE
 export const ALPHA_CAPTURE_SECONDS = 50
 export const ALPHA_RESEARCH_XP = 15

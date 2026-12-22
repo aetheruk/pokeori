@@ -1,5 +1,6 @@
 'use client'
 
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { ArrowUp, LockKeyhole, X } from 'lucide-react'
 import Image from 'next/image'
@@ -768,7 +769,6 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
     kind: 'evolution' | 'energy-card'
   } | null>(null)
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false)
-  const [clockNow, setClockNow] = useState(() => Date.now())
   const [isPending, startTransition] = useTransition()
   const timersRef = useRef<number[]>([])
   const lastAnimatedActionRef = useRef<string | null>(null)
@@ -834,12 +834,6 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
     }
   }, [actions, encounter.id, router])
 
-  useEffect(() => {
-    if (state?.battleMode !== 'pvp' || state.phase === 'finished') return
-    setClockNow(Date.now())
-    const timer = window.setInterval(() => setClockNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [state?.battleMode, state?.phase])
 
   useEffect(() => {
     if (state?.phase !== 'battle') return
@@ -884,9 +878,7 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
   const drawnCard = state?.activeSide === 'player' && state.player.turnDraw?.turnNumber === state.turnNumber
     ? state.player.hand.find((card) => card.instanceId === state.player.turnDraw?.instanceId)
     : undefined
-  const deadlineSeconds = state?.deadlineAt
-    ? Math.max(0, Math.ceil((state.deadlineAt - clockNow) / 1000))
-    : null
+  const deadline = state?.phase === 'finished' ? null : state?.deadlineAt ?? null
   const prevAttackCapRef = useRef<number>(attackCap)
   const prevTurnRef = useRef<number>(state?.turnNumber || 1)
   const isBusy =
@@ -2078,34 +2070,27 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
     }
 
     let cancelled = false
-    let inFlight = false
-    const poll = async () => {
-      if (inFlight) return
-      inFlight = true
-      try {
-        const response = await actions.refresh()
-        if (cancelled || !response.success) return
-        const currentRevision = state.revision || 0
-        const nextRevision = response.state.revision || 0
-        if (nextRevision <= currentRevision) return
-        const actionId = response.state.lastAction?.id
-        if (actionId && lastAnimatedActionRef.current === actionId) return
-        if (actionId) lastAnimatedActionRef.current = actionId
+    const stop = visiblePoll(async () => {
+      const response = await actions.refresh({ matchId: state.matchId, revision: state.revision })
+      if (cancelled || !response.success || 'unchanged' in response) return
+      if ((response.state.revision || 0) <= (state.revision || 0)) return
+      const actionId = response.state.lastAction?.id
+      if (actionId && lastAnimatedActionRef.current === actionId) return
+      if (actionId) lastAnimatedActionRef.current = actionId
 
-        if (response.state.lastAction?.side === 'opponent') {
-          animateRemoteActionResult(state, response.state)
-        } else {
-          commitActionResult(response.state)
-        }
-      } finally {
-        inFlight = false
+      if (response.state.lastAction?.side === 'opponent') {
+        animateRemoteActionResult(state, response.state)
+      } else {
+        commitActionResult(response.state)
       }
-    }
-
-    const interval = window.setInterval(() => void poll(), 1000)
+    }, 1000, attempts => {
+      const remaining = (state.deadlineAt ?? Infinity) - Date.now()
+      if (remaining <= 3000) return 750
+      return attempts > 10 ? 1750 : 1000
+    })
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      stop()
     }
   }, [
     actions,
@@ -2517,9 +2502,9 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
           <p className="mt-3 text-sm text-game-muted">
             Their cards stay hidden until both collectors are ready.
           </p>
-          {deadlineSeconds !== null && (
+          {deadline !== null && (
             <div className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md border border-game-border bg-game-surface-raised/90 px-4 font-mono text-lg font-bold text-game-ink">
-              {formatMatchClock(deadlineSeconds)}
+              <MatchClock deadline={deadline} />
             </div>
           )}
           <Button
@@ -2547,9 +2532,9 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
         <ArenaBackdrop />
         <main className="relative z-10 flex h-full flex-col">
           <header className="shrink-0 px-4 pt-[calc(env(safe-area-inset-top)+1.8rem)] text-center sm:pt-[calc(env(safe-area-inset-top)+2.6rem)]">
-            {state.battleMode === 'pvp' && deadlineSeconds !== null && (
+            {state.battleMode === 'pvp' && deadline !== null && (
               <div className="mx-auto mb-3 flex w-fit min-h-11 items-center gap-2 rounded-md border border-game-border bg-game-surface-raised/95 px-4 font-mono text-sm font-bold text-game-ink">
-                {formatMatchClock(deadlineSeconds)}
+                <MatchClock deadline={deadline} />
                 <Button
                   type="button"
                   size="icon"
@@ -2647,7 +2632,7 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
           state={state}
           attackCap={attackCap}
           attackCapPulse={attackCapPulse}
-          deadlineSeconds={deadlineSeconds}
+          deadline={deadline}
           onSurrender={() => setShowSurrenderConfirm(true)}
         />
         <section aria-label="Battlefield" className={styles.field}>
@@ -3229,17 +3214,39 @@ function formatMatchClock(seconds: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+function MatchClock({ deadline }: { deadline: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    let timer: number | undefined
+    const update = () => {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      const current = Date.now()
+      setNow(current)
+      const remaining = deadline - current
+      if (remaining > 0) timer = window.setTimeout(update, remaining % 1000 || 1000)
+    }
+    document.addEventListener('visibilitychange', update)
+    update()
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [deadline])
+  return formatMatchClock(Math.max(0, Math.ceil((deadline - now) / 1000)))
+}
+
 function BattleTopBar({
   state,
   attackCap,
   attackCapPulse,
-  deadlineSeconds,
+  deadline,
   onSurrender,
 }: {
   state: TcgBattleState
   attackCap: number
   attackCapPulse: boolean
-  deadlineSeconds: number | null
+  deadline: number | null
   onSurrender: () => void
 }) {
   const energyCap = TCG_BATTLE_FORMATS[state.format].energyCap
@@ -3251,8 +3258,8 @@ function BattleTopBar({
         <span className={cn('tabular-nums', attackCapPulse && 'tcg-motion animate-[tcg-energy-pulse_950ms_ease-out]')}>
           Energy Cap <b>{formatEnergyCap(attackCap)}</b>
         </span>
-        {state.battleMode === 'pvp' && deadlineSeconds !== null && (
-          <span className="tabular-nums">{formatMatchClock(deadlineSeconds)}</span>
+        {state.battleMode === 'pvp' && deadline !== null && (
+          <span className="tabular-nums"><MatchClock deadline={deadline} /></span>
         )}
         {state.battleMode === 'pvp' && state.phase !== 'finished' && (
           <button type="button" className={styles.iconButton} aria-label="Surrender match" onClick={onSurrender}><X size={15} /></button>

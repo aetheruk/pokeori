@@ -1,5 +1,6 @@
 'use client'
 
+import { visiblePoll } from '@/utilities/games/visible-poll'
 import { Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -43,7 +44,7 @@ export function PvpQueueModal({
   useEffect(() => {
     if (!open) return
     let disposed = false
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let stop: (() => void) | undefined
     cancelled.current = false
     setError(null)
     setStatus('queueing')
@@ -53,17 +54,17 @@ export function PvpQueueModal({
       setStatus('matched')
       router.push('/game/battles/encounter')
     }
-    const poll = async () => {
+    const poll = async (): Promise<undefined | 'stop'> => {
       if (disposed || cancelled.current) return
       try {
         const result = await actions.check(userId)
         if (disposed || cancelled.current) return
-        if (result.status === 'matched') { matched(); return }
+        if (result.status === 'matched') { matched(); return 'stop' }
         setError(null)
       } catch {
         if (!disposed) setError('Connection interrupted. Checking again shortly…')
       }
-      if (!disposed && !cancelled.current) timer = setTimeout(poll, 3000)
+      if (disposed || cancelled.current) return 'stop'
     }
     const join = async () => {
       try {
@@ -75,7 +76,7 @@ export function PvpQueueModal({
           return
         }
         if (result.status === 'matched') matched()
-        else timer = setTimeout(poll, 2000)
+        else stop = visiblePoll(poll, 2000, () => 3000)
       } catch {
         if (!disposed && !cancelled.current) {
           setStatus('idle')
@@ -84,7 +85,7 @@ export function PvpQueueModal({
       }
     }
     joinRequest.current = join()
-    return () => { disposed = true; clearTimeout(timer) }
+    return () => { disposed = true; stop?.() }
   }, [open, attempt, configId, userId, router, actions])
 
   useEffect(() => {

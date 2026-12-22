@@ -201,3 +201,21 @@ PERF_GATE=1 node scripts/compare-paired-menus.cjs /tmp/pokeori-pairs.jsonl basel
 ```
 
 The gate fails for errored samples, fewer than three valid pairs or a median paired slowdown above both 10% of the baseline and 25 ms. Inspect the request counts, server timing and render tail in the local report. Keep raw traces and authenticated fixtures out of git. Run the fixture cleanup after testing.
+
+Run `bun test tests/phase11.test.ts` for phase 11 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase12.test.ts` for phase 12 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase13.test.ts` for phase 13 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase14.test.ts` for phase 14 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase15.test.ts` for phase 15 regression coverage. This is included in `bun run perf:check`.
+
+After seeding the isolated 160-Pokémon fixture, run
+`POKEORI_MOBILE_SOAK=1 bun run test:e2e --config playwright.performance.config.ts mobile-soak`.
+The 30-minute touch Chromium test repeats Explore, Box, inspection and scrolling.
+Compare retained heap, DOM nodes, listener counts and long tasks after warmup.
+Repeat foreground and background checks on a physical iPhone separately.
+
+Run `bun test tests/phase16.test.ts` for phase 16 regression coverage. This is included in `bun run perf:check`.

@@ -125,3 +125,31 @@ The 0.69.171 standalone build passed the enforced CSP and script checks on 11 ro
 With 160 synthetic Pokémon, desktop Box rendered 18 cards initially and exposed all 160 after scrolling. The inspector returned focus on Escape. There were no sync reads on a fresh revisit. One 60 ms long task occurred during scrolling.
 
 Three mobile samples used 390 × 844 touch Chromium, 2× CPU slowdown, 90 ms latency, 10 Mbps down and 3 Mbps up. Median warm tap-to-usable times were 84 ms for Inventory, 189 ms for Box and 251 ms for Explore. Box and Inventory had zero tracked app requests during all warm samples. Explore still issued route requests. The median cold Explore open took 2,440 ms. These are local harness observations including readiness detection. They do not predict field percentiles.
+
+## Phase 11 (0.69.173)
+
+Explore uses generated card data for non-task activities and loads complete definitions for inspectors and direct actions. Rebuild both indexes with bun run generate:explore. Live event cards retain their own definitions. The region and area indexes follow the unlocked snapshot. Task completion and inventory checks reuse results only for the same immutable domain array.
+
+## Phase 12 (0.69.174)
+
+Six arcade games use the authenticated route's fresh, unplayed round once. Old, mismatched, custom and resumed sessions still call the restore action. Checkpoints, reset and settlement are unchanged. These games request the core account scope and defer the result UI. Selecting a game warms its local backdrop.
+
+## Phase 13 (0.69.175)
+
+Each successful Pokémon write changes a private row revision. Negotiated Explore syncs with a warm base read a narrow ownership manifest, then read details only for new or revised rows. Releases, transfers and hidden fusion partners disappear by omission. The manifest still scales with collection size. Existing per-species ownership indexes remain in use. A missing revision base, changed ownership during the read, unsupported hooks or legacy defaults use the complete read path. Maintenance scripts writing outside Payload must update updatedAt or restart the game process to discard cached bases.
+
+## Phase 14 (0.69.176)
+
+TCG PvP polls return an unchanged marker for matching participant, match ID and revision. Ordinary non-expired reads avoid the mutation lock. Expired matches are re-read and resolved under lock. Standard battles compare the same turn fingerprint on the server. Both games and matchmaking pause polling while hidden and reconcile on foreground. Requests are single-flight with capped backoff.
+
+## Phase 15 (0.69.177)
+
+The Box lets the browser skip painting offscreen grid cells without removing focus targets. Arcade frame callbacks stop in hidden documents. Side-scroller image reuse is bounded and failed loads can retry. Disabled audio releases effects and pending cries. PvP countdown updates stay within the clock and resume from the absolute deadline.
+
+## Phase 16 (0.69.178)
+
+Pull requests check the phase tests, types and standalone script budgets using disposable loopback services. Explore and Run have tighter limits after the catalogue and arcade changes.
+
+Optional first-party performance sampling is off by default. Set GAME_PERFORMANCE_SAMPLING=true on the server to sample about 1% of eligible shell mounts. Kid Mode, Do Not Track and Global Privacy Control are excluded. The server rechecks authentication and Kid Mode. Batches contain fixed histograms and the server adds its build version. The game logger omits account and device identifiers, typed input, URLs and exact timings. Use the existing server log retention policy. No new database records or analytics provider are required.
+
+Sum counts by version and metric before deriving percentiles. Each index is the first matching inclusive upper bound in milliseconds (16, 25, 50, 100, 200, 300, 500, 1000, 2000, 4000, then overflow). Batches flush after 60 seconds or on hide and can be dropped. Open Explore includes document startup. The three tab timers run from click through content readiness and a paint opportunity. Sync measures resource duration. Arcade setup covers round initialisation after the monitor loads. Battle frame intervals cover the first ten seconds on entry or resume. Long tasks and interaction event durations depend on browser support. Event Timing has a 16 ms floor and is not a page-level INP measurement.

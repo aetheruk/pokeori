@@ -407,8 +407,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
     if (mirrorMessage) messages.push(mirrorMessage)
     const rememberSuccessfulAction = () => {
       state.moveHistory ??= {}
-      const history = (state.moveHistory.doublesLastSuccessful ??= {})
-      const team = (history[side] ??= {})
+      state.moveHistory.doublesLastSuccessful ??= {}
+      const history = state.moveHistory.doublesLastSuccessful
+      history[side] ??= {}
+      const team = history[side]
       team[actor.id] = { moveId: move?.id }
     }
     if (move?.id==='helping-hand') {

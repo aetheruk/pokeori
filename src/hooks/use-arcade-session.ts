@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { initialArcadeRound } from '@/utilities/games/arcade-start'
+import { ACTIVITY_STARTED_EVENT } from '@/utilities/games/update-safety'
 import { useRouter } from 'next/navigation'
 import { checkpointArcade } from '@/app/(frontend)/game/research/games/arcade'
 import { useAudioActions } from '@/context/AudioContext'
@@ -45,6 +47,7 @@ export function useArcadeSession(
   encounter: { id: string; settings: any; background?: string },
   actions = defaultActions,
   controls?: {
+    initialState?: Parameters<typeof initialArcadeRound>[0]
     paused?: boolean
     inputForTick?: (
       simulation: ArcadeSimulation,
@@ -346,10 +349,23 @@ export function useArcadeSession(
       )
         void save(false)
     }
+    const visibility = () => {
+      cancelAnimationFrame(frameId)
+      lastTime = 0
+      accumulator = 0
+      if (!disposed && !document.hidden && roundRef.current) frameId = requestAnimationFrame(frame)
+    }
+    roundRef.current = null
+    document.addEventListener('visibilitychange', visibility)
     abandonRef.current = () => save(true)
 
     void (async () => {
-      const response = await recoverGameAction(
+      const setupStarted = performance.now()
+      const initial = actions === defaultActions
+        ? initialArcadeRound(controlsRef.current?.initialState, encounter.id, gameType, Date.now())
+        : null
+      if (initial) window.dispatchEvent(new Event(ACTIVITY_STARTED_EVENT))
+      const response = initial ? { roundData: initial } : await recoverGameAction(
         () => actions.start(encounter.id),
         'Unable to restore this run.',
         (response) =>
@@ -374,11 +390,13 @@ export function useArcadeSession(
         alpha: 1,
       }
       setSimulation(round.simulation)
-      frameId = requestAnimationFrame(frame)
+      window.dispatchEvent(new CustomEvent('pokeori:arcade-setup', { detail: performance.now() - setupStarted }))
+      visibility()
     })()
 
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', visibility)
       cancelAnimationFrame(frameId)
     }
   }, [encounter.id, encounter.settings, gameType, actions])
