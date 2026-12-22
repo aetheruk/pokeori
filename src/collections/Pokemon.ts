@@ -54,6 +54,8 @@ export const Pokemon: CollectionConfig = {
 
         return {
           ...incoming,
+          // Separate same-millisecond edits even when Mongo timestamps coincide.
+          syncRevision: crypto.randomUUID(),
           rarity,
           ...getPokemonRarityLegacyFields(rarity),
           ...(isLegacyEmperor(existing) || isLegacyEmperor({ ...existing, ...incoming })
@@ -67,6 +69,7 @@ export const Pokemon: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'syncRevision', type: 'text', hidden: true },
     {
       name: 'user',
       type: 'relationship',
