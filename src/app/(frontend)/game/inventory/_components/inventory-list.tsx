@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react'
 import { toast } from 'sonner'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
@@ -367,12 +368,32 @@ export function InventoryList() {
   const scrollClickGuard = useScrollClickGuard()
   const { user, gameData, refreshUser } = useUser()
   const router = useRouter()
-  const [activeGroup, setActiveGroup] = useState<InventoryDisplayGroup | null>(
-    null,
+  const [activeGroup, setActiveGroupState] =
+    useState<InventoryDisplayGroup | null>(
+      () => useGameAccountStore.getState().tabUi.inventory.activeGroup,
+    )
+  const [activeSubCategory, setActiveSubCategoryState] =
+    useState<InventoryDisplaySubCategory | null>(
+      () => useGameAccountStore.getState().tabUi.inventory.activeSubCategory,
+    )
+  const [searchQuery, setSearchQueryState] = useState(
+    () => useGameAccountStore.getState().tabUi.inventory.searchQuery,
   )
-  const [activeSubCategory, setActiveSubCategory] =
-    useState<InventoryDisplaySubCategory | null>(null)
-  const [searchQuery, setSearchQuery] = useState('')
+  const setActiveGroup = useCallback((next: InventoryDisplayGroup | null) => {
+    setActiveGroupState(next)
+    useGameAccountStore.getState().setInventoryUi({ activeGroup: next })
+  }, [])
+  const setActiveSubCategory = useCallback(
+    (next: InventoryDisplaySubCategory | null) => {
+      setActiveSubCategoryState(next)
+      useGameAccountStore.getState().setInventoryUi({ activeSubCategory: next })
+    },
+    [],
+  )
+  const setSearchQuery = useCallback((next: string) => {
+    setSearchQueryState(next)
+    useGameAccountStore.getState().setInventoryUi({ searchQuery: next })
+  }, [])
   const [selectedItem, setSelectedItem] = useState<
     (typeof items)[number] | null
   >(null)

@@ -1,21 +1,16 @@
+import { Suspense } from 'react'
 import { ArtisanPanel } from '@/components/game/artisan/artisan-panel'
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
+import { GamePageSkeleton } from '@/components/game/shared/GamePageSkeleton'
 
-export default async function ArtisanPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}) {
-  const params = await searchParams
-  const ingredientParam = params.ingredient
-  const initialIngredientId =
-    typeof ingredientParam === 'string' ? ingredientParam : null
-
+export default function ArtisanPage() {
   return (
-    <GameRouteDataBoundary scope="artisan">
+    <GameDomainGate scope="artisan" skeleton="artisan">
       <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
-        <ArtisanPanel initialIngredientId={initialIngredientId} />
+        <Suspense fallback={<GamePageSkeleton variant="artisan" />}>
+          <ArtisanPanel />
+        </Suspense>
       </div>
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

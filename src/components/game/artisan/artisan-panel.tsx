@@ -9,7 +9,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
@@ -20,6 +20,7 @@ import {
   useState,
 } from 'react'
 import { toast } from 'sonner'
+import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import type { RewardItem } from '@/components/game/reward-carousel'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
@@ -1542,25 +1543,52 @@ function MixDialog({
 }
 
 export function ArtisanPanel({
-  initialIngredientId = null,
+  initialIngredientId,
 }: {
   initialIngredientId?: string | null
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { trigger: triggerHaptic } = useHaptics()
   const scrollClickGuard = useScrollClickGuard()
   const { user, gameData, refreshUser } = useUser()
+  const ingredientId =
+    initialIngredientId !== undefined
+      ? initialIngredientId
+      : searchParams.get('ingredient')
   const [loadingRecipe, setLoadingRecipe] = useState<string | null>(null)
   const [selectedRecipe, setSelectedRecipe] = useState<ArtisanRecipe | null>(
     null,
   )
-  const [activeCategory, setActiveCategory] = useState<
+  const [activeCategory, setActiveCategoryState] = useState<
     ArtisanRecipeCategory | 'all'
-  >('all')
-  const [activeSubcategory, setActiveSubcategory] = useState<
+  >(() =>
+    ingredientId
+      ? 'all'
+      : useGameAccountStore.getState().tabUi.artisan.activeCategory,
+  )
+  const [activeSubcategory, setActiveSubcategoryState] = useState<
     RecipeSubcategoryId | 'all'
-  >('all')
-  const ingredientId = initialIngredientId
+  >(() =>
+    ingredientId
+      ? 'all'
+      : (useGameAccountStore.getState().tabUi.artisan
+          .activeSubcategory as RecipeSubcategoryId | 'all'),
+  )
+  const setActiveCategory = useCallback(
+    (next: ArtisanRecipeCategory | 'all') => {
+      setActiveCategoryState(next)
+      useGameAccountStore.getState().setArtisanUi({ activeCategory: next })
+    },
+    [],
+  )
+  const setActiveSubcategory = useCallback(
+    (next: RecipeSubcategoryId | 'all') => {
+      setActiveSubcategoryState(next)
+      useGameAccountStore.getState().setArtisanUi({ activeSubcategory: next })
+    },
+    [],
+  )
   const [qteRecipe, setQteRecipe] = useState<ArtisanRecipe | null>(null)
   const [craftSession, setCraftSession] = useState<ArtisanCraftSession | null>(
     null,

@@ -91,14 +91,35 @@ export async function getGameRouteDataForUser(
   user: User,
   readStartedAt: string,
 ) {
+  return getGameDomainsDataForUser(
+    GAME_DATA_SCOPE_KEYS[scope],
+    payload,
+    user,
+    readStartedAt,
+    getPokemonPayloadForScope(scope),
+  )
+}
+
+/** Server-only delta helper fetching only the requested normalized domains. */
+export async function getGameDomainsDataForUser(
+  domains: readonly import('@/utilities/requirements/analysis').GameDataKeys[],
+  payload: Payload,
+  user: User,
+  readStartedAt: string,
+  pokemonPayload: 'full' | 'explore' | 'channeling' = 'explore',
+) {
   // Payload's local auth strategy loads the user from the database to check
   // the session. Reuse that read, but keep the same explicit projection so
   // auth internals and any other non-route fields never reach the client.
   const routeUser = projectGameRouteUser(user)
 
-  const snapshot = await getGameUserData({ ...routeUser, collection: 'users' }, GAME_DATA_SCOPE_KEYS[scope], {
-    payload,
-    pokemonPayload: getPokemonPayloadForScope(scope),
-  })
+  const snapshot = await getGameUserData(
+    { ...routeUser, collection: 'users' },
+    [...domains],
+    {
+      payload,
+      pokemonPayload,
+    },
+  )
   return { ...snapshot, readStartedAt }
 }

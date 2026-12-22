@@ -4,7 +4,7 @@ import { create } from 'zustand'
 
 interface StoryStateStore {
   saffronTakeover: boolean | null
-  setSaffronTakeover: (active: boolean) => void
+  setSaffronTakeover: (active: boolean | null) => void
 }
 
 /**

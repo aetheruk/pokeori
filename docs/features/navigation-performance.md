@@ -59,6 +59,13 @@ Keep the existing Next routes and account-scoped client state. The full client-f
 - `checkRequirement` lazily indexes `RequirementData` arrays per snapshot via `WeakMap` and caches `Intl.DateTimeFormat` per time zone; `src/data/items` exports an O(1) `getItemById` map used by Inventory, Artisan, and Pokémon Box.
 - `TrainerDashboard` statically imports its default `TrainerLeveling` tab, `ExploreList` defers closed PVP/DailyRefresh/EggHatch/Rival dialogs behind `lazy()` + `Suspense`, and `usePersistentState` caches hydrated keys in session memory to eliminate the Pallet Town default flash on Explore revisits.
 
+## Unified normalized domain store and non-blocking main tabs (0.69.162)
+
+- Added `useGameAccountStore` (`src/app/(frontend)/store/game-account-store.ts`) as the single account-scoped client store in `GameShell`, normalized by domain (`inventory`, `pokedex`, `tcg`, `abilityDex`, `sketchedMoves`, `completedTasks`, activity results, `shopPurchases`, `pokemon`, `ordinaryEggCount`, `activeExpedition`, `rivalTrainer`, `weather`) plus confirmed mutation receipts, Pokémon Box page/roster cache, and session-only tab UI filters. `GameAccountCache` resets the store on account change so accounts never inherit prior state.
+- Extended `GET /api/game/sync` with `?domains=<comma-separated-keys>&pokemonPayload=<tier>` alongside backward-compatible `?scope=...`, so tabs fetch only missing or dirty domains rather than re-downloading overlapping snapshots.
+- Converted the six main navigational routes (`/game`, `/game/inventory`, `/game/explore`, `/game/pokemon`, `/game/artisan`, `/game/dex`) to non-blocking `GameDomainGate` client shells sharing `GameShell`'s unified `UserProvider`. Switching between visited tabs or tabs with overlapping domains renders immediately from memory with zero blocking RSC DB reads, while dirty domains and stale Pokémon Box caches reconcile silently in the background.
+- Preserved Pokémon Box selection/pagination/roster, Inventory pocket/search filters, and Artisan category filters in session store state across tab switches.
+
 Use `scripts/benchmark-paired-menus.cjs` to alternate two local standalone origins under identical mobile emulation and `scripts/compare-paired-menus.cjs` to compare results. Never aim the harness at production or use a real player fixture.
 
 ## Verification
