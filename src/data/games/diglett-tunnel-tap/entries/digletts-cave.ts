@@ -48,7 +48,7 @@ export const diglettsCaveDiglettTunnelTapEntries: DiglettTunnelTapGameConfig[] =
       maxLives: 3,
       winRate: 1,
       themeColour: '#a16207',
-      background: '/backgrounds/cave.avif',
+      background: '/backgrounds/digletts-cave.avif',
     },
   },
 ]

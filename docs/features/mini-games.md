@@ -299,7 +299,7 @@ WebKit, which may still permit history swipes despite that CSS property.
 
 ## Diglett Tunnel Tap
 - Diglett Tunnel Tap entries are authored through `settings.gridSize`, `targetScore`, `timeLimit`, `spawnIntervalMs`, `visibleMs`, optional scoring values, and optional lives.
-- Diglett and Dugtrio pop out of tunnel holes. Diglett increase score, while Dugtrio remove score and lives. The game succeeds when the target score is reached before time or lives run out.
+- Diglett and the configured hazard (Onix in Whack-a-Diglett, Dugtrio by default) animate up from textured tunnel holes. Diglett increase score, while hazards remove score and lives. The game succeeds when the target score is reached before time or lives run out. The playfield uses touch-down input, immediate mallet feedback and server-confirmed points/lives; empty holes animate locally without a request or a penalty. The countdown and visible spawn window use the authoritative round, and fresh unplayed snapshots skip duplicate startup restoration. Existing scoring, timing and rewards are unchanged.
 
 ## Magnemite Circuit
 - Rock Smash is an untimed boulder-tapping game. Each round picks 15–35 taps; three stages of widening fractures show progress without a timer or counter. A successful break starts one catch encounter, but does not advance the counter or pay rewards. A successful catch records the win before settling configured drops and the one-time Break Through reward through the normal capture reward flow. In Dark Cave’s Crumbling Wall, each successful catch independently rolls a 5% chance for one shard of each colour (Red, Blue, Green and Yellow). Previously credited wins are retained. Replaying from the catch result opens a new boulder.
