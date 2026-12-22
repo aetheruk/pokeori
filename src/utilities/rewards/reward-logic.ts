@@ -9,7 +9,7 @@ import {
 } from '@/utilities/economy/transactions'
 import configPromise from '@payload-config'
 import type { User } from '@/payload-types'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import {
   getPokemonSpecies,
   getPokemonForm,
@@ -31,8 +31,8 @@ import {
   getPokemonResearchLevelItemRewards,
 } from '@/utilities/research/research-levels'
 
-import { tasks } from '@/data/tasks'
-import type { TaskExitModal, TaskIcon } from '@/data/tasks'
+import { getTaskById, tasks } from '@/data/tasks'
+import type { TaskCondition, TaskExitModal, TaskIcon } from '@/data/tasks'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
 import { locations } from '@/data/locations'
@@ -46,6 +46,7 @@ import {
   type UserTaskData,
 } from '@/utilities/tasks/task-logic'
 import type { RequirementEvaluationContext } from '@/utilities/requirements'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { calculateStats } from '@/utilities/pokemon/pokemon-mechanics'
 import {
   getOwnedPokemonGender,
@@ -245,14 +246,12 @@ const randomEventEntries: RandomEventEntry[] = [
 ].filter((entry) => entry.isRandomEvent === true && !isRoamingLegendaryActivity(entry.id))
 
 function isTaskCompletedForRandomEvent(
-  data: UserTaskData,
+  completedTasks: Record<string, any>,
   taskId: string,
 ): boolean {
-  const task = tasks.find((entry) => entry.id === taskId)
+  const task = getTaskById(taskId)
   if (!task) return false
-  const completion = data.completedTasks.find(
-    (entry) => entry.taskId === taskId,
-  )
+  const completion = completedTasks[taskId]
   if (!completion) return false
   if (task.daily === true) {
     return isToday(completion.updatedAt || completion.completedAt)
@@ -264,23 +263,22 @@ function isSecretRandomTask(entry: RandomEventEntry): boolean {
   return entry.type === 'task' && entry.secret === true
 }
 
-function hasPendingRandomEvent(data: UserTaskData): boolean {
-  return randomEventEntries.some((entry) => {
-    if (isSecretRandomTask(entry)) {
-      return false
-    }
-    if (isTaskCompletedForRandomEvent(data, entry.id)) return false
-    return (entry.requirements || []).every((requirement) =>
-      checkRequirement(
-        data,
-        requirement as NonNullable<Reward['requirements']>[number],
-        {
-          category: entry.category,
-          subCategory: entry.subCategory,
-        },
-      ),
-    )
-  })
+function passesRollRequirements(
+  entry: RandomEventEntry,
+  user: User,
+  lastRoll: number,
+): boolean {
+  const rollReqs = ((entry.requirements || []) as TaskCondition[]).filter(
+    (requirement) => requirement.type === 'roll',
+  )
+  if (rollReqs.length === 0) return true
+  const rollData = { user, lastRoll } as unknown as UserTaskData
+  return rollReqs.every((requirement) =>
+    checkRequirement(rollData, requirement, {
+      category: entry.category,
+      subCategory: entry.subCategory,
+    }),
+  )
 }
 
 // ... (imports)
@@ -336,38 +334,6 @@ export async function grantRewards(
     options.req,
   )
 
-  // Fetch external collections (Pokemon)
-  const pokemonDocs = await payload.find({
-    collection: 'pokemon',
-    where: { user: { equals: userId } },
-    limit: 1000,
-    pagination: false,
-    ...requestOptions,
-  })
-  const inventory = await getUserInventoryMap(
-    payload as any,
-    userId,
-    requestOptions,
-  )
-  const pokedex = await getUserPokedexMap(
-    payload as any,
-    userId,
-    requestOptions,
-  )
-  const completedTasks = await getUserCompletedTasksMap(
-    payload as any,
-    userId,
-    requestOptions,
-  )
-  const momBankUnlocked = (completedTasks[MOM_BANK_TASK_ID]?.count ?? 0) > 0
-  const tcg = await getUserTcgMap(payload as any, userId, requestOptions)
-  const stats = await getUserActivityStatsMap(
-    payload as any,
-    userId,
-    undefined,
-    requestOptions,
-  )
-
   const extendedUser = user as ExtendedUser
   const userSkills: SkillsData = extendedUser.skills || {}
   const userGuilds: GuildsData = extendedUser.guilds || {}
@@ -375,47 +341,201 @@ export async function grantRewards(
   // Re-roll lastRoll for the user
   const newRoll = Math.floor(Math.random() * 1000000) + 1
 
-  // Map Array-based usages in original code to new Map-based logic
-  const pokemonList = pokemonDocs.docs
+  // Lazily load external collections only when required by rewards, criteria,
+  // Mom Bank Pokédollar splits, or roll-matched random events.
+  let pokemonLoaded = false
+  let pokemonList: any[] = []
+  let inventoryLoaded = false
+  let inventory: Record<string, number> = {}
+  let pokedexLoaded = false
+  let pokedex: Record<string, Record<string, any>> = {}
+  let completedTasksLoaded = false
+  let completedTasks: Record<string, any> = {}
+  let tcgLoaded = false
+  let tcg: Record<string, number> = {}
+  let statsLoaded = false
+  let stats: Awaited<ReturnType<typeof getUserActivityStatsMap>> = {
+    battles: {},
+    locations: {},
+    games: {},
+    fieldResearch: {},
+    expeditions: {},
+  }
+  let snapshotDirty = true
+  let cachedUserData: UserTaskData | null = null
 
-  // Prepare user data for task requirement checking
-  const userData: UserTaskData = {
-    user,
-    inventory: UserDataConverters.inventoryToArray(inventory),
-    pokemon: pokemonList,
-    tcg: UserDataConverters.tcgToArray(tcg),
-    pokedex: UserDataConverters.pokedexToArray(pokedex),
-    completedTasks: UserDataConverters.completedTasksToArray(
-      completedTasks as any,
-    ),
-    battleResults: UserDataConverters.battleStatsToArray(stats.battles || {}),
-    locationEncounterResults: UserDataConverters.locationStatsToArray(
-      stats.locations || {},
-    ),
-    gameResults: UserDataConverters.gameStatsToArray(stats.games || {}),
-    fieldResearchResults: UserDataConverters.fieldResearchStatsToArray(
-      stats.fieldResearch || {},
-    ),
-    expeditionResults: Object.entries((stats as any).expeditions || {}).map(
-      ([expeditionId, expeditionStats]: [string, any]) => {
-        const attemptsToday = getDailyCountForToday(
-          expeditionStats.metadata?.dailyAttemptCount,
-          expeditionStats.metadata?.dailyAttemptDate,
-          expeditionStats.lastPlayed || expeditionStats.updatedAt,
+  const ensurePokemon = async () => {
+    if (!pokemonLoaded) {
+      const pokemonDocs = await payload.find({
+        collection: 'pokemon',
+        where: { user: { equals: userId } },
+        limit: 1000,
+        pagination: false,
+        ...requestOptions,
+      })
+      pokemonList = pokemonDocs.docs
+      pokemonLoaded = true
+      snapshotDirty = true
+    }
+    return pokemonList
+  }
+
+  const ensureInventory = async () => {
+    if (!inventoryLoaded) {
+      inventory = await getUserInventoryMap(
+        payload as any,
+        userId,
+        requestOptions,
+      )
+      inventoryLoaded = true
+      snapshotDirty = true
+    }
+    return inventory
+  }
+
+  const ensurePokedex = async () => {
+    if (!pokedexLoaded) {
+      pokedex = await getUserPokedexMap(
+        payload as any,
+        userId,
+        requestOptions,
+      )
+      pokedexLoaded = true
+      snapshotDirty = true
+    }
+    return pokedex
+  }
+
+  const ensureCompletedTasks = async () => {
+    if (!completedTasksLoaded) {
+      completedTasks = await getUserCompletedTasksMap(
+        payload as any,
+        userId,
+        requestOptions,
+      )
+      completedTasksLoaded = true
+      snapshotDirty = true
+    }
+    return completedTasks
+  }
+
+  const ensureTcg = async () => {
+    if (!tcgLoaded) {
+      tcg = await getUserTcgMap(payload as any, userId, requestOptions)
+      tcgLoaded = true
+      snapshotDirty = true
+    }
+    return tcg
+  }
+
+  const ensureStats = async () => {
+    if (!statsLoaded) {
+      stats = await getUserActivityStatsMap(
+        payload as any,
+        userId,
+        undefined,
+        requestOptions,
+      )
+      statsLoaded = true
+      snapshotDirty = true
+    }
+    return stats
+  }
+
+  const ensureRequirementsData = async (conditions?: TaskCondition[]) => {
+    if (!conditions || conditions.length === 0) return
+    const requiredKeys = analyzeRequirements(conditions)
+    for (const key of requiredKeys) {
+      if (key === 'pokemon') await ensurePokemon()
+      else if (key === 'inventory') await ensureInventory()
+      else if (key === 'pokedex') await ensurePokedex()
+      else if (key === 'completedTasks') await ensureCompletedTasks()
+      else if (key === 'tcg') await ensureTcg()
+      else if (
+        key === 'battleResults' ||
+        key === 'locationEncounterResults' ||
+        key === 'gameResults' ||
+        key === 'fieldResearchResults' ||
+        key === 'expeditionResults'
+      ) {
+        await ensureStats()
+      }
+    }
+  }
+
+  const getRequirementSnapshot = (): UserTaskData => {
+    if (!snapshotDirty && cachedUserData) return cachedUserData
+    cachedUserData = {
+      user,
+      inventory: inventoryLoaded
+        ? UserDataConverters.inventoryToArray(inventory)
+        : [],
+      pokemon: pokemonList,
+      tcg: tcgLoaded ? UserDataConverters.tcgToArray(tcg) : [],
+      pokedex: pokedexLoaded ? UserDataConverters.pokedexToArray(pokedex) : [],
+      completedTasks: completedTasksLoaded
+        ? UserDataConverters.completedTasksToArray(completedTasks as any)
+        : [],
+      battleResults: statsLoaded
+        ? UserDataConverters.battleStatsToArray(stats.battles || {})
+        : [],
+      locationEncounterResults: statsLoaded
+        ? UserDataConverters.locationStatsToArray(stats.locations || {})
+        : [],
+      gameResults: statsLoaded
+        ? UserDataConverters.gameStatsToArray(stats.games || {})
+        : [],
+      fieldResearchResults: statsLoaded
+        ? UserDataConverters.fieldResearchStatsToArray(stats.fieldResearch || {})
+        : [],
+      expeditionResults: statsLoaded
+        ? Object.entries((stats as any).expeditions || {}).map(
+            ([expeditionId, expeditionStats]: [string, any]) => {
+              const attemptsToday = getDailyCountForToday(
+                expeditionStats.metadata?.dailyAttemptCount,
+                expeditionStats.metadata?.dailyAttemptDate,
+                expeditionStats.lastPlayed || expeditionStats.updatedAt,
+              )
+              return {
+                expeditionId,
+                wins: expeditionStats.wins || 0,
+                losses: expeditionStats.losses || 0,
+                lastPlayed: expeditionStats.lastPlayed,
+                updatedAt: expeditionStats.updatedAt,
+                ...(attemptsToday > 0 ? { attemptsToday } : {}),
+              }
+            },
+          )
+        : [],
+      lastRoll: newRoll,
+      weatherSlot: weatherState.slot,
+      weatherUpdatedAt: weatherState.updatedAt,
+    }
+    snapshotDirty = false
+    return cachedUserData
+  }
+
+  const hasPendingRandomEventAsync = async (): Promise<boolean> => {
+    for (const entry of randomEventEntries) {
+      if (isSecretRandomTask(entry)) continue
+      if (!passesRollRequirements(entry, user as User, newRoll)) continue
+      const currentCompleted = await ensureCompletedTasks()
+      if (isTaskCompletedForRandomEvent(currentCompleted, entry.id)) continue
+      const requirements = (entry.requirements || []) as TaskCondition[]
+      await ensureRequirementsData(requirements)
+      const snapshot = getRequirementSnapshot()
+      if (
+        requirements.every((requirement) =>
+          checkRequirement(snapshot, requirement, {
+            category: entry.category,
+            subCategory: entry.subCategory,
+          }),
         )
-        return {
-          expeditionId,
-          wins: expeditionStats.wins || 0,
-          losses: expeditionStats.losses || 0,
-          lastPlayed: expeditionStats.lastPlayed,
-          updatedAt: expeditionStats.updatedAt,
-          ...(attemptsToday > 0 ? { attemptsToday } : {}),
-        }
-      },
-    ),
-    lastRoll: newRoll,
-    weatherSlot: weatherState.slot,
-    weatherUpdatedAt: weatherState.updatedAt,
+      ) {
+        return true
+      }
+    }
+    return false
   }
 
   const summary: RewardSummary = {
@@ -470,8 +590,10 @@ export async function grantRewards(
   ) => {
     // Check reward-specific requirements
     if (reward.requirements && reward.requirements.length > 0) {
+      await ensureRequirementsData(reward.requirements as TaskCondition[])
+      const snapshot = getRequirementSnapshot()
       const requirementsMet = reward.requirements.every((req) =>
-        checkRequirement(userData, req, options.requirementContext),
+        checkRequirement(snapshot, req, options.requirementContext),
       )
       if (!requirementsMet) return
     }
@@ -496,18 +618,20 @@ export async function grantRewards(
 
     if (reward.type === 'item' && reward.targetId) {
       const itemId = reward.targetId.toString()
-      const itemDef = items.find((i) => i.id === itemId)
+      const itemDef = getItemById(itemId)
       const itemName = itemDef?.name || itemId
+      const currentInventory = await ensureInventory()
 
       // Quantity modifiers must not award multiple copies on the first grant.
       if (itemDef?.unique) {
-        if (inventory[itemId] > 0) return
+        if (currentInventory[itemId] > 0) return
         quantity = Math.min(quantity, 1)
       }
 
       // Update Inventory Map
-      inventory[itemId] = (inventory[itemId] || 0) + quantity
+      currentInventory[itemId] = (currentInventory[itemId] || 0) + quantity
       inventoryChanged = true
+      snapshotDirty = true
 
       const existingSummaryItem = summary.items.find((i) => i.id === itemId)
       if (existingSummaryItem) {
@@ -530,11 +654,13 @@ export async function grantRewards(
       }
 
       if (params) {
+        const currentInventory = await ensureInventory()
+        const currentTcg = await ensureTcg()
         const result = await drawRandomTcgCard({
           ...params,
           qty: quantity,
-          userInventory: inventory,
-          collection: tcg,
+          userInventory: currentInventory,
+          collection: currentTcg,
           persist: false,
         })
 
@@ -543,11 +669,12 @@ export async function grantRewards(
             let isNew = false
             // Update TCG Map only if NOT discarded
             if (!d.discarded) {
-              if (!tcg[d.card.id]) {
+              if (!currentTcg[d.card.id]) {
                 isNew = true
               }
-              tcg[d.card.id] = (tcg[d.card.id] || 0) + 1
+              currentTcg[d.card.id] = (currentTcg[d.card.id] || 0) + 1
               tcgChanged = true
+              snapshotDirty = true
             }
 
             summary.cards.push({
@@ -641,7 +768,7 @@ export async function grantRewards(
           }) ||
           getPrimaryFormAbilityId(speciesData.id)
 
-        await payload.create({
+        const createdPokemon = await payload.create({
           collection: 'pokemon',
           data: {
             user: userId,
@@ -676,6 +803,10 @@ export async function grantRewards(
           },
           ...requestOptions,
         })
+        if (pokemonLoaded && createdPokemon) {
+          pokemonList.push(createdPokemon)
+          snapshotDirty = true
+        }
         await registerAbilityDexEntry(
           payload as any,
           userId,
@@ -692,10 +823,11 @@ export async function grantRewards(
         })
 
         // UPDATE POKEDEX MAP
+        const currentPokedex = await ensurePokedex()
         const speciesKey = speciesId.toString()
         const formKey = speciesData.id.toString()
 
-        const speciesMap = pokedex[speciesKey] || {}
+        const speciesMap = currentPokedex[speciesKey] || {}
         const existing = speciesMap[formKey] || {
           caught: false,
           seen: false,
@@ -705,7 +837,7 @@ export async function grantRewards(
           shinySeen: false,
         }
 
-        pokedex[speciesKey] = {
+        currentPokedex[speciesKey] = {
           ...speciesMap,
           [formKey]: addPokedexCaughtRarity(
             {
@@ -719,10 +851,12 @@ export async function grantRewards(
           ),
         }
         pokedexChanged = true
+        snapshotDirty = true
       }
     } else if (reward.type === 'pokemon_experience' && reward.targetId) {
       const pokemonId = reward.targetId.toString()
-      const ownedPokemon = pokemonList.find((entry) => entry.id === pokemonId)
+      const currentPokemonList = await ensurePokemon()
+      const ownedPokemon = currentPokemonList.find((entry) => entry.id === pokemonId)
       if (!ownedPokemon) return
 
       const currentPokemon = await payload.findByID({
@@ -744,7 +878,8 @@ export async function grantRewards(
       const requestedExperience = Math.max(0, Math.floor(quantity))
       if (requestedExperience <= 0) return
 
-      const levelCap = getPokemonLevelCap(inventory)
+      const currentInventory = await ensureInventory()
+      const levelCap = getPokemonLevelCap(currentInventory)
       const experienceCap = getPokemonExperienceCap(growthRate, levelCap)
       const nextExperience =
         currentLevel > levelCap
@@ -805,6 +940,7 @@ export async function grantRewards(
       if (activeEggCount === null) {
         activeEggCount = await getActiveEggCount(payload, userId, options.req)
       }
+      const currentPokemonList = await ensurePokemon()
 
       const maxPokemon = user.maxPokemon || 50
       const eggData = reward.eggData || {}
@@ -813,7 +949,7 @@ export async function grantRewards(
       for (let index = 0; index < quantity; index += 1) {
         if (
           activeEggCount >= DAY_CARE_EGG_MAX_OWNED ||
-          pokemonList.length + activeEggCount >= maxPokemon
+          currentPokemonList.length + activeEggCount >= maxPokemon
         ) {
           break
         }
@@ -918,7 +1054,7 @@ export async function grantRewards(
       const taskId = reward.targetId.toString()
 
       // Check if task requirements are met before completing
-      const taskDef = tasks.find((t) => t.id === taskId)
+      const taskDef = getTaskById(taskId)
       if (!taskDef) {
         if (process.env.NODE_ENV === 'development') {
           console.warn(`Task ${taskId} not found in task definitions`)
@@ -926,13 +1062,19 @@ export async function grantRewards(
         return
       }
 
-      if (completedTasks[taskId] && !taskDef.repeatable) {
+      const currentCompletedTasks = await ensureCompletedTasks()
+      if (currentCompletedTasks[taskId] && !taskDef.repeatable) {
         return
       }
 
+      await ensureRequirementsData([
+        ...((taskDef.requirements || []) as TaskCondition[]),
+        ...((taskDef.criteria || []) as TaskCondition[]),
+      ])
+      const snapshot = getRequirementSnapshot()
       if (
-        !checkTaskRequirements(userData, taskDef) ||
-        !checkTaskCriteria(userData, taskDef)
+        !checkTaskRequirements(snapshot, taskDef) ||
+        !checkTaskCriteria(snapshot, taskDef)
       ) {
         return
       }
@@ -943,16 +1085,14 @@ export async function grantRewards(
 
       taskCompletionStack.add(taskId)
       const completedAt = new Date().toISOString()
-      completedTasks[taskId] = {
+      currentCompletedTasks[taskId] = {
         taskId,
         completedAt,
         updatedAt: completedAt,
-        count: (completedTasks[taskId]?.count || 0) + 1,
+        count: (currentCompletedTasks[taskId]?.count || 0) + 1,
       }
-      userData.completedTasks = UserDataConverters.completedTasksToArray(
-        completedTasks as any,
-      )
       tasksChanged = true
+      snapshotDirty = true
 
       if (taskDef.exitModal && !reward.suppressExitModal) {
         summary.taskExitModals?.push(taskDef.exitModal)
@@ -1022,10 +1162,11 @@ export async function grantRewards(
       const formId = reward.targetId.toString()
       const speciesId = getSpeciesIdForForm(formId)
       if (speciesId) {
+        const currentPokedex = await ensurePokedex()
         const speciesKey = speciesId.toString()
         const formKey = formId
-        if (!pokedex[speciesKey]) pokedex[speciesKey] = {}
-        const existing = pokedex[speciesKey][formKey] || {
+        if (!currentPokedex[speciesKey]) currentPokedex[speciesKey] = {}
+        const existing = currentPokedex[speciesKey][formKey] || {
           caught: false,
           seen: false,
           totalCaught: 0,
@@ -1069,7 +1210,7 @@ export async function grantRewards(
           newXp !== oldXp ||
           maxAchievableLevel !== oldLevel
         ) {
-          pokedex[speciesKey][formKey] = {
+          currentPokedex[speciesKey][formKey] = {
             ...existing,
             seen: true,
             totalSeen: Math.max(existing.totalSeen || 0, 1),
@@ -1077,6 +1218,7 @@ export async function grantRewards(
             researchLevel: maxAchievableLevel,
           }
           pokedexChanged = true
+          snapshotDirty = true
         }
 
         if (effectiveQuantity <= 0) return
@@ -1214,26 +1356,21 @@ export async function grantRewards(
     }
   }
 
-  const finalUserData: UserTaskData = {
-    ...userData,
-    inventory: UserDataConverters.inventoryToArray(inventory),
-    tcg: UserDataConverters.tcgToArray(tcg),
-    pokedex: UserDataConverters.pokedexToArray(pokedex),
-    completedTasks: UserDataConverters.completedTasksToArray(
-      completedTasks as any,
-    ),
-    lastRoll: newRoll,
-    weatherSlot: weatherState.slot,
-    weatherUpdatedAt: weatherState.updatedAt,
-  }
-
-  if (hasPendingRandomEvent(finalUserData)) {
+  if (await hasPendingRandomEventAsync()) {
     summary.notices?.push(RANDOM_EVENT_NOTICE)
   }
 
   // Put aside a quarter of each settlement’s earned Pokédollars, not any
   // existing wallet balance. Save both balances in the same transaction.
-  const bankPayout = splitMomBankPayout(user, momBankUnlocked, currencyUpdates.pokedollars || 0)
+  const momBankUnlocked =
+    (currencyUpdates.pokedollars || 0) > 0
+      ? ((await ensureCompletedTasks())[MOM_BANK_TASK_ID]?.count ?? 0) > 0
+      : false
+  const bankPayout = splitMomBankPayout(
+    user,
+    momBankUnlocked,
+    currencyUpdates.pokedollars || 0,
+  )
   if (bankPayout.saved > 0) {
     currencyUpdates.pokedollars = bankPayout.walletPayout
     const walletReward = summary.currency.find((entry) => entry.type === 'pokedollars')

@@ -9,7 +9,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { Match3Crystal, Match3GameConfig } from '@/data/games/match3/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -33,7 +33,7 @@ interface Cell {
 
 export function Match3Game({ encounter, initialState }: Match3GameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()

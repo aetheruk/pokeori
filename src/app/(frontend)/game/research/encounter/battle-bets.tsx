@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useBattleManager } from '@/utilities/battle/engine/useBattleManager'
@@ -465,7 +465,7 @@ function BattleBetsBattle({
   const { battleState, anim, isProcessing, pushTurnResult } = useBattleManager(
     initialBattle.current,
   )
-  const { playMusic, stopMusic } = useAudio()
+  const { playMusic, stopMusic } = useAudioActions()
   const [showVsAnimation, setShowVsAnimation] = useState(
     state.phase === 'battle' && initialBattle.current.turn === 1,
   )

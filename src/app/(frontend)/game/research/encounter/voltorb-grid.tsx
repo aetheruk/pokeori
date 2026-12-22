@@ -21,7 +21,7 @@ import {
 } from '@/components/game/shared/grid-player-sprite'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type {
   GridPuzzleVoltorbGameConfig,
@@ -113,7 +113,7 @@ export function VoltorbGridGame({
   initialState,
 }: VoltorbGridGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()

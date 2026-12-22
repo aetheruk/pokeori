@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import {
@@ -141,7 +141,7 @@ export function PrizeWheelGame({
   initialState,
 }: PrizeWheelGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
   const { user, refreshUser } = useUser()

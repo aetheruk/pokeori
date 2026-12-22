@@ -36,7 +36,7 @@ import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { Progress } from '@/components/ui/progress'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import type { GameItem } from '@/data/games'
 import pokemonData from '@/data/pokemon-data'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -282,7 +282,7 @@ export function ResearchCompareGame({
 }) {
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const { refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)

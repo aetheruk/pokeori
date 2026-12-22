@@ -24,7 +24,7 @@ import {
   GridPlayerToken,
 } from '@/components/game/shared/grid-player-sprite'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type {
   GridPuzzleRockPushGameConfig,
@@ -312,7 +312,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
   const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
   const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<import('@/utilities/requirements/analysis').GameDataKeys[] | undefined>(undefined)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const screenConfigs = useMemo(
     () => getRockPushScreens(encounter.settings),

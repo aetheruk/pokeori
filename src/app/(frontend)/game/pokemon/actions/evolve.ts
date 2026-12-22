@@ -24,7 +24,7 @@ import {
   getPokemonSpecies,
   getSpeciesIdForForm,
 } from '@/utilities/pokemon/pokedex'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { getMove } from '@/data/moves'
 import { rollResearchXp } from '@/utilities/research/research-levels'
 import { EVOLUTIONS, type EvolutionCondition } from '@/data/evolutions'
@@ -302,7 +302,7 @@ export async function evolvePokemon(
           if (!userInventory || (userInventory[requiredItem] || 0) < 1) {
             // Create readable names for custom items
             let itemName = requiredItem
-            const itemDef = items.find((i) => i.id === requiredItem)
+            const itemDef = getItemById(requiredItem)
             if (itemDef) itemName = itemDef.name
 
             throw new Error(`You need a ${itemName} to evolve`)
@@ -314,9 +314,7 @@ export async function evolvePokemon(
             !userInventory ||
             (userInventory[evolutionCatalyst.id] || 0) < 1
           ) {
-            const itemDef = items.find(
-              (item) => item.id === evolutionCatalyst.id,
-            )
+            const itemDef = getItemById(evolutionCatalyst.id)
             throw new Error(
               `You need a ${itemDef?.name || evolutionCatalyst.name} to evolve`,
             )
@@ -328,9 +326,7 @@ export async function evolvePokemon(
           if (
             (userInventory?.[conditions.requiredInventoryItemId] || 0) < needed
           ) {
-            const itemDef = items.find(
-              (item) => item.id === conditions.requiredInventoryItemId,
-            )
+            const itemDef = getItemById(conditions.requiredInventoryItemId)
             throw new Error(
               `You need ${needed} ${itemDef?.name || conditions.requiredInventoryItemId} to evolve`,
             )

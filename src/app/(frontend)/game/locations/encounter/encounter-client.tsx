@@ -15,7 +15,7 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { AbilityConfig } from '@/data/abilities'
 import { items } from '@/data/items'
@@ -69,9 +69,8 @@ const CardDrawReveal = nextDynamic(
 import type { CaptureAnimationStatus } from '@/components/CaptureAnimation'
 import { CaptureAnimation } from '@/components/CaptureAnimation'
 import { MOON_STONE_EVOLVERS, ULTRA_BEASTS } from '@/data/lists/special-pokemon'
-import { locations } from '@/data/locations'
-import type { TaskExitModal } from '@/data/tasks'
-import { tasks } from '@/data/tasks'
+import { getLocationById } from '@/data/locations'
+import type { TaskExitModal } from '@/data/tasks/types'
 import type { TcgCard } from '@/data/tcg/types'
 import type { ThrowQuality } from '@/utilities/pokemon/catch-balance'
 import {
@@ -601,7 +600,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const earlyAimOpenedRef = useRef(false)
   const [catchRate, setCatchRate] = useState(0)
   const [currentLocation, setCurrentLocation] = useState<
-    (typeof locations)[0] | null
+    NonNullable<ReturnType<typeof getLocationById>> | null
   >(null)
 
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
@@ -752,7 +751,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const [selectedBallIndex, setSelectedBallIndex] = useState(0)
 
   // Audio from context
-  const { playSfx, playMusic, stopMusic } = useAudio()
+  const { playSfx, playMusic, stopMusic } = useAudioActions()
   const startLocationMusic = useCallback(() => {
     if (!currentLocation) return
     playMusic(resolveEncounterMusic(currentLocation, encounter?.isAlpha === true), {
@@ -900,7 +899,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         return
       }
       setEncounter(data)
-      const location = data.locationSnapshot || locations.find((loc) => loc.id === data.locationId)
+      const location = data.locationSnapshot || getLocationById(data.locationId)
       setCurrentLocation(location || null)
       setCatchRate(data.currentCatchRate)
       setActiveQte(data.qte || null)
@@ -1508,18 +1507,22 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           setShowTaskExitModal(true)
         }
       } else if (rewards?.tasksCompleted && rewards.tasksCompleted.length > 0) {
-        // Find the first task with an exit modal
-        for (const completedTask of rewards.tasksCompleted) {
-          const task = tasks.find((t) => t.id === completedTask.id)
-          if (task?.exitModal) {
-            setTaskExitModalData(task.exitModal)
-            // Show modal after card reveal completes, or immediately if no cards
-            if (cardsToReveal.length === 0) {
-              setShowTaskExitModal(true)
+        const completedIds = rewards.tasksCompleted.map((entry: any) =>
+          String(entry.id),
+        )
+        const shouldOpenImmediately = cardsToReveal.length === 0
+        void import('@/data/tasks').then(({ getTaskById }) => {
+          for (const taskId of completedIds) {
+            const task = getTaskById(taskId)
+            if (task?.exitModal) {
+              setTaskExitModalData(task.exitModal)
+              if (shouldOpenImmediately) {
+                setShowTaskExitModal(true)
+              }
+              break
             }
-            break // Only show one task exit modal
           }
-        }
+        })
       }
 
       if (
@@ -1818,7 +1821,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
   // Show full-screen result screen
   if (phase === 'result' && captureResult) {
-    const location = encounter.locationSnapshot || locations.find((l) => l.id === encounter.locationId)
+    const location = encounter.locationSnapshot || getLocationById(encounter.locationId)
     return (
       <EncounterResults
         captureResult={captureResult as any}

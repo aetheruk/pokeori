@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { subCategories } from '@/data/sub-region-map'
 import type { BaseGameConfig } from '@/data/games/shared'
 
@@ -13,7 +13,7 @@ import type { BaseGameConfig } from '@/data/games/shared'
 export function useGameMusic(
   encounter: Pick<BaseGameConfig, 'music' | 'subCategory'>,
 ) {
-  const { changeMusic, stopMusic } = useAudio()
+  const { changeMusic, stopMusic } = useAudioActions()
 
   useEffect(() => {
     const musicUrl =

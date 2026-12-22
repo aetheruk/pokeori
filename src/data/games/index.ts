@@ -536,3 +536,14 @@ export const miniGames = allGames.filter(
   (game): game is GameItem & { gameType: MiniGameType } =>
     game.gameType !== 'field-observation',
 )
+
+const GAME_BY_ID = new Map<string, GameItem>(
+  allGames.map((game) => [game.id, game]),
+)
+
+export function getGameById(
+  id: string | null | undefined,
+): GameItem | undefined {
+  if (!id) return undefined
+  return GAME_BY_ID.get(id)
+}

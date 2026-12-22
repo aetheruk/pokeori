@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/carousel'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { items } from '@/data/items'
 import { getCurrency } from '@/data/currencies'
@@ -408,7 +408,7 @@ type GamePhase =
 
 export function FishingGame({ encounter }: FishingGameProps) {
   useGameMusic(encounter)
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const router = useRouter()
   const { refreshUser, gameData } = useUser()
   const isHeadbutt = encounter.settings.gatheringMode === 'headbutt'

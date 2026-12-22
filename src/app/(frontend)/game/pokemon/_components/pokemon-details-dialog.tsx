@@ -65,7 +65,7 @@ import { useUser } from '@/context/UserContext'
 import { ABILITIES } from '@/data/abilities'
 import { getLevelEvolutionCatalystForEvolution } from '@/data/evolution-catalysts'
 import { EVOLUTIONS } from '@/data/evolutions'
-import { items } from '@/data/items'
+import { getItemById, getItemByMoveId } from '@/data/items'
 import { DEED_POLL_ITEM_ID } from '@/data/items/special-item-ids'
 import { getMove } from '@/data/moves'
 import type { MoveConfig } from '@/data/moves/types'
@@ -921,11 +921,11 @@ function MountedPokemonDetailsDialog({
       assignableMoves.flatMap((move) => {
         const fullMove = getMove(move.id)
         if (!fullMove) return []
-        const ownedMoveItem = items.find(
-          (item) =>
-            item.moveId === move.id &&
-            (effectiveInventoryMap[item.id] || 0) > 0,
-        )
+        const moveItem = getItemByMoveId(move.id)
+        const ownedMoveItem =
+          moveItem && (effectiveInventoryMap[moveItem.id] || 0) > 0
+            ? moveItem
+            : undefined
         const isSketched = Boolean(
           gameData?.sketchedMoves?.includes(move.id) && !ownedMoveItem,
         )
@@ -1291,7 +1291,7 @@ function MountedPokemonDetailsDialog({
                           requirementText += ` (${timeRequirementLabel})`
                         }
                       } else if (requiredItemId) {
-                        const iDef = items.find((i) => i.id === requiredItemId)
+                        const iDef = getItemById(requiredItemId)
                         requirementText = `Use ${iDef?.name || requiredItemId}`
                         if (conditions.timeOfDay) {
                           requirementText += ` (${timeRequirementLabel})`
@@ -1326,7 +1326,7 @@ function MountedPokemonDetailsDialog({
                           ? `exactly level ${conditions.maxLevel}`
                           : '',
                         requiredItemId && conditions.minLevel
-                          ? `Use ${items.find((item) => item.id === requiredItemId)?.name || requiredItemId}`
+                          ? `Use ${getItemById(requiredItemId)?.name || requiredItemId}`
                           : '',
                         conditions.minBattleKOs
                           ? `${conditions.minBattleKOs} battle KOs`
@@ -1347,7 +1347,7 @@ function MountedPokemonDetailsDialog({
                           ? 'level up in battle'
                           : '',
                         conditions.requiredInventoryItemId && !requiredItemId
-                          ? `${conditions.requiredInventoryItemQuantity || 1} ${items.find((item) => item.id === conditions.requiredInventoryItemId)?.name || conditions.requiredInventoryItemId}`
+                          ? `${conditions.requiredInventoryItemQuantity || 1} ${getItemById(conditions.requiredInventoryItemId)?.name || conditions.requiredInventoryItemId}`
                           : '',
                       ].filter(Boolean)
                       if (additionalRequirements.length) {

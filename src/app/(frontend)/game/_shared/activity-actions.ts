@@ -9,9 +9,9 @@ import 'server-only'
 
 // Shared server runtime for Mini Games and Field Research.
 
-import { allGames, GameType } from '@/data/games'
-import { battles } from '@/data/battles'
-import { locations } from '@/data/locations'
+import { allGames, GameType, getGameById } from '@/data/games'
+import { getBattleById } from '@/data/battles'
+import { getLocationById } from '@/data/locations'
 import { getRoamingIds, isRoamingLegendaryActivity, type RoamingRegion } from '@/data/roaming-legendaries'
 import { getEffectiveContent } from '@/utilities/events/server'
 import { ABILITIES, type AbilityConfig } from '@/data/abilities'
@@ -326,9 +326,7 @@ function isAuthoredGridMinigameTarget(
   targetId: string,
 ) {
   if (!parentState) return false
-  const parentEncounter = parentState.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === parentState.encounterId,
-  )
+  const parentEncounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
   return (
     parentEncounter?.gameType === 'grid-puzzle' &&
     parentEncounter.settings.variant === 'rock-push' &&
@@ -346,9 +344,7 @@ function getAuthoredGridAdventureObject(
   interactionType: 'battle' | 'encounter' | 'minigame' | 'field-research',
 ): GridObjectPlacement | null {
   if (!parentState || parentState.expiry <= Date.now()) return null
-  const parentEncounter = parentState.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === parentState.encounterId,
-  )
+  const parentEncounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
   if (
     parentEncounter?.gameType !== 'grid-puzzle' ||
     parentEncounter.settings.variant !== 'rock-push'
@@ -394,8 +390,7 @@ export async function getGridAdventureActivityTargetForUser(
     interactionType,
   )
   if (!parentState || !placement) return null
-  const encounter = parentState.eventConfigSnapshot ||
-    allGames.find((entry) => entry.id === parentState.encounterId)
+  const encounter = parentState.eventConfigSnapshot || getGameById(parentState.encounterId)
   if (encounter?.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
     const settings = encounter.settings as unknown as RockPushGameConfig['settings']
     if (settings.orderedBattleWaves) {
@@ -455,17 +450,17 @@ async function resolveGridAdventureObjectTarget(
   if (!interaction) return undefined
   if (interaction.type === 'battle') {
     return (await getEffectiveContent('battle', interaction.targetId, user)) ||
-      battles.find((entry) => entry.id === interaction.targetId)
+      getBattleById(interaction.targetId)
   }
   if (interaction.type === 'encounter') {
     return (await getEffectiveContent('location', interaction.targetId, user)) ||
-      locations.find((entry) => entry.id === interaction.targetId)
+      getLocationById(interaction.targetId)
   }
   if (interaction.type === 'field-research') {
     return (await getEffectiveContent('field-research', interaction.targetId, user)) ||
-      allGames.find((entry) => entry.id === interaction.targetId)
+      getGameById(interaction.targetId)
   }
-  return allGames.find((entry) => entry.id === interaction.targetId)
+  return getGameById(interaction.targetId)
 }
 
 async function getGridAdventureObjectConditions(
@@ -802,9 +797,7 @@ export async function getGameActivityStateForUser(
   const legacyState = await redis.get<GameActivityState>(legacyKey)
   if (!legacyState) return null
 
-  const legacyEncounter = allGames.find(
-    (entry) => entry.id === legacyState.encounterId,
-  )
+  const legacyEncounter = getGameById(legacyState.encounterId)
   if (
     !legacyEncounter ||
     getGameActivityDomain(legacyEncounter.gameType) !== domain
@@ -826,9 +819,7 @@ export async function getGameActivityStateForUser(
 
     const legacyAfterLock = await redis.get<GameActivityState>(legacyKey)
     if (!legacyAfterLock) return null
-    const encounterAfterLock = allGames.find(
-      (entry) => entry.id === legacyAfterLock.encounterId,
-    )
+    const encounterAfterLock = getGameById(legacyAfterLock.encounterId)
     if (
       !encounterAfterLock ||
       getGameActivityDomain(encounterAfterLock.gameType) !== domain
@@ -910,9 +901,11 @@ export async function ensureGridAdventureSessionForUser(userId: string) {
     if (stateAfterLock) return stateAfterLock
 
     const legacyState = await getGameActivityStateForUser(userId, 'game')
-    const legacyEncounter = legacyState?.eventConfigSnapshot || allGames.find(
-      (entry) => entry.id === legacyState?.encounterId,
-    )
+    const legacyEncounter =
+      legacyState?.eventConfigSnapshot ||
+      (legacyState?.encounterId
+        ? getGameById(legacyState.encounterId)
+        : undefined)
     if (
       !legacyState ||
       legacyEncounter?.gameType !== 'grid-puzzle' ||
@@ -989,9 +982,9 @@ export async function prepareGridAdventureInteraction(
   const state = ensuredState
     ? await ensureGridAdventureRollSnapshot(user.id, ensuredState)
     : null
-  const encounter = state?.eventConfigSnapshot || allGames.find(
-    (entry) => entry.id === state?.encounterId,
-  )
+  const encounter =
+    state?.eventConfigSnapshot ||
+    (state?.encounterId ? getGameById(state.encounterId) : undefined)
   if (
     state?.encounterId !== encounterId ||
     encounter?.gameType !== 'grid-puzzle' ||
@@ -1585,7 +1578,7 @@ export async function startGameActivity(
 
       let encounter = domain === 'field-research'
         ? await getEffectiveContent('field-research', validatedEncounterId, user) as unknown as (typeof allGames)[number] | undefined
-        : allGames.find((e) => e.id === validatedEncounterId)
+        : getGameById(validatedEncounterId)
       if (!encounter) {
         return { success: false, error: 'Game encounter not found' }
       }
@@ -2653,7 +2646,7 @@ export async function submitGameActivityAnswer(
       }
     }
 
-    const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+    const encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
     if (!encounter) {
       return { success: false, error: 'Invalid encounter' }
     }
@@ -3287,7 +3280,7 @@ export async function collectFieldObservationDrop(dropId: string) {
         return { success: false, error: 'Investigation items are saved with the drawing' }
       }
 
-      const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+      const encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
       if (encounter?.gameType !== 'field-observation') {
         return { success: false, error: 'No active field survey' }
       }
@@ -3467,9 +3460,10 @@ export async function completeGameActivity(
     }
     const validatedEncounterId = encounterInput.value as string
     const completionState = await getGameActivityStateForUser(user.id, domain)
-    const configuredEncounter = (completionState?.encounterId === validatedEncounterId ? completionState.eventConfigSnapshot : undefined) || allGames.find(
-      (entry) => entry.id === validatedEncounterId,
-    )
+    const configuredEncounter =
+      (completionState?.encounterId === validatedEncounterId
+        ? completionState.eventConfigSnapshot
+        : undefined) || getGameById(validatedEncounterId)
     if (!configuredEncounter) {
       return { success: false, error: 'Game encounter not found' }
     }
@@ -4457,7 +4451,7 @@ export async function getGameActivityState(domain: GameActivityDomain) {
       state = await ensureGridAdventureRollSnapshot(user.id, state)
     }
 
-    let encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === state.encounterId)
+    let encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
     if (!encounter) return null
     encounter = await applyChronicleGridPlayerIcon(encounter, user.id)
     if (!isGameActivityDomainAllowed(encounter.gameType, domain)) return null
@@ -4584,7 +4578,7 @@ export async function claimGameActivityEndlessMilestone(
       if (completed) return { success: false, error: 'Game session already completed' }
 
       // Get encounter config
-      const encounter = allGames.find((e) => e.id === validatedEncounterId)
+      const encounter = getGameById(validatedEncounterId)
       if (!encounter) {
         return { success: false, error: 'Invalid encounter' }
       }

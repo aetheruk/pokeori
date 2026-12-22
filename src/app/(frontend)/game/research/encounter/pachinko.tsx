@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dialog'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { SectionDivider } from '@/components/ui/section-divider'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
 import type {
@@ -152,7 +152,7 @@ export function PachinkoGame({ encounter, state }: PachinkoGameProps) {
   const bonusTargetsInWorldRef = useRef(true)
   const router = useRouter()
   const gridActivityReturn = useGridActivityReturn()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
 

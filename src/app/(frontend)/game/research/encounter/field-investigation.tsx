@@ -11,7 +11,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type { GameItem } from '@/data/games'
 import { useGameMusic } from '@/hooks/useGameMusic'
@@ -44,7 +44,7 @@ export function FieldInvestigationGame({
   const router = useRouter()
   const gridReturn = useGridActivityReturn()
   const { refreshUser } = useUser()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const [view, setView] = useState(() => createInvestigationState(round))
   const live = useRef(createInvestigationState(round))
   const events = useRef<InvestigationEvent[]>([])

@@ -42,7 +42,7 @@ import { GameProgressChip } from '@/components/game/shared/game-progress-chip'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
-import { useAudio } from '@/context/AudioContext'
+import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import type {
   ProcedureOrderCard,
@@ -118,7 +118,7 @@ export function ProcedureOrderGame({
 }: ProcedureOrderGameProps) {
   useGameMusic(encounter)
   const reduceMotion = useReducedMotion()
-  const { playSfx } = useAudio()
+  const { playSfx } = useAudioActions()
   const { refreshUser } = useUser()
   const completionInvalidatesRef = useRef<GameDataKeys[] | undefined>(undefined)
   const router = useRouter()
