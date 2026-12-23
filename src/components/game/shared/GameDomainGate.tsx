@@ -7,7 +7,7 @@ import {
   GamePageSkeleton,
   type GamePageSkeletonVariant,
 } from '@/components/game/shared/GamePageSkeleton'
-import { GameSyncNotice } from '@/components/game/shared/GameSyncNotice'
+import { GameSyncNotice, SlowActionNotice } from '@/components/game/shared/GameSyncNotice'
 import { Button } from '@/components/ui/button'
 import { useGameActions, useGameSnapshot } from '@/context/UserContext'
 import { isAuthenticationError } from '@/utilities/auth/session-policy'
@@ -105,7 +105,12 @@ export function GameDomainGate({
         </div>
       )
     }
-    return <GamePageSkeleton variant={skeleton} />
+    return (
+      <>
+        <GamePageSkeleton variant={skeleton} />
+        <SlowActionNotice message="Still loading this section…" />
+      </>
+    )
   }
 
   return (

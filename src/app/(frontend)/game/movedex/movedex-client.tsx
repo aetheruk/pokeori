@@ -1,5 +1,6 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-session'
 
 import {
@@ -312,6 +313,7 @@ export default function MoveDexPage() {
     selectedView === 'sketchbook'
       ? `${sketchedMoveCount} recorded`
       : `${ownedMoveCount} of ${ALL_MOVE_DEX_ENTRIES.length} TMs known`
+  const scrollClickGuard = useScrollClickGuard()
   const position = useVirtualMenu('movedex', selectedView, query, selectedMoveType, selectedStance, selectedRole, sortOrder, filtersExpanded)
   const selectedMove = detail.id ? filteredMoves.find(row => String(row.entry.move.id) === detail.id) : null
   const dynamicRowHeight = useDynamicRowHeight({
@@ -453,6 +455,7 @@ export default function MoveDexPage() {
           <List
             key={position.key}
             defaultScrollOffset={position.offset}
+            {...scrollClickGuard}
             onScroll={position.onScroll}
             rowComponent={MoveListRow}
             rowCount={filteredMoves.length}

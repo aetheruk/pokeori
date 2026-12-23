@@ -1,5 +1,6 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useMenuScroll } from '@/hooks/use-menu-session'
 
 import { createLatestRequest } from '@/utilities/latest-request'
@@ -44,6 +45,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   type PointerEvent as ReactPointerEvent,
   type PropsWithChildren,
+  use,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -63,7 +65,7 @@ import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -82,10 +84,8 @@ import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useGameActions, useCollectionData } from '@/context/UserContext'
 import { inventoryIndex } from '@/utilities/inventory-index'
-import { getItemById } from '@/data/items'
 import { isFreshServerSnapshot } from '@/utilities/game-data-snapshot'
-import type { PokemonData } from '@/data/pokemon-data'
-import pokemonData from '@/data/pokemon-data'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { cn } from '@/lib/utils'
 import type { Pokemon } from '@/payload-types'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
@@ -100,12 +100,8 @@ import {
   validateBattleTeamPlacements,
   type BattleTeamPlacement,
 } from '@/utilities/pokemon/battle-team'
-import {
-  getPokemonItemUnavailableReason,
-  isPokemonTargetedInventoryItem,
-} from '@/utilities/pokemon/item-usability'
 import { getPokemonLevelCap } from '@/utilities/pokemon/experience'
-import { hasPendingResearchTmUnlock } from '@/utilities/research/research-levels'
+import { hasPendingResearchTmUnlock } from '@/utilities/research/tm-progress'
 import {
   applyItemToPokemon,
   createBox,
@@ -151,6 +147,15 @@ const EMPTY_BOX_STATE: InitialPokemonBoxState = {
   companion: null,
 }
 
+let selectionTools: Promise<typeof import('./box-item-selection')> | undefined
+function loadSelectionTools() {
+  selectionTools ??= import('./box-item-selection').catch(error => {
+    selectionTools = undefined
+    throw error
+  })
+  return selectionTools
+}
+
 export function PokemonList({
   initialBoxState,
 }: {
@@ -161,7 +166,8 @@ export function PokemonList({
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectForItem = searchParams.get('selectFor')
-  const itemToUse = selectForItem ? getItemById(selectForItem) ?? null : null
+  const selection = selectForItem ? use(loadSelectionTools()) : null
+  const itemToUse = selectForItem ? selection?.getItemById(selectForItem) ?? null : null
   const isSelectingPokemonForItem = !!itemToUse
   const selectedItemUsesDetailsDialog = Boolean(
     itemToUse?.effects?.maximizeOneIv || itemToUse?.effects?.fusePokemon,
@@ -1091,16 +1097,12 @@ export function PokemonList({
       showMoveResearchBadge?: boolean
     },
   ) => {
-    const species = (pokemonData as PokemonData).find(
-      (s) => s.id === pokemon.speciesId,
-    )
-    const form = species?.forms.find((f) => f.id === pokemon.formId)
-    const name = pokemon.name || form?.name || 'Unknown'
+    const name = pokemon.name || getPokemonForm(pokemon.formId)?.name || 'Unknown'
     const selectedItemUnavailableReason =
       itemToUse &&
       pokemon.identified &&
-      isPokemonTargetedInventoryItem(itemToUse)
-        ? getPokemonItemUnavailableReason(
+      selection?.isPokemonTargetedInventoryItem(itemToUse)
+        ? selection.getPokemonItemUnavailableReason(
             itemToUse,
             {
               rarity: pokemon.rarity,
@@ -2108,7 +2110,7 @@ export function PokemonList({
       </Dialog>
 
       {rarePokemonLossWarning}
-      <RewardResultOverlay
+      {releaseResult && <RewardResultOverlay
         result={releaseResult}
         onClose={() => {
           setReleaseResult(null)
@@ -2127,7 +2129,7 @@ export function PokemonList({
             ? "It's been fun."
             : 'Rewards collected together.'
         }
-      />
+      />}
       {eggHatchAnimation && (
         <EggHatchOverlay
           rarity={eggHatchAnimation.eggRarity}
@@ -2137,7 +2139,7 @@ export function PokemonList({
           }}
         />
       )}
-      <RewardResultOverlay
+      {eggHatchResult && <RewardResultOverlay
         result={eggHatchResult}
         onClose={() => setEggHatchResult(null)}
         icon={
@@ -2151,7 +2153,7 @@ export function PokemonList({
         iconAlt="Hatched Pokemon"
         title="Egg Hatched"
         message={eggHatchResult?.message}
-      />
+      />}
       {itemRewardResult && (
         <RewardResultOverlay
           result={{
@@ -2245,6 +2247,7 @@ function PokemonBoxDropZone({
   children,
 }: PropsWithChildren<{ className: string; boxId: string | null }>) {
   const { setNodeRef, isOver } = useDroppable({ id: BOX_DROP_ZONE_ID })
+  const scrollClickGuard = useScrollClickGuard()
   const listRef = useMenuScroll('box', boxId)
   const attach = useCallback((node: HTMLDivElement | null) => {
     listRef.current = node
@@ -2254,6 +2257,7 @@ function PokemonBoxDropZone({
   return (
     <div
       ref={attach}
+      {...scrollClickGuard}
       className={cn(
         className,
         'transition-colors',

@@ -77,7 +77,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'game-paper-modal game-paper-background fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border border-game-border bg-game-canvas p-5 text-game-ink shadow-2xl shadow-stone-900/15 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] sm:max-w-lg sm:p-6',
+          'game-paper-modal game-paper-background fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-xl border border-game-border bg-game-canvas p-5 text-game-ink shadow-2xl shadow-stone-900/15 duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98] sm:max-w-lg sm:p-6',
           className,
         )}
         {...props}
@@ -86,7 +86,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute right-2 top-2 flex size-10 items-center justify-center rounded-md border border-transparent text-game-muted transition-colors hover:border-game-border hover:bg-game-surface hover:text-game-moss-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-moss/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+            className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-md border border-transparent text-game-muted transition-colors hover:border-game-border hover:bg-game-surface hover:text-game-moss-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-moss/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <XIcon />
             <span className="sr-only">Close</span>

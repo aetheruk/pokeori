@@ -1,3 +1,4 @@
+import { createRewardClaim } from '../reward-claim'
 import { activityCards } from '../activity-cards'
 import { useCallback, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -58,6 +59,7 @@ export function useExploreActions(
 
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [taskCutscene, setTaskCutscene] = useState<Task | null>(null)
+  const [claim] = useState(createRewardClaim)
   const cutsceneCompletion = useRef<{ taskId: string; requestId: string } | null>(null)
   const submittingCutscene = useRef(false)
 
@@ -134,26 +136,32 @@ export function useExploreActions(
   }
 
   const handleCompleteVoyage = async (voyageId: string) => {
-    setLoadingId(voyageId)
+    const voyage = userData?.user.activeVoyages?.find(entry => entry.voyageId === voyageId)
+    const run = JSON.stringify([userData?.user.id, 'voyage', voyageId, voyage?.endTime])
     try {
-      const result = await completeVoyage(voyageId, crypto.randomUUID())
-      if (result.success) {
-        refreshUser(
-          true,
-          deriveInvalidatedDomainsFromRewardSummary(
-            (result as any).rewards || (result as any).summary,
-            { baseDomains: ['inventory', 'completedTasks'] },
-          ),
-        )
-        setSelectedItem(null)
-        setVoyageRewardResult({ ...result, voyageId })
-      } else {
-        toast.error(result.message || 'Failed to complete voyage')
-      }
-    } catch (e) {
-      toast.error('An error occurred')
-    } finally {
-      setLoadingId(null)
+      await claim(run, async requestId => {
+        setLoadingId(voyageId)
+        try {
+          const result = await completeVoyage(voyageId, requestId)
+          if (result.success) {
+            refreshUser(
+              true,
+              deriveInvalidatedDomainsFromRewardSummary(
+                (result as any).rewards || (result as any).summary,
+                { baseDomains: ['inventory', 'completedTasks'] },
+              ),
+            )
+            setSelectedItem(null)
+            setVoyageRewardResult({ ...result, voyageId })
+          } else {
+            toast.error(result.message || 'Failed to complete voyage')
+          }
+        } finally {
+          setLoadingId(null)
+        }
+      })
+    } catch {
+      toast.error('Couldn’t confirm the voyage rewards. Tap the voyage to check again.')
     }
   }
 
@@ -247,33 +255,38 @@ export function useExploreActions(
 
   const handleClaimExpeditionRewards = async (expeditionId: string) => {
     const expeditionLabel = getExpeditionLabel(expeditionId)
-    setLoadingId(expeditionId)
+    const run = JSON.stringify([userData?.user.id, 'expedition', expeditionId, getActiveExpeditionRun()?.startedAt])
     try {
-      const result = await claimExpeditionRewards(expeditionId, crypto.randomUUID())
-      if (!result.success) {
-        toast.error(
-          result.message ||
-            `Failed to claim ${expeditionLabel.toLowerCase()} rewards`,
-        )
-        return
-      }
+      await claim(run, async requestId => {
+        setLoadingId(expeditionId)
+        try {
+          const result = await claimExpeditionRewards(expeditionId, requestId)
+          if (!result.success) {
+            toast.error(
+              result.message ||
+                `Failed to claim ${expeditionLabel.toLowerCase()} rewards`,
+            )
+            return
+          }
 
-      const rewards = (result as any).rewards || (result as any).summary
-      setExpeditionRewardResult({
-        ...result,
-        rewards,
-        expeditionId,
+          const rewards = (result as any).rewards || (result as any).summary
+          setExpeditionRewardResult({
+            ...result,
+            rewards,
+            expeditionId,
+          })
+          refreshUser(
+            true,
+            deriveInvalidatedDomainsFromRewardSummary(rewards, {
+              baseDomains: ['activeExpedition', 'expeditionResults'],
+            }),
+          )
+        } finally {
+          setLoadingId(null)
+        }
       })
-      refreshUser(
-        true,
-        deriveInvalidatedDomainsFromRewardSummary(rewards, {
-          baseDomains: ['activeExpedition', 'expeditionResults'],
-        }),
-      )
-    } catch (error) {
-      toast.error(`Failed to claim ${expeditionLabel.toLowerCase()} rewards`)
-    } finally {
-      setLoadingId(null)
+    } catch {
+      toast.error('Couldn’t confirm the rewards. Tap the expedition to check again.')
     }
   }
 

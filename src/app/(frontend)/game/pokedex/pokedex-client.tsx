@@ -1,5 +1,6 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useMenuField, useVirtualMenu } from '@/hooks/use-menu-session'
 
 import {
@@ -207,6 +208,7 @@ export default function Pokedex() {
             : 5
   const cellSize = Math.max(64, gridWidth / columnCount)
 
+  const scrollClickGuard = useScrollClickGuard()
   const position = useVirtualMenu('pokedex', searchQuery, selectedType, discoveryFilter)
 
   // Memoized handler for selecting species
@@ -450,6 +452,7 @@ export default function Pokedex() {
               <Grid
                 key={position.key}
                 defaultScrollTop={position.offset}
+                {...scrollClickGuard}
                 onScroll={position.onScroll}
                 gridRef={gridRef}
                 cellComponent={PokedexGridCell}

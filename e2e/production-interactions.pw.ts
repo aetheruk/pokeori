@@ -88,5 +88,8 @@ test('isolated populated box measures scrolling and navigation intent', async ({
   await page.keyboard.press('Escape')
   await expect(inspector).toBeHidden()
   await expect(cards.first()).toBeFocused()
+  await page.goto(origin + '/game/pokemon?selectFor=hp-up')
+  await expect(page.getByText(/Tap a Pokemon to use /)).toBeVisible()
+  await expect(cards.first()).toBeVisible()
   await context.close()
 })

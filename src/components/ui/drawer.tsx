@@ -81,6 +81,7 @@ const DrawerContent = React.forwardRef<
       <DrawerOverlay />
       <DrawerPrimitive.Content
         ref={ref}
+        data-game-drawer=""
         data-vaul-no-drag
         className={cn(
           'game-paper-modal game-paper-background pointer-events-auto fixed inset-0 z-50 m-0 flex !h-dvh !max-h-none !w-screen !max-w-none flex-col rounded-none border-0 border-game-border bg-game-canvas text-game-ink shadow-2xl shadow-stone-900/15',
