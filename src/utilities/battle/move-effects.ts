@@ -1,5 +1,6 @@
 import { getAllMoves, getMove, POKEMON_TYPES } from '@/data/moves'
 import { getItemById } from '@/data/items'
+import { syncBattlePaintbrushType } from './paintbrush'
 import type {
   BuffConfig,
   MoveConfig,
@@ -29,7 +30,7 @@ import {
   getBattleItemUsesRemaining,
   type BattleSide,
 } from './item-use-limits'
-import { applyHeldDamageBlock, applyHeldItemDurabilityOnHit, createRuntimeHeldItem, getHeldAttackImmunityMessage } from './held-items'
+import { applyHeldBerryAfterDamage, applyHeldDamageBlock, applyHeldItemDurabilityOnHit, createRuntimeHeldItem, getHeldAttackImmunityMessage } from './held-items'
 import { getEffectiveBattleTypes, resetBattleTypeChange } from './tera'
 import { lowerPokemonMoveUses } from './move-uses'
 import { applyBattleTransform } from './transform'
@@ -871,7 +872,9 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
       messages.push(`${entry.moveName} struck! ${heldImmunity}`)
       continue
     }
-    const blockResult = applyHeldDamageBlock(target, entry.damage)
+    const blockResult = applyHeldDamageBlock(target, entry.damage, Math.random, {
+      attackType: entry.attackType, typeEffectiveness: entry.isSuperEffective ? 2 : 1,
+    })
     const endureResult = applyPokemonResearchEndure(
       target,
       blockResult.damage,
@@ -907,6 +910,13 @@ export function processDelayedMoveDamage(state: BattleState): string[] {
       `${entry.moveName} struck ${ownerName}'s ${target.name}! [icon:damage:${endureResult.damage}]`,
     )
     if (blockResult.message) messages.push(blockResult.message)
+    const sourceTeam = entry.sourceSide === 'player' ? state.playerTeam : state.enemyTeam
+    const stance = getMove(entry.moveId)?.stance
+    messages.push(...applyHeldBerryAfterDamage({
+      defender: target, attacker: sourceTeam.find(mon => mon.id === entry.sourcePokemonId),
+      damage: endureResult.damage, attackStance: stance && stance !== 'random' ? stance : undefined,
+      typeEffectiveness: entry.isSuperEffective ? 2 : 1, berryConsumed: blockResult.berryConsumed,
+    }))
     if (durability.message) messages.push(durability.message)
     if (endureResult.message) messages.push(endureResult.message)
   }
@@ -1083,6 +1093,7 @@ function setRuntimeHeldItem(
     ? options.battleOnly || undefined
     : undefined
   pokemon.itemCharge = 0
+  syncBattlePaintbrushType(pokemon)
   if (item) {
     if (pokemon.battleAbilityState)
       pokemon.battleAbilityState.heldItemLost = false
@@ -1939,7 +1950,11 @@ export function getEffectiveMoveAccuracy(params: {
   attackerSide: BattleSide
   weather?: WeatherType
   consumeNextAccuracyBypass?: boolean
+  consumeBerryAccuracy?: boolean
+  useBerryAccuracy?: boolean
 }): number {
+  const berryMultiplier = params.useBerryAccuracy === false ? 1 : (params.attacker.nextBerryAccuracyMultiplier ?? 1)
+  if (params.consumeBerryAccuracy) params.attacker.nextBerryAccuracyMultiplier = undefined
   if (params.move.alwaysHits) return 100
   if (
     params.consumeNextAccuracyBypass &&
@@ -1961,13 +1976,13 @@ export function getEffectiveMoveAccuracy(params: {
   // every battle move also carries a stance.
   const baseAccuracy = params.move.accuracy ?? 100
   const weatherAccuracy = getWeatherAccuracy(baseAccuracy, params.weather)
-  return getBattleAbilityMoveAccuracy({
+  return Math.min(100, berryMultiplier * getBattleAbilityMoveAccuracy({
     attacker: params.attacker,
     defender: params.defender,
     move: params.move,
     accuracy: weatherAccuracy,
     weather: params.weather,
-  })
+  }))
 }
 
 export function doesBattleMoveHit(
@@ -2002,6 +2017,7 @@ export function getEffectiveStanceAccuracy(params: {
     defender: params.defender,
     attackerSide: params.attackerSide,
     weather: params.weather,
+    useBerryAccuracy: false,
   })
 }
 

@@ -1,6 +1,7 @@
 import type { TrainerClass } from './types'
 
 export const normalTrainerClasses = [
+  { id: 'artist', name: 'Artist', spriteId: '/sprites/trainers/artist.avif', overworldSpriteId: 'trainer-artist', payoutModifier: 48, gender: 'm', kind: 'normal', special: false },
   { id: 'beauty', name: 'Beauty', spriteId: '/sprites/trainers/beauty.avif', overworldSpriteId: 'trainer-beauty', payoutModifier: 70, gender: 'f', kind: 'normal', special: false, vsSeeker: true },
   { id: 'biker', name: 'Biker', spriteId: '/sprites/trainers/biker.avif', overworldSpriteId: 'trainer-biker', payoutModifier: 40, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
   { id: 'bird-keeper', name: 'Birdkeeper', spriteId: '/sprites/trainers/bird-keeper-hgss.avif', overworldSpriteId: 'trainer-bird-keeper', payoutModifier: 25, gender: 'm', kind: 'normal', special: false },

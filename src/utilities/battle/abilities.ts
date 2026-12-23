@@ -1,4 +1,5 @@
 import { ABILITIES } from '@/data/abilities'
+import { syncBattlePaintbrushType } from './paintbrush'
 import type { AbilityEffect } from '@/data/abilities'
 import { getMove, type MoveConfig, type StatusEffectId } from '@/data/moves'
 import type {
@@ -113,7 +114,10 @@ export function processBattleAbilitySuppressionForState(
   }
 
   const suppressors=activePokemon.filter(hasActiveAbilitySuppression)
-  if (!suppressors.length) return []
+  if (!suppressors.length) {
+    for (const pokemon of activePokemon) syncBattlePaintbrushType(pokemon)
+    return []
+  }
 
   const messages: string[] = []
   let suppressionChanged = false
@@ -125,6 +129,8 @@ export function processBattleAbilitySuppressionForState(
     const key = pokemon.id || `${pokemon.name}:${pokemon.formId}`
     if (!previouslySuppressed.has(key)) suppressionChanged = true
   }
+
+  for (const pokemon of activePokemon) syncBattlePaintbrushType(pokemon)
 
   if (suppressionChanged) {
     for (const pokemon of activePokemon) {
@@ -183,6 +189,7 @@ function setRuntimeHeldItem(
   ;(pokemon as any).heldItemId = item?.id ?? null
   pokemon.heldItemBattleOnly = item ? options.battleOnly || undefined : undefined
   pokemon.itemCharge = 0
+  syncBattlePaintbrushType(pokemon)
   if (item) {
     if (pokemon.battleAbilityState) pokemon.battleAbilityState.heldItemLost = false
   } else if (hadHeldItem) {
@@ -2205,6 +2212,7 @@ function applyBattleAbilityHeldItemTypeChange(params: {
   pokemon: BattlePokemon
 }): string[] {
   const { pokemon } = params
+  syncBattlePaintbrushType(pokemon)
   if (pokemon.teraTypeOverride) return []
 
   const { nextType, fallbackType } = getBattleAbilityHeldItemType(pokemon)

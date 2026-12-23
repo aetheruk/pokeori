@@ -1,6 +1,6 @@
+import { EXISTING_RANDOM_HELD_BERRY_IDS } from '@/data/items/entries/berries'
 import type { BattleConfig, BattleEnemy } from '@/data/types'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
-import { items } from '@/data/items'
 import {
   buildTrainerDisplayName,
   getVsSeekerTrainerClasses,
@@ -37,9 +37,7 @@ const VS_SEEKER_TRAINER_HEALING_ITEMS = [
 
 const VS_SEEKER_TRAINER_CLASSES = getVsSeekerTrainerClasses()
 
-const vsSeekerHeldBerryIds = items
-  .filter((item) => item.category === 'berry' && item.heldConfig)
-  .map((item) => item.id)
+const vsSeekerHeldBerryIds = [...EXISTING_RANDOM_HELD_BERRY_IDS]
 
 function pickRandom<T>(items: T[], rng: () => number): T {
   return items[Math.floor(rng() * items.length)]

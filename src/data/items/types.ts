@@ -32,6 +32,11 @@ export type PokemonTypeName =
   | 'steel'
   | 'fairy'
 
+/** Classic contest/curry flavours (Generation IV/VIII) and Z-A's separate
+ * donut flavours. Fresh is not interchangeable with Dry. */
+export type BerryFlavorProfile = Record<'spicy' | 'dry' | 'sweet' | 'bitter' | 'sour', number>
+export type BerryZaFlavorProfile = Record<'spicy' | 'fresh' | 'sweet' | 'bitter' | 'sour', number>
+
 export interface BattleEffect {
   type:
     | 'heal'
@@ -41,6 +46,11 @@ export interface BattleEffect {
     | 'reveal-stance'
     | 'z-move'
     | 'damage-block'
+    | 'berry-resist'
+    | 'berry-reactive'
+    | 'berry-random-stat'
+    | 'berry-next-accuracy'
+    | 'berry-move-use'
     | 'damage-dealt-heal'
     | 'type-immunity-until-hit'
     | 'ev-training'
@@ -52,6 +62,12 @@ export interface BattleEffect {
     | 'reward-multiplier'
     | 'pokemon-research-xp-bonus'
     | 'item-charge'
+  // Reactive berries use Pokeori's actual Power (Attack) and Tech
+  // (Sp. Atk) damage stances rather than inventing physical/special categories.
+  berryHitStance?: 'power' | 'tech'
+  berryHitSuperEffective?: boolean
+  berryCounterDamagePercent?: number
+  berryAccuracyMultiplier?: number
   healAmount?: number // For potions - flat HP restore
   healPercent?: number // Percentage of the holder's max HP restored by a held effect
   damageHealFraction?: number // Share of direct HP damage restored to the holder
@@ -71,6 +87,8 @@ export interface BattleEffect {
   pokemonType?: PokemonTypeName // Holder type required for held offensive effects
   attackType?: PokemonTypeName // Attack type required for held offensive effects
   damageMultiplier?: number // Damage multiplier for held offensive effects
+  otherTypeDamageMultiplier?: number // Damage multiplier for attacks of other types
+  changesHolderType?: boolean // Change the holder's base battle type to pokemonType
   eligibleStances?: ('power' | 'tech' | 'speed')[] // Restricts held damage effects to these stances
   statusId?: string // Status applied by held offensive effects
   statusChance?: number // Percent chance for held offensive status effects
@@ -109,6 +127,7 @@ export type HeldItemTrigger =
       type: 'status'
       status: string | string[] | 'all'
     }
+  | { type: 'move-uses-depleted' }
   | {
       type: 'permanent'
     }
@@ -118,7 +137,7 @@ export interface HeldItemConfig {
   consumeOnUse: boolean
   consumeChance?: number
   consumeTrigger?: 'activation' | 'battle-win' | 'battle-end' | 'attack'
-  confuseIfNatureDislikes?: 'dry'
+  confuseIfNatureDislikes?: keyof BerryFlavorProfile
   effect: BattleEffect
 }
 
@@ -145,6 +164,10 @@ export interface Item {
     | 'books'
     | 'misc'
   berryPower?: number
+  /** null means no published classic profile (Hopo and Hyperspace berries). */
+  berryFlavor?: BerryFlavorProfile | null
+  berryZaFlavor?: BerryZaFlavorProfile
+  berryIngredientOnly?: boolean
   spriteId?: string
   hueRotate?: number
   spriteFilter?: string

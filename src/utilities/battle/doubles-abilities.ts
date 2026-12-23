@@ -1,3 +1,5 @@
+import { syncBattlePaintbrushType } from './paintbrush'
+import { createRuntimeHeldItem } from './held-items'
 import type { BattlePokemon, BattleStance, BattleState } from './types'
 import { getDoublesPokemon, type DoublesSide, type DoublesSlot } from './doubles-state'
 
@@ -87,7 +89,11 @@ export function processDoublesPartnerItemTransfer(state:BattleState,side:Doubles
   const mon=getDoublesPokemon(state,side,slot), partner=getDoublesPokemon(state,side,slot===0?1:0)
   if (!mon||!partner||ability(partner)!=='symbiosis'||!partner.heldItemId||mon.heldItemId) return undefined
   mon.heldItemId=partner.heldItemId
+  mon.heldItem=createRuntimeHeldItem(mon.heldItemId)
   partner.heldItemId=undefined
+  partner.heldItem=undefined
+  syncBattlePaintbrushType(partner)
+  syncBattlePaintbrushType(mon)
   return `${partner.name}'s Symbiosis passed its held item to ${mon.name}.`
 }
 

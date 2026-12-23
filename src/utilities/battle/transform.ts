@@ -1,5 +1,6 @@
 import type { BattlePokemon } from './types'
 import { cloneBattleShoutBoost } from './shout-effects'
+import { syncBattlePaintbrushType } from './paintbrush'
 
 export function getKnownBattleMoveIds(pokemon: BattlePokemon): string[] {
   const assignedMoveIds = (pokemon.assignedMoves || [])
@@ -75,5 +76,6 @@ export function restoreOriginalTransform(pokemon: BattlePokemon): string[] {
   if (pokemon.battleAbilityState) {
     pokemon.battleAbilityState.originalTransform = undefined
   }
+  syncBattlePaintbrushType(pokemon)
   return [`${pokemon.name}'s transformation wore off.`]
 }

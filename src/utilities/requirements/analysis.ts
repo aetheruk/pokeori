@@ -58,6 +58,10 @@ export function analyzeRequirements(
         keys.add('tcg')
         break
 
+      case 'sketched_moves_total':
+        keys.add('sketchedMoves')
+        break
+
       case 'pokedex_seen_total':
       case 'pokedex_caught_total':
       case 'pokedex_seen_specific':

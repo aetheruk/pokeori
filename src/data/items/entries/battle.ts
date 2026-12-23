@@ -159,6 +159,30 @@ const heldPlateItems: Item[] = TYPE_HELD_ITEM_FAMILIES.map((family) => {
   }
 })
 
+const heldPaintbrushItems: Item[] = TYPE_HELD_ITEM_FAMILIES.map((family) => {
+  const typeName = typeLabel(family.type)
+  return {
+    id: `${family.type}-paintbrush`,
+    name: `${typeName} Paintbrush`,
+    description: `When held by Smeargle, it becomes ${typeName}-type in battle, deals 20% more damage with ${typeName}-type attacks and 10% less with other types.`,
+    category: 'battle',
+    spriteId: `paintbrushes/${family.type}-paintbrush`,
+    heldConfig: {
+      trigger: { type: 'permanent' },
+      consumeOnUse: false,
+      effect: {
+        type: 'type-damage-boost',
+        pokemonType: family.type,
+        damageMultiplier: 1.2,
+        otherTypeDamageMultiplier: 0.9,
+        changesHolderType: true,
+        eligibleSpeciesIds: [235],
+        inactiveWhenTransformed: true,
+      },
+    },
+  }
+})
+
 const heldTypeBoostItems: Item[] = TYPE_HELD_ITEM_FAMILIES.flatMap((family) => {
   const spriteId = family.normalId
   const typeName = typeLabel(family.type)
@@ -612,6 +636,7 @@ export const battleItems: Item[] = [
   ...inferiorTimeStoneItems,
   ...heldPlateItems,
   ...heldTypeChangeItems,
+  ...heldPaintbrushItems,
   // X Items (Stat Buffs)
   {
     id: 'x-attack',

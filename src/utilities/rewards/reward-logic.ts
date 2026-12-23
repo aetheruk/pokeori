@@ -62,6 +62,7 @@ import {
   getUserCompletedTasksMap,
   getUserInventoryMap,
   getUserPokedexMap,
+  getUserSketchedMoveIds,
   getUserTcgMap,
   setUserCompletedTasksMap,
   setUserInventoryMap,
@@ -353,6 +354,7 @@ export async function grantRewards(
   let completedTasks: Record<string, any> = {}
   let tcgLoaded = false
   let tcg: Record<string, number> = {}
+  let sketchedMoves: string[] | undefined
   let statsLoaded = false
   let stats: Awaited<ReturnType<typeof getUserActivityStatsMap>> = {
     battles: {},
@@ -451,6 +453,10 @@ export async function grantRewards(
       else if (key === 'pokedex') await ensurePokedex()
       else if (key === 'completedTasks') await ensureCompletedTasks()
       else if (key === 'tcg') await ensureTcg()
+      else if (key === 'sketchedMoves' && !sketchedMoves) {
+        sketchedMoves = await getUserSketchedMoveIds(payload as any, userId, requestOptions)
+        snapshotDirty = true
+      }
       else if (
         key === 'battleResults' ||
         key === 'locationEncounterResults' ||
@@ -471,6 +477,7 @@ export async function grantRewards(
         ? UserDataConverters.inventoryToArray(inventory)
         : [],
       pokemon: pokemonList,
+      sketchedMoves,
       tcg: tcgLoaded ? UserDataConverters.tcgToArray(tcg) : [],
       pokedex: pokedexLoaded ? UserDataConverters.pokedexToArray(pokedex) : [],
       completedTasks: completedTasksLoaded

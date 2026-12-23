@@ -34,6 +34,7 @@ import {
 } from '@/utilities/battle/stance-disable'
 import {
   applyHeldAttackBreak,
+  applyHeldBerryAfterDamage,
   applyHeldDamageBlock,
   applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
@@ -650,6 +651,7 @@ export function resolvePvpCombat(params: {
         defender,
         attackerSide,
         weather,
+        consumeBerryAccuracy: state?.format !== 'double',
       })
     : getEffectiveStanceAccuracy({
         attacker,
@@ -966,7 +968,7 @@ export function resolvePvpCombat(params: {
     !delayedDamageMessage &&
     extraHitMultiplier > 0 &&
     repeatedHitResult.firstHitDamage > 0 &&
-    defender.currentHp > 0
+    attacker.currentHp > 0 && defender.currentHp > 0
   ) {
     const extraBaseDamage = Math.max(
       1,
@@ -994,6 +996,7 @@ export function resolvePvpCombat(params: {
       defender,
       extraAbilityResult.damage,
       random,
+      { attackType: damageResult.usedType, typeEffectiveness: damageResult.typeEffectiveness },
     )
     if (extraBlockResult.message)
       extraHitMessages.push(extraBlockResult.message)
@@ -1021,6 +1024,10 @@ export function resolvePvpCombat(params: {
     })
     if (durability.message) extraHitMessages.push(durability.message)
     totalDamage += durability.disqualificationDamage
+    extraHitMessages.push(...applyHeldBerryAfterDamage({
+      defender, attacker, damage: extraEndureResult.damage, attackStance: moveStance,
+      typeEffectiveness: damageResult.typeEffectiveness, berryConsumed: extraBlockResult.berryConsumed,
+    }))
     extraHitMessages.push(
       ...applyBattleAbilityOnDamagedStatStages({
         defender,

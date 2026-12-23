@@ -459,8 +459,8 @@ export function GridAdventurePartyManager({ box }: { box?: BoxTeamManagerOptions
     [assignableMoves, gameData?.sketchedMoves, inventoryMap],
   )
   const heldItemOptions = useMemo(
-    () => getHeldItemOptions(inventoryMap),
-    [inventoryMap],
+    () => getHeldItemOptions(inventoryMap, selectedPokemon?.speciesId),
+    [inventoryMap, selectedPokemon?.speciesId],
   )
   const currentHeldItemId = selectedPokemon?.heldItemId || null
   const currentHeldItem = getHeldItemDefinition(currentHeldItemId)

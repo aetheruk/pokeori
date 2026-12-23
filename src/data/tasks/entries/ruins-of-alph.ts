@@ -3,6 +3,7 @@ import { route32TrainerWin } from '../../route-32-trainers'
 import {
   ALPH_OPPORTUNIST_ARTIST_TASK_ID,
   ALPH_RESEARCH_RUINED_TASK_ID,
+  ALPH_RELIEVED_RESEARCHER_TASK_ID,
   alphArtistCaught,
   alphOutsideActivity,
   alphResearchMilestone,
@@ -80,7 +81,7 @@ export const ruinsOfAlphTasks: Task[] = [
   },
   {
     ...alphOutsideActivity,
-    id: 'ruins-of-alph-relieved-researcher',
+    id: ALPH_RELIEVED_RESEARCHER_TASK_ID,
     name: 'Relieved Researcher',
     description: 'I should let that researcher know his graffiti problem is no more.',
     icon: researcher,

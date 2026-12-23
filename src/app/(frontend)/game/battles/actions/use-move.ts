@@ -1177,6 +1177,8 @@ export async function useMove(
       attackerSide: 'player',
       weather: state.weather?.weather,
       consumeNextAccuracyBypass: true,
+      useBerryAccuracy: !isBasicAttack,
+      consumeBerryAccuracy: !isBasicAttack,
     })
     let moveMissed = false
     let playerDamage = 0

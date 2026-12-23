@@ -2,7 +2,7 @@ import {
   applyPokemonResearchEndure,
   canApplyPokemonResearchEndure,
 } from './research-survival'
-import { applyHeldDamageBlock, applyHeldItemDurabilityOnHit, getHeldAttackImmunityMessage } from './held-items'
+import { applyHeldBerryAfterDamage, applyHeldDamageBlock, applyHeldItemDurabilityOnHit, getHeldAttackImmunityMessage } from './held-items'
 import {
   applyBattleAbilityDamageModifiers,
   applyBattleAbilityOnDamagedStatStages,
@@ -154,6 +154,7 @@ export function applyRepeatedHitDamage(params: {
       params.defender,
       abilityResult.damage,
       params.random,
+      { attackType: params.attackType, typeEffectiveness: params.typeEffectiveness },
     )
     if (blockResult.message) messages.push(blockResult.message)
 
@@ -180,6 +181,12 @@ export function applyRepeatedHitDamage(params: {
     totalDamage += durability.disqualificationDamage
     if (durability.message) messages.push(durability.message)
 
+    const attackerHpBeforeBerry = params.attacker?.currentHp ?? 0
+    messages.push(...applyHeldBerryAfterDamage({
+      attacker: params.attacker, defender: params.defender, damage: endureResult.damage,
+      attackStance: params.attackStance, typeEffectiveness: params.typeEffectiveness,
+      berryConsumed: blockResult.berryConsumed,
+    }))
     if (params.attacker) {
       messages.push(
         ...applyBattleAbilityOnDamagedStatStages({
@@ -197,6 +204,7 @@ export function applyRepeatedHitDamage(params: {
         }),
       )
     }
+    if (attackerHpBeforeBerry > 0 && params.attacker && params.attacker.currentHp <= 0) break
   }
 
   if (params.hitCountMessage !== false && hitCount > 1 && attemptedHits > 1) {

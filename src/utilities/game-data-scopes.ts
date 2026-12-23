@@ -91,6 +91,7 @@ export const GAME_DATA_SCOPE_KEYS: Record<GameDataScope, GameDataKeys[]> = {
     'pokemon',
     'ordinaryEggCount',
     ...TRAINER_COLLECTION_KEYS,
+    'sketchedMoves',
     'shopPurchases',
     'expeditionResults',
     'activeExpedition',

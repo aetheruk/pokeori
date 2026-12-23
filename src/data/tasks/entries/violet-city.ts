@@ -10,6 +10,7 @@ import {
 } from '../../violet-mart'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 import { primoTvTasks } from './primo-tv'
+import { violetArtistTasks } from './violet-artist'
 import { route31RogerTasks } from './ruinous-roger'
 
 const VIOLET_TRAINER_ACADEMY = 'violet-trainer-academy'
@@ -36,14 +37,15 @@ function earlStep(
 
 export const violetCityTasks: Task[] = [
   ...primoTvTasks,
+  ...violetArtistTasks,
   ...route31RogerTasks,
-  ...route32Trainers.map(({ taskId, trainerClassId, previousWin }): Task => ({
+  ...route32Trainers.map(({ taskId, trainerClassId, progressionRequirements }): Task => ({
     ...route32Activity,
     id: taskId,
     name: 'A Trainer Approaches!',
     description: 'It looks like it’s time to battle.',
     icon: { type: 'trainer', id: trainerClassId },
-    requirements: [...route32Activity.requirements, ...(previousWin ? [previousWin] : [])],
+    requirements: [...route32Activity.requirements, ...progressionRequirements],
     criteria: [],
     repeatable: false,
     secret: true,
