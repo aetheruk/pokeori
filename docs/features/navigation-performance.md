@@ -163,3 +163,7 @@ Sum counts by version and metric before deriving percentiles. Each index is the 
 ## Phase 17 (0.69.183)
 
 The unified account store plans foreground refreshes, invalidations and route readiness from the same domain metadata. Only a matching assembled snapshot can enter a ready route. A fuller Pokémon request joining a smaller read waits for the additional detail. Changing accounts aborts outstanding domain reads and fences late responses by generation.
+
+## Phase 18 (0.69.184)
+
+Per-account menu state retains Dex searches, filters and virtual list offsets for this session. Inventory, Artisan and Box restore the clicked card relative to the viewport, falling back to the saved position if the card disappears. MoveDex and AbilityDex details follow browser history and resolve only against the visible collection. Switching accounts resets the menu cache.

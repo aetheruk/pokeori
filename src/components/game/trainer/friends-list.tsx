@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import { Loader2, UserCheck, Users, UserX } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -20,6 +21,7 @@ import { TrainerRow } from './trainer-row'
 import type { PublicTrainerSummary } from './types'
 
 export function FriendsList() {
+  const menuScroll = useMenuScroll('trainer/friends-list')
   const { user } = useUser()
   const key = user?.id && !user.kidMode ? friendsOverviewKey(user.id) : null
   const { data, error, isLoading, mutate } = useSWR(key, fetchFriendsOverview, {
@@ -78,7 +80,7 @@ export function FriendsList() {
 
   return (
     <div className="game-paper-first game-paper-background flex flex-col h-full overflow-hidden bg-game-canvas text-game-ink">
-      <div className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6">
+      <div ref={menuScroll} className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6">
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-md border border-game-moss/30 bg-game-surface-raised p-3">
             <p className="text-xs font-bold uppercase text-game-moss-strong">

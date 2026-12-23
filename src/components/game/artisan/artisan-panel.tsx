@@ -1,5 +1,7 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
+
 import { useHaptics } from '@haptics/react'
 import {
   Hammer,
@@ -1588,6 +1590,7 @@ export function ArtisanPanel({
     },
     [],
   )
+  const listRef = useMenuScroll('artisan', activeCategory, activeSubcategory, ingredientId)
   const [qteRecipe, setQteRecipe] = useState<ArtisanRecipe | null>(null)
   const [craftSession, setCraftSession] = useState<ArtisanCraftSession | null>(
     null,
@@ -2044,6 +2047,7 @@ export function ArtisanPanel({
 
       <div
         className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 pt-4 pb-6 md:px-6"
+        ref={listRef}
         {...scrollClickGuard}
       >
         <div>
@@ -2117,6 +2121,7 @@ export function ArtisanPanel({
                 return (
                   <div
                     key={recipe.id}
+                    data-scroll-anchor={recipe.id}
                     className={cn(
                       'relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border bg-game-surface p-4',
                       state.canCraft

@@ -1,5 +1,7 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
+
 import { createLatestRequest } from '@/utilities/latest-request'
 import { fetchPokemonBoxInitialState, fetchPokemonBoxPage } from '@/utilities/pokemon/box-client'
 import {
@@ -1545,7 +1547,7 @@ export function PokemonList({
         onDragEnd={handleRosterDragEnd}
       >
         <div className="flex min-h-0 flex-1 flex-col">
-          <PokemonBoxDropZone className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-6 w-full max-w-7xl mx-auto custom-scrollbar xl:min-w-0 xl:max-w-none">
+          <PokemonBoxDropZone boxId={selectedBoxId} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 flex flex-col gap-6 w-full max-w-7xl mx-auto custom-scrollbar xl:min-w-0 xl:max-w-none">
             <div className="w-full flex-1">
               <div className="min-h-[40vh] p-4">
                 <div className="grid grid-cols-4 items-end gap-2 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
@@ -1560,6 +1562,7 @@ export function PokemonList({
                   {pokemonList.map((p) => (
                     <div
                       key={p.id}
+                      data-scroll-anchor={p.id}
                       className="relative aspect-square w-full select-none touch-manipulation [content-visibility:auto] focus-within:[content-visibility:visible]"
                     >
                       {renderPokemonCard(p, { showMoveResearchBadge: true })}
@@ -2237,14 +2240,20 @@ function DraggablePartner({
 }
 
 function PokemonBoxDropZone({
+  boxId,
   className,
   children,
-}: PropsWithChildren<{ className: string }>) {
+}: PropsWithChildren<{ className: string; boxId: string | null }>) {
   const { setNodeRef, isOver } = useDroppable({ id: BOX_DROP_ZONE_ID })
+  const listRef = useMenuScroll('box', boxId)
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    listRef.current = node
+    setNodeRef(node)
+  }, [listRef, setNodeRef])
 
   return (
     <div
-      ref={setNodeRef}
+      ref={attach}
       className={cn(
         className,
         'transition-colors',

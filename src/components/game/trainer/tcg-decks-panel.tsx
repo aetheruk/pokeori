@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -31,6 +32,7 @@ export function TcgDecksPanel({
   setSelectedGeneration: (generation: string) => void
   setAvailableGenerations: (generations: string[]) => void
 }) {
+  const menuScroll = useMenuScroll('trainer/tcg-decks-panel', selectedGeneration)
   const { gameData } = useUser()
   const [generationDecks, setGenerationDecks] = useState<
     Record<string, DeckEntry>
@@ -212,7 +214,7 @@ export function TcgDecksPanel({
   if (!hasDeckBox) return null
 
   return (
-    <div className="h-full overflow-y-auto p-4 md:p-6">
+    <div ref={menuScroll} className="h-full overflow-y-auto p-4 md:p-6">
       <div className="game-paper-background min-h-full space-y-5 bg-game-surface/75 p-4 md:p-6">
         <header className="relative isolate flex min-h-32 items-end overflow-hidden rounded-2xl bg-gradient-to-br from-game-moss/90 via-game-moss/70 to-game-ink px-5 py-4 text-game-cream shadow-md md:min-h-40 md:px-8">
           {seriesSet?.images.logo && (

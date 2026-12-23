@@ -1,5 +1,6 @@
 'use client'
 
+import { createMenuMemory } from '@/utilities/menu-memory'
 import { collectionRevision, decodeCollection, type CollectionWire } from '@/utilities/pokemon/collection-wire'
 import { create } from 'zustand'
 import type { Pokemon, User } from '@/payload-types'
@@ -114,6 +115,7 @@ export interface GameAccountStoreState {
   isSyncing: boolean
   syncError: Error | null
   pokemonBox: PokemonBoxCacheState | null
+  menu: ReturnType<typeof createMenuMemory>
   tabUi: MainTabUiState
 
   resetForAccount: (accountId: string | null) => void
@@ -447,6 +449,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
   isSyncing: false,
   syncError: null,
   pokemonBox: null,
+  menu: createMenuMemory(),
   tabUi: DEFAULT_TAB_UI,
 
   resetForAccount: (nextAccountId) => {
@@ -482,6 +485,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       isSyncing: false,
       syncError: null,
       pokemonBox: null,
+      menu: createMenuMemory(),
       tabUi: DEFAULT_TAB_UI,
     })
   },

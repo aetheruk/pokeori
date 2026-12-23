@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import { useHaptics } from '@haptics/react'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -27,6 +28,7 @@ export function TrainerCollection({
 }: {
   summary: DexCollectionSummary
 }) {
+  const menuScroll = useMenuScroll('trainer/trainer-collection')
   const { user, gameData } = useUser()
   const { entriesByForm, isLoading: pokedexLoading } = usePokedex()
   const { summary: tcgSummary, isLoading: tcgLoading } = useTCG()
@@ -95,7 +97,7 @@ export function TrainerCollection({
         }
         iconUnframed
       />
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
+      <div ref={menuScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
         <SectionDivider className="my-4" variant="chip">
           Collections
         </SectionDivider>
@@ -252,6 +254,7 @@ function CollectionPanel({
         >
           <Link
             href={href}
+            data-scroll-anchor={href}
             data-haptic-manual="true"
             onPointerEnter={() => prefetchRouteIntent(href)}
             onFocus={() => prefetchRouteIntent(href)}
