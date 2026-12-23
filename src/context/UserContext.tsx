@@ -192,7 +192,7 @@ function UnifiedUserProvider({
   const syncError = useGameAccountStore((s) => s.syncError)
   const hydrateSnapshot = useGameAccountStore((s) => s.hydrateSnapshot)
   const ensureDomains = useGameAccountStore((s) => s.ensureDomains)
-  const markDomainsDirty = useGameAccountStore((s) => s.markDomainsDirty)
+  const refreshScope = useGameAccountStore((s) => s.refreshScope)
   const applyConfirmedReceipt = useGameAccountStore((s) => s.applyConfirmedReceipt)
   const storeSetUser = useGameAccountStore((s) => s.setUser)
   const storeUpdateUser = useGameAccountStore((s) => s.updateUser)
@@ -218,30 +218,7 @@ function UnifiedUserProvider({
 
   const refreshActiveRoute = useCallback(
     async (force = true, invalidates?: GameDataKeys[]) => {
-      if (invalidates) {
-        markDomainsDirty(invalidates)
-      } else if (force) {
-        markDomainsDirty()
-      }
-
-      const activeDomains = GAME_DATA_SCOPE_KEYS[routeScope]
-      const pokemonPayload = getPokemonPayloadForScope(routeScope)
-
-      let domainsToFetch: GameDataKeys[]
-      if (invalidates && invalidates.length > 0) {
-        const invalidateSet = new Set<GameDataKeys>(invalidates)
-        if (invalidateSet.has('completedTasks')) invalidateSet.add('storyState')
-        const overlap = activeDomains.filter((d) => invalidateSet.has(d))
-        domainsToFetch = overlap.length > 0 ? overlap : ['storyState']
-      } else {
-        domainsToFetch = [...activeDomains]
-      }
-
-      const refreshed = await ensureDomains(domainsToFetch, {
-        pokemonPayload,
-        force: true,
-      })
-
+      const refreshed = await refreshScope(routeScope, force, invalidates)
       if (refreshed) {
         await globalMutate(
           (key) => typeof key === 'string' && key.startsWith('/api/game/sync?'),
@@ -253,7 +230,7 @@ function UnifiedUserProvider({
       void globalMutate((key) => isAffectedGameScope(key, invalidates))
       return refreshed
     },
-    [ensureDomains, globalMutate, markDomainsDirty, routeScope],
+    [refreshScope, globalMutate, routeScope],
   )
 
   // Single focus + interval revalidation for the active main route.
