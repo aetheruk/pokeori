@@ -13,7 +13,7 @@ import {
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/loading-spinner'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { useAudioActions } from '@/context/AudioContext'
 import { useGameActions } from '@/context/UserContext'
 import type {
@@ -240,27 +240,17 @@ export function UndergroundMiningGame({
   }
 
   if (!round) {
+    if (!loadingError) return <GameLoadingState label="Preparing the mining wall" fullscreen />
     return (
       <main className="flex min-h-dvh items-center justify-center bg-game-canvas px-5 text-game-ink">
         <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-          {loadingError ? (
-            <>
-              <p role="alert" className="text-sm text-game-danger">
-                {loadingError}
-              </p>
-              <Button onClick={() => router.refresh()}>Try again</Button>
-              <Button variant="outline" onClick={close}>
-                {returnTo ? 'Return to Grid Adventure' : 'Return to Explore'}
-              </Button>
-            </>
-          ) : (
-            <>
-              <LoadingSpinner size="lg" />
-              <p role="status" className="sr-only">
-                Preparing the mining wall
-              </p>
-            </>
-          )}
+          <p role="alert" className="text-sm text-game-danger">
+            {loadingError}
+          </p>
+          <Button onClick={() => router.refresh()}>Try again</Button>
+          <Button variant="outline" onClick={close}>
+            {returnTo ? 'Return to Grid Adventure' : 'Return to Explore'}
+          </Button>
         </div>
       </main>
     )

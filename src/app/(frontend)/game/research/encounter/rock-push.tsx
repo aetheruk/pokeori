@@ -1,5 +1,7 @@
 'use client'
 
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
+
 import {
   ArrowDown,
   ArrowLeft,
@@ -1766,18 +1768,13 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     grid[y]?.[x] === 'wall' && !authoredBarrierKeys.has(`${x},${y}`)
 
   if (!gameInitialized) {
+    if (!initializationError) return <GameLoadingState label="Loading Grid Adventure" fullscreen />
     return (
       <div className="grid min-h-dvh place-items-center bg-game-night-canvas p-6 text-game-cream">
-        {initializationError ? (
-          <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-            <p role="alert">{initializationError}</p>
-            <Button onClick={() => void initGame()}>Try again</Button>
-          </div>
-        ) : (
-          <p role="status" aria-live="polite">
-            Loading Grid Adventure…
-          </p>
-        )}
+        <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+          <p role="alert">{initializationError}</p>
+          <Button onClick={() => void initGame()}>Try again</Button>
+        </div>
       </div>
     )
   }

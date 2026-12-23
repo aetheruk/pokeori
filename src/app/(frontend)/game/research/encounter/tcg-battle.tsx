@@ -1,5 +1,7 @@
 'use client'
 
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
+
 import {
   getAttackCost,
   getProjectedDamage,
@@ -2235,15 +2237,7 @@ export function TcgBattleGame({ encounter, actions = battleActions }: TcgBattleG
 
   if (!state) {
     return (
-      <div className="game-activity-chrome relative grid h-[100dvh] place-items-center overflow-hidden bg-game-canvas p-6 text-game-ink">
-        <ArenaBackdrop />
-        <div className="relative z-10 flex items-center gap-3 rounded-md border border-game-border bg-game-surface-raised px-4 py-3 shadow-md">
-          <span className="h-2 w-2 rounded-full bg-game-ochre" aria-hidden="true" />
-          <div className="text-xs font-black uppercase text-game-ink">
-            Loading TCG battle
-          </div>
-        </div>
-      </div>
+      <GameLoadingState label="Loading TCG battle" fullscreen />
     )
   }
 
@@ -6245,9 +6239,7 @@ function BattleCommandControls({
 
   if (state.phase === 'finished' && !claimError) {
     return (
-      <span className="sr-only" role="status">
-        Loading results…
-      </span>
+      <GameLoadingState label="Loading results" fullscreen />
     )
   }
 

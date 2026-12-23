@@ -8,7 +8,7 @@ import { markExpeditionReturn } from '@/components/game/features/explore/expedit
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { Button } from '@/components/ui/button'
-import { LoadingSpinner } from '@/components/ui/loading-spinner'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { SectionDivider } from '@/components/ui/section-divider'
 import type { TaskExitModal, TaskIcon } from '@/data/tasks'
 import type { TcgCard } from '@/data/tcg/types'
@@ -24,9 +24,7 @@ const LevelUpModal = nextDynamic(
     import('@/components/game/level-up-modal').then((mod) => mod.LevelUpModal),
   {
     loading: () => (
-      <div className="game-paper-background fixed inset-0 z-50 flex items-center justify-center bg-game-canvas">
-        <LoadingSpinner size="lg" />
-      </div>
+      <GameLoadingState label="Preparing results" fullscreen overlay />
     ),
     ssr: false,
   },
@@ -37,9 +35,7 @@ const CardDrawReveal = nextDynamic(
     import('@/components/tcg/CardDrawReveal').then((mod) => mod.CardDrawReveal),
   {
     loading: () => (
-      <div className="game-paper-background fixed inset-0 z-50 flex items-center justify-center bg-game-canvas">
-        <LoadingSpinner size="lg" />
-      </div>
+      <GameLoadingState label="Preparing results" fullscreen overlay />
     ),
     ssr: false,
   },

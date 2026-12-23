@@ -1,5 +1,7 @@
 'use client'
 
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
+
 import { MapIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -412,15 +414,7 @@ export function RewardResultOverlay({
       {/* Card rewards use the same full-screen reveal surface as booster packs. */}
       {visibleStep === 'cards' && (
         <Suspense
-          fallback={
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-game-night-canvas p-8 text-center text-game-night-ink"
-              role="status"
-              aria-live="polite"
-            >
-              Preparing cards…
-            </div>
-          }
+          fallback={<GameLoadingState label="Preparing cards" fullscreen overlay />}
         >
           <CardDrawReveal
             cards={rewardCards}
