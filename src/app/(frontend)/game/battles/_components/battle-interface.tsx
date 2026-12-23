@@ -1,5 +1,7 @@
 'use client'
 
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
+
 import { battleRevision } from '@/utilities/games/pvp-revision'
 import { visiblePoll } from '@/utilities/games/visible-poll'
 import { Loader2, RefreshCw, Swords, Trophy } from 'lucide-react'
@@ -1004,15 +1006,7 @@ export function BattleInterface({
               }}
             >
               <Suspense
-                fallback={
-                  <div
-                    className="p-8 text-center"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    Preparing battle cards…
-                  </div>
-                }
+                fallback={<GameLoadingState label="Preparing battle cards" fullscreen overlay />}
               >
                 <CardDrawReveal
                   cards={cardsToReveal as TcgCard[]}

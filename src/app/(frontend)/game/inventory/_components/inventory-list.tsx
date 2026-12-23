@@ -1,5 +1,7 @@
 'use client'
 
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
+
 import { useMenuScroll } from '@/hooks/use-menu-session'
 
 import { useHaptics } from '@haptics/react'
@@ -1239,15 +1241,7 @@ export function InventoryList() {
       )}
       {packData?.cards && (
         <Suspense
-          fallback={
-            <div
-              className="p-8 text-center text-game-muted"
-              role="status"
-              aria-live="polite"
-            >
-              Preparing cards…
-            </div>
-          }
+          fallback={<GameLoadingState label="Preparing cards" fullscreen overlay />}
         >
           <CardDrawReveal
             cards={packData.cards}

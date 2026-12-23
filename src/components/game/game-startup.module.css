@@ -1,8 +1,4 @@
-.screen {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  pointer-events: none;
+.screen, .activity {
   display: grid;
   place-content: center;
   justify-items: center;
@@ -11,8 +7,29 @@
   color: var(--game-ink, #26332e);
   font-family: var(--font-sans, system-ui), sans-serif;
   text-align: center;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  pointer-events: none;
   /* A slow stream or failed hydration must not trap anyone behind the splash. */
   animation: startup-expire 8s step-end forwards;
+}
+
+/* An ordinary route loader belongs to its pending boundary and must remain
+   visible until that boundary resolves. Do not give it the launch timeout. */
+.activity {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+}
+
+.activityOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
 }
 
 .stage {
@@ -42,7 +59,7 @@
 }
 
 .chip {
-  position: fixed;
+  position: absolute;
   bottom: calc(1.35rem + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -54,6 +71,7 @@
 }
 
 .retry {
+  position: fixed;
   z-index: 110;
   display: grid;
   place-items: center;

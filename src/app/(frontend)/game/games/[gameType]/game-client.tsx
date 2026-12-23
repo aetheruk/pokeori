@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import type { ComponentType } from 'react'
-import { LoadingSpinner } from '@/components/ui/loading-spinner'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { GridActivityReturnProvider } from '@/components/game/shared/GridActivityReturnContext'
 import type { GameItem, GameType } from '@/data/games'
 
@@ -16,7 +16,7 @@ type GameProps = {
 }
 
 function GameLoading() {
-  return <div role="status" className="flex min-h-dvh items-center justify-center gap-3 bg-game-canvas text-game-ink"><LoadingSpinner size="lg" /><span>Preparing game…</span></div>
+  return <GameLoadingState label="Preparing game" fullscreen />
 }
 
 const GAME_COMPONENTS: Partial<Record<GameType, ComponentType<GameProps>>> = {

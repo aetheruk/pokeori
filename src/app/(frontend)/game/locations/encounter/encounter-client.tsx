@@ -12,7 +12,7 @@ import { FaRunning } from 'react-icons/fa'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { LoadingSpinner } from '@/components/ui/loading-spinner'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useAudioActions } from '@/context/AudioContext'
@@ -58,9 +58,7 @@ const CardDrawReveal = nextDynamic(
     import('@/components/tcg/CardDrawReveal').then((mod) => mod.CardDrawReveal),
   {
     loading: () => (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950">
-        <LoadingSpinner size="lg" />
-      </div>
+      <GameLoadingState label="Preparing results" fullscreen overlay />
     ),
     ssr: false,
   },
@@ -106,9 +104,7 @@ const LevelUpModal = nextDynamic(
     import('@/components/game/level-up-modal').then((mod) => mod.LevelUpModal),
   {
     loading: () => (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950">
-        <LoadingSpinner size="lg" />
-      </div>
+      <GameLoadingState label="Preparing results" fullscreen overlay />
     ),
     ssr: false,
   },
@@ -1734,9 +1730,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
   if (loading || !encounter) {
     return (
-      <div className="flex justify-center items-center h-dvh">
-        <Loader2 className="animate-spin" />
-      </div>
+      <GameLoadingState label="Preparing encounter" fullscreen />
     )
   }
 
