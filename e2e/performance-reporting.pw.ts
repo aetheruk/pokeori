@@ -34,7 +34,8 @@ test('opted-in performance reports include only histogram counts', async ({ brow
     })
     const response = await report
     expect(response.status()).toBe(204)
-    expect(response.request().headers().referer).toBeUndefined()
+    // Chromium can represent a suppressed referrer as an empty header.
+    expect((await response.request().headerValue('referer')) ?? '').toBe('')
     const batch = response.request().postDataJSON()
     expect(validHistogram(batch)).toBe(true)
     expect(batch.openExplore).toContain(1)
