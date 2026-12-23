@@ -1,4 +1,4 @@
-import type { BattlePokemon, StatStages } from '@/utilities/battle/types'
+import type { BattlePokemon, BattleState, StatStages } from '@/utilities/battle/types'
 import {
   DEFAULT_STAT_STAGES,
   resetBattleStatStages,
@@ -6,10 +6,12 @@ import {
 import type { BattleEffect } from '@/data/items'
 import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import { formatBattleStatName } from './stat-labels'
+import { getPokemonMoveUsesRemaining } from './move-uses'
 
 export interface BattleItemEffectResult {
   applied: boolean
   message: string
+  friendshipPenalty?: number
 }
 
 export function getBattleItemRarityRestriction(
@@ -204,4 +206,46 @@ export function applyBattleItemEffect(params: {
     applied,
     message: formatMessages(messages) || "It won't have any effect.",
   }
+}
+
+/** Shared move-use pool per Pokemon, capped at the encounter's initial allowance. */
+export function getMoveUseRestorePlan(state: BattleState, pokemon: BattlePokemon, effect: BattleEffect) {
+  const cap = state.config?.movesPerBattle
+  if (typeof cap !== 'number' || !Number.isFinite(cap) || cap < 1) return []
+  const activeIndices = state.format === 'double' ? state.activePlayerSlots ?? [] : [state.activePlayerIndex]
+  if (!activeIndices.some(index => index !== null && state.playerTeam[index] === pokemon)) return []
+  const targets = effect.restoreMoveUsesTeam ? state.playerTeam : [pokemon]
+  return targets.flatMap(target => {
+    if (target.disqualifiedByGymRule || getBattleItemRarityRestriction(target, effect.type)) return []
+    const fallback = target === state.playerTeam[state.activePlayerIndex] ? state.powers?.moveUsesRemaining : cap
+    const before = getPokemonMoveUsesRemaining(target, fallback)
+    const amount = effect.restoreMoveUses === 'full' ? cap : effect.restoreMoveUses ?? 0
+    const gained = Math.max(0, Math.min(amount, cap - before))
+    return gained > 0 ? [{ target, after: before + gained, gained }] : []
+  })
+}
+
+export function applyBattleMedicineEffect(params: {
+  state: BattleState
+  pokemon: BattlePokemon
+  battleEffect: BattleEffect
+}): BattleItemEffectResult {
+  const {state, pokemon, battleEffect} = params
+  if (battleEffect.type === 'restore-move-uses') {
+    const plan = getMoveUseRestorePlan(state, pokemon, battleEffect)
+    if (!plan.length) return {applied: false, message: 'No move uses need restoring.'}
+    for (const entry of plan) {
+      entry.target.moveUsesRemaining = entry.after
+      if (entry.target === state.playerTeam[state.activePlayerIndex] && state.powers) state.powers.moveUsesRemaining = entry.after
+    }
+    return {applied:true, message:plan.map(entry => `${entry.target.name} recovered ${entry.gained} move uses!`).join('\n')}
+  }
+  if (battleEffect.bitterMedicine && battleEffect.type !== 'revive' && pokemon.currentHp <= 0)
+    return {applied:false, message:'A fainted Pokemon needs a revival item.'}
+  const result = applyBattleItemEffect({pokemon,battleEffect})
+  if (!result.applied || !battleEffect.bitterMedicine) return result
+  const friendship = typeof pokemon.friendship === 'number' ? pokemon.friendship : 70
+  const friendshipPenalty = Math.min(friendship, friendship >= 200 ? 10 : 5)
+  pokemon.friendship = Math.max(0, friendship - friendshipPenalty)
+  return {...result, friendshipPenalty, message:result.message + (friendshipPenalty ? `\n${pokemon.name} disliked the bitter medicine.` : '')}
 }

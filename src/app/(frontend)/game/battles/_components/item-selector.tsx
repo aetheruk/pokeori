@@ -8,6 +8,7 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { cn } from '@/lib/utils'
+import { getMoveUseRestorePlan } from '@/utilities/battle/item-effects'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
 import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
 import type { BattleInventoryItem } from '@/utilities/battle/types'
@@ -136,7 +137,10 @@ export function ItemSelector({
 
   const getEffectDescription = (item: BattleInventoryItem) => {
     const effect = item.battleEffect
+    if (effect.bitterMedicine) return `${effect.type === 'revive' ? 'Revive to 100% HP' : effect.clearStatus ? 'Cure all status' : `Heal ${effect.healAmount} HP`} · Lowers friendship`
     switch (effect.type) {
+      case 'restore-move-uses':
+        return `${effect.restoreMoveUses === 'full' ? 'Fully restore' : `Restore ${effect.restoreMoveUses}`} move uses · ${effect.restoreMoveUsesTeam ? 'Team' : 'Active Pokémon'}`
       case 'heal':
         if (effect.clearStatus && !effect.healAmount && !effect.healFull) {
           return getClearStatusDescription(effect.clearStatus) || 'Cure status'
@@ -166,6 +170,7 @@ export function ItemSelector({
     if (!selectedMon) return false
     const effect = item.battleEffect
     if (effect.type === 'revive') return reviveTargets.length > 0
+    if (effect.type === 'restore-move-uses') return getMoveUseRestorePlan(battleState, selectedMon, effect).length > 0
     if (restrictedRarity && effect.type !== 'reveal-stance')
       return false
     if (selectedMon.status?.id === 'vanished') return true
@@ -203,10 +208,11 @@ export function ItemSelector({
     {} as Record<string, BattleInventoryItem[]>,
   )
 
-  const effectOrder = ['heal', 'revive', 'buff', 'reveal-stance']
+  const effectOrder = ['heal', 'revive', 'restore-move-uses', 'buff', 'reveal-stance']
   const effectLabels: Record<string, string> = {
     heal: 'Healing',
     revive: 'Revival',
+    'restore-move-uses': 'Move Uses',
     buff: 'Stat Boosts',
     'reveal-stance': 'Intel',
   }

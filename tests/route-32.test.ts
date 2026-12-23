@@ -9,7 +9,7 @@ import { getRockSmashEncounter } from '@/data/games/rock-smash'
 import { BUG_GOD_RETURN_TASK_ID, HEADBUTT_TM_ID } from '@/data/headbutt'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from '@/data/johto-violet-gym'
 import { locations } from '@/data/locations'
-import { ROUTE_32_ROCK_SMASH_ID, ROUTE_32_SHINY_BELL_TASK_ID } from '@/data/route-32'
+import { ROUTE_32_ROCK_SMASH_ID, ROUTE_32_SHINY_BELL_TASK_ID, route32ItemDiscoveries, route32ItemDiscoveryDrops } from '@/data/route-32'
 import { tasks } from '@/data/tasks'
 import { getRockSmashCaptureRewards } from '@/utilities/research/rock-smash-capture'
 import { rollRockSmashPokemon } from '@/utilities/research/rock-smash'
@@ -24,6 +24,35 @@ const headbutt = fishingGames.find(({ id }) => id === 'route-32-headbutt')!
 const rockSmash = allGames.find(({ id }) => id === ROUTE_32_ROCK_SMASH_ID)!
 
 describe('Route 32', () => {
+  test('successful normal Route 32 activities offer four independent one-time item discoveries', () => {
+    expect(route32ItemDiscoveries.map(({ itemId, quantity, chance }) => [itemId, quantity, chance])).toEqual([
+      ['unstable-poison-barb', 1, 5],
+      ['unstable-miracle-seed', 1, 5],
+      ['battle-super-potion', 3, 10],
+      ['great-ball', 5, 10],
+    ])
+    const ids = new Set(route32ItemDiscoveries.map(({ taskId }) => taskId))
+    for (const activity of [catching, battle, field]) {
+      expect(activity.rewards?.filter(({ targetId }) => ids.has(String(targetId)))).toEqual(route32ItemDiscoveryDrops)
+    }
+    for (const activity of [fishing, headbutt, rockSmash, ...battles.filter(({ id }) => id.startsWith('route-32-') && id !== battle.id)]) {
+      expect(activity.rewards?.some(({ targetId }) => ids.has(String(targetId))) ?? false).toBe(false)
+    }
+    const chat = { taskId: A_CHAT_WITH_FALKNER_TASK_ID, count: 1, completedAt: '2026-12-16T20:00:00Z' }
+    for (const { taskId, itemId, name, quantity, chance } of route32ItemDiscoveries) {
+      const task = tasks.find(({ id }) => id === taskId)!
+      expect(task).toMatchObject({ ...area, name: `Item Found: ${name}`, secret: true, repeatable: false,
+        completionTrigger: 'auto', requirements: catching.requirements, criteria: [],
+        rewards: [{ type: 'item', targetId: itemId, quantity }],
+        exitModal: { title: `Item Found: ${name}`, icon: { type: 'item', id: itemId } },
+      })
+      const drop = route32ItemDiscoveryDrops.find(({ targetId }) => targetId === taskId)!
+      expect(drop).toMatchObject({ type: 'task_complete', dropChance: chance, secret: true })
+      expect(checkRequirement({ completedTasks: [chat] } as RequirementData, drop.requirements![0], area)).toBe(true)
+      expect(checkRequirement({ completedTasks: [chat, { ...chat, taskId }] } as RequirementData, drop.requirements![0], area)).toBe(false)
+    }
+  })
+
   test('one Violet City card becomes available only after the Falkner chat', () => {
     const chat = { taskId: A_CHAT_WITH_FALKNER_TASK_ID, count: 1, completedAt: '2026-12-16T20:00:00Z' }
     const activities = [['location', catching], ['battle', battle], ['field-research', field]] as const

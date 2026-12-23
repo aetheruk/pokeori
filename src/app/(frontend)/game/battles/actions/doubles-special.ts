@@ -9,7 +9,8 @@ import { parseBattlePowerCommand, validateCommonPowerRequirements } from '@/util
 import { getSkillLevel, getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import { getUserInventoryMap, setUserInventoryMap } from '@/utilities/user-state'
 import { getItemById, type Item } from '@/data/items'
-import { applyBattleItemEffect, getBattleItemRarityRestriction } from '@/utilities/battle/item-effects'
+import { consumeBattleMedicine } from '../helpers/medicine-consumption'
+import { applyBattleMedicineEffect, getBattleItemRarityRestriction, getMoveUseRestorePlan } from '@/utilities/battle/item-effects'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
 import { activateMegaEvolution } from '../powers/mega'
 import { activateTera } from '../powers/tera'
@@ -184,6 +185,8 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
   const payload = itemActions.length || powerActions.length ? await getPayload({config:configPromise}) : null
   const inventory = payload ? await getUserInventoryMap(payload as any,user.id) : {}
   const itemCounts: Record<string,number> = {}
+  const usedCounts: Record<string,number> = {}
+  const penalties: Parameters<typeof consumeBattleMedicine>[0]['penalties'] = []
   const itemDefinitions = new Map<string, Item>()
   if (itemActions.length > 0) {
     if (state.isPvp) return {error:'Trainer items are not available in PvP.',callback:()=>'',commit:async()=>{}}
@@ -193,10 +196,15 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
       if (!item?.battleEffect || ['tera','z-move'].includes(item.battleEffect.type)) return {error:'Choose a usable battle item.',callback:()=>'',commit:async()=>{}}
       if (state.config?.allowedItems?.length && !state.config.allowedItems.includes(action.itemId)) return {error:'This item is not allowed in this battle.',callback:()=>'',commit:async()=>{}}
       if (item.battleEffect.type !== 'reveal-stance') {
-        const targetIndex = action.targetPokemonIndex ?? state.activePlayerSlots?.[action.slot] ?? state.activePlayerIndex
+        const actorIndex = state.activePlayerSlots?.[action.slot] ?? state.activePlayerIndex
+        if (item.battleEffect.type === 'restore-move-uses' && action.targetPokemonIndex != null && action.targetPokemonIndex !== actorIndex)
+          return {error:'Choose the active Pokemon.',callback:()=>'',commit:async()=>{}}
+        const targetIndex = action.targetPokemonIndex ?? actorIndex
         const target = state.playerTeam[targetIndex]
         if (!target) return {error:'Choose an item target.',callback:()=>'',commit:async()=>{}}
-        const rarityRestriction = getBattleItemRarityRestriction(target, item.battleEffect.type)
+        if (item.battleEffect.type === 'restore-move-uses' && !getMoveUseRestorePlan(state, target, item.battleEffect).length)
+          return {error:'No move uses need restoring.',callback:()=>'',commit:async()=>{}}
+        const rarityRestriction = item.battleEffect.restoreMoveUsesTeam ? null : getBattleItemRarityRestriction(target, item.battleEffect.type)
         if (rarityRestriction) return {error:rarityRestriction,callback:()=>'',commit:async()=>{}}
       }
       const skillError = state.chronicle ? null : getItemSkillLockReason(item,user.skills)
@@ -220,15 +228,24 @@ export async function prepareDoublesSpecials(user: User, state: BattleState, act
     if (!item?.battleEffect) throw new Error('Battle item is unavailable.')
     const target = next.playerTeam[action.targetPokemonIndex ?? next.activePlayerSlots?.[slot] ?? next.activePlayerIndex]
     if (!target) throw new Error('Choose an item target.')
-    const effect = applyBattleItemEffect({pokemon:target,battleEffect:item.battleEffect})
-    if (!effect.applied) throw new Error(effect.message || 'This item has no effect.')
+    const effect = applyBattleMedicineEffect({state:next,pokemon:target,battleEffect:item.battleEffect})
+    if (!effect.applied) {
+      if (item.battleEffect.type === 'restore-move-uses' || item.battleEffect.bitterMedicine) return effect.message || 'This item has no effect.'
+      throw new Error(effect.message || 'This item has no effect.')
+    }
+    usedCounts[action.itemId] = (usedCounts[action.itemId] ?? 0) + 1
+    if (effect.friendshipPenalty) penalties.push({pokemon:target,amount:effect.friendshipPenalty})
     next.itemsUsedThisBattle.push({itemId:action.itemId,turn:next.turn})
     return effect.message
   }
   const commit = async () => {
     if (!itemActions.length) return
     const source = state.chronicle ? {...state.chronicleInventory} : {...inventory}
-    for (const [id,count] of Object.entries(itemCounts)) {
+    if (!state.chronicle && payload && [...itemDefinitions.values()].some(item => item.battleEffect?.bitterMedicine || item.battleEffect?.type === 'restore-move-uses')) {
+      if (Object.keys(usedCounts).length) await consumeBattleMedicine({payload,userId:user.id,state,items:usedCounts,penalties,requestSuffix:'doubles'})
+      return
+    }
+    for (const [id,count] of Object.entries(usedCounts)) {
       const remaining=(source[id]??0)-count
       if (remaining>0) source[id]=remaining
       else delete source[id]

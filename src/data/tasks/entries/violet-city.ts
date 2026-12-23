@@ -1,6 +1,6 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
-import { EXPLORE_UNION_CAVE_TASK_ID, ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
+import { EXPLORE_UNION_CAVE_TASK_ID, ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32ItemDiscoveries, route32RockSmashMilestone } from '../../route-32'
 import { route32Trainers, route32TrainerWin } from '../../route-32-trainers'
 import {
   EXPLORE_VIOLET_CITY_TASK_ID,
@@ -59,6 +59,32 @@ export const violetCityTasks: Task[] = [
       closeButtonText: 'Continue',
     },
   })),
+  ...route32ItemDiscoveries.map(({ taskId, itemId, name, quantity }): Task => {
+    const title = `Item Found: ${name}`
+    const message = quantity === 1
+      ? `Oh, an ${name}! I’ll take that with me.`
+      : `Oh, ${quantity} ${name}s! Those will come in handy.`
+    const icon = { type: 'item', id: itemId } satisfies TaskIcon
+    return {
+      ...route32Activity,
+      id: taskId,
+      name: title,
+      description: message,
+      icon,
+      secret: true,
+      repeatable: false,
+      completionTrigger: 'auto',
+      criteria: [],
+      rewards: [{ type: 'item', targetId: itemId, quantity }],
+      exitModal: {
+        title,
+        message,
+        background: route32Activity.background,
+        icon,
+        closeButtonText: 'Continue',
+      },
+    }
+  }),
   {
     ...route32Activity,
     id: EXPLORE_UNION_CAVE_TASK_ID,

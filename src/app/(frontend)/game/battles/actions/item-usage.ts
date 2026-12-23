@@ -5,7 +5,7 @@ import type { BattleState } from '@/utilities/battle/types'
 import { getUser } from '../helpers/user'
 import { getActiveBattleState, BATTLE_TTL, getBattleConfigForState } from '../helpers/state-management'
 import { redis } from '@/utilities/redis'
-import { applyBattleItemEffect } from '@/utilities/battle/item-effects'
+import { applyBattleMedicineEffect } from '@/utilities/battle/item-effects'
 import {
   needsPlayerLeadSelection,
   needsPlayerReplacement,
@@ -23,6 +23,7 @@ import {
   setUserInventoryMap,
   setUserPokedexMap,
 } from '@/utilities/user-state'
+import { consumeBattleMedicine } from '../helpers/medicine-consumption'
 import { getBattleItemUseLimit } from '@/utilities/battle/item-use-limits'
 import { runBattleActionWithGuard } from '../helpers/action-guard'
 import { getChronicleBattleItemUseLimit } from '@/utilities/battle/chronicle-budgets'
@@ -182,7 +183,11 @@ export async function useBattleItem(
       }
     }
 
-    let effectResult = applyBattleItemEffect({
+    if (state.format === 'double' && (battleEffect.bitterMedicine || battleEffect.type === 'restore-move-uses')) {
+      return {success:false,error:'Choose this medicine through the doubles battle menu.',state}
+    }
+    let effectResult = applyBattleMedicineEffect({
+      state,
       pokemon: targetPokemon,
       battleEffect,
     })
@@ -252,6 +257,11 @@ export async function useBattleItem(
     }
     if (state.chronicle) {
       state.chronicleInventory = inventory
+    } else if (battleEffect.bitterMedicine || battleEffect.type === 'restore-move-uses') {
+      await consumeBattleMedicine({
+        payload: payload!, userId:user.id, state,
+        items:{[itemId]:1}, penalties:effectResult.friendshipPenalty ? [{pokemon:targetPokemon,amount:effectResult.friendshipPenalty}] : [],
+      })
     } else {
       await setUserInventoryMap(payload as any, user.id, inventory)
     }
