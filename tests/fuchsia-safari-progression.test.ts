@@ -1020,22 +1020,21 @@ describe('Fuchsia Gym and Safari progression', () => {
       (task) => task.subCategory === 'Safari Zone',
     )
     expect(safariTasks.every((task) => task.icon.type !== 'lucide')).toBe(true)
-    const boardwalkCoinsTask = safariExpeditionContentTasks.find(
-      (task) => task.id === 'safari-item-coins-boardwalk',
+    const coinTasks = safariExpeditionContentTasks.filter(
+      (task) => task.id.startsWith('safari-item-coins-'),
     )
-    expect(boardwalkCoinsTask?.icon).toEqual({ type: 'item', id: 'relic-gold' })
-    expect(
-      safariExpeditionContentTasks
-        .filter(
-          (task) =>
-            task.id.startsWith('safari-item-coins-') &&
-            task.id !== 'safari-item-coins-boardwalk',
-        )
-        .every(
-          (task) =>
-            task.icon.type === 'item' && task.icon.id === 'gimmighoul-coin',
-        ),
-    ).toBe(true)
+    expect(coinTasks).toHaveLength(3)
+    const pokedollarIcon = currencies.find((currency) => currency.id === 'pokedollars')?.iconId
+    if (!pokedollarIcon) throw new Error('Missing Pokédollar currency icon')
+    for (const task of coinTasks) {
+      expect(task.icon).toEqual({ type: 'item', id: pokedollarIcon })
+      expect(task.rewards).toContainEqual({
+        type: 'currency',
+        targetId: 'pokedollars',
+        quantity: { min: 100, max: 300 },
+        dropChance: 100,
+      })
+    }
 
     const itemTaskIds = new Set([
       ...safariItemTaskPoolIds.materials,
