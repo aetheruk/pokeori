@@ -61,6 +61,10 @@ test('isolated populated box measures scrolling and navigation intent', async ({
     await page.waitForTimeout(350)
   }
   await expect(cards).toHaveCount(160)
+  const boxScroll = page.locator('[data-box-ready="true"] .overflow-y-auto').filter({ has: cards.last() }).first()
+  await cards.last().scrollIntoViewIfNeeded()
+  const scrollTop = await boxScroll.evaluate(node => node.scrollTop)
+  expect(scrollTop).toBeGreaterThan(0)
   const finalNodes = await page.locator('*').count()
   const longTasks = await page.evaluate(() => (window as unknown as { __scrollTasks: number[] }).__scrollTasks)
   const profile = await profiler.send('Profiler.stop')
@@ -71,6 +75,8 @@ test('isolated populated box measures scrolling and navigation intent', async ({
   await nav.getByRole('link', { name: 'Pokemon', exact: true }).click()
   await expect(cards.first()).toBeVisible()
   await page.waitForTimeout(600)
+  await expect(cards).toHaveCount(160)
+  await expect.poll(() => boxScroll.evaluate(node => node.scrollTop)).toBeCloseTo(scrollTop, 0)
   expect(sync, 'No data fetch on fresh Box revisit').toEqual([])
   const evidence = { viewport: { width: 1280, height: 900 }, ownedPokemon: 160, automaticPrefetch, intentPrefetch, initialCards, initialNodes, finalCards: 160, finalNodes, scrollLongTasksMs: longTasks, revisitSyncScopes: [...sync] }
   await writeFile('/tmp/pokeori-production-interactions.json', JSON.stringify(evidence, null, 2))

@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import { Loader2, Search, ShieldAlert, Users } from 'lucide-react'
 import { useState } from 'react'
 import { searchTrainers } from '@/app/(frontend)/game/trainer/actions'
@@ -11,6 +12,7 @@ import { TrainerRow } from './trainer-row'
 import type { PublicTrainerSummary } from './types'
 
 export function TrainerSearch() {
+  const menuScroll = useMenuScroll('trainer/trainer-search')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<PublicTrainerSummary[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -47,7 +49,7 @@ export function TrainerSearch() {
 
   return (
     <div className="game-paper-first game-paper-background flex flex-col h-full overflow-hidden bg-game-canvas text-game-ink">
-      <div className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6">
+      <div ref={menuScroll} className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6">
         <div className="space-y-3">
           <form onSubmit={handleSearch} className="relative">
             <div className="flex gap-2 rounded-md border border-game-border bg-game-surface p-1.5 focus-within:border-game-moss/35">

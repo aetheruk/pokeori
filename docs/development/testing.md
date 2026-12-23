@@ -221,3 +221,5 @@ Repeat foreground and background checks on a physical iPhone separately.
 Run `bun test tests/phase16.test.ts` for phase 16 regression coverage. This is included in `bun run perf:check`.
 
 Run `bun test tests/phase17.test.ts` for phase 17 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase18.test.ts` for phase 18 regression coverage. This is included in `bun run perf:check`.

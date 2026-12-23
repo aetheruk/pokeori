@@ -1,5 +1,7 @@
 'use client'
 
+import { useMenuField, useVirtualMenu } from '@/hooks/use-menu-session'
+
 import {
   ArrowUp,
   ArrowLeftRight,
@@ -165,9 +167,9 @@ export default function Pokedex() {
   )
   const [selectedGender, setSelectedGender] = useState<'male' | 'female'>('male')
   const [selectedFormIndex, setSelectedFormIndex] = useState(0)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [selectedType, setSelectedType] = useState<string>('all')
-  const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>('all')
+  const [searchQuery, setSearchQuery] = useMenuField<string>('pokedex.searchQuery', '')
+  const [selectedType, setSelectedType] = useMenuField<string>('pokedex.selectedType', 'all')
+  const [discoveryFilter, setDiscoveryFilter] = useMenuField<DiscoveryFilter>('pokedex.discoveryFilter', 'all')
   const [viewportWidth, setViewportWidth] = useState(390)
   const [gridWidth, setGridWidth] = useState(390)
   const gridRef = useGridRef(null)
@@ -205,15 +207,7 @@ export default function Pokedex() {
             : 5
   const cellSize = Math.max(64, gridWidth / columnCount)
 
-  useEffect(() => {
-    if (gridRef.current) {
-      gridRef.current.scrollToCell({
-        columnIndex: 0,
-        rowIndex: 0,
-        behavior: 'instant',
-      })
-    }
-  }, [discoveryFilter, gridRef, searchQuery, selectedType])
+  const position = useVirtualMenu('pokedex', searchQuery, selectedType, discoveryFilter)
 
   // Memoized handler for selecting species
   const handleSelectSpecies = useCallback(
@@ -454,6 +448,9 @@ export default function Pokedex() {
           ) : (
             <div ref={gridContainerRef} className="min-h-0 flex-1 pb-2">
               <Grid
+                key={position.key}
+                defaultScrollTop={position.offset}
+                onScroll={position.onScroll}
                 gridRef={gridRef}
                 cellComponent={PokedexGridCell}
                 cellProps={{

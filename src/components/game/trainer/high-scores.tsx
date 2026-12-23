@@ -1,3 +1,4 @@
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import { Loader2, Medal, Star, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getPvpRankings } from '@/app/(frontend)/game/trainer/actions'
@@ -7,6 +8,7 @@ import { TrainerRow } from './trainer-row'
 import type { PublicTrainerSummary } from './types'
 
 export function HighScores() {
+  const menuScroll = useMenuScroll('trainer/high-scores')
   const [scores, setScores] = useState<PublicTrainerSummary[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -47,7 +49,7 @@ export function HighScores() {
   return (
     <div className="game-paper-first game-paper-background flex flex-col h-full overflow-hidden bg-game-canvas text-game-ink">
       {/* List container */}
-      <div className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 overflow-y-auto px-4 pt-5 pb-6 md:px-6">
+      <div ref={menuScroll} className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 overflow-y-auto px-4 pt-5 pb-6 md:px-6">
         {isLoading ? (
           <div
             className="flex flex-col items-center justify-center gap-4 py-20"

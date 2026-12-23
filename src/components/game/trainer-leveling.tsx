@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import {
   BookOpen,
   Loader2,
@@ -457,6 +458,7 @@ export function TrainerLeveling({
 }: {
   saveCustomization?: typeof updateUserCustomization
 } = {}) {
+  const menuScroll = useMenuScroll('trainer-leveling')
   const { user, refreshUser, updateUserContext } = useUser()
   const scrollClickGuard = useScrollClickGuard()
   const [selectedSkill, setSelectedSkill] = useState<CoreSkill | null>(null)
@@ -532,7 +534,7 @@ export function TrainerLeveling({
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col space-y-6 overflow-y-auto px-4 pb-20 pt-5 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-game-border md:px-6">
+      <div ref={menuScroll} className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col space-y-6 overflow-y-auto px-4 pb-20 pt-5 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-game-border md:px-6">
         {/* Skills Section */}
         <div className="space-y-4">
           <SectionDivider variant="chip">Skills</SectionDivider>
