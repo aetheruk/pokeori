@@ -21,7 +21,7 @@ import {
   VS_SEEKER_MIN_DIFFICULTY,
   VS_SEEKER_MAX_DIFFICULTY,
   VS_SEEKER_BACKGROUND,
-} from '@/utilities/vs-seeker'
+} from '@/utilities/vs-seeker-preview'
 import type { ExploreItem } from '../types'
 
 const { battles, expeditions, fieldResearchGames, miniGames, locations, shops, voyages } = activityCards
@@ -156,14 +156,18 @@ export function useExploreCatalog(
   userData: RequirementData | null,
   eventItems: ExploreItem[],
 ) {
-  // Combined Data
+  const active = userData?.user.activeDailyTasks
+  const dailyTasks = Array.isArray(active) ? active as unknown as import('@/data/tasks/types').Task[] : undefined
+  // Preserve the authored order and object identity when there are no replacements.
   const allItems: ExploreItem[] = useMemo(() => {
+    if (!eventItems.length && !dailyTasks?.length) return STATIC_EXPLORE_ITEMS
     const replaced = new Set(eventItems.map(item => `${item.type}:${item.id}`))
-    const items: ExploreItem[] = [...STATIC_EXPLORE_ITEMS.filter(item => !replaced.has(`${item.type}:${item.id}`)), ...eventItems]
+    const items: ExploreItem[] = eventItems.length
+      ? [...STATIC_EXPLORE_ITEMS.filter(item => !replaced.has(`${item.type}:${item.id}`)), ...eventItems]
+      : STATIC_EXPLORE_ITEMS.slice()
 
     // Active Daily Tasks (dynamically generated for the user)
-    if (userData?.user && 'activeDailyTasks' in userData.user) {
-      const dailyTasks = (userData.user.activeDailyTasks as any[]) || []
+    if (dailyTasks) {
       dailyTasks.forEach((t) => {
         const name = getDailyTaskTitle(t)
         items.push({
@@ -177,7 +181,9 @@ export function useExploreCatalog(
     }
 
     return items
-  }, [userData?.user, eventItems])
+  }, [dailyTasks, eventItems])
+
+  const itemById = useMemo(() => new Map(allItems.map(item => [item.id, item])), [allItems])
 
   // Filter Unlocked Items
   const availableItems = useMemo(() => {
@@ -188,15 +194,13 @@ export function useExploreCatalog(
     )
     const activeVoyages = (userData.user as any).activeVoyages || []
     const activeExpedition = (userData as any).activeExpedition
-    const itemById = new Map(allItems.map((item) => [item.id, item]))
 
     const isItemUnlocked = (
       item: ExploreItem,
-      visited = new Set<string>(),
+      visited?: Set<string>,
       allowGridAdventureOnly = false,
     ): boolean => {
-      if (visited.has(item.id)) return false
-      visited.add(item.id)
+      if (visited?.has(item.id)) return false
 
       // Filter out Secret category items (never show on explore list)
       if (item.category === 'Secret' || isRoamingLegendaryActivity(item.id)) return false
@@ -266,7 +270,9 @@ export function useExploreCatalog(
             item.type === 'game' &&
             originalData.gameType === 'grid-puzzle' &&
             originalData.settings?.variant === 'rock-push'
-          return isItemUnlocked(overriddenItem, visited, isGridAdventure)
+          const chain = visited ?? new Set<string>()
+          chain.add(item.id)
+          return isItemUnlocked(overriddenItem, chain, isGridAdventure)
         }
       }
       return true
@@ -286,7 +292,7 @@ export function useExploreCatalog(
       const game = { ...item.originalData, ...getNewRootsChallengeConfig(true) }
       return { ...item, ...game, originalData: game }
     })
-  }, [userData, allItems])
+  }, [userData, allItems, itemById])
 
   // Random Event logic
   const randomEvent = useMemo(() => {

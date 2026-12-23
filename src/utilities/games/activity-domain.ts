@@ -1,3 +1,5 @@
+import { getGameActivityRoute } from './activity-route'
+export { getGameActivityRoute }
 import { getGameById, type GameType } from '@/data/games'
 
 export type GameActivityDomain =
@@ -34,12 +36,6 @@ export function getGameActivityDomain(
   gameType: GameType,
 ): PrimaryGameActivityDomain {
   return gameType === 'field-observation' ? 'field-research' : 'game'
-}
-
-export function getGameActivityRoute(gameType: GameType): string {
-  return gameType === 'field-observation'
-    ? '/game/field-research'
-    : `/game/games/${gameType}`
 }
 
 export function getGameActivityRouteForId(gameId: string): string | null {

@@ -62,7 +62,7 @@ import {
 
 // Modals
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { getExpeditionReturn } from './expedition-return'
 import { usesDirectChatExit } from './task-result-flow'
 
@@ -902,7 +902,7 @@ function ExploreListContent({
         </Suspense>
       )}
 
-      <RewardResultOverlay
+      {actions.completionResult && <RewardResultOverlay
         result={actions.completionResult}
         background={actions.lastCompletedTask?.background}
         onClose={() => {
@@ -931,7 +931,7 @@ function ExploreListContent({
             actions.completionResult?.message || 'This step was not completed.'
           )
         }
-      />
+      />}
 
       {(() => {
         if (!actions.voyageRewardResult) return null

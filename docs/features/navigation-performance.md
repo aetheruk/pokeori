@@ -167,3 +167,7 @@ The unified account store plans foreground refreshes, invalidations and route re
 ## Phase 18 (0.69.184)
 
 Per-account menu state retains Dex searches, filters and virtual list offsets for this session. Inventory, Artisan and Box restore the clicked card relative to the viewport, falling back to the saved position if the card disappears. MoveDex and AbilityDex details follow browser history and resolve only against the visible collection. Switching accounts resets the menu cache.
+
+## Phase 19 (0.69.185)
+
+Explore checks form types, legendary status and game routes against a generated summary. Rebuild it with bun run generate:explore whenever species or games change. VS Seeker eligibility and preview rewards load without trainer generation, held item and battle catalogues. Reward components and conversation sprites load when shown. Live events and active daily tasks retain precedence over static cards. Visibility still evaluates global requirements and overrides before region filtering so cross-region unlocks remain valid.
