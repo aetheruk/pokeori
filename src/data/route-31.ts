@@ -1,3 +1,4 @@
+import { createItemDiscoveries } from './item-discoveries'
 import { JOHTO_IT_HATCHED_TASK_ID } from './johto-crystal-investigation'
 import { route30LevelRange } from './route-30'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
@@ -25,6 +26,11 @@ export const route31Activity = {
   background: '/backgrounds/grassy-route.avif',
   requirements: route31Requirements,
 }
+
+export const route31ItemDiscoveries = createItemDiscoveries('route-31', route31Activity, [
+  { itemId: 'hp-up', name: 'HP Up', chance: 5, message: 'Oh, a bottle of HP Up! That’ll come in handy.' },
+  { itemId: 'battle-hyper-potion', name: 'Hyper Potion', chance: 10, message: 'A Hyper Potion! Someone must have dropped this.' },
+])
 
 export const route31LevelRange = {
   min: route30LevelRange.min + 1,

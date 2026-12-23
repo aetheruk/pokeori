@@ -1,3 +1,4 @@
+import { createItemDiscoveries } from './item-discoveries'
 import { route32LevelRange } from './route-32'
 import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
 
@@ -34,6 +35,12 @@ export const alphOutsideActivity = {
     { type: 'task_completed', targetId: ALPH_RESEARCH_RUINED_TASK_ID },
   ] satisfies TaskCondition[],
 }
+
+export const alphOutsideItemDiscoveries = createItemDiscoveries('ruins-of-alph-outside', alphOutsideActivity, [
+  { itemId: 'nugget', name: 'Nugget', chance: 5, message: 'Whoa, a Nugget! That’s quite a find.' },
+  { itemId: 'tiny-mushroom', name: 'Tiny Mushroom', chance: 10, message: 'Oh, a little mushroom! I’ll take that with me.' },
+  { itemId: 'big-mushroom', name: 'Big Mushroom', chance: 5, message: 'Wow, that’s a huge mushroom! I’ll take it with me.' },
+])
 
 export const alphOutsideLevelRange = route32LevelRange
 
