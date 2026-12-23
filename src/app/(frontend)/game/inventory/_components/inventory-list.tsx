@@ -878,7 +878,7 @@ export function InventoryList() {
       />
 
       {groupNavOptions.length > 0 && (
-        <SecondaryControlBar className="order-last py-2 lg:order-none lg:border-b lg:border-t-0 lg:bg-game-surface/60 lg:shadow-none lg:backdrop-blur-none">
+        <SecondaryControlBar responsiveOrder>
           <fieldset
             aria-label="Inventory pockets"
             className="block w-full min-w-0"

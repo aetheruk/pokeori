@@ -1,10 +1,8 @@
 'use client'
 
-import { BookOpen, Compass, Hammer, PackageOpen, User } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { TbPokeball } from 'react-icons/tb'
 import { BrandLockup } from '@/components/game/shared/BrandLockup'
 import { NavigationPending } from '@/components/game/navigation-pending'
 import { GridPlayerSprite } from '@/components/game/shared/grid-player-sprite'
@@ -20,41 +18,37 @@ import { scheduleBodyPointerEventsRestore } from '@/utilities/ui/pointer-events'
 interface NavItem {
   name: string
   href: string
-  icon: any
-  mobileSkillIcon?: string
+  skillIcon?: string
+  matchPaths?: string[]
 }
 
 const navItems: NavItem[] = [
-  { name: 'Trainer', href: '/game', icon: User },
+  { name: 'Trainer', href: '/game' },
   {
     name: 'Inventory',
     href: '/game/inventory',
-    icon: PackageOpen,
-    mobileSkillIcon: 'inventory-v2.png',
+    skillIcon: 'inventory-v2.png',
   },
   {
     name: 'Explore',
     href: '/game/explore',
-    icon: Compass,
-    mobileSkillIcon: 'explorer-v2.png',
+    skillIcon: 'explorer-v2.png',
   },
   {
     name: 'Pokemon',
     href: '/game/pokemon',
-    icon: TbPokeball,
-    mobileSkillIcon: 'trainer-v2.png',
+    skillIcon: 'trainer-v2.png',
   },
   {
     name: 'Artisan',
     href: '/game/artisan',
-    icon: Hammer,
-    mobileSkillIcon: 'artisan-v2.png',
+    skillIcon: 'artisan-v2.png',
   },
   {
     name: 'Dex',
     href: '/game/dex',
-    icon: BookOpen,
-    mobileSkillIcon: 'researcher-v2.png',
+    skillIcon: 'researcher-v2.png',
+    matchPaths: ['/game/pokedex', '/game/movedex', '/game/abilitydex', '/game/tcg'],
   },
 ]
 
@@ -90,10 +84,17 @@ export function GameNavigation() {
   }, [])
 
   const isItemActive = (item: NavItem) => {
-    return (
-      pathname === item.href ||
-      (item.href !== '/game' && pathname.startsWith(item.href))
-    )
+    if (pathname === item.href) return true
+    if (item.href !== '/game' && pathname.startsWith(item.href)) return true
+    if (
+      item.matchPaths?.some(
+        (matchPath) =>
+          pathname === matchPath || pathname.startsWith(`${matchPath}/`),
+      )
+    ) {
+      return true
+    }
+    return false
   }
 
   const playSelectSfx = () => playSfx('select')
@@ -106,6 +107,10 @@ export function GameNavigation() {
   }
   const pokedollars = getCurrency('pokedollars')
   const crystals = getCurrency('crystals')
+  const trainerAvatarIcon = getIcon(user?.icon || 'ditto')?.icon || ({
+    type: 'pokemon',
+    id: '132',
+  } as const)
 
   return (
     <>
@@ -120,9 +125,7 @@ export function GameNavigation() {
           className="flex-1 space-y-1 overflow-y-auto px-3 py-4 lg:px-4"
         >
           {navItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== '/game' && pathname.startsWith(item.href))
+            const isActive = isItemActive(item)
             return (
               <Link
                 key={item.href}
@@ -140,7 +143,31 @@ export function GameNavigation() {
                 )}
                 title={item.name}
               >
-                <item.icon className="h-5 w-5 shrink-0" />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-6 shrink-0 items-center justify-center transition-opacity',
+                    isActive ? 'opacity-100' : 'opacity-80',
+                  )}
+                >
+                  {item.skillIcon ? (
+                    <TaskIconDisplay
+                      icon={{
+                        type: 'local',
+                        id: `/fallback/skills/${item.skillIcon}`,
+                      }}
+                      className="size-6"
+                      normalizeVisibleBounds
+                    />
+                  ) : (
+                    <TaskIconDisplay
+                      icon={trainerAvatarIcon}
+                      className="size-6"
+                      normalizeVisibleBounds
+                      outlineVisiblePixels
+                    />
+                  )}
+                </span>
                 <span className="hidden lg:block">{item.name}</span>
                 <NavigationPending />
               </Link>
@@ -234,7 +261,7 @@ export function GameNavigation() {
               className={cn(
                 'game-focus-ring game-mobile-nav-link relative flex h-full min-w-0 flex-1 items-center justify-center border border-transparent px-0 text-game-cream/75 transition-colors hover:bg-game-cream/[0.045] hover:text-game-cream',
                 isActive
-                  ? 'bg-game-cream/10 text-game-cream'
+                  ? 'bg-game-cream/10 text-game-cream before:pointer-events-none before:absolute before:left-1/2 before:top-0 before:h-[3px] before:w-9 before:-translate-x-1/2 before:rounded-b-full before:bg-game-ochre'
                   : '',
               )}
             >
@@ -257,18 +284,16 @@ export function GameNavigation() {
                         : '-translate-y-2.5',
                     )}
                   />
-                ) : item.mobileSkillIcon ? (
+                ) : item.skillIcon ? (
                   <TaskIconDisplay
                     icon={{
                       type: 'local',
-                      id: `/fallback/skills/${item.mobileSkillIcon}`,
+                      id: `/fallback/skills/${item.skillIcon}`,
                     }}
                     className="mobile-nav-pixel-outline h-8 w-8"
                     normalizeVisibleBounds
                   />
-                ) : (
-                  <item.icon className="h-8 w-8" />
-                )}
+                ) : null}
               </span>
               <NavigationPending mobile showPending={latestMobileNavigation === item.href} />
             </Link>

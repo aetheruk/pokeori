@@ -1430,7 +1430,7 @@ export function PokemonList({
   return (
     <div data-box-ready={hasLoadedBox || undefined} className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
       <PremiumHeader
-        title="POKEMON BOX"
+        title="Pokémon Box"
         subtitle={`${totalPokemonCount} / ${user?.maxPokemon || 50}`}
         icon={
           <TaskIconDisplay
@@ -1445,7 +1445,7 @@ export function PokemonList({
       {!itemToUse && !isBulkReleaseMode && (
         <div className="mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-7xl items-center justify-between gap-3 border-b border-game-border pb-3">
           <p className="text-xs text-game-muted">
-            Hold a Pokemon for team options.
+            Hold a Pokémon for team options.
           </p>
           <Button
             type="button"
@@ -1463,7 +1463,7 @@ export function PokemonList({
         <div className="mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-7xl items-center justify-between gap-3 rounded-md border border-game-moss/35 bg-game-moss/10 px-4 py-3 text-game-ink">
           <div className="min-w-0">
             <p className="font-display text-base font-semibold">
-              Choose a Pokemon
+              Choose a Pokémon
             </p>
             <p className="truncate text-xs text-game-muted">
               {rosterSelection.role === 'companion'

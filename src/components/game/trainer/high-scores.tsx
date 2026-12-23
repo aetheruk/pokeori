@@ -1,7 +1,8 @@
 import { useMenuScroll } from '@/hooks/use-menu-session'
-import { Loader2, Medal, Star, Trophy } from 'lucide-react'
+import { Medal, Star, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getPvpRankings } from '@/app/(frontend)/game/trainer/actions'
+import { GamePanelState } from '@/components/game/shared/GamePanelState'
 import { cn } from '@/lib/utils'
 import { TrainerModal } from './trainer-modal'
 import { TrainerRow } from './trainer-row'
@@ -51,32 +52,18 @@ export function HighScores() {
       {/* List container */}
       <div ref={menuScroll} className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 overflow-y-auto px-4 pt-5 pb-6 md:px-6">
         {isLoading ? (
-          <div
-            className="flex flex-col items-center justify-center gap-4 py-20"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 className="h-7 w-7 animate-spin text-game-moss" />
-            <p className="text-sm font-medium text-game-muted">
-              Opening the PvP rankings…
-            </p>
-          </div>
+          <GamePanelState
+            variant="loading"
+            description="Opening the PvP rankings…"
+          />
         ) : loadError ? (
-          <div
-            className="rounded-md border border-game-clay/35 bg-game-clay/10 px-5 py-8 text-center text-sm font-medium text-game-clay-strong"
-            role="alert"
-            aria-live="assertive"
-          >
-            {loadError}
-          </div>
+          <GamePanelState variant="error" description={loadError} />
         ) : scores.length === 0 ? (
-          <div
-            className="rounded-md border border-dashed border-game-border bg-game-surface-raised px-5 py-16 text-center font-medium text-game-muted"
-            role="status"
-            aria-live="polite"
-          >
-            No ranked PvP battles have been recorded yet.
-          </div>
+          <GamePanelState
+            variant="empty"
+            description="No ranked PvP battles have been recorded yet."
+            icon={<Trophy className="size-6" aria-hidden="true" />}
+          />
         ) : (
           <div className="grid gap-3">
             {scores.map((score, index) => {

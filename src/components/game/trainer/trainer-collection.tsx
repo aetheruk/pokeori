@@ -76,7 +76,7 @@ export function TrainerCollection({
 
   return (
     <div
-      className="flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink"
+      className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink"
       aria-busy={loading}
     >
       <PremiumHeader
@@ -129,7 +129,7 @@ export function TrainerCollection({
 
           <CollectionPanel
             href="/game/movedex"
-            title="Movedex"
+            title="MoveDex"
             iconItemId="tm-normal"
             background="/backgrounds/gym-fighting.avif"
             progress={{
@@ -141,7 +141,7 @@ export function TrainerCollection({
 
           <CollectionPanel
             href="/game/abilitydex"
-            title="Abilitydex"
+            title="AbilityDex"
             iconItemId="ability-patch"
             background="/backgrounds/chansey.avif"
             progress={{
