@@ -159,3 +159,27 @@ Pull requests check the phase tests, types and standalone script budgets using d
 Optional first-party performance sampling is off by default. Set GAME_PERFORMANCE_SAMPLING=true on the server to sample about 1% of eligible shell mounts. Kid Mode, Do Not Track and Global Privacy Control are excluded. The server rechecks authentication and Kid Mode. Batches contain fixed histograms and the server adds its build version. The game logger omits account and device identifiers, typed input, URLs and exact timings. Use the existing server log retention policy. No new database records or analytics provider are required.
 
 Sum counts by version and metric before deriving percentiles. Each index is the first matching inclusive upper bound in milliseconds (16, 25, 50, 100, 200, 300, 500, 1000, 2000, 4000, then overflow). Batches flush after 60 seconds or on hide and can be dropped. Open Explore includes document startup. The three tab timers run from click through content readiness and a paint opportunity. Sync measures resource duration. Arcade setup covers round initialisation after the monitor loads. Battle frame intervals cover the first ten seconds on entry or resume. Long tasks and interaction event durations depend on browser support. Event Timing has a 16 ms floor and is not a page-level INP measurement.
+
+## Phase 17 (0.69.183)
+
+The unified account store plans foreground refreshes, invalidations and route readiness from the same domain metadata. Only a matching assembled snapshot can enter a ready route. A fuller Pokémon request joining a smaller read waits for the additional detail. Changing accounts aborts outstanding domain reads and fences late responses by generation.
+
+## Phase 18 (0.69.184)
+
+Per-account menu state retains Dex searches, filters and virtual list offsets for this session. Inventory, Artisan and Box restore the clicked card relative to the viewport, falling back to the saved position if the card disappears. MoveDex and AbilityDex details follow browser history and resolve only against the visible collection. Switching accounts resets the menu cache.
+
+## Phase 19 (0.69.185)
+
+Explore checks form types, legendary status and game routes against a generated summary. Rebuild it with bun run generate:explore whenever species or games change. VS Seeker eligibility and preview rewards load without trainer generation, held item and battle catalogues. Reward components and conversation sprites load when shown. Live events and active daily tasks retain precedence over static cards. Visibility still evaluates global requirements and overrides before region filtering so cross-region unlocks remain valid.
+
+## Phase 20 (0.69.186)
+
+The TCG engine dispatches to nine set-family modules with type-only engine dependencies. Both sides use the same attack allowance and turn progression. The visual board module handles targets, damage previews, cloned animation state, status and promotion. The server session module shares lock timing, release and state loading while preserving the existing keys, timeouts, ownership checks and action boundary.
+
+## Phase 21 (0.69.187)
+
+Touch scroll guards now cover the Explore list, Box and Dex lists. Card press feedback respects reduced motion and the mobile navigation reserves space for the home indicator. Slow Explore actions show a delayed status. Cached menus show connection loss and retain their last data. A manual retry after an interrupted voyage or expedition claim reuses the action ID for that run. The server remains authoritative and no action is replayed automatically. The regular Box loads reward screens only for a result, and loads item validation only when selecting a Pokémon for an item. Research badges use the compact TM index.
+
+## Phase 22 (0.69.188)
+
+The PR performance check now publishes route budgets and touch navigation timings in the Actions summary. The isolated fixture also exercises opt-in reporting and a short mobile soak. See [mobile benchmarking](../development/mobile-performance.md) for the real-device protocol and how to compare versioned histograms. Production sampling remains off by default.

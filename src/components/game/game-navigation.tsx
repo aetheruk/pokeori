@@ -196,7 +196,7 @@ export function GameNavigation() {
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Game sections"
-        className="fixed inset-x-0 bottom-0 z-50 flex h-[4.5rem] items-center justify-around border-t border-game-cream/15 bg-game-charcoal-strong/95 px-2 pb-[env(safe-area-inset-bottom)] text-game-cream shadow-[0_-8px_24px_rgb(29_37_34_/_0.18)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex h-[calc(4.5rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-game-cream/15 bg-game-charcoal-strong/95 px-2 pb-[env(safe-area-inset-bottom)] text-game-cream shadow-[0_-8px_24px_rgb(29_37_34_/_0.18)] backdrop-blur-xl lg:hidden"
       >
         {navItems.map((item) => {
           const isActive = isItemActive(item)

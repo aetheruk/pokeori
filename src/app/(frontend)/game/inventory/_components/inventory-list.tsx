@@ -1,5 +1,7 @@
 'use client'
 
+import { useMenuScroll } from '@/hooks/use-menu-session'
+
 import { useHaptics } from '@haptics/react'
 import { Flame, Hammer, PackageOpen, Sparkles, Wand2 } from 'lucide-react'
 import Image from 'next/image'
@@ -396,6 +398,7 @@ export function InventoryList() {
     setSearchQueryState(next)
     useGameAccountStore.getState().setInventoryUi({ searchQuery: next })
   }, [])
+  const listRef = useMenuScroll('inventory', activeGroup, activeSubCategory, searchQuery)
   const [selectedItem, setSelectedItem] = useState<
     (typeof items)[number] | null
   >(null)
@@ -929,6 +932,7 @@ export function InventoryList() {
       {/* Main Content - Scrollable with padding */}
       <div
         className="flex-1 min-h-0 touch-pan-y overflow-y-auto px-4 pt-4 pb-4 md:px-6"
+        ref={listRef}
         {...scrollClickGuard}
       >
         <div className="mb-5">
@@ -1318,7 +1322,7 @@ const InventoryItemCard = memo(function InventoryItemCard({
     !!onBulkAction
 
   return (
-    <div className="relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border border-game-card-border bg-game-surface p-4">
+    <div data-scroll-anchor={item.id} className="relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border border-game-card-border bg-game-surface p-4">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-70"

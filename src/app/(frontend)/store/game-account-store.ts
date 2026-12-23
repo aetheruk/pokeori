@@ -1,5 +1,6 @@
 'use client'
 
+import { createMenuMemory } from '@/utilities/menu-memory'
 import { collectionRevision, decodeCollection, type CollectionWire } from '@/utilities/pokemon/collection-wire'
 import { create } from 'zustand'
 import type { Pokemon, User } from '@/payload-types'
@@ -114,6 +115,7 @@ export interface GameAccountStoreState {
   isSyncing: boolean
   syncError: Error | null
   pokemonBox: PokemonBoxCacheState | null
+  menu: ReturnType<typeof createMenuMemory>
   tabUi: MainTabUiState
 
   resetForAccount: (accountId: string | null) => void
@@ -130,6 +132,7 @@ export interface GameAccountStoreState {
   setUser: (user: User) => void
   updateUser: (partialUser: Partial<User>) => void
   setSyncError: (error: Error | null) => void
+  refreshScope: (scope: GameDataScope, force?: boolean, invalidates?: GameDataKeys[]) => Promise<RequirementData | undefined>
   getDomainsToFetch: (
     requiredDomains: readonly GameDataKeys[],
     options?: {
@@ -327,6 +330,61 @@ function syncMirrorStores(gameData: RequirementData | null) {
 const inFlightByDomain = new Map<string, Promise<RequirementData | undefined>>()
 const inFlightPokemonBox = new Map<number, Promise<PokemonBoxInitialSnapshot | null>>()
 
+type DomainState = Pick<GameAccountStoreState, 'domainMeta' | 'pokemonPayload'>
+type ReadOptions = Parameters<GameAccountStoreState['getDomainsToFetch']>[1]
+
+function planDomainRead(state: DomainState, requiredDomains: readonly GameDataKeys[], options?: ReadOptions) {
+  const maxAgeMs = options?.maxAgeMs ?? DEFAULT_DOMAIN_STALE_MS
+  const nowMs = options?.nowMs ?? Date.now()
+  const force = options?.force === true
+  const requiredPokemonPayload = options?.pokemonPayload ?? 'explore'
+
+  const missing: GameDataKeys[] = []
+  const dirtyOrStale: GameDataKeys[] = []
+
+  for (const domain of requiredDomains) {
+    if (!DOMAIN_KEY_SET.has(domain)) continue
+    const meta = state.domainMeta[domain]
+    const pokemonInsufficient =
+      domain === 'pokemon' &&
+      !isPokemonPayloadSufficient(state.pokemonPayload, requiredPokemonPayload)
+
+    if (!meta || pokemonInsufficient) {
+      missing.push(domain)
+      continue
+    }
+
+    if (force || meta.dirty || nowMs - meta.loadedAt >= maxAgeMs) {
+      dirtyOrStale.push(domain)
+    }
+  }
+
+  const toFetch = Array.from(new Set([...missing, ...dirtyOrStale]))
+  return { missing, dirtyOrStale, toFetch }
+}
+
+type RouteSnapshot =
+  | { ready: true; snapshot: RequirementData; toFetch: GameDataKeys[] }
+  | { ready: false; snapshot: null; toFetch: GameDataKeys[] }
+
+export function planRoute(
+  state: DomainState & Pick<GameAccountStoreState, 'accountId' | 'gameData'>,
+  snapshot: Partial<RequirementData> | null | undefined,
+  scope: GameDataScope,
+): RouteSnapshot {
+  const { missing, toFetch } = planDomainRead(state, GAME_DATA_SCOPE_KEYS[scope], {
+    pokemonPayload: getPokemonPayloadForScope(scope),
+  })
+  if (!state.gameData || state.gameData !== snapshot ||
+      state.gameData.user.id !== state.accountId || missing.length) {
+    return { ready: false, snapshot: null, toFetch }
+  }
+  return { ready: true, snapshot: state.gameData, toFetch }
+}
+
+let accountReads = new AbortController()
+const pendingTiers = new WeakMap<Promise<RequirementData | undefined>, PokemonPayloadTier>()
+
 function inFlightKey(generation: number, domain: string) {
   return `${generation}:${domain}`
 }
@@ -336,6 +394,7 @@ async function fetchSyncDomains(
   pokemonPayload?: PokemonPayloadTier,
   previous?: Pokemon[],
   negotiate = true,
+  signal = accountReads.signal,
 ): Promise<RequirementData> {
   const params = new URLSearchParams()
   const uniqueDomains = Array.from(
@@ -350,6 +409,7 @@ async function fetchSyncDomains(
   }
 
   const res = await fetch(`/api/game/sync?${params.toString()}`, {
+    signal,
     credentials: 'include',
     cache: 'no-store',
   })
@@ -365,7 +425,7 @@ async function fetchSyncDomains(
 
   const data: RequirementData & CollectionWire = await res.json()
   if (!decodeCollection(data, previous)) {
-    if (negotiate) return fetchSyncDomains(domains, pokemonPayload, undefined, false)
+    if (negotiate) return fetchSyncDomains(domains, pokemonPayload, undefined, false, signal)
     throw new Error('Invalid collection revision')
   }
   return data
@@ -389,6 +449,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
   isSyncing: false,
   syncError: null,
   pokemonBox: null,
+  menu: createMenuMemory(),
   tabUi: DEFAULT_TAB_UI,
 
   resetForAccount: (nextAccountId) => {
@@ -400,6 +461,8 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
     ) {
       return
     }
+    accountReads.abort()
+    accountReads = new AbortController()
     inFlightByDomain.clear()
     inFlightPokemonBox.clear()
     useInventoryStore.getState().setInventory({})
@@ -422,6 +485,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       isSyncing: false,
       syncError: null,
       pokemonBox: null,
+      menu: createMenuMemory(),
       tabUi: DEFAULT_TAB_UI,
     })
   },
@@ -761,33 +825,33 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
 
   getDomainsToFetch: (requiredDomains, options) => {
     const state = get()
-    const maxAgeMs = options?.maxAgeMs ?? DEFAULT_DOMAIN_STALE_MS
-    const nowMs = options?.nowMs ?? Date.now()
-    const force = options?.force === true
-    const requiredPokemonPayload = options?.pokemonPayload ?? 'explore'
+    return planDomainRead(get(), requiredDomains, options)
+  },
 
-    const missing: GameDataKeys[] = []
-    const dirtyOrStale: GameDataKeys[] = []
-
-    for (const domain of requiredDomains) {
-      if (!DOMAIN_KEY_SET.has(domain)) continue
-      const meta = state.domainMeta[domain]
-      const pokemonInsufficient =
-        domain === 'pokemon' &&
-        !isPokemonPayloadSufficient(state.pokemonPayload, requiredPokemonPayload)
-
-      if (!meta || pokemonInsufficient) {
-        missing.push(domain)
-        continue
-      }
-
-      if (force || meta.dirty || nowMs - meta.loadedAt >= maxAgeMs) {
-        dirtyOrStale.push(domain)
-      }
+  refreshScope: (routeScope, force = true, invalidates) => {
+    if (invalidates) {
+      get().markDomainsDirty(invalidates)
+    } else if (force) {
+      get().markDomainsDirty()
     }
 
-    const toFetch = Array.from(new Set([...missing, ...dirtyOrStale]))
-    return { missing, dirtyOrStale, toFetch }
+    const activeDomains = GAME_DATA_SCOPE_KEYS[routeScope]
+    const pokemonPayload = getPokemonPayloadForScope(routeScope)
+
+    let domainsToFetch: GameDataKeys[]
+    if (invalidates && invalidates.length > 0) {
+      const invalidateSet = new Set<GameDataKeys>(invalidates)
+      if (invalidateSet.has('completedTasks')) invalidateSet.add('storyState')
+      const overlap = activeDomains.filter((d) => invalidateSet.has(d))
+      domainsToFetch = overlap.length > 0 ? overlap : ['storyState']
+    } else {
+      domainsToFetch = [...activeDomains]
+    }
+
+    return get().ensureDomains(domainsToFetch, {
+      pokemonPayload,
+      force: true,
+    })
   },
 
   ensureDomains: async (requiredDomains, options) => {
@@ -811,12 +875,16 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       return get().gameData ?? undefined
     }
 
+    let needsUpgrade = false
     const pendingPromises: Promise<RequirementData | undefined>[] = []
     const domainsToRequest: GameDataKeys[] = []
 
     for (const domain of requestedKeys) {
       const existing = inFlightByDomain.get(inFlightKey(generation, domain))
       if (existing) {
+        if (domain === 'pokemon' && !isPokemonPayloadSufficient(pendingTiers.get(existing), pokemonPayload)) {
+          needsUpgrade = true
+        }
         pendingPromises.push(existing)
       } else {
         domainsToRequest.push(domain)
@@ -865,6 +933,7 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
         }
       })()
 
+      pendingTiers.set(requestPromise, pokemonPayload)
       for (const domain of domainsToRequest) {
         inFlightByDomain.set(inFlightKey(generation, domain), requestPromise)
       }
@@ -881,6 +950,9 @@ export const useGameAccountStore = create<GameAccountStoreState>((set, get) => (
       throw error
     }
     if (get().generation !== generation) return undefined
+    if (needsUpgrade && !isPokemonPayloadSufficient(get().pokemonPayload, pokemonPayload)) {
+      return get().ensureDomains(['pokemon'], { pokemonPayload, speculative: options?.speculative })
+    }
     return get().gameData ?? undefined
   },
 

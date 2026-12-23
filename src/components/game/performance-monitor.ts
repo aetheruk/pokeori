@@ -84,11 +84,13 @@ export function monitorPerformance() {
   let battleFrame = 0
   const route = (path: string) => {
     cancelAnimationFrame(battleFrame)
-    if (document.hidden || !path.startsWith('/game/battles/encounter')) return
+    if (document.hidden) return
+    const tcg = path === '/game/games/tcg-battle'
+    if (!tcg && !path.startsWith('/game/battles/encounter')) return
     const start = performance.now()
     let last = 0
     const frame = (now: number) => {
-      if (last) observe('battleFrame', now - last)
+      if (last) observe(tcg ? 'tcgFrame' : 'battleFrame', now - last)
       last = now
       if (now - start < 10_000) battleFrame = requestAnimationFrame(frame)
     }

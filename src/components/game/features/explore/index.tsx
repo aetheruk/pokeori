@@ -31,6 +31,8 @@ import {
 // Hooks
 import { useExploreState } from './hooks/useExploreState'
 import { useExploreCatalog, useFilteredExploreItems } from './hooks/useExploreData'
+import { SlowActionNotice } from '@/components/game/shared/GameSyncNotice'
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useSessionScrollPosition } from '@/hooks/use-session-scroll-position'
 import {
   PlayerEventsCard,
@@ -62,7 +64,7 @@ import {
 
 // Modals
 import { JOHTO_SHADOW_EGG_CUTSCENE } from '@/data/johto-crystal-investigation'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { getExpeditionReturn } from './expedition-return'
 import { usesDirectChatExit } from './task-result-flow'
 
@@ -300,6 +302,7 @@ function ExploreListContent({
 
   // 3. Filtered Data (for Grid)
   const filteredItems = useFilteredExploreItems(allUnlockedItems, userData, displayCategory, displaySubCategory)
+  const scrollClickGuard = useScrollClickGuard()
   const scrollRef = useRef<HTMLDivElement>(null)
   useSessionScrollPosition(scrollRef, isCategoryLoaded && isSubCategoryLoaded && !isTakeover
     ? JSON.stringify(['explore', userData.user.id, displayCategory, displaySubCategory])
@@ -595,6 +598,7 @@ function ExploreListContent({
         blackoutShaking && 'pokeori-blackout-shake',
       )}
     >
+      {actions.loadingId && <SlowActionNotice key={actions.loadingId} message="Waiting for the game server…" />}
       {isTakeover && <BlackoutBackdrop />}
       {isTakeover && <BlackoutUnowns trainerName={trainerName} />}
       {isTakeover && !struggleCompleted && !eggRevealed && (
@@ -669,6 +673,7 @@ function ExploreListContent({
       {/* Main Grid */}
       <div
         ref={scrollRef}
+        {...scrollClickGuard}
         className={cn(
           'flex-1 min-h-0 overflow-y-auto px-4 md:px-6 pt-4',
           isTakeover &&
@@ -902,7 +907,7 @@ function ExploreListContent({
         </Suspense>
       )}
 
-      <RewardResultOverlay
+      {actions.completionResult && <RewardResultOverlay
         result={actions.completionResult}
         background={actions.lastCompletedTask?.background}
         onClose={() => {
@@ -931,7 +936,7 @@ function ExploreListContent({
             actions.completionResult?.message || 'This step was not completed.'
           )
         }
-      />
+      />}
 
       {(() => {
         if (!actions.voyageRewardResult) return null

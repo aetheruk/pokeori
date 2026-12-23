@@ -11,7 +11,7 @@ import type {
   StatRequirements,
   BattleTeamCheck,
 } from '@/data/tasks'
-import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { pokemonTypes } from '@/utilities/pokemon/form-summary'
 import {
   ExtendedUser,
   SkillsData,
@@ -246,7 +246,7 @@ export function matchesPokemonTypeOrAbility(
     return true
   if (exceptionItemId && pokemon.heldItemId === exceptionItemId &&
       !suppressesBattleHeldItemEffectsByAbility(pokemon)) return true
-  return getPokemonForm(pokemon.formId)?.types.some(
+  return pokemonTypes(pokemon.formId)?.some(
     (type) => allowedTypes.some((allowed) => type.toLowerCase() === allowed.toLowerCase()),
   ) ?? false
 }
@@ -314,11 +314,11 @@ export function isPokemonEligible(
 
   // Type check requires looking up the form data
   if (criteria.type) {
-    const formData = getPokemonForm(pokemon.formId)
+    const formData = pokemonTypes(pokemon.formId)
     if (!formData) return false
 
     const normalizedCriteriaType = criteria.type.toLowerCase()
-    const match = formData.types.some(
+    const match = formData.some(
       (t) => t.toLowerCase() === normalizedCriteriaType,
     )
     if (!match) return false

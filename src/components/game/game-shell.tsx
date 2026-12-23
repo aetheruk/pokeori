@@ -79,14 +79,14 @@ export function GameShell({
   user,
   initialCoreData,
   initialTakeover = false,
-  samplePerformance = false,
+  samplePerformance = 0,
   accountId,
 }: {
   children: React.ReactNode
   user?: User | null
   initialCoreData?: import('@/utilities/requirements').RequirementData | null
   initialTakeover?: boolean
-  samplePerformance?: boolean
+  samplePerformance?: number
   accountId?: string
 }) {
   const pathname = usePathname()
@@ -98,7 +98,7 @@ export function GameShell({
   useEffect(() => {
     if (!samplePerformance || !accountId || navigator.doNotTrack === '1' ||
         ('globalPrivacyControl' in navigator && navigator.globalPrivacyControl) ||
-        Math.random() >= 0.01) return
+        Math.random() >= samplePerformance) return
     let active = true
     void import('./performance-monitor').then(({ monitorPerformance }) => {
       if (active) monitor.current = monitorPerformance()
@@ -174,7 +174,7 @@ export function GameShell({
               className={cn(
                 'relative flex-1 min-h-0 overflow-hidden bg-game-canvas outline-none',
                 !isFullscreen && !takeoverActive
-                  ? 'pb-[4.5rem] lg:pb-0 lg:pl-56'
+                  ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-56'
                   : '',
               )}
             >

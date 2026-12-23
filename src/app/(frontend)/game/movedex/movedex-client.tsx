@@ -1,5 +1,8 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
+import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-session'
+
 import {
   BookOpen,
   CircleHelp,
@@ -146,14 +149,14 @@ export default function MoveDexPage() {
   const { gameData, refreshUser } = useUser()
   const [isRecovering, startRecovery] = useTransition()
   const { entriesByForm } = usePokedex()
-  const [selectedView, setSelectedView] = useState<MoveDexView>('known')
-  const [query, setQuery] = useState('')
-  const [selectedMoveType, setSelectedMoveType] = useState('all')
-  const [selectedStance, setSelectedStance] = useState('all')
-  const [selectedRole, setSelectedRole] = useState('all')
-  const [sortOrder, setSortOrder] = useState<SortOrder>('name')
-  const [filtersExpanded, setFiltersExpanded] = useState(false)
-  const [selectedMove, setSelectedMove] = useState<DisplayMove | null>(null)
+  const [selectedView, setSelectedView] = useMenuField<MoveDexView>('movedex.selectedView', 'known')
+  const [query, setQuery] = useMenuField<string>('movedex.query', '')
+  const [selectedMoveType, setSelectedMoveType] = useMenuField<string>('movedex.selectedMoveType', 'all')
+  const [selectedStance, setSelectedStance] = useMenuField<string>('movedex.selectedStance', 'all')
+  const [selectedRole, setSelectedRole] = useMenuField<string>('movedex.selectedRole', 'all')
+  const [sortOrder, setSortOrder] = useMenuField<SortOrder>('movedex.sortOrder', 'name')
+  const [filtersExpanded, setFiltersExpanded] = useMenuField<boolean>('movedex.filtersExpanded', false)
+  const detail = useDexEntry()
 
   const inventory = useMemo(
     () =>
@@ -310,6 +313,9 @@ export default function MoveDexPage() {
     selectedView === 'sketchbook'
       ? `${sketchedMoveCount} recorded`
       : `${ownedMoveCount} of ${ALL_MOVE_DEX_ENTRIES.length} TMs known`
+  const scrollClickGuard = useScrollClickGuard()
+  const position = useVirtualMenu('movedex', selectedView, query, selectedMoveType, selectedStance, selectedRole, sortOrder, filtersExpanded)
+  const selectedMove = detail.id ? filteredMoves.find(row => String(row.entry.move.id) === detail.id) : null
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: 104,
     key: `${selectedView}:${selectedMoveType}:${selectedStance}:${selectedRole}:${sortOrder}:${query}`,
@@ -447,12 +453,16 @@ export default function MoveDexPage() {
       >
         {filteredMoves.length ? (
           <List
+            key={position.key}
+            defaultScrollOffset={position.offset}
+            {...scrollClickGuard}
+            onScroll={position.onScroll}
             rowComponent={MoveListRow}
             rowCount={filteredMoves.length}
             rowHeight={dynamicRowHeight}
             rowProps={{
               moves: filteredMoves,
-              onSelect: setSelectedMove,
+              onSelect: (move: DisplayMove) => detail.open(String(move.entry.move.id)),
             }}
             rowKey={rowKey}
             overscanCount={6}
@@ -469,9 +479,9 @@ export default function MoveDexPage() {
         )}
       </section>
       <ResponsivePanel
-        open={selectedMove !== null}
+        open={Boolean(selectedMove)}
         onOpenChange={(open) => {
-          if (!open) setSelectedMove(null)
+          if (!open) detail.close()
         }}
         title={selectedMove?.entry.move.name ?? 'MoveDex'}
         description={

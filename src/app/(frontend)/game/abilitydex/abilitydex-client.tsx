@@ -1,9 +1,12 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
+import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-session'
+
 import { CircleHelp, Search, Sparkles, X } from 'lucide-react'
 import Image from 'next/image'
 import type { CSSProperties } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { List, type RowComponentProps, useDynamicRowHeight } from 'react-window'
 import {
   DexCountSummary,
@@ -52,9 +55,8 @@ const UNIVERSAL_ABILITY_REPRESENTATIVE: AbilityDexLearner = {
 export default function AbilityDexPage() {
   const { gameData } = useUser()
   const { entriesByForm } = usePokedex()
-  const [query, setQuery] = useState('')
-  const [selectedAbility, setSelectedAbility] =
-    useState<AbilityDexEntry | null>(null)
+  const [query, setQuery] = useMenuField<string>('abilitydex.query', '')
+  const detail = useDexEntry()
 
   const registeredAbilityIds = useMemo(
     () =>
@@ -75,6 +77,9 @@ export default function AbilityDexPage() {
       }),
     [query, registeredAbilityIds],
   )
+  const scrollClickGuard = useScrollClickGuard()
+  const position = useVirtualMenu('abilitydex', query)
+  const selectedAbility = detail.id ? displayedAbilities.find(row => row.abilityId === detail.id) : null
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: 88,
     key: query,
@@ -143,13 +148,17 @@ export default function AbilityDexPage() {
       <section className="mt-3 min-h-0 flex-1" aria-label="Ability records">
         {displayedAbilities.length ? (
           <List
+            key={position.key}
+            defaultScrollOffset={position.offset}
+            {...scrollClickGuard}
+            onScroll={position.onScroll}
             rowComponent={AbilityListRow}
             rowCount={displayedAbilities.length}
             rowHeight={dynamicRowHeight}
             rowProps={{
               abilities: displayedAbilities,
               selectedAbilityId: selectedAbility?.abilityId,
-              onSelect: setSelectedAbility,
+              onSelect: (entry: AbilityDexEntry) => detail.open(entry.abilityId),
             }}
             rowKey={(index, data) => data.abilities[index]?.abilityId ?? index}
             overscanCount={6}
@@ -181,9 +190,9 @@ export default function AbilityDexPage() {
       </section>
 
       <ResponsivePanel
-        open={selectedAbility !== null}
+        open={Boolean(selectedAbility)}
         onOpenChange={(open) => {
-          if (!open) setSelectedAbility(null)
+          if (!open) detail.close()
         }}
         title={selectedAbility?.ability.name ?? 'AbilityDex'}
         description="Ability field note and compatible Pokémon forms."

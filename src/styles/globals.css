@@ -3923,3 +3923,26 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
     color: var(--game-night-ink);
   }
 }
+
+/* A touch press stays visible even when the system tap highlight is disabled. */
+@media (pointer: coarse) {
+  :where(#game-content .game-paper-first, [data-game-drawer], .game-paper-modal)
+    :is(button, a, [role='button']):not(:disabled, [aria-disabled='true']):active,
+  .game-mobile-nav-link:active {
+    filter: brightness(0.87);
+  }
+
+  [data-game-drawer] {
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-paper-modal[data-state],
+  [data-game-drawer][data-state],
+  [data-slot='dialog-overlay'] {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

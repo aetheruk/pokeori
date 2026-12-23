@@ -1,3 +1,4 @@
+import { useMenuScroll } from '@/hooks/use-menu-session'
 import { Gift, Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 export function MysteryGift() {
+  const menuScroll = useMenuScroll('trainer/mystery-gift')
   const [code, setCode] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [result, setResult] = useState<any | null>(null)
@@ -47,7 +49,7 @@ export function MysteryGift() {
 
   return (
     <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+      <div ref={menuScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
         <div className="mx-auto flex min-h-full max-w-xl items-center justify-center py-6">
           <div className="w-full overflow-hidden rounded-xl border border-game-border bg-game-surface">
             <div className="border-b border-game-border bg-game-surface-raised px-5 py-4">

@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 
 interface UnownFloatSpec {
   formId: string
@@ -105,7 +105,7 @@ export function BlackoutUnowns({ trainerName }: { trainerName?: string }) {
                   } as CSSProperties}
                 >
                   <Image
-                    src={getPokemonImageUrl(formId, 'home')}
+                    src={getBundledPokemonSpriteUrl({ formId })}
                     alt=""
                     width={96}
                     height={96}
@@ -135,7 +135,7 @@ export function BlackoutUnowns({ trainerName }: { trainerName?: string }) {
           } as CSSProperties}
         >
           <Image
-            src={getPokemonImageUrl(spec.formId, 'home', spec.shiny)}
+            src={getBundledPokemonSpriteUrl({ formId: spec.formId, shiny: spec.shiny })}
             alt=""
             width={spec.size}
             height={spec.size}
