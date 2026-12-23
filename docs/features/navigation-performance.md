@@ -179,3 +179,7 @@ The TCG engine dispatches to nine set-family modules with type-only engine depen
 ## Phase 21 (0.69.187)
 
 Touch scroll guards now cover the Explore list, Box and Dex lists. Card press feedback respects reduced motion and the mobile navigation reserves space for the home indicator. Slow Explore actions show a delayed status. Cached menus show connection loss and retain their last data. A manual retry after an interrupted voyage or expedition claim reuses the action ID for that run. The server remains authoritative and no action is replayed automatically. The regular Box loads reward screens only for a result, and loads item validation only when selecting a Pokémon for an item. Research badges use the compact TM index.
+
+## Phase 22 (0.69.188)
+
+The PR performance check now publishes route budgets and touch navigation timings in the Actions summary. The isolated fixture also exercises opt-in reporting and a short mobile soak. See [mobile benchmarking](../development/mobile-performance.md) for the real-device protocol and how to compare versioned histograms. Production sampling remains off by default.

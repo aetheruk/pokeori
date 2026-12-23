@@ -15,6 +15,9 @@ export PAYLOAD_SECRET="$(openssl rand -hex 32)"
 mongo="perf-mongo-$$"
 cache="perf-redis-$$"
 cleanup() {
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    bun scripts/ci/performance-summary.ts >> "$GITHUB_STEP_SUMMARY" || echo "::warning::Performance summary unavailable"
+  fi
   if [[ -n "$server" ]]; then kill "$server" || true; fi
   docker rm -f "$mongo" "$cache" >/dev/null 2>&1 || true
 }
@@ -44,13 +47,25 @@ query 'quit(db.hello().isWritablePrimary ? 0 : 1)'
 bun run build:standalone
 bun scripts/prepare-production-smoke.ts
 bun scripts/prepare-production-smoke.ts --seed-run
-(
-  cd .next/standalone
-  export NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3112
-  exec bun server.js
-) &
-server=$!
-curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3112/api/app-version
+start_server() {
+  (
+    cd .next/standalone
+    export NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3112
+    exec bun server.js
+  ) &
+  server=$!
+  curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3112/api/app-version
+}
+start_server
 bun run test:e2e --config playwright.performance.config.ts production-csp
 bun scripts/prepare-production-smoke.ts --seed-pokemon
 bun run test:e2e --config playwright.performance.config.ts production-interactions navigation-timings
+POKEORI_MOBILE_SOAK=short bun run test:e2e --config playwright.performance.config.ts mobile-soak
+
+# Keep the measured routes at their default sampling rate.
+kill "$server"
+wait "$server" || true
+server=''
+export GAME_PERFORMANCE_SAMPLE_RATE=1
+start_server
+bun run test:e2e --config playwright.performance.config.ts performance-reporting

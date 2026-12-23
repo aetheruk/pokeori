@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 /** Diagnostic, not an iPhone benchmark or a CI latency threshold. */
@@ -51,6 +51,7 @@ test('measure Explore open, tab switch and revisit on a populated mobile viewpor
         await expect(explore).toBeVisible()
       })
     }
+    await writeFile('/tmp/pokeori-mobile-timings.json', JSON.stringify(samples.map(({ label, ms }) => ({ label, ms }))))
     // Keep gesture and offline checks outside the measured navigation loop.
     await pokemonTab.tap()
     const card = page.getByRole('button', { name: /^Audit sample / }).first()
