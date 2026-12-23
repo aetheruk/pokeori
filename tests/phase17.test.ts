@@ -49,3 +49,17 @@ test('switching account cancels network work and rejects late data', async () =>
   expect(await pending).toBeUndefined()
   expect(useGameAccountStore.getState().gameData).toBeNull()
 })
+
+test('simultaneous receipts survive reversed delivery without duplicate inventory', async () => {
+  globalThis.fetch = (async () => Response.json({ user: { id: 'one' }, inventory: [] })) as unknown as typeof fetch
+  await store.refreshScope('trainer')
+  const confirmedAt = new Date().toISOString()
+  const receipt = { userId: 'one', confirmedAt, receiptId: 'a', inventory: { potion: 3 } }
+  store.applyConfirmedReceipt({ ...receipt, receiptId: 'b', inventory: { ball: 1 } })
+  store.applyConfirmedReceipt(receipt)
+  store.applyConfirmedReceipt(receipt)
+  store.applyConfirmedReceipt({ ...receipt, receiptId: 'foreign', userId: 'other', inventory: { potion: 99 } })
+  const state = useGameAccountStore.getState()
+  expect(state.receipts).toHaveLength(2)
+  expect(state.gameData?.inventory).toEqual([{ itemId: 'ball', quantity: 1 }, { itemId: 'potion', quantity: 3 }])
+})
