@@ -24,10 +24,8 @@ import { startEncounter } from '@/app/(frontend)/game/locations/encounter/action
 import { startGame } from '@/app/(frontend)/game/games/actions'
 import { prepareTcgPvp } from '@/app/(frontend)/game/research/games/tcg-battle'
 import { startFieldResearch } from '@/app/(frontend)/game/field-research/actions'
-import {
-  getGameActivityRoute,
-  getGameActivityRouteForId,
-} from '@/utilities/games/activity-domain'
+import { getGameActivityRoute } from '@/utilities/games/activity-route'
+import { getGameActivityRouteForId } from '../game-routes'
 import {
   startBattle,
   startVsSeekerBattle,
