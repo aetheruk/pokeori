@@ -21,7 +21,7 @@ import {
 } from '@/utilities/tcg/battle-session.server'
 import { tcgReadDecision } from '@/utilities/games/pvp-revision'
 import { randomInt, randomUUID } from 'node:crypto'
-import { allGames, type TcgBattleGameConfig } from '@/data/games'
+import { getGameById, type TcgBattleGameConfig } from '@/data/games'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
@@ -242,8 +242,8 @@ async function getActiveTcgBattleEncounter(
     throw new Error('Invalid TCG battle encounter.')
   }
 
-  const encounter = allGames.find(
-    (game) => game.id === researchState.encounterId,
+  const encounter = getGameById(
+    researchState.encounterId,
   ) as TcgBattleGameConfig | undefined
   if (encounter?.gameType !== 'tcg-battle') {
     throw new Error('Active encounter is not a TCG battle.')
@@ -463,7 +463,7 @@ async function assertPreparedTcgPvp(
       error: 'Open this TCG PVP table from Explore before matchmaking.',
     }
   }
-  const encounter = allGames.find((game) => game.id === encounterId) as
+  const encounter = getGameById(encounterId) as
     | TcgBattleGameConfig
     | undefined
   if (encounter?.gameType !== 'tcg-battle') {
@@ -11881,7 +11881,7 @@ export async function prepareTcgPvp(encounterId: string) {
       }
     }
 
-    const encounter = allGames.find((game) => game.id === encounterId) as
+    const encounter = getGameById(encounterId) as
       | TcgBattleGameConfig
       | undefined
     if (encounter?.gameType !== 'tcg-battle') {
@@ -19160,8 +19160,8 @@ export async function claimTcgBattleResult(): Promise<TcgBattleActionResult> {
       if (!status.encounterId) {
         return { success: false, error: 'No finished TCG PVP match.' }
       }
-      const pvpEncounter = allGames.find(
-        (game) => game.id === status.encounterId,
+      const pvpEncounter = getGameById(
+        status.encounterId,
       ) as TcgBattleGameConfig | undefined
       if (!pvpEncounter || !isTcgPvpEncounter(pvpEncounter)) {
         return { success: false, error: 'Invalid TCG PVP encounter.' }

@@ -6,7 +6,7 @@ import {
 } from '@/app/(frontend)/game/_shared/activity-actions'
 import { getGameActivitySessionKey } from '@/utilities/games/activity-domain'
 import type { GameActivityDomain } from '@/utilities/games/activity-domain'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type {
   UndergroundMiningSettings,
   UndergroundMiningTool,
@@ -105,8 +105,7 @@ async function submitUndergroundMiningStrikeForDomain(
       }
     }
     const encounter =
-      state.eventConfigSnapshot ||
-      allGames.find((game) => game.id === state.encounterId)
+      state.eventConfigSnapshot || getGameById(state.encounterId)
     if (
       encounter?.gameType !== 'underground-mining' ||
       state.roundData?.kind !== 'underground-mining' ||
@@ -116,9 +115,11 @@ async function submitUndergroundMiningStrikeForDomain(
     }
     if (domain === 'grid-minigame') {
       const parentState = await getGameActivityStateForUser(user.id, 'game')
-      const parentEncounter = parentState?.eventConfigSnapshot || allGames.find(
-        (game) => game.id === parentState?.encounterId,
-      )
+      const parentEncounter =
+        parentState?.eventConfigSnapshot ||
+        (parentState?.encounterId
+          ? getGameById(parentState.encounterId)
+          : undefined)
       if (
         parentEncounter?.gameType !== 'grid-puzzle' ||
         parentEncounter.settings.variant !== 'rock-push' ||

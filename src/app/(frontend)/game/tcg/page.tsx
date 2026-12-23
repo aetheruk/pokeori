@@ -1,14 +1,5 @@
-import { redirect } from 'next/navigation'
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
-import { tcgSetSummaries } from '@/data/tcg/summaries'
-import { getGameRouteData } from '@/utilities/game-route-data'
-import {
-  getCarddexScopedSets,
-  normalizeCarddexFilters,
-  resolveCarddexScope,
-} from '@/utilities/tcg/carddex-view'
-import { getTcgCatalogPage } from '@/utilities/tcg/catalog'
-import { sortTcgSetsByReleaseDate } from '@/utilities/tcg/set-order'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
+import { normalizeCarddexFilters } from '@/utilities/tcg/carddex-view'
 import TcgExplorerClient from './tcg-client'
 
 export default async function TcgExplorerPage({
@@ -25,23 +16,13 @@ export default async function TcgExplorerPage({
     sort?: string | string[]
   }>
 }) {
-  const initialGameData = await getGameRouteData('tcg')
-  if (!initialGameData) redirect('/auth')
   const requestedView = await searchParams
-  const inventory = Object.fromEntries(
-    (initialGameData.inventory || []).map((item) => [
-      item.itemId,
-      item.quantity,
-    ]),
-  )
-  const unlockedSets = sortTcgSetsByReleaseDate(
-    tcgSetSummaries.filter((set) => (inventory[`binder-${set.id}`] || 0) > 0),
-  )
-  const initialScope = resolveCarddexScope({
-    sets: unlockedSets,
-    requestedSeries: requestedView.series,
-    requestedSetId: requestedView.set,
-  })
+  const requestedSeries = Array.isArray(requestedView.series)
+    ? requestedView.series[0]
+    : requestedView.series
+  const requestedSetId = Array.isArray(requestedView.set)
+    ? requestedView.set[0]
+    : requestedView.set
   const initialFilters = normalizeCarddexFilters({
     query: requestedView.q,
     ownership: requestedView.ownership,
@@ -50,34 +31,14 @@ export default async function TcgExplorerPage({
     rarity: requestedView.rarity,
     sort: requestedView.sort,
   })
-  const initialSetIds = getCarddexScopedSets(unlockedSets, initialScope).map(
-    (set) => set.id,
-  )
-  const ownedCardQuantities = Object.fromEntries(
-    (initialGameData.tcg || []).map((entry) => [entry.cardId, entry.quantity]),
-  )
-  const initialCatalog = initialSetIds.length
-    ? await getTcgCatalogPage({
-        setIds: initialSetIds,
-        query: initialFilters.query,
-        ownership: initialFilters.ownership,
-        supertype: initialFilters.supertype,
-        type: initialFilters.type,
-        rarityBucket: initialFilters.rarity,
-        sort: initialFilters.sort,
-        limit: 80,
-        ownedCardIds: Object.keys(ownedCardQuantities),
-        ownedCardQuantities,
-      })
-    : null
 
   return (
-    <GameRouteDataBoundary scope="tcg" initialGameData={initialGameData}>
+    <GameDomainGate scope="tcg" skeleton="dex">
       <TcgExplorerClient
-        initialScope={initialScope}
+        requestedSeries={requestedSeries}
+        requestedSetId={requestedSetId}
         initialFilters={initialFilters}
-        initialCatalog={initialCatalog}
       />
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

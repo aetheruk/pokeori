@@ -27,7 +27,7 @@ import type { RewardItem } from '@/components/game/reward-carousel'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import {
   type DisplayableReward,
@@ -2006,44 +2006,38 @@ export function ArtisanPanel({
         />
       </SecondaryControlBar>
 
-      <RewardResultOverlay
-        result={craftResult}
-        onClose={() => setCraftResult(null)}
-        icon={craftResult?.icon}
-        title={
-          craftResult
-            ? craftResult.failed
-              ? 'CRAFT FAILED'
-              : 'CRAFT COMPLETE'
-            : undefined
-        }
-        message={
-          craftResult
-            ? craftResult.failed
+      {craftResult && (
+        <RewardResultOverlay
+          result={craftResult}
+          onClose={() => setCraftResult(null)}
+          icon={craftResult.icon}
+          title={craftResult.failed ? 'CRAFT FAILED' : 'CRAFT COMPLETE'}
+          message={
+            craftResult.failed
               ? craftResult.materialsLost
                 ? `${craftResult.recipeName || 'Craft'} failed. Materials were consumed.`
                 : `${craftResult.recipeName || 'Craft'} failed. Materials were preserved.`
               : `${craftResult.recipeName || 'Craft'} finished with ${craftResult.quality || 'completed'} quality.`
-            : undefined
-        }
-        secondaryAction={
-          craftResult?.canReplay && replayRecipe ? (
-            <Button
-              size="lg"
-              type="button"
-              disabled={loadingRecipe === replayRecipe.id || completingCraft}
-              aria-busy={loadingRecipe === replayRecipe.id}
-              onClick={() => void handleReplayCraft()}
-            >
-              {loadingRecipe === replayRecipe.id
-                ? 'Preparing…'
-                : replayMultiplier > 1
-                  ? `Play Again ×${replayMultiplier}`
-                  : 'Play Again'}
-            </Button>
-          ) : undefined
-        }
-      />
+          }
+          secondaryAction={
+            craftResult.canReplay && replayRecipe ? (
+              <Button
+                size="lg"
+                type="button"
+                disabled={loadingRecipe === replayRecipe.id || completingCraft}
+                aria-busy={loadingRecipe === replayRecipe.id}
+                onClick={() => void handleReplayCraft()}
+              >
+                {loadingRecipe === replayRecipe.id
+                  ? 'Preparing…'
+                  : replayMultiplier > 1
+                    ? `Play Again ×${replayMultiplier}`
+                    : 'Play Again'}
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
 
       <div
         className="min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 pt-4 pb-6 md:px-6"
@@ -2123,7 +2117,7 @@ export function ArtisanPanel({
                     key={recipe.id}
                     data-scroll-anchor={recipe.id}
                     className={cn(
-                      'relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border bg-game-surface p-4',
+                      'relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border bg-game-surface p-4 [content-visibility:auto] [contain-intrinsic-size:auto_104px] focus-within:[content-visibility:visible]',
                       state.canCraft
                         ? 'border-game-clay/45'
                         : 'border-game-card-border',

@@ -49,6 +49,22 @@ export function isResearchTmUnlocked(
   return researchLevel >= unlock.level || (inventory[unlock.itemId] || 0) > 0
 }
 
+export const RESEARCH_LEVEL_THRESHOLDS = [0, 10, 50, 150, 350, 1000]
+
+export const MAX_RESEARCH_LEVEL = 5
+
+export function getMaxResearchLevelForXp(xp: number): number {
+  let level = 0
+  for (let i = 1; i < RESEARCH_LEVEL_THRESHOLDS.length; i++) {
+    if (xp >= RESEARCH_LEVEL_THRESHOLDS[i]) {
+      level = i
+    } else {
+      break
+    }
+  }
+  return level
+}
+
 export function hasPendingResearchTmUnlock(
   formId: string | number,
   researchLevel: number,

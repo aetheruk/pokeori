@@ -3,8 +3,8 @@
 import { settleCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { applyCatchStreakXp, getCatchStreakItemRerolls, isCatchStreakMilestone } from '@/utilities/pokemon/catch-streak'
 import { redis } from '@/utilities/redis'
-import { locations, type LocationReward } from '@/data/locations'
-import { items } from '@/data/items'
+import { getLocationById, type LocationReward } from '@/data/locations'
+import { getItemById } from '@/data/items'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { generateNamedPokemonStats, NAMED_POKEMON_LOCKS } from '@/utilities/pokemon/named-pokemon'
 import { headers } from 'next/headers'
@@ -266,7 +266,8 @@ export async function attemptCapture(
         >)
 
     // Validate ball
-    const ball = items.find((i) => i.id === ballItemId && i.category === 'ball')
+    const candidateBall = getItemById(ballItemId)
+    const ball = candidateBall?.category === 'ball' ? candidateBall : undefined
     if (!ball) return { success: false, message: 'Invalid ball' }
     if (isSafari && ballItemId !== SAFARI_BALL_ID) {
       return {
@@ -392,7 +393,7 @@ export async function attemptCapture(
       getStoredEncounterAbility(state) ||
       (activeAbilityId ? ABILITIES[activeAbilityId] : undefined)
 
-    const location = state.locationSnapshot || locations.find((l) => l.id === state.locationId)
+    const location = state.locationSnapshot || getLocationById(state.locationId)
     const rewardRequirementContext = {
       category: location?.category,
       subCategory: location?.subCategory,
@@ -1064,7 +1065,7 @@ export async function attemptCapture(
     if (milestone) {
       rewardsToGrant.push(...getCatchStreakItemRerolls(
         [...authoredRewards, ...rollCommonCatchLoot()],
-        (id) => items.find((item) => item.id === id),
+        (id) => getItemById(id),
       ))
     }
     rewardsToGrant.push(
@@ -1140,7 +1141,7 @@ export async function attemptCapture(
         currentInventory[location.requiredItem!.id] = item - 1
         await setUserInventoryMap(payload as any, user.id, currentInventory)
         affectedItemIds.push(location.requiredItem!.id)
-        const itemDef = items.find((i) => i.id === location.requiredItem!.id)
+        const itemDef = getItemById(location.requiredItem!.id)
         const itemName = itemDef?.name || location.requiredItem!.id
         messages.push(`Your ${itemName} disappears!`)
       }

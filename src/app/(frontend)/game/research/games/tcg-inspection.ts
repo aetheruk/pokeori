@@ -1,6 +1,6 @@
 'use server'
 
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { TcgInspectionGameSettings } from '@/data/games/tcg-inspection/types'
 import { getUser, getGameActivityStateForUser } from '@/app/(frontend)/game/_shared/activity-actions'
 import { acquireActionLock, checkActionRateLimit, getIdempotentResult, releaseActionLock } from '@/utilities/game-integrity'
@@ -28,7 +28,7 @@ export async function submitTcgInspectionAnswer(input: {
     if (repeated) return repeated
     const state = await getGameActivityStateForUser(user.id, 'game')
     if (!state || state.encounterId !== input.encounterId || state.startTime !== input.startTime) return { success: false, error: 'Inspection session changed. Reopen the game.' }
-    const encounter = allGames.find((game) => game.id === state.encounterId)
+    const encounter = getGameById(state.encounterId)
     if (encounter?.gameType !== 'tcg-inspection' || state.roundData?.kind !== 'tcg-inspection') return { success: false, error: 'Invalid inspection session' }
     const round = state.roundData as InspectionRound
     if (round.revision !== input.revision) return { success: false, error: 'This inspection has changed. Reopen the game to continue.' }

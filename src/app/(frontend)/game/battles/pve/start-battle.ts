@@ -10,8 +10,7 @@ import { chooseRoamingLegendary, getRoamingCandidates, getRoamingGateConditions 
 import configPromise from '@payload-config'
 import { redis } from '@/utilities/redis'
 import { revalidatePath } from 'next/cache'
-import { battles } from '@/data/battles'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import { isEncounterSpawnItem, isTypeLureItem } from '@/data/items/types'
 import { resolveBattleMusic } from '@/utilities/battle/music'
 import { getEffectiveContent } from '@/utilities/events/server'
@@ -205,7 +204,7 @@ async function startResolvedBattle(
         error: 'Encounter items are only available in standard wild battles.',
       }
     }
-    const encounterItem = items.find((entry) => entry.id === encounterItemId)
+    const encounterItem = getItemById(encounterItemId)
     if (!encounterItem || !isEncounterSpawnItem(encounterItem)) {
       return { success: false, error: 'Invalid encounter item.' }
     }
@@ -544,7 +543,7 @@ export async function startBattleFromConfig(
         }
       : undefined
   const selectedEncounterItem = options.encounterItemId
-    ? items.find((entry) => entry.id === options.encounterItemId)
+    ? getItemById(options.encounterItemId)
     : undefined
   if (
     options.encounterItemId &&

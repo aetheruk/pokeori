@@ -1,5 +1,20 @@
-import { authoredPokemonResearchLevelRewards, getPokemonResearchLevelTmUnlocks, type PokemonResearchLevelItemRewardConfig } from './tm-progress'
-export { getPokemonResearchLevelTmUnlocks, hasPendingResearchTmUnlock, isResearchTmUnlocked, type PokemonResearchLevelItemRewardConfig } from './tm-progress'
+import {
+  authoredPokemonResearchLevelRewards,
+  getMaxResearchLevelForXp,
+  getPokemonResearchLevelTmUnlocks,
+  MAX_RESEARCH_LEVEL,
+  RESEARCH_LEVEL_THRESHOLDS,
+  type PokemonResearchLevelItemRewardConfig,
+} from './tm-progress'
+export {
+  getMaxResearchLevelForXp,
+  getPokemonResearchLevelTmUnlocks,
+  hasPendingResearchTmUnlock,
+  isResearchTmUnlocked,
+  MAX_RESEARCH_LEVEL,
+  RESEARCH_LEVEL_THRESHOLDS,
+  type PokemonResearchLevelItemRewardConfig,
+} from './tm-progress'
 import { getItemById } from '@/data/items'
 import { getMove } from '@/data/moves'
 import type { Reward } from '@/data/types'
@@ -10,12 +25,6 @@ import type { Reward } from '@/data/types'
  * Every Pokemon form has its own research XP and level (0-5).
  * Pokemon research levels are granted automatically when XP crosses a threshold.
  */
-
-// XP thresholds to reach each research level
-// Level 0 = default, Level 1 = 10 XP, etc.
-export const RESEARCH_LEVEL_THRESHOLDS = [0, 10, 50, 150, 350, 1000]
-
-export const MAX_RESEARCH_LEVEL = 5
 
 export const RESEARCH_LEVEL_REWARDS: Record<number, string> = {
   1: 'Battle Moves & Held Items!',
@@ -169,18 +178,6 @@ export const RESEARCH_XP_PER_ENCOUNTER = { min: 3, max: 5 }
  * Get the research level achievable given current XP (not yet claimed).
  * This tells us the max level the player COULD level up to.
  */
-export function getMaxResearchLevelForXp(xp: number): number {
-  let level = 0
-  for (let i = 1; i < RESEARCH_LEVEL_THRESHOLDS.length; i++) {
-    if (xp >= RESEARCH_LEVEL_THRESHOLDS[i]) {
-      level = i
-    } else {
-      break
-    }
-  }
-  return level
-}
-
 /**
  * Get XP threshold required for a specific research level
  */

@@ -5,11 +5,11 @@ import { getRoamingRegion, ROAMING_ROLL_MAX } from '@/data/roaming-legendaries'
 import { chooseRoamingLegendary, getRoamingCandidates } from '@/utilities/pokemon/roaming-legendaries'
 import { redis } from '@/utilities/redis'
 import {
-  locations,
+  getLocationById,
   type LocationEncounter,
   type LocationReward,
 } from '@/data/locations'
-import { items } from '@/data/items'
+import { getItemById } from '@/data/items'
 import {
   isCatchEncounterSpawnItem,
   isRepelItemId,
@@ -195,11 +195,10 @@ export async function startEncounter(
     const startResultKey = `encounter:start:result:${user.id}:${locationId}:${consumedKey}:${encounterItemKey}:${gridAdventureObjectKey}`
 
     const encounterId = `encounter:${user.id}`
-    const activeEncounterState = (await redis.get(
-      encounterId,
-    )) as EncounterState | null
-
-    const cachedStartResult = await getIdempotentResult<any>(startResultKey)
+    const [activeEncounterState, cachedStartResult] = await Promise.all([
+      redis.get<EncounterState>(encounterId),
+      getIdempotentResult<any>(startResultKey),
+    ])
     if (cachedStartResult?.roamingSnap && (!activeEncounterState || activeEncounterState.expiry <= Date.now())) {
       const { getGameActivityStateForUser } = await import('@/app/(frontend)/game/_shared/activity-actions')
       const activeSnap = await getGameActivityStateForUser(user.id, 'game')
@@ -246,12 +245,11 @@ export async function startEncounter(
       gridAdventurePlacement = authoredTarget.placement
       gridAdventureContext = authoredTarget.context
     }
-    if (encounterItemId && !items.some((item) => item.id === encounterItemId && isCatchEncounterSpawnItem(item))) {
-      throw new Error('Invalid encounter item')
-    }
     if (encounterItemId) {
-      const encounterItem = items.find((item) => item.id === encounterItemId)
-      if (!encounterItem) throw new Error('Invalid encounter item')
+      const encounterItem = getItemById(encounterItemId)
+      if (!encounterItem || !isCatchEncounterSpawnItem(encounterItem)) {
+        throw new Error('Invalid encounter item')
+      }
       if (
         location.encounterMode === 'safari' ||
         location.specialEncounter ||
@@ -264,16 +262,16 @@ export async function startEncounter(
       const itemLockReason = getItemSkillLockReason(encounterItem, user.skills)
       if (itemLockReason) throw new Error(itemLockReason)
     }
-    const chronicleContext = await getActiveChronicleContext({
-      userId: user.id,
-      activityType: 'location',
-      activityId: location.id,
-    })
-
-    const activeExpedition =
+    const [chronicleContext, activeExpedition] = await Promise.all([
+      getActiveChronicleContext({
+        userId: user.id,
+        activityType: 'location',
+        activityId: location.id,
+      }),
       location.encounterMode === 'safari'
-        ? await getActiveExpeditionForUser(user.id)
-        : null
+        ? getActiveExpeditionForUser(user.id)
+        : Promise.resolve(null),
+    ])
     const activeExpeditionStep =
       activeExpedition?.status === 'active'
         ? activeExpedition.steps[activeExpedition.currentStepIndex]
@@ -729,7 +727,7 @@ export async function startEncounter(
     }
 
     const selectedEncounterItem = encounterItemId
-      ? items.find((item) => item.id === encounterItemId)
+      ? getItemById(encounterItemId)
       : undefined
     // Repels adjust the selected Pokemon's level rather than its selection odds.
     let selectedEncounter = rollLuredEncounter(
@@ -1028,7 +1026,7 @@ export async function startEncounter(
           inventoryMap[itemId] = qty - 1
           updates.inventory = inventoryMap
 
-          const itemDef = items.find((i) => i.id === itemId)
+          const itemDef = getItemById(itemId)
           const itemName = itemDef?.name || itemId
           breakMessage = `Your ${itemName} disappears as you enter ${location.name}`
         }
@@ -1205,7 +1203,9 @@ export const getEncounter = cache(async () => {
   )
 
   let isEligibleForReplay = !!state.rockSmashGameId
-  const location = (state.locationSnapshot as any)?.eventContexts?.length ? await getEffectiveContent('location', state.locationId, user) : state.locationSnapshot || locations.find((l) => l.id === state.locationId)
+  const location = (state.locationSnapshot as any)?.eventContexts?.length
+    ? await getEffectiveContent('location', state.locationId, user)
+    : state.locationSnapshot || getLocationById(state.locationId)
   if (location && !state.locationId.startsWith(FIELD_RESEARCH_SNAP_CATCH_PREFIX) && !state.rockSmashGameId && !state.chronicle && !state.alphaBattleId) {
     isEligibleForReplay = await isActivityEligibleForReplay(
       user as User,
@@ -1213,6 +1213,18 @@ export const getEncounter = cache(async () => {
       'location',
     )
   }
+
+  const locationMeta = location
+    ? {
+        id: location.id,
+        name: location.name,
+        category: location.category,
+        subCategory: location.subCategory,
+        music: location.music,
+        background: location.background,
+        levelRange: location.levelRange,
+      }
+    : null
 
   return {
     gridAdventureContext: state.gridAdventureContext,
@@ -1240,6 +1252,7 @@ export const getEncounter = cache(async () => {
     inventory: inventoryArray,
     locationId: state.locationId,
     locationSnapshot: state.locationSnapshot,
+    locationMeta,
     rockSmashGameId: state.rockSmashGameId,
     background: (state as any).background, // From fishing or location encounter
     encounterLevel: state.level,

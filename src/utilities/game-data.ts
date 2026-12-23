@@ -122,7 +122,7 @@ export async function getGameUserData(
   }
 
   const loadStoryTasks = async () => {
-    if (shouldFetch('completedTasks')) return []
+    if (!shouldFetch('storyState') || shouldFetch('completedTasks')) return []
     return getStoryTaskRowsForUser(payload, user.id, options.req ? requestOptions : undefined)
   }
 
@@ -288,11 +288,14 @@ export async function getGameUserData(
         loadRival(),
         loadOrdinaryEggCount(),
       ])
-  const storyState = deriveStoryStateFromTasks(
-    (userState.completedTasks ?? storyTaskRows).map((row) => ({
-      taskId: String(row.taskId),
-    })),
-  )
+  const storyState =
+    shouldFetch('storyState') || shouldFetch('completedTasks')
+      ? deriveStoryStateFromTasks(
+          (userState.completedTasks ?? storyTaskRows).map((row) => ({
+            taskId: String(row.taskId),
+          })),
+        )
+      : undefined
 
   const slimUser = toSlimUser(user)
   if (weatherState) {

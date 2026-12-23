@@ -89,11 +89,11 @@ describe('scoped game snapshot loading', () => {
     expect(probe.calls.every((call) => call.req === req)).toBe(true)
   })
 
-  test('narrow scopes still load story gates without exposing full tasks', async () => {
+  test('narrow scopes requesting storyState load story gates without exposing full tasks', async () => {
     const probe = databaseProbe()
     const result = await getGameUserData(
       { id: 'player' } as any,
-      ['inventory'],
+      ['inventory', 'storyState'],
       { payload: probe.payload as any },
     )
     expect(result.storyState?.saffronTakeover).toBe(true)
@@ -101,5 +101,19 @@ describe('scoped game snapshot loading', () => {
     expect(
       probe.calls.filter((call) => call.collection === 'user-task-progress'),
     ).toHaveLength(1)
+  })
+
+  test('delta domain reads without storyState or completedTasks skip user-task-progress queries', async () => {
+    const probe = databaseProbe()
+    const result = await getGameUserData(
+      { id: 'player' } as any,
+      ['inventory'],
+      { payload: probe.payload as any },
+    )
+    expect(result.storyState).toBeUndefined()
+    expect(result.completedTasks).toBeUndefined()
+    expect(
+      probe.calls.filter((call) => call.collection === 'user-task-progress'),
+    ).toHaveLength(0)
   })
 })

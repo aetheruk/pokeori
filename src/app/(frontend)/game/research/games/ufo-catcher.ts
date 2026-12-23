@@ -9,7 +9,7 @@ import {
   setGameActivityStateForUser,
   type GameActivityState,
 } from '@/app/(frontend)/game/_shared/activity-actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type {
   UfoCatcherGameConfig,
   UfoCatcherPublicAttempt,
@@ -87,7 +87,7 @@ function getCurrencyBalance(user: any, currencyType: string) {
 }
 
 function getEncounter(encounterId: string) {
-  const encounter = allGames.find((entry) => entry.id === encounterId)
+  const encounter = getGameById(encounterId)
   return encounter?.gameType === 'ufo-catcher'
     ? (encounter as unknown as UfoCatcherGameConfig)
     : null

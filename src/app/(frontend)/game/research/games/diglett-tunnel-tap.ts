@@ -1,6 +1,6 @@
 'use server'
 
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { DiglettTunnelTapSettings } from '@/data/games/diglett-tunnel-tap/types'
 import { getUser, getGameActivityStateForUser } from '@/app/(frontend)/game/_shared/activity-actions'
 import { acquireActionLock, checkActionRateLimit, getIdempotentResult, releaseActionLock } from '@/utilities/game-integrity'
@@ -28,7 +28,7 @@ export async function submitDiglettTap(input: {
     if (repeated) return repeated
     const state = await getGameActivityStateForUser(user.id, 'game')
     if (!state || state.encounterId !== input.encounterId || state.startTime !== input.startTime) return { success: false, error: 'Tunnel session changed. Reopen the game.' }
-    const encounter = allGames.find((game) => game.id === state.encounterId)
+    const encounter = getGameById(state.encounterId)
     if (encounter?.gameType !== 'diglett-tunnel-tap' || state.roundData?.kind !== 'diglett-tunnel-tap') return { success: false, error: 'Invalid tunnel session' }
     const round = state.roundData as DiglettRound
     if (round.revision !== input.revision) return { success: false, error: 'This tunnel has changed. Reopen the game to continue.' }

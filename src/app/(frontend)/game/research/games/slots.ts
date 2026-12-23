@@ -1,7 +1,7 @@
 'use server'
 
 import { redis } from '@/utilities/redis'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -65,7 +65,7 @@ export async function spinSlotMachine(clientActionId: string, betAmount?: number
         return { success: false, error: 'Session expired' }
       }
 
-      const encounter = allGames.find((e) => e.id === state.encounterId)
+      const encounter = getGameById(state.encounterId)
       if (encounter?.gameType !== 'slots') {
         return { success: false, error: 'Invalid game type' }
       }

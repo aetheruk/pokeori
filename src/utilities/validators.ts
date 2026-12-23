@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TRAINER_GENDERS } from './trainer-appearance'
+import { TRAINER_GENDERS } from './trainer-gender'
 
 // User update validation schema
 export const UpdateUserSchema = z.object({

@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { getUser, isGridAdventureActivityContextActive, type GameActivityState } from '@/app/(frontend)/game/_shared/activity-actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { CoinPusherSettings } from '@/data/games/coin-pusher/types'
 import { acquireActionLock, checkActionRateLimit, releaseActionLock } from '@/utilities/game-integrity'
 import { createEconomyRequestId, getEconomyActionErrorMessage, getEconomyActionResult, runEconomyAction } from '@/utilities/economy/transactions'
@@ -80,7 +80,7 @@ export async function advanceCoinPusherGame(input: {
     if (!state || state.encounterId !== input.encounterId || state.expiry <= Date.now() || !state.coinPusherSession) {
       return { success: false as const, error: 'This game session has expired.' }
     }
-    const encounter = state.eventConfigSnapshot || allGames.find((game) => game.id === input.encounterId)
+    const encounter = state.eventConfigSnapshot || getGameById(input.encounterId)
     if (encounter?.gameType !== 'coin-pusher') return { success: false as const, error: 'Invalid game.' }
     if (encounter.gridAdventureOnly && !(await isGridAdventureActivityContextActive(user.id, state.encounterId, state.gridAdventureContext))) {
       return { success: false as const, error: 'This machine is no longer part of the active adventure.' }

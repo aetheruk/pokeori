@@ -36,6 +36,8 @@ import { SectionDivider } from '@/components/ui/section-divider'
 import { type TcgSetSummary, tcgSetSummaries } from '@/data/tcg/summaries'
 import type { TcgCard, TcgSet } from '@/data/tcg/types'
 import { useGameUserData } from '@/hooks/useGameUserData'
+import { useMenuScroll } from '@/hooks/use-menu-session'
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useTCG } from '@/hooks/useTCG'
 import { APP_VERSION } from '@/utilities/app-version'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
@@ -107,11 +109,15 @@ type CatalogResponse<T> = {
 
 export default function TcgExplorerPage({
   initialScope,
+  requestedSeries,
+  requestedSetId,
   initialFilters,
   initialCatalog = null,
   actions = defaultActions,
 }: {
-  initialScope: CarddexScope
+  initialScope?: CarddexScope
+  requestedSeries?: string
+  requestedSetId?: string
   initialFilters: CarddexViewFilters
   initialCatalog?: TcgCatalogPage | null
   actions?: TcgExplorerActions
@@ -123,9 +129,32 @@ export default function TcgExplorerPage({
     refreshCollection,
   } = useTCG()
   const gameData = useGameUserData()
+  const inventory = useMemo(
+    () =>
+      Object.fromEntries(
+        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
+      ),
+    [gameData?.inventory],
+  )
+  const sets = useMemo(() => {
+    if (!gameData) return []
+    return sortTcgSetsByReleaseDate(
+      tcgSetSummaries.filter((set) => (inventory[`binder-${set.id}`] || 0) > 0),
+    )
+  }, [gameData, inventory])
 
-  const [scope, setScope] = useState<CarddexScope>(initialScope)
+  const [scope, setScope] = useState<CarddexScope>(
+    () =>
+      initialScope ??
+      resolveCarddexScope({
+        sets,
+        requestedSeries,
+        requestedSetId,
+      }),
+  )
   const [filters, setFilters] = useState<CarddexViewFilters>(initialFilters)
+  const scrollContainerRef = useMenuScroll('carddex', scope.series, scope.setId)
+  const scrollGuard = useScrollClickGuard()
   const [filtersExpanded, setFiltersExpanded] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [selectedCard, setSelectedCard] = useState<{
@@ -156,20 +185,15 @@ export default function TcgExplorerPage({
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialCatalog?.nextCursor || null,
   )
-  const [catalogLoading, setCatalogLoading] = useState(false)
+  const [catalogLoading, setCatalogLoading] = useState(
+    () => !initialCatalog && sets.length > 0,
+  )
   const [catalogError, setCatalogError] = useState(false)
   const loadingMoreRef = useRef(false)
   const catalogRequestRef = useRef(0)
   const previousCatalogUrlRef = useRef<string | null>(null)
   const skipInitialFetchRef = useRef(Boolean(initialCatalog))
   const deferredSearch = useDeferredValue(filters.query.trim())
-  const inventory = useMemo(
-    () =>
-      Object.fromEntries(
-        (gameData?.inventory || []).map((item) => [item.itemId, item.quantity]),
-      ),
-    [gameData?.inventory],
-  )
   const hasDeckBox = (inventory['deck-box'] || 0) > 0
   const hasCardCrystalizer = (inventory[CARD_CRYSTALIZER_ITEM_ID] || 0) > 0
   const undergroundSocietyRank = Number(
@@ -183,13 +207,6 @@ export default function TcgExplorerPage({
     threshold: 0,
     rootMargin: '200px',
   })
-
-  const sets = useMemo(() => {
-    if (!gameData) return []
-    return sortTcgSetsByReleaseDate(
-      tcgSetSummaries.filter((set) => (inventory[`binder-${set.id}`] || 0) > 0),
-    )
-  }, [gameData, inventory])
 
   useEffect(() => {
     const resolved = resolveCarddexScope({
@@ -677,7 +694,11 @@ export default function TcgExplorerPage({
         </div>
       </DexFilterBar>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 md:px-6">
+      <div
+        ref={scrollContainerRef}
+        {...scrollGuard}
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 md:px-6"
+      >
         <div className="mb-4 mt-5">
           <SectionDivider className="mb-0 flex-1">
             {scopeTitle}
@@ -1448,7 +1469,7 @@ const TcgCardItem = memo(function TcgCardItem({
         number: card.number,
         slot,
       })}
-      className={`game-focus-ring relative aspect-[240/330] w-full overflow-hidden rounded-sm border border-transparent transition-colors ${
+      className={`game-focus-ring relative aspect-[240/330] w-full select-none overflow-hidden rounded-sm border border-transparent touch-manipulation [content-visibility:auto] focus-within:[content-visibility:visible] transition-colors ${
         isOwned
           ? 'cursor-pointer hover:border-game-moss/45'
           : 'cursor-default opacity-60 grayscale'

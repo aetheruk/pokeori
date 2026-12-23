@@ -56,11 +56,10 @@ import { BattleExpeditionProgressIcon } from './battle-expedition-progress-icon'
 import { TaskExitDialog } from '@/components/game/task-exit-dialog'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useGameActions } from '@/context/UserContext'
-import { getBattleById } from '@/data/battles'
 import { getMove } from '@/data/moves'
+import type { TaskIcon } from '@/data/tasks/types'
 import type { TcgCard } from '@/data/tcg/types'
 import { getIcon } from '@/data/user/icons'
-import { getTrainerBattleResultDialogue } from '@/data/battles/trainer-result-dialogue'
 import { useBattleManager } from '@/utilities/battle/engine/useBattleManager'
 import { needsPlayerLeadSelection } from '@/utilities/battle/switching'
 import { isGridExploreReturnPath } from '@/utilities/games/grid-explore-return'
@@ -69,8 +68,17 @@ import { BattleActionMenu } from './battle-action-menu'
 import { type BattleContextType, BattleProvider } from './battle-context'
 import { BattleScene } from './battle-scene'
 
+export interface BattleResultMeta {
+  battleId: string
+  icon?: TaskIcon
+  dynamicOpponent?: string
+  winMessage?: string
+  loseMessage?: string
+}
+
 interface BattleInterfaceProps {
   initialState: BattleState
+  initialBattleMeta?: BattleResultMeta
 }
 
 type PendingBattleAction = {
@@ -142,7 +150,10 @@ class CardRevealErrorBoundary extends Component<
   }
 }
 
-export function BattleInterface({ initialState }: BattleInterfaceProps) {
+export function BattleInterface({
+  initialState,
+  initialBattleMeta,
+}: BattleInterfaceProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const returnTo = searchParams.get('returnTo')
@@ -201,33 +212,33 @@ export function BattleInterface({ initialState }: BattleInterfaceProps) {
     useState<PendingBattleAction | null>(null)
   const actionTokenRef = useRef(0)
   const isMountedRef = useRef(true)
-  const resultBattleConfig = useMemo(
-    () =>
-      battleState.dynamicBattleConfig || getBattleById(battleState.battleId),
-    [battleState.battleId, battleState.dynamicBattleConfig],
-  )
+  const matchingInitialMeta =
+    initialBattleMeta?.battleId === battleState.battleId
+      ? initialBattleMeta
+      : undefined
+  const dynamicConfig = battleState.dynamicBattleConfig
   const resultIcon = useMemo(() => {
-    if (resultBattleConfig?.dynamicOpponent === 'rival') {
+    const dynamicOpponent =
+      dynamicConfig?.dynamicOpponent ?? matchingInitialMeta?.dynamicOpponent
+    if (dynamicOpponent === 'rival') {
       const rivalIconId = battleState.enemyTrainer?.icon
       const rivalIcon = rivalIconId ? getIcon(rivalIconId)?.icon : undefined
       if (rivalIcon) return rivalIcon
     }
 
-    return resultBattleConfig?.icon
-  }, [battleState.enemyTrainer?.icon, resultBattleConfig])
-  const trainerResultDialogue = useMemo(
-    () =>
-      getTrainerBattleResultDialogue(
-        resultBattleConfig,
-        battleState.enemyName,
-      ),
-    [battleState.enemyName, resultBattleConfig],
-  )
+    return dynamicConfig?.icon ?? matchingInitialMeta?.icon
+  }, [
+    battleState.enemyTrainer?.icon,
+    dynamicConfig?.dynamicOpponent,
+    dynamicConfig?.icon,
+    matchingInitialMeta?.dynamicOpponent,
+    matchingInitialMeta?.icon,
+  ])
   const trainerResultMessage =
     battleState.status === 'won'
-      ? trainerResultDialogue.winMessage
+      ? (dynamicConfig?.winMessage ?? matchingInitialMeta?.winMessage)
       : battleState.status === 'lost'
-        ? trainerResultDialogue.loseMessage
+        ? (dynamicConfig?.loseMessage ?? matchingInitialMeta?.loseMessage)
         : undefined
 
   const { playSfx, playMusic, stopMusic } = useAudioActions()

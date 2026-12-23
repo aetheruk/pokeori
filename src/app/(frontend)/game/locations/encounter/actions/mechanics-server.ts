@@ -2,7 +2,7 @@ import 'server-only'
 
 import { redis } from '@/utilities/redis'
 import type { LocationReward } from '@/data/locations'
-import { items } from '@/data/items'
+import { getItemById, items } from '@/data/items'
 import {
   getEncounterSecondChanceModifier,
   getTypeLureAnswerEquivalent,
@@ -532,7 +532,7 @@ export async function useEncounterItem(itemId: string, clientActionId?: string) 
         return { success: false, error: "You don't have that item!" }
       }
 
-      const itemDef = items.find((i) => i.id === itemId)
+      const itemDef = getItemById(itemId)
       if (
         !itemDef ||
         (!isMidEncounterUsableItem(itemDef) && !isPreEncounterOnlyItem(itemDef))
