@@ -3,10 +3,10 @@
 import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-session'
 
-import { CircleHelp, Search, Sparkles, X } from 'lucide-react'
+import { CircleHelp, Loader2, Search, Sparkles, X } from 'lucide-react'
 import Image from 'next/image'
 import type { CSSProperties } from 'react'
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { List, type RowComponentProps, useDynamicRowHeight } from 'react-window'
 import {
   DexCountSummary,
@@ -23,36 +23,35 @@ import { activityCardRibbon } from '@/components/game/shared/activity-card-style
 import { useUser } from '@/context/UserContext'
 import { usePokedex } from '@/hooks/usePokedex'
 import { cn } from '@/lib/utils'
-import {
-  type AbilityDexEntry,
-  type AbilityDexLearner,
-  ALL_ABILITY_DEX_ENTRIES,
-  getAbilityDexPartnerEffectLines,
-  getAbilityLearnersForAbility,
-} from '@/utilities/pokemon/abilitydex'
-import { getAbilityDexDisplayEntries } from '@/utilities/pokemon/abilitydex-view'
-import {
-  getPokemonImageUrl,
-  getPokemonSpecies,
-} from '@/utilities/pokemon/pokedex'
-import { getPokemonPokedexBackground } from '@/utilities/pokemon/pokemon-background'
+import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 
-type PokedexProgressByForm = Record<
-  string,
-  { seen?: boolean | null; caught?: boolean | null }
->
+const LazyAbilityDexLearnerList = lazy(() =>
+  import('./_components/abilitydex-learner-list').then((module) => ({
+    default: module.AbilityDexLearnerList,
+  })),
+)
+
+export type AbilityDexSummaryEntry = {
+  abilityId: string
+  name: string
+  description: string
+  partnerEffects: Array<{ id: string; text: string }>
+  representativeFormId: string | null
+  cardBackground: string
+  panelBackground: string
+}
+
 type AbilityListData = {
-  abilities: AbilityDexEntry[]
+  abilities: AbilityDexSummaryEntry[]
   selectedAbilityId?: string
-  onSelect: (ability: AbilityDexEntry) => void
+  onSelect: (ability: AbilityDexSummaryEntry) => void
 }
 
-const UNIVERSAL_ABILITY_REPRESENTATIVE: AbilityDexLearner = {
-  speciesId: 132,
-  form: { id: '132', name: 'Ditto' },
-}
-
-export default function AbilityDexPage() {
+export default function AbilityDexPage({
+  entries,
+}: {
+  entries: AbilityDexSummaryEntry[]
+}) {
   const { gameData } = useUser()
   const { entriesByForm } = usePokedex()
   const [query, setQuery] = useMenuField<string>('abilitydex.query', '')
@@ -68,41 +67,35 @@ export default function AbilityDexPage() {
     [gameData?.abilityDex],
   )
   const knownAbilityCount = registeredAbilityIds.size
-  const displayedAbilities = useMemo(
-    () =>
-      getAbilityDexDisplayEntries({
-        entries: ALL_ABILITY_DEX_ENTRIES,
-        registeredAbilityIds,
-        query,
-      }),
-    [query, registeredAbilityIds],
-  )
+  const displayedAbilities = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase()
+    return entries
+      .filter(
+        (entry) =>
+          registeredAbilityIds.has(entry.abilityId) &&
+          (!normalizedQuery ||
+            entry.name.toLocaleLowerCase().includes(normalizedQuery)),
+      )
+      .sort(
+        (left, right) =>
+          left.name.localeCompare(right.name) ||
+          left.abilityId.localeCompare(right.abilityId),
+      )
+  }, [entries, query, registeredAbilityIds])
   const scrollClickGuard = useScrollClickGuard()
   const position = useVirtualMenu('abilitydex', query)
-  const selectedAbility = detail.id ? displayedAbilities.find(row => row.abilityId === detail.id) : null
+  const selectedAbility = detail.id
+    ? displayedAbilities.find((row) => row.abilityId === detail.id)
+    : null
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: 88,
     key: query,
   })
-  const selectedAbilityRepresentative = useMemo(
-    () =>
-      selectedAbility
-        ? getAbilityDexRepresentativeLearner(selectedAbility)
-        : null,
-    [selectedAbility],
-  )
-  const selectedAbilitySpecies = useMemo(
-    () =>
-      selectedAbilityRepresentative
-        ? getPokemonSpecies(selectedAbilityRepresentative.speciesId)
-        : undefined,
-    [selectedAbilityRepresentative],
-  )
 
   return (
     <DexPageShell
       title="AbilityDex"
-      subtitle={`${knownAbilityCount} of ${ALL_ABILITY_DEX_ENTRIES.length} registered`}
+      subtitle={`${knownAbilityCount} of ${entries.length} registered`}
     >
       <DexFilterBar
         label="Ability filters"
@@ -158,7 +151,8 @@ export default function AbilityDexPage() {
             rowProps={{
               abilities: displayedAbilities,
               selectedAbilityId: selectedAbility?.abilityId,
-              onSelect: (entry: AbilityDexEntry) => detail.open(entry.abilityId),
+              onSelect: (entry: AbilityDexSummaryEntry) =>
+                detail.open(entry.abilityId),
             }}
             rowKey={(index, data) => data.abilities[index]?.abilityId ?? index}
             overscanCount={6}
@@ -194,14 +188,14 @@ export default function AbilityDexPage() {
         onOpenChange={(open) => {
           if (!open) detail.close()
         }}
-        title={selectedAbility?.ability.name ?? 'AbilityDex'}
+        title={selectedAbility?.name ?? 'AbilityDex'}
         description="Ability field note and compatible Pokémon forms."
         icon={
-          selectedAbilityRepresentative ? (
+          selectedAbility?.representativeFormId ? (
             <TaskIconDisplay
               icon={{
                 type: 'pokemon',
-                id: selectedAbilityRepresentative.form.id,
+                id: selectedAbility.representativeFormId,
               }}
               className="h-20 w-20"
               normalizeVisibleBounds
@@ -212,9 +206,7 @@ export default function AbilityDexPage() {
           )
         }
         background={
-          selectedAbilitySpecies
-            ? getPokemonPokedexBackground(selectedAbilitySpecies)
-            : '/backgrounds/pokedex.avif'
+          selectedAbility?.panelBackground ?? '/backgrounds/pokedex.avif'
         }
         heroLabel="AbilityDex"
         desktopBreakpoint="lg"
@@ -225,10 +217,21 @@ export default function AbilityDexPage() {
           {selectedAbility ? (
             <>
               <AbilityDexSummary entry={selectedAbility} />
-              <AbilityDexLearnerList
-                ability={selectedAbility.ability}
-                entriesByForm={entriesByForm}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-8 text-game-muted">
+                    <Loader2
+                      className="size-6 animate-spin"
+                      aria-hidden="true"
+                    />
+                  </div>
+                }
+              >
+                <LazyAbilityDexLearnerList
+                  abilityId={selectedAbility.abilityId}
+                  entriesByForm={entriesByForm}
+                />
+              </Suspense>
             </>
           ) : null}
         </div>
@@ -264,22 +267,15 @@ function AbilityDexListItem({
   isSelected,
   onSelect,
 }: {
-  entry: AbilityDexEntry
+  entry: AbilityDexSummaryEntry
   isSelected: boolean
   onSelect: () => void
 }) {
-  const representative = getAbilityDexRepresentativeLearner(entry)
-  const cardBackground = getPokemonPokedexBackground(
-    representative
-      ? (getPokemonSpecies(representative.speciesId) ?? undefined)
-      : undefined,
-  )
-
   return (
     <button
       type="button"
       data-haptic-disabled="true"
-      aria-label={`View ${entry.ability.name}`}
+      aria-label={`View ${entry.name}`}
       aria-pressed={isSelected}
       onClick={onSelect}
       className={cn(
@@ -293,13 +289,13 @@ function AbilityDexListItem({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-65"
         style={{
-          backgroundImage: `linear-gradient(to left, rgba(239,228,207,0.97), rgba(239,228,207,0.68) 56%, rgba(23,39,51,0.12)), url(${cardBackground})`,
+          backgroundImage: `linear-gradient(to left, rgba(239,228,207,0.97), rgba(239,228,207,0.68) 56%, rgba(23,39,51,0.12)), url(${entry.cardBackground})`,
         }}
       />
       <div className="relative z-10 flex size-12 shrink-0 items-center justify-center">
-        {representative ? (
+        {entry.representativeFormId ? (
           <Image
-            src={getPokemonImageUrl(representative.form.id, 'sprite')}
+            src={getPokemonImageUrl(entry.representativeFormId, 'sprite')}
             alt=""
             fill
             sizes="48px"
@@ -316,36 +312,25 @@ function AbilityDexListItem({
           'relative z-10 ml-auto -mr-3 -mt-2.5 self-start bg-[#000] sm:-mr-4',
         )}
       >
-        {entry.ability.name}
+        {entry.name}
       </h2>
     </button>
   )
 }
 
-function getAbilityDexRepresentativeLearner(
-  entry: AbilityDexEntry,
-): AbilityDexLearner | null {
-  const { learners, allPokemon } = getAbilityLearnersForAbility(entry.ability)
-  if (allPokemon) return UNIVERSAL_ABILITY_REPRESENTATIVE
-  return learners[0] ?? null
-}
-
-function AbilityDexSummary({ entry }: { entry: AbilityDexEntry }) {
-  const ability = entry.ability
-  const partnerEffects = getAbilityDexPartnerEffectLines(ability)
-
+function AbilityDexSummary({ entry }: { entry: AbilityDexSummaryEntry }) {
   return (
     <>
       <article className="game-panel-raised min-w-0 p-4 sm:p-5">
         <p className="text-sm leading-relaxed text-game-ink">
-          {ability.description}
+          {entry.description}
         </p>
       </article>
 
-      {partnerEffects.length ? (
+      {entry.partnerEffects.length ? (
         <DexInspectorSection title="Partner effect">
           <ul className="space-y-2 rounded-md border border-game-moss/25 bg-game-moss/10 p-4">
-            {partnerEffects.map((effect) => (
+            {entry.partnerEffects.map((effect) => (
               <li
                 key={effect.id}
                 className="text-sm leading-relaxed text-game-moss-strong"
@@ -357,80 +342,5 @@ function AbilityDexSummary({ entry }: { entry: AbilityDexEntry }) {
         </DexInspectorSection>
       ) : null}
     </>
-  )
-}
-
-function AbilityDexLearnerList({
-  ability,
-  entriesByForm,
-}: {
-  ability: AbilityDexEntry['ability']
-  entriesByForm: PokedexProgressByForm
-}) {
-  const { learners, allPokemon } = useMemo(
-    () => getAbilityLearnersForAbility(ability),
-    [ability],
-  )
-
-  return (
-    <DexInspectorSection title="Supported forms">
-      {allPokemon ? (
-        <div className="game-panel p-4 text-sm leading-relaxed text-game-ink">
-          Any Pokémon can hold this ability.
-        </div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {learners.map((learner) => (
-            <AbilityDexLearnerRow
-              key={`${learner.speciesId}-${learner.form.id}`}
-              learner={learner}
-              progress={entriesByForm[learner.form.id]}
-            />
-          ))}
-        </ul>
-      )}
-    </DexInspectorSection>
-  )
-}
-
-function AbilityDexLearnerRow({
-  learner,
-  progress,
-}: {
-  learner: AbilityDexLearner
-  progress?: { seen?: boolean | null; caught?: boolean | null }
-}) {
-  const hasSeen = !!(progress?.seen || progress?.caught)
-  const hasCaught = !!progress?.caught
-
-  return (
-    <li className="game-panel flex min-h-16 items-center gap-3 p-2.5">
-      <div className="relative flex size-11 shrink-0 items-center justify-center">
-        {hasSeen ? (
-          <Image
-            src={getPokemonImageUrl(learner.form.id, 'sprite')}
-            alt=""
-            fill
-            sizes="44px"
-            className="object-contain"
-            style={{
-              filter: hasCaught ? undefined : 'grayscale(1) opacity(0.75)',
-            }}
-          />
-        ) : (
-          <CircleHelp className="size-5 text-game-muted" aria-hidden="true" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-game-ink">
-          {hasSeen
-            ? learner.form.name
-            : `Unknown Pokémon #${learner.speciesId}`}
-        </p>
-        <p className="mt-0.5 text-xs text-game-muted">
-          {hasCaught ? 'Caught' : hasSeen ? 'Observed' : 'Not observed'}
-        </p>
-      </div>
-    </li>
   )
 }

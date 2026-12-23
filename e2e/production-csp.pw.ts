@@ -19,7 +19,7 @@ test('isolated production player and admin pages hydrate under enforced CSP', as
     await auth.close()
     const routes = role === 'admin' ? ['/admin'] : [
       '/game/explore', '/game/pokemon', '/game/inventory', '/game/games/run',
-      '/game', '/game/artisan', '/game/dex', '/game/pokedex', '/game/movedex', '/game/abilitydex',
+      '/game', '/game/artisan', '/game/dex', '/game/pokedex', '/game/movedex', '/game/abilitydex', '/game/tcg',
     ]
     for (const route of routes) {
     const context = await browser.newContext()

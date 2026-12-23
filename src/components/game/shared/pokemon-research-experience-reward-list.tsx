@@ -6,10 +6,10 @@ import {
   getMaxResearchLevelForXp,
   getResearchXpForLevel,
   MAX_RESEARCH_LEVEL,
-} from '@/utilities/research/research-levels'
+} from '@/utilities/research/tm-progress'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { cn } from '@/lib/utils'
-import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
+import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 
 type PokemonResearchExperienceReward = NonNullable<
   RewardSummary['researchXp']

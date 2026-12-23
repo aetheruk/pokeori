@@ -53,6 +53,19 @@ export const RESEARCH_LEVEL_THRESHOLDS = [0, 10, 50, 150, 350, 1000]
 
 export const MAX_RESEARCH_LEVEL = 5
 
+export function getResearchXpForLevel(level: number): number {
+  if (level < 0 || level >= RESEARCH_LEVEL_THRESHOLDS.length) return Infinity
+  return RESEARCH_LEVEL_THRESHOLDS[level]
+}
+
+export const FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS = [
+  { level: 1, amount: 1 },
+  { level: 18, amount: 2 },
+  { level: 50, amount: 3 },
+  { level: 70, amount: 4 },
+  { level: 100, amount: 5 },
+] as const
+
 export function getMaxResearchLevelForXp(xp: number): number {
   let level = 0
   for (let i = 1; i < RESEARCH_LEVEL_THRESHOLDS.length; i++) {

@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation'
 import { isArcadeGameType } from '@/utilities/research/arcade-authority'
 import { GameClient } from './game-client'
 import { getBattleBetsState } from '@/app/(frontend)/game/games/battle-bets-actions'
-import { GameRouteDataBoundary } from '@/components/game/shared/GameRouteDataBoundary'
-import { allGames, type GameItem } from '@/data/games'
-import { getGameRouteData } from '@/utilities/game-route-data'
+import { GameDomainGate } from '@/components/game/shared/GameDomainGate'
+import { allGames, getGameById, type GameItem } from '@/data/games'
+import { checkUserAuth } from '@/utilities/auth/server-auth'
 import {
   getGameActivityRoute,
   getGameActivityRouteForId,
@@ -51,12 +51,12 @@ export default async function GamePage({
   }
 
   if (query.gridMinigame === '1') {
-    const [state, parentState, initialGameData] = await Promise.all([
+    const [state, parentState, authUser] = await Promise.all([
       getGridMinigameState(),
       getGridAdventureState(),
-      getGameRouteData('inventory'),
+      checkUserAuth(),
     ])
-    if (!initialGameData) redirect('/auth')
+    if (!authUser) redirect('/auth')
     if (!state || !parentState || !state.encounter) redirect('/game/explore')
     const parentEncounter = parentState.encounter
     if (
@@ -74,11 +74,7 @@ export default async function GamePage({
     }
     const returnTo = `/game/games/grid-puzzle?gridReturn=1&gameId=${encodeURIComponent(parentEncounter.id)}`
     return (
-      <GameRouteDataBoundary
-        scope="inventory"
-        initialGameData={initialGameData}
-        allowDuringTakeover
-      >
+      <GameDomainGate scope="inventory" skeleton="explore">
         <GameClient
           encounter={state.encounter}
           initialState={state}
@@ -86,16 +82,16 @@ export default async function GamePage({
           returnTo={returnTo}
           gridMinigame
         />
-      </GameRouteDataBoundary>
+      </GameDomainGate>
     )
   }
 
   if (query.gridAdventure === '1' || query.gridReturn === '1') {
-    const [state, initialGameData] = await Promise.all([
+    const [state, authUser] = await Promise.all([
       getGridAdventureState(),
-      getGameRouteData('inventory'),
+      checkUserAuth(),
     ])
-    if (!initialGameData) redirect('/auth')
+    if (!authUser) redirect('/auth')
     if (
       state?.encounter.gameType !== 'grid-puzzle' ||
       state.encounter.settings.variant !== 'rock-push' ||
@@ -105,27 +101,23 @@ export default async function GamePage({
       redirect('/game/explore')
     }
     return (
-      <GameRouteDataBoundary
-        scope="inventory"
-        initialGameData={initialGameData}
-        allowDuringTakeover
-      >
+      <GameDomainGate scope="inventory" skeleton="explore">
         <GameClient
           encounter={state.encounter}
           initialState={state}
           state={state}
         />
-      </GameRouteDataBoundary>
+      </GameDomainGate>
     )
   }
 
   if (query.gridActivity === '1') {
-    const [parentState, initialGameData, battleBetsState] = await Promise.all([
+    const [parentState, authUser, battleBetsState] = await Promise.all([
       getGridAdventureState(),
-      getGameRouteData('inventory'),
+      checkUserAuth(),
       gameType === 'battle-bets' ? getBattleBetsState() : Promise.resolve(null),
     ])
-    if (!initialGameData) redirect('/auth')
+    if (!authUser) redirect('/auth')
     const parentEncounter = parentState?.encounter
     const requestedTargetId =
       typeof query.gameId === 'string' ? query.gameId : undefined
@@ -158,22 +150,16 @@ export default async function GamePage({
     const returnTo = `/game/games/grid-puzzle?gridReturn=1&gameId=${encodeURIComponent(parentEncounter.id)}`
     if (gameType === 'battle-bets') {
       if (!battleBetsState) redirect('/game/explore')
-      const encounter = allGames.find(
-        (entry) => entry.id === battleBetsTargetId,
-      )
+      const encounter = getGameById(battleBetsTargetId)
       if (!encounter) redirect('/game/explore')
       return (
-        <GameRouteDataBoundary
-          scope="inventory"
-          initialGameData={initialGameData}
-          allowDuringTakeover
-        >
+        <GameDomainGate scope="inventory" skeleton="explore">
           <GameClient
             encounter={encounter}
             initialState={battleBetsState}
             returnTo={returnTo}
           />
-        </GameRouteDataBoundary>
+        </GameDomainGate>
       )
     }
     if (!childState) redirect('/game/explore')
@@ -186,11 +172,7 @@ export default async function GamePage({
       )
     }
     return (
-      <GameRouteDataBoundary
-        scope="inventory"
-        initialGameData={initialGameData}
-        allowDuringTakeover
-      >
+      <GameDomainGate scope="inventory" skeleton="explore">
         <GameClient
           key={`${encounter.id}:${childState.startTime}`}
           encounter={encounter}
@@ -198,37 +180,33 @@ export default async function GamePage({
           state={childState}
           returnTo={returnTo}
         />
-      </GameRouteDataBoundary>
+      </GameDomainGate>
     )
   }
 
   if (gameType === 'battle-bets') {
-    const [initialGameData, battleBetsState] = await Promise.all([
-      getGameRouteData('inventory'),
+    const [authUser, battleBetsState] = await Promise.all([
+      checkUserAuth(),
       getBattleBetsState(),
     ])
-    if (!initialGameData) redirect('/auth')
-    const encounter = (await import('@/data/games')).allGames.find(
+    if (!authUser) redirect('/auth')
+    const encounter = allGames.find(
       (entry) => entry.gameType === 'battle-bets',
     )
     if (!encounter || !battleBetsState) redirect('/game/explore')
     return (
-      <GameRouteDataBoundary
-        scope="inventory"
-        initialGameData={initialGameData}
-        allowDuringTakeover
-      >
+      <GameDomainGate scope="inventory" skeleton="explore">
         <GameClient encounter={encounter} initialState={battleBetsState} />
-      </GameRouteDataBoundary>
+      </GameDomainGate>
     )
   }
 
   const scope = isArcadeGameType(gameType) ? 'core' : 'inventory'
-  const [state, initialGameData] = await Promise.all([
+  const [state, authUser] = await Promise.all([
     getGameState(),
-    getGameRouteData(scope),
+    checkUserAuth(),
   ])
-  if (!initialGameData) redirect('/auth')
+  if (!authUser) redirect('/auth')
   if (!state) redirect('/game/explore')
   const gameState = state as GameStateWithEncounter
   const encounter = gameState.encounter as GameStateWithEncounter['encounter']
@@ -237,19 +215,14 @@ export default async function GamePage({
     getGameActivityRoute(encounter.gameType)
   if (gameType !== encounter.gameType) redirect(canonicalRoute)
 
-
   return (
-    <GameRouteDataBoundary
-      scope={scope}
-      initialGameData={initialGameData}
-      allowDuringTakeover
-    >
+    <GameDomainGate scope={scope} skeleton="explore">
       <GameClient
         key={`${encounter.id}:${gameState.startTime}`}
         encounter={encounter}
         initialState={gameState}
         state={gameState}
       />
-    </GameRouteDataBoundary>
+    </GameDomainGate>
   )
 }

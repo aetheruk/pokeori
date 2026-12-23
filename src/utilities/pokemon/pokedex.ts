@@ -4,26 +4,8 @@ import pokemonData, {
   type PokemonGender,
   type PokemonGrowthRate,
 } from '@/data/pokemon-data'
-import { getBundledPokemonSpriteUrl } from './local-sprites'
-
 export type { PokemonData, PokemonForm, PokemonGender, PokemonGrowthRate } from '@/data/pokemon-data'
-
-export type PokemonImageType = 'home' | 'sprite'
-
-export function getPokemonImageUrl(
-  formId: string | number,
-  type: PokemonImageType = 'home',
-  shiny = false,
-  genderOrFemale?: PokemonGender | boolean | null,
-): string {
-  return getBundledPokemonSpriteUrl({
-    formId,
-    family: type === 'home' ? 'home' : 'gen-v',
-    direction: 'front',
-    shiny,
-    female: genderOrFemale === true || genderOrFemale === 'female',
-  })
-}
+export { getPokemonImageUrl, type PokemonImageType } from './image-url'
 /**
  * Flattened Pokemon object with species data moved to top level
  */

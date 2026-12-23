@@ -50,7 +50,7 @@ import {
 import { TaskIcon } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { isPokemonTargetedInventoryItem } from '@/utilities/pokemon/item-target-check'
-import { RewardSummary } from '@/utilities/rewards/reward-logic'
+import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import {
   useAllBoosterPacks as applyAllBoosterPacks,
