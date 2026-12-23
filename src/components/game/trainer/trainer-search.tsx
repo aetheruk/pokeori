@@ -1,11 +1,12 @@
 'use client'
 
 import { useMenuScroll } from '@/hooks/use-menu-session'
-import { Loader2, Search, ShieldAlert, Users } from 'lucide-react'
+import { Loader2, ShieldAlert, Users } from 'lucide-react'
 import { useState } from 'react'
 import { searchTrainers } from '@/app/(frontend)/game/trainer/actions'
+import { GamePanelState } from '@/components/game/shared/GamePanelState'
+import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { TrainerModal } from './trainer-modal'
 import { TrainerRow } from './trainer-row'
@@ -40,7 +41,7 @@ export function TrainerSearch() {
       } else {
         setError(result.error || 'Search failed')
       }
-    } catch (err) {
+    } catch {
       setError('An error occurred during search sync.')
     } finally {
       setIsLoading(false)
@@ -48,25 +49,34 @@ export function TrainerSearch() {
   }
 
   return (
-    <div className="game-paper-first game-paper-background flex flex-col h-full overflow-hidden bg-game-canvas text-game-ink">
-      <div ref={menuScroll} className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6">
+    <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
+      <div
+        ref={menuScroll}
+        className="relative z-10 mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-6 overflow-y-auto px-4 py-5 md:px-6"
+      >
         <div className="space-y-3">
           <form onSubmit={handleSearch} className="relative">
-            <div className="flex gap-2 rounded-md border border-game-border bg-game-surface p-1.5 focus-within:border-game-moss/35">
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-game-muted transition-colors group-focus-within:text-game-moss" />
-                <Input
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <PremiumSearch
                   type="text"
                   placeholder="Trainer name"
+                  aria-label="Trainer name"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="h-11 w-full border-none bg-transparent pl-11 text-base font-medium text-game-ink placeholder:text-game-muted focus-visible:ring-0"
+                  showClear={Boolean(query)}
+                  onClear={() => {
+                    setQuery('')
+                    setError(null)
+                    setResults([])
+                  }}
                 />
               </div>
               <Button
                 type="submit"
                 disabled={isLoading || query.trim().length < 3}
                 aria-busy={isLoading}
+                className="h-11 shrink-0 px-5"
               >
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -82,51 +92,22 @@ export function TrainerSearch() {
         </div>
 
         {error && (
-          <div
-            className={
-              error === 'No trainers found.'
-                ? 'mx-auto flex max-w-xl flex-col items-center gap-3 rounded-md border border-dashed border-game-border-strong bg-game-canvas/60 px-4 py-10 text-center'
-                : 'flex flex-col items-center gap-3 rounded-md border border-game-danger/25 bg-game-danger/5 py-10'
-            }
-            role={error === 'No trainers found.' ? 'status' : 'alert'}
-            aria-live={error === 'No trainers found.' ? 'polite' : 'assertive'}
-          >
-            <div
-              className={
-                error === 'No trainers found.'
-                  ? 'game-icon-orb h-14 w-14 border-game-border text-game-muted'
-                  : 'game-icon-orb h-14 w-14 border-game-danger/25 text-game-danger'
-              }
-            >
-              {error === 'No trainers found.' ? (
-                <Users className="h-7 w-7" aria-hidden="true" />
+          <GamePanelState
+            variant={error === 'No trainers found.' ? 'empty' : 'error'}
+            description={error}
+            icon={
+              error === 'No trainers found.' ? (
+                <Users className="size-6" aria-hidden="true" />
               ) : (
-                <ShieldAlert
-                  className="h-7 w-7 text-game-danger"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-            <p
-              className={
-                error === 'No trainers found.'
-                  ? 'text-sm font-medium text-game-muted'
-                  : 'text-sm font-medium text-game-danger'
-              }
-            >
-              {error}
-            </p>
-          </div>
+                <ShieldAlert className="size-6" aria-hidden="true" />
+              )
+            }
+          />
         )}
 
         {results.length > 0 && (
-          <div className="space-y-4 animate-in fade-in duration-300">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-game-moss-strong" />
-              <SectionDivider variant="chip">
-                Results Found ({results.length})
-              </SectionDivider>
-            </div>
+          <div className="space-y-4">
+            <SectionDivider variant="chip">Search Results</SectionDivider>
             <div className="grid gap-3">
               {results.map((trainer) => (
                 <TrainerRow
@@ -140,7 +121,6 @@ export function TrainerSearch() {
         )}
       </div>
 
-      {/* Trainer Modal */}
       <TrainerModal
         trainer={selectedTrainer}
         open={!!selectedTrainer}

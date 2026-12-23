@@ -1,8 +1,8 @@
-import { ArrowLeftRight, Check, Search } from 'lucide-react'
+import { ArrowLeftRight, Check } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { cn } from '@/lib/utils'
 
@@ -121,20 +121,15 @@ export function EncounterItemPicker({
               </Button>
             ))}
           </fieldset>
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-3.5 size-4 text-game-muted"
-            />
-            <Input
-              type="search"
-              aria-label="Search encounter items"
-              placeholder="Search items"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="pl-9"
-            />
-          </div>
+          <PremiumSearch
+            type="search"
+            aria-label="Search encounter items"
+            placeholder="Search items"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            showClear={Boolean(query)}
+            onClear={() => setQuery('')}
+          />
         </div>
         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-3">
           {visibleChoices.map((choice) => {

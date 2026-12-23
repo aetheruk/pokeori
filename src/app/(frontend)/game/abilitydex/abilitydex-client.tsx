@@ -16,8 +16,9 @@ import {
   DexPageShell,
 } from '@/components/game/dex'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
+import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import { useUser } from '@/context/UserContext'
@@ -96,6 +97,15 @@ export default function AbilityDexPage({
     <DexPageShell
       title="AbilityDex"
       subtitle={`${knownAbilityCount} of ${entries.length} registered`}
+      icon={
+        <ItemSprite
+          itemId="ability-patch"
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 object-contain pixelated"
+        />
+      }
     >
       <DexFilterBar
         label="Ability filters"
@@ -122,18 +132,15 @@ export default function AbilityDexPage({
         <label htmlFor="abilitydex-search" className="text-xs text-game-muted">
           Search registered abilities
         </label>
-        <div className="relative mt-2">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-game-muted"
-            aria-hidden="true"
-          />
-          <Input
+        <div className="mt-2">
+          <PremiumSearch
             id="abilitydex-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search ability names"
-            className="pl-9"
+            showClear={Boolean(query)}
+            onClear={() => setQuery('')}
           />
         </div>
       </DexFilterBar>

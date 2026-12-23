@@ -21,7 +21,7 @@ interface DailyRefreshModalProps {
 export function DailyRefreshModal({ open, onOpenChange, onLetsGo }: DailyRefreshModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="daily-challenges-modal border-game-border bg-white text-game-ink sm:max-w-sm">
+      <DialogContent className="daily-challenges-modal border-game-border bg-game-surface text-game-ink sm:max-w-sm">
         <DialogHeader className="flex flex-col items-center justify-center gap-4 space-y-0 pt-3 pr-0 text-center">
           <ItemSprite
             itemId="timer-ball"

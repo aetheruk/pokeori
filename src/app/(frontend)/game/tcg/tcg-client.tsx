@@ -611,6 +611,15 @@ export default function TcgExplorerPage({
     <DexPageShell
       title="Carddex"
       subtitle="Binder archive"
+      icon={
+        <ItemSprite
+          itemId="pack-base1"
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 object-contain pixelated"
+        />
+      }
       contentClassName="p-0 md:p-0"
     >
       <DexFilterBar

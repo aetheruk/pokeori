@@ -140,7 +140,7 @@ function NavigationRow({
 
 function CategoryNavigationSkeleton() {
   return (
-    <SecondaryControlBar className="order-last py-2 lg:order-none lg:border-b lg:border-t-0 lg:bg-game-surface/60 lg:shadow-none lg:backdrop-blur-none">
+    <SecondaryControlBar responsiveOrder>
       <div className="flex min-w-0 flex-col">
         <NavigationRow count={6} />
         <div className="mt-1">
@@ -752,7 +752,7 @@ export function InventorySkeleton() {
         />
       }
     >
-      <SecondaryControlBar className="order-last py-2 lg:order-none lg:border-b lg:border-t-0 lg:bg-game-surface/60 lg:shadow-none lg:backdrop-blur-none">
+      <SecondaryControlBar responsiveOrder>
         <div className="flex min-w-0 flex-col">
           <NavigationRow count={6} />
           <div className="mt-1">

@@ -8,7 +8,6 @@ import {
   CircleHelp,
   Loader2,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
@@ -19,6 +18,7 @@ import { lazy, Suspense, useCallback, useMemo, useTransition } from 'react'
 import { List, type RowComponentProps, useDynamicRowHeight } from 'react-window'
 import { toast } from 'sonner'
 import { DexFilterBar, DexPageShell } from '@/components/game/dex'
+import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import {
   STANCE_ICON_CONFIG,
@@ -26,7 +26,6 @@ import {
 } from '@/components/game/shared/stance-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -310,7 +309,19 @@ export default function MoveDexPage({
   })
 
   return (
-    <DexPageShell title="MoveDex" subtitle={subtitle}>
+    <DexPageShell
+      title="MoveDex"
+      subtitle={subtitle}
+      icon={
+        <ItemSprite
+          itemId="tm-normal"
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 object-contain pixelated"
+        />
+      }
+    >
       <Tabs value={selectedView} onValueChange={handleViewChange}>
         <TabsList className="grid h-auto min-h-11 w-full grid-cols-2">
           <TabsTrigger value="known">TM’s</TabsTrigger>
@@ -334,20 +345,15 @@ export default function MoveDexPage({
             >
               Search
             </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-game-muted"
-                aria-hidden="true"
-              />
-              <Input
-                id="movedex-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search moves"
-                className="pl-9"
-              />
-            </div>
+            <PremiumSearch
+              id="movedex-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search moves"
+              showClear={Boolean(query)}
+              onClear={() => setQuery('')}
+            />
           </div>
           <Button
             type="button"

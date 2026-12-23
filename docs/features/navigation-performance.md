@@ -199,3 +199,10 @@ The PR performance check now publishes route budgets and touch navigation timing
 - Migrated `src/app/(frontend)/game/games/[gameType]/page.tsx` (the final blocking route) off `GameRouteDataBoundary` onto `GameDomainGate` + lightweight `checkUserAuth()`, retired `GameRouteDataBoundary.tsx`, and removed the stale `hasNestedScopedProvider` check in `GameShell`.
 - Added `/game/tcg` to `e2e/production-csp.pw.ts` and `e2e/production-js-budgets.json` and ratcheted CI compressed script budgets to lock in Phase 23–24 gains.
 
+## Phase 25 (0.69.191)
+
+- Polished `GameNavigation` so the Dex item remains highlighted on `/game/pokedex`, `/game/movedex`, `/game/abilitydex`, and `/game/tcg`, unified desktop sidebar iconography onto the same bespoke illustrated skill/trainer sprites used on mobile, and added a crisp top ochre active indicator bar on mobile navigation items.
+- Enhanced `DexPageShell` with header sprite emblems, a prefetched `Collections` breadcrumb link back to `/game/dex`, and removed the nested `<main>` landmark inside `GameShell`. Migrated Pokédex onto `DexPageShell`, standardized MoveDex, AbilityDex, `EncounterItemPicker`, and `TrainerSearch` onto `PremiumSearch`, migrated `PokemonDetailsDialog`'s Active Box picker to `PremiumSelect`, consolidated `SecondaryControlBar` responsive ordering via `responsiveOrder`, and aligned Dex Hub and Pokémon Box header styling.
+- Upgraded legacy holdout modals and Trainer sub-tabs: switched `DailyRefreshModal` from `bg-white` to `bg-game-surface`, upgraded `UseItemDialog` to `ResponsivePanel` + lazy `RewardResultOverlay`, upgraded `MysteryGift` to the `relic-gold` sprite + lazy `RewardResultOverlay` + unified store `refreshUser()`, and unified loading/empty/error surfaces across `TrainerSearch`, `FriendsList`, and `HighScores` via `GamePanelState`.
+
+

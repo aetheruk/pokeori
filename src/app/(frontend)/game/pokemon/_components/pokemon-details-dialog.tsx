@@ -53,13 +53,7 @@ import {
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { EvolutionBackdrop } from './evolution-backdrop'
 import { useUser } from '@/context/UserContext'
 import { ABILITIES, resolveGenderCompatibleFormAbility } from '@/data/abilities'
@@ -1466,36 +1460,19 @@ function MountedPokemonDetailsDialog({
 
             <div className="w-full max-w-md space-y-4">
               <div className="space-y-4 border-y border-game-border/75 py-4">
-                <div className="space-y-1.5">
-                  <span className="block px-1 text-[10px] font-bold uppercase tracking-widest text-game-muted">
-                    Active Box
-                  </span>
-                  <Select
-                    defaultValue={pokemon.boxId || 'unorganized'}
-                    onValueChange={handleMoveBox}
-                  >
-                    <SelectTrigger className="h-11 w-full rounded-xl border-game-border bg-game-surface-raised text-xs font-bold text-game-ink hover:border-game-moss">
-                      <SelectValue placeholder="Select Box" />
-                    </SelectTrigger>
-                    <SelectContent className="border-game-border bg-game-surface text-game-ink">
-                      <SelectItem
-                        value="unorganized"
-                        className="focus:bg-game-moss/10 focus:text-game-moss-strong"
-                      >
-                        Unorganized
-                      </SelectItem>
-                      {boxes.map((box) => (
-                        <SelectItem
-                          key={box.id}
-                          value={box.id!}
-                          className="focus:bg-game-moss/10 focus:text-game-moss-strong"
-                        >
-                          {box.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <PremiumSelect
+                  label="Active Box"
+                  value={pokemon.boxId || 'unorganized'}
+                  onValueChange={handleMoveBox}
+                  placeholder="Select Box"
+                  options={[
+                    { id: 'unorganized', label: 'Unorganized' },
+                    ...boxes.map((box) => ({
+                      id: box.id!,
+                      label: box.name,
+                    })),
+                  ]}
+                />
 
                 {/* Markings */}
                 <div className="flex w-full justify-between gap-1 border-t border-game-border/75 pt-3">

@@ -1,20 +1,23 @@
+'use client'
+
 import { useMenuScroll } from '@/hooks/use-menu-session'
-import { Gift, Loader2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { redeemMysteryGift } from '@/app/(frontend)/game/trainer/actions'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ItemSprite } from '@/components/ui/item-sprite'
+import { useGameActions } from '@/context/UserContext'
 
 export function MysteryGift() {
   const menuScroll = useMenuScroll('trainer/mystery-gift')
+  const { refreshUser } = useGameActions()
   const [code, setCode] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [result, setResult] = useState<any | null>(null)
   const [error, setError] = useState('')
-  const router = useRouter()
 
   const handleRedeem = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,7 +34,7 @@ export function MysteryGift() {
           summary: response.summary,
         })
         setCode('')
-        router.refresh()
+        void refreshUser(true)
       } else {
         const message = response.error || 'Gift code could not be redeemed'
         setError(message)
@@ -54,8 +57,14 @@ export function MysteryGift() {
           <div className="w-full overflow-hidden rounded-xl border border-game-border bg-game-surface">
             <div className="border-b border-game-border bg-game-surface-raised px-5 py-4">
               <div className="flex items-center gap-3">
-                <div className="game-icon-orb h-12 w-12 border-game-clay/35 text-game-clay-strong">
-                  <Gift className="h-6 w-6 text-game-clay" />
+                <div className="game-icon-orb h-12 w-12 border-game-ochre/35">
+                  <ItemSprite
+                    itemId="relic-gold"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className="size-8 object-contain pixelated"
+                  />
                 </div>
                 <div>
                   <p className="text-xs font-black uppercase text-game-clay">

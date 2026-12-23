@@ -11,15 +11,9 @@ import {
   CarouselItem,
 } from '@/components/ui/carousel'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { ItemSprite } from '@/components/ui/item-sprite'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { useGameActions } from '@/context/UserContext'
 import type { Pokemon } from '@/payload-types'
 import { getOwnedPokemonGender } from '@/utilities/pokemon/gender'
@@ -259,55 +253,87 @@ export function UseItemDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="default"
-          size="sm"
-          className={`gap-2 border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong ${fullWidth ? 'w-full justify-center' : ''}`}
-        >
-          <Package className="h-4 w-4 text-game-cream" />
-          Use Item
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden border-game-border bg-game-surface p-0 text-game-ink sm:max-w-[460px]">
-        <DialogHeader className="shrink-0 border-b border-game-border bg-game-surface-raised px-5 py-4 text-left">
-          <div className="flex items-start gap-3 pr-8">
-            {(selectedItemForStat || selectedFusionItem) && (
-              <Button
-                variant="outline"
-                size="icon"
-                className="mt-0.5 h-9 w-9 shrink-0 border-game-border bg-game-surface text-game-ink"
-                onClick={() => {
-                  setSelectedItemForStat(null)
-                  setSelectedFusionItem(null)
-                  setFusionPartnerOptions([])
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back to items</span>
-              </Button>
-            )}
-            <div className="min-w-0">
-              <DialogTitle className="font-display text-xl font-semibold text-game-ink">
-                {selectedItemForStat
-                  ? 'Choose a stat'
-                  : selectedFusionItem
-                    ? 'Choose a fusion partner'
-                    : 'Use an item'}
-              </DialogTitle>
-              <p className="mt-1 text-sm text-game-muted">
-                {selectedItemForStat
-                  ? `Maximize one of ${pokemon.name}'s IVs.`
-                  : selectedFusionItem
-                    ? `Select a compatible Pokemon for ${pokemon.name}.`
-                    : `Choose an item for ${pokemon.name}.`}
-              </p>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+    <>
+      <ResponsivePanel
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <Button
+            variant="default"
+            size="sm"
+            className={`gap-2 border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong ${fullWidth ? 'w-full justify-center' : ''}`}
+          >
+            <Package className="h-4 w-4 text-game-cream" />
+            Use Item
+          </Button>
+        }
+        heroLabel="Pokémon Box"
+        title={
+          selectedItemForStat
+            ? 'Choose a stat'
+            : selectedFusionItem
+              ? 'Choose a fusion partner'
+              : 'Use an item'
+        }
+        description={
+          selectedItemForStat
+            ? `Maximize one of ${pokemon.name}'s IVs.`
+            : selectedFusionItem
+              ? `Select a compatible Pokémon for ${pokemon.name}.`
+              : `Choose an item for ${pokemon.name}.`
+        }
+        icon={
+          selectedItemForStat ? (
+            <ItemSprite
+              itemId={selectedItemForStat.itemId}
+              alt=""
+              width={64}
+              height={64}
+              className="size-16 object-contain pixelated"
+            />
+          ) : selectedFusionItem ? (
+            <ItemSprite
+              itemId={selectedFusionItem.itemId}
+              alt=""
+              width={64}
+              height={64}
+              className="size-16 object-contain pixelated"
+            />
+          ) : (
+            <PokemonRaritySprite
+              formId={pokemon.formId}
+              view="front"
+              rarity={pokemon.rarity}
+              shiny={pokemon.shiny}
+              isShadow={pokemon.isShadow}
+              isRadiant={pokemon.isRadiant}
+              female={getOwnedPokemonGender(pokemon) === 'female'}
+              alt=""
+              className="size-20"
+            />
+          )
+        }
+        heroTopLeft={
+          (selectedItemForStat || selectedFusionItem) ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 gap-1.5 border-white/40 bg-game-night-canvas/70 text-white backdrop-blur-md hover:bg-game-night-canvas/90 hover:text-white"
+              onClick={() => {
+                setSelectedItemForStat(null)
+                setSelectedFusionItem(null)
+                setFusionPartnerOptions([])
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Items
+            </Button>
+          ) : undefined
+        }
+        background="/backgrounds/inventory.avif"
+      >
+        <div className="custom-scrollbar mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto overscroll-contain p-4 md:p-6">
           {restrictedRarity ? (
             <p className="px-3 py-6 text-center text-sm text-game-muted" role="status">
               Items cannot be used on {restrictedRarity} Pokémon.
@@ -527,7 +553,7 @@ export function UseItemDialog({
             </div>
           )}
         </div>
-      </DialogContent>
+      </ResponsivePanel>
       {rewardResult && (
         <RewardResultOverlay
           result={{
@@ -545,6 +571,6 @@ export function UseItemDialog({
           iconAlt={rewardResult.itemName}
         />
       )}
-    </Dialog>
+    </>
   )
 }

@@ -26,11 +26,12 @@ import {
 import type { CSSProperties, SyntheticEvent } from 'react'
 import { type CellComponentProps, Grid, useGridRef } from 'react-window'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
-import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
+import { DexPageShell } from '@/components/game/dex'
 import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { Button } from '@/components/ui/button'
+import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
@@ -264,8 +265,20 @@ export default function Pokedex() {
 
   return (
     <GameErrorBoundary>
-      <div className="game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink">
-        <PremiumHeader title="Pokédex" subtitle="Specimen index" />
+      <DexPageShell
+        title="Pokédex"
+        subtitle="Specimen index"
+        icon={
+          <ItemSprite
+            itemId="poke-ball"
+            alt=""
+            width={40}
+            height={40}
+            className="size-10 object-contain pixelated"
+          />
+        }
+        contentClassName="p-0 md:p-0"
+      >
 
         <div className="hidden items-end gap-3 border-b border-game-border bg-game-surface/70 px-6 py-3 lg:flex">
           <div className="min-w-0 flex-1">
@@ -537,7 +550,7 @@ export default function Pokedex() {
               <UnknownPokemonFieldNote speciesId={selectedSpecies.id} />
             ))}
         </ResponsivePanel>
-      </div>
+      </DexPageShell>
     </GameErrorBoundary>
   )
 }

@@ -9,6 +9,7 @@ import {
   acceptFriendRequest,
   rejectFriendRequest,
 } from '@/app/(frontend)/game/trainer/friend-actions'
+import { GamePanelState } from '@/components/game/shared/GamePanelState'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { Button } from '@/components/ui/button'
 import { SectionDivider } from '@/components/ui/section-divider'
@@ -99,34 +100,24 @@ export function FriendsList() {
             </p>
           </div>
         </div>
-        {(!snapshot && (isLoading || !key) && !loadError) && (
-          <div
-            className="flex flex-col items-center justify-center gap-4 py-20"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 className="h-7 w-7 animate-spin text-game-moss" />
-            <p className="text-sm font-medium text-game-muted">
-              Loading friends…
-            </p>
-          </div>
+        {!snapshot && (isLoading || !key) && !loadError && (
+          <GamePanelState variant="loading" description="Loading friends…" />
         )}
         {loadError && (
-          <div
-            className="flex flex-col items-center gap-3 rounded-md border border-game-danger/25 bg-game-danger/5 px-5 py-10 text-center text-sm font-medium text-game-danger"
-            role="alert"
-            aria-live="assertive"
-          >
-            <p>{loadError}</p>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/45 hover:bg-game-surface"
-              onClick={loadData}
-            >
-              Try again
-            </Button>
-          </div>
+          <GamePanelState
+            variant="error"
+            description={loadError}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 border-game-border bg-game-surface-raised text-game-ink hover:border-game-moss/45 hover:bg-game-surface"
+                onClick={loadData}
+              >
+                Try again
+              </Button>
+            }
+          />
         )}
         {snapshot && (
           <>
@@ -211,19 +202,11 @@ export function FriendsList() {
               </div>
 
               {friends.length === 0 ? (
-                <div
-                  className="flex flex-col items-center gap-3 rounded-md border border-dashed border-game-border bg-game-surface px-4 py-14 text-center font-medium text-game-muted"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="game-icon-orb h-14 w-14">
-                    <Users className="h-8 w-8 text-game-moss-strong" />
-                  </div>
-                  <p className="max-w-[200px]">
-                    No friends yet. Open the Trainers section to search for
-                    someone to add.
-                  </p>
-                </div>
+                <GamePanelState
+                  variant="empty"
+                  description="No friends yet. Open the Trainers section to search for someone to add."
+                  icon={<Users className="size-6" aria-hidden="true" />}
+                />
               ) : (
                 <div className="grid gap-3">
                   {friends.map((friend) => (
