@@ -265,7 +265,7 @@ describe('battle item effects', () => {
       name: 'Max Revive',
       category: 'potion',
       spriteId: 'max-revive',
-      skillRequirements: { battling: 60 },
+      skillRequirements: { battling: 65 },
       battleEffect: {
         type: 'revive',
         reviveHpPercent: 100,

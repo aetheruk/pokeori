@@ -4,6 +4,7 @@ import {
   route31Activity,
   route31Encounters,
   route31LevelRange,
+  route31ItemDiscoveries,
   route31WadeBattleId,
   route31WadeWin,
 } from '../../route-31'
@@ -28,7 +29,7 @@ export const route31Battles: BattleConfig[] = [
       level: route31LevelRange,
     })),
     enemyAttackTelegraphChance: 2,
-    rewards: [roadToVioletCityDrop, oddlyDressedManDrop],
+    rewards: [roadToVioletCityDrop, oddlyDressedManDrop, ...route31ItemDiscoveries.drops],
   },
   {
     ...route31Activity,

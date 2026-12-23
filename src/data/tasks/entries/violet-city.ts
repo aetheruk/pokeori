@@ -1,4 +1,4 @@
-import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
+import { roadToVioletCityTaskId, route31Activity, route31ItemDiscoveries, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
 import { EXPLORE_UNION_CAVE_TASK_ID, ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32ItemDiscoveries, route32RockSmashMilestone } from '../../route-32'
 import { route32Trainers, route32TrainerWin } from '../../route-32-trainers'
@@ -39,6 +39,7 @@ export const violetCityTasks: Task[] = [
   ...primoTvTasks,
   ...violetArtistTasks,
   ...route31RogerTasks,
+  ...route31ItemDiscoveries.tasks,
   ...route32Trainers.map(({ taskId, trainerClassId, progressionRequirements }): Task => ({
     ...route32Activity,
     id: taskId,

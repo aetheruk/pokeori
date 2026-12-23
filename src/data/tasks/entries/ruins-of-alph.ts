@@ -6,6 +6,7 @@ import {
   ALPH_RELIEVED_RESEARCHER_TASK_ID,
   alphArtistCaught,
   alphOutsideActivity,
+  alphOutsideItemDiscoveries,
   alphResearchMilestone,
 } from '../../ruins-of-alph'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
@@ -27,6 +28,7 @@ function dialogue(background: string, steps: [string, string, string?][]): TaskE
 }
 
 export const ruinsOfAlphTasks: Task[] = [
+  ...alphOutsideItemDiscoveries.tasks,
   {
     ...route32Activity,
     id: ALPH_RESEARCH_RUINED_TASK_ID,

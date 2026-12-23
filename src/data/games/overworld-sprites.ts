@@ -57,8 +57,8 @@ const trainerSpritePaths: Record<string, string> = {
   'trainer-gym-paldea-ryme': 'paldea/01yffzi4.webp',
   'trainer-gym-paldea-tulip': 'paldea/01hrwa9d.webp',
   'trainer-butler': 'kalos/trButler.png',
-  'trainer-ace-trainer-f': 'trainer_ACETRAINER_F.png',
-  'trainer-ace-trainer-m': 'trainer_ACETRAINER_M.png',
+  'trainer-ace-trainer-f': 'johto/ace-trainer-f.png',
+  'trainer-ace-trainer-m': 'johto/ace-trainer-m.png',
   'trainer-aroma-lady': 'trainer_AROMALADY.png',
   'trainer-beauty': 'trainer_BEAUTY.png',
   'trainer-biker': 'trainer_BIKER2.png',
@@ -76,6 +76,7 @@ const trainerSpritePaths: Record<string, string> = {
   'trainer-engineer': 'trainer_ENGINEER.png',
   'trainer-expert-f': 'trainer_EXPERT_F.png',
   'trainer-expert-m': 'trainer_EXPERT_M.png',
+  'trainer-firebreather': 'johto/firebreather.png',
   'trainer-fisherman': 'trainer_FISHERMAN.png',
   'trainer-gamer': 'trainer_GAMBLER.png',
   'trainer-leaf': 'trainer_POKEMONTRAINER_Leaf.png',
@@ -192,6 +193,9 @@ const trainerSpritePaths: Record<string, string> = {
 }
 
 const trainerSpriteFrameSizes: Record<string, { width: number; height: number }> = {
+  'trainer-ace-trainer-f': { width: 64, height: 64 },
+  'trainer-ace-trainer-m': { width: 64, height: 64 },
+  'trainer-firebreather': { width: 64, height: 64 },
   'trainer-gym-alola-acerola': { width: 32, height: 48 },
   'trainer-gym-alola-hala': { width: 32, height: 48 },
   'trainer-gym-alola-hapu': { width: 32, height: 48 },

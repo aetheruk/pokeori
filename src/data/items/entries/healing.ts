@@ -20,7 +20,7 @@ export const healingItems: Item[] = [
     description: 'A medicine that revives a fainted Pokémon and restores all of its maximum HP.',
     category: 'potion',
     spriteId: 'max-revive',
-    skillRequirements: { battling: 60 },
+    skillRequirements: { battling: 65 },
     battleEffect: {
       type: 'revive',
       reviveHpPercent: 100,
@@ -99,7 +99,7 @@ export const healingItems: Item[] = [
       'A medicine that fully restores the HP of a Pokémon and cures any status condition.',
     category: 'potion',
     spriteId: 'full-restore',
-    skillRequirements: { battling: 81 },
+    skillRequirements: { battling: 75 },
     battleEffect: {
       type: 'heal',
       healFull: true,
@@ -261,25 +261,25 @@ export const healingItems: Item[] = [
   {
     id: 'ether', name: 'Ether', description: 'Restores 2 move uses to the active Pokémon.',
     category: 'potion',
-    skillRequirements: { battling: 1 },
+    skillRequirements: { battling: 39 },
     battleEffect: { type: 'restore-move-uses', restoreMoveUses: 2, restoreMoveUsesTeam: false, skipsTurn: true },
   },
   {
-    id: 'high-ether', name: 'High Ether', description: 'Restores all move uses to the active Pokémon.',
+    id: 'high-ether', name: 'Max Ether', description: 'Restores all move uses to the active Pokémon.',
     category: 'potion',
-    skillRequirements: { battling: 1 },
+    skillRequirements: { battling: 56 },
     battleEffect: { type: 'restore-move-uses', restoreMoveUses: 'full', restoreMoveUsesTeam: false, skipsTurn: true },
   },
   {
     id: 'elixir', name: 'Elixir', description: 'Restores 2 move uses to every Pokémon in the team.',
     category: 'potion',
-    skillRequirements: { battling: 1 },
+    skillRequirements: { battling: 70 },
     battleEffect: { type: 'restore-move-uses', restoreMoveUses: 2, restoreMoveUsesTeam: true, skipsTurn: true },
   },
   {
     id: 'max-elixir', name: 'Max Elixir', description: 'Restores all move uses to every Pokémon in the team.',
     category: 'potion',
-    skillRequirements: { battling: 1 },
+    skillRequirements: { battling: 99 },
     battleEffect: { type: 'restore-move-uses', restoreMoveUses: 'full', restoreMoveUsesTeam: true, skipsTurn: true },
   },
   {

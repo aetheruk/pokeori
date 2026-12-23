@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 import {getItemById} from '@/data/items'
+import {getItemSkillLockReason} from '@/utilities/skills/unlocks'
 import {applyBattleMedicineEffect, getMoveUseRestorePlan} from '@/utilities/battle/item-effects'
 import {makeBattlePokemon, makePveBattleState} from './helpers/battle-fixtures'
 
@@ -22,7 +23,7 @@ describe('authored battle medicines', () => {
     expect(getMoveUseRestorePlan(state,a,battleEffect)).toEqual([])
     expect(applyBattleMedicineEffect({state,pokemon:a,battleEffect}).applied).toBe(false)
   })
-  test('High Ether fully restores active only; Elixir includes reserves, no overfill', () => {
+  test('Max Ether fully restores active only; Elixir includes reserves, no overfill', () => {
     const {a,b,c,state} = setup()
     expect(applyBattleMedicineEffect({state,pokemon:a,battleEffect:getItemById('high-ether')!.battleEffect!}).applied).toBe(true)
     expect([a.moveUsesRemaining,b.moveUsesRemaining,c.moveUsesRemaining]).toEqual([5,0,6])
@@ -65,4 +66,14 @@ test('server medicine actions settle inventory and friendship without consuming 
   expect(new TextDecoder().decode(result.stderr)).toBe('')
   expect(result.exitCode).toBe(0)
   expect(new TextDecoder().decode(result.stdout)).toContain('medicine server action passed')
+})
+
+test('medicines unlock at their exact Trainer skill thresholds', () => {
+  for (const [id, level] of [['ether',39],['high-ether',56],['elixir',70],['max-elixir',99],['max-revive',65],['battle-full-restore',75]] as const) {
+    const item = getItemById(id)!
+    expect(item.skillRequirements?.battling).toBe(level)
+    expect(getItemSkillLockReason(item, { battling: { level: level - 1 } })).toContain(`Level ${level}`)
+    expect(getItemSkillLockReason(item, { battling: { level } })).toBeNull()
+  }
+  expect(getItemById('high-ether')?.name).toBe('Max Ether')
 })

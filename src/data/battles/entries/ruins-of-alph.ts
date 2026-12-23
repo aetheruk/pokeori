@@ -1,4 +1,4 @@
-import { alphOutsideActivity, alphOutsideEncounters, alphOutsideLevelRange } from '../../ruins-of-alph'
+import { alphOutsideActivity, alphOutsideEncounters, alphOutsideLevelRange, alphOutsideItemDiscoveries } from '../../ruins-of-alph'
 import type { BattleConfig } from '../../types'
 
 export const ruinsOfAlphBattles: BattleConfig[] = [
@@ -10,6 +10,6 @@ export const ruinsOfAlphBattles: BattleConfig[] = [
     maxPokemon: 1,
     enemyTeam: alphOutsideEncounters.map((encounter) => ({ ...encounter, level: alphOutsideLevelRange })),
     enemyAttackTelegraphChance: 2,
-    rewards: [],
+    rewards: alphOutsideItemDiscoveries.drops,
   },
 ]

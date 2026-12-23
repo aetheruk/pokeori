@@ -4,6 +4,7 @@ import {
   alphOutsideActivity,
   alphOutsideEncounters,
   alphOutsideLevelRange,
+  alphOutsideItemDiscoveries,
   alphResearchMilestone,
 } from '../../../ruins-of-alph'
 import type { FieldObservationConfig } from '../types'
@@ -21,7 +22,7 @@ export const ruinsOfAlphFieldObservationEntries: FieldObservationConfig[] = [
         alphResearchMilestone,
         { type: 'task_completed', targetId: ALPH_OPPORTUNIST_ARTIST_TASK_ID, inverse: true },
       ],
-    }],
+    }, ...alphOutsideItemDiscoveries.drops],
     settings: {
       pokemonPool: alphOutsideEncounters.map(({ speciesId, formId, chance, requirements }) => ({
         speciesId,

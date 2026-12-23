@@ -41,6 +41,7 @@ import { violetCityTasks } from './entries/violet-city'
 import { ruinsOfAlphTasks } from './entries/ruins-of-alph'
 import { sproutTowerStoryTasks } from './entries/sprout-tower'
 import { darkCaveTasks } from './entries/dark-cave'
+import { unionCaveTasks } from './entries/union-cave'
 
 export * from '../types'
 export * from '../tasks/types'
@@ -87,6 +88,7 @@ export const tasks: Task[] = [
   ...ruinsOfAlphTasks,
   ...sproutTowerStoryTasks,
   ...darkCaveTasks,
+  ...unionCaveTasks,
 ]
 
 const TASK_BY_ID = new Map<string, Task>(

@@ -6,6 +6,7 @@ import {
   alphOutsideActivity,
   alphOutsideEncounters,
   alphOutsideLevelRange,
+  alphOutsideItemDiscoveries,
 } from '../../ruins-of-alph'
 import type { Location } from '../../types'
 
@@ -16,7 +17,7 @@ export const ruinsOfAlphLocations: Location[] = [
     encounters: alphOutsideEncounters,
     levelRange: alphOutsideLevelRange,
     timer: 20,
-    rewards: [],
+    rewards: alphOutsideItemDiscoveries.drops,
   },
   {
     ...alphOutsideActivity,

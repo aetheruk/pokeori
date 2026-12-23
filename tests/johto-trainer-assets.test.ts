@@ -7,7 +7,7 @@ import {
 } from '@/data/games/overworld-sprites'
 import { getTrainerClass, getTrainerSpriteUrl, trainerClasses } from '@/data/trainers/classes'
 
-const walkingTrainers = ['sage', 'ruin-maniac', 'bird-keeper', 'kimono-girl'] as const
+const walkingTrainers = ['sage', 'ruin-maniac', 'bird-keeper', 'kimono-girl', 'ace-trainer-f', 'ace-trainer-m', 'firebreather'] as const
 
 describe('Johto trainer art', () => {
   for (const id of walkingTrainers) {
@@ -15,7 +15,8 @@ describe('Johto trainer art', () => {
       expect(trainerClasses.filter((trainer) => trainer.id === id)).toHaveLength(1)
       expect(getTrainerClass(id).special).toBe(false)
       const portrait = await sharp(`public${getTrainerSpriteUrl(id)}`).metadata()
-      expect(portrait).toMatchObject({ width: 64, height: 64, hasAlpha: true })
+      const portraitSize = id.startsWith('ace-trainer-') || id === 'firebreather' ? 80 : 64
+      expect(portrait).toMatchObject({ width: portraitSize, height: portraitSize, hasAlpha: true })
 
       const spriteId = getTrainerOverworldSpriteId(id)
       expect(spriteId).toBe(`trainer-${id}`)
