@@ -1,6 +1,6 @@
 {
   "name": "pokeori",
-  "version": "0.69.182",
+  "version": "0.69.183",
   "description": "Pokeori field-journal adventure game",
   "license": "MIT",
   "type": "module",
@@ -31,7 +31,7 @@
     "start:https": "concurrently --kill-others -n app,https -c magenta,blue \"PORT=3001 HOSTNAME=127.0.0.1 bun .next/standalone/server.js\" \"caddy run --config ./Caddyfile\"",
     "test": "bun test",
     "test:int": "bun test",
-    "perf:check": "bun test tests/brick-breaker-game.test.ts tests/phase16.test.ts tests/phase15.test.ts tests/phase14.test.ts tests/phase13.test.ts tests/phase12.test.ts tests/phase11.test.ts tests/phase10-performance.test.ts tests/phase9-collection.test.ts tests/phase8-render.test.ts tests/phase7-explore.test.ts tests/phase6-refresh.test.ts",
+    "perf:check": "bun test tests/brick-breaker-game.test.ts tests/phase17.test.ts tests/phase16.test.ts tests/phase15.test.ts tests/phase14.test.ts tests/phase13.test.ts tests/phase12.test.ts tests/phase11.test.ts tests/phase10-performance.test.ts tests/phase9-collection.test.ts tests/phase8-render.test.ts tests/phase7-explore.test.ts tests/phase6-refresh.test.ts",
     "test:e2e": "playwright test",
     "test:security:integration": "bun scripts/run-security-integration.ts",
     "generate:game-data": "bun scripts/generate-game-data.mjs",
