@@ -66,6 +66,41 @@ describe('action-driven reward invalidation derivation', () => {
       ]),
     )
   })
+
+  test('invalidates inventory when tasks consume item_owned criteria without item rewards (e.g. Jungle Booster Box Delivery)', () => {
+    const domains = deriveInvalidatedDomainsFromRewardSummary(
+      { items: [], pokemon: [], cards: [] },
+      {
+        baseDomains: ['completedTasks', 'storyState'],
+        requirements: [{ type: 'item_owned', consume: false }],
+        criteria: [{ type: 'item_owned', consume: true }],
+      },
+    )
+
+    expect(new Set(domains)).toEqual(
+      new Set(['completedTasks', 'storyState', 'inventory']),
+    )
+  })
+
+  test('invalidates ordinaryEggCount and consumed requirements conditions', () => {
+    const domains = deriveInvalidatedDomainsFromRewardSummary(
+      { items: [], pokemon: [], cards: [] },
+      {
+        baseDomains: ['completedTasks', 'storyState'],
+        requirements: [{ type: 'item_owned', consume: true }],
+        criteria: [{ type: 'egg_owned', consume: true }],
+      },
+    )
+
+    expect(new Set(domains)).toEqual(
+      new Set([
+        'completedTasks',
+        'storyState',
+        'inventory',
+        'ordinaryEggCount',
+      ]),
+    )
+  })
 })
 
 describe('O(1) catalog indexes for pokedex, held items, and battles', () => {

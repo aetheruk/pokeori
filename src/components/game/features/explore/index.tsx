@@ -1140,6 +1140,7 @@ function ExploreListContent({
                     baseDomains: isExpeditionTaskFlow
                       ? ['completedTasks', 'storyState', 'activeExpedition']
                       : ['completedTasks', 'storyState'],
+                    requirements: task.requirements,
                     criteria: task.criteria,
                     expeditionProgress: result.expeditionProgress,
                   },
