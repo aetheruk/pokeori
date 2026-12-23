@@ -423,7 +423,7 @@ Trading Card Game collection and booster pack opening.
 - TCG Battle interprets supported printed Pokémon abilities across sets, including passive combat modifiers, end-of-turn draws, and optional server-validated once-per-turn healing, draw, and switching Powers
 - Flygon's Sandy Flapping offers its optional evolution trigger and resolves the Active Spot Knockout trigger; both discard the opponent's top two Pokémon cards into their discard pile
 - Send duplicate cards to HQ for Pokedollars after unlocking the `card-crystalizer` key item (the Card Redistribution Box)
-- Deliver 36 packs as a repeatable Booster Box Delivery after completing the matching binder; each generated set task consumes the packs and pays 8,000 Pokedollars
+- Deliver 36 packs as a repeatable Booster Box Delivery after completing the matching binder; each generated set task consumes the packs and pays 2,500 Pokedollars
 - Review the Booster Box Manufacturing chat lesson, unlocked with “A Stroke of Genius,” which explains that 36 matching packs make one Booster Box
 - Daily Gym Pack activities for Brock, Misty, Surge, and Erika consume 20 Crystals in addition to their existing entry requirements
 - Card rarity indicators

@@ -948,7 +948,7 @@ export const undergroundTccgTasks: Task[] = [
       title: 'Booster Box Manufacturing',
       icon: { type: 'item', id: 'pack-base4' },
       message:
-        'The production rule is simple: thirty-six matching Booster Packs make one Booster Box. Finish a set binder, fill the order, and send the crate upstairs. HQ will pay 8,000 Pokédollars for each completed shipment.',
+        'The production rule is simple: thirty-six matching Booster Packs make one Booster Box. Finish a set binder, fill the order, and send the crate upstairs. HQ will pay 2,500 Pokédollars for each completed shipment.',
       closeButtonText: 'Return to the Presses',
     },
   },
