@@ -21,6 +21,7 @@ import { validateResearchEncounterId } from '@/utilities/research/input-validati
 import { FIELD_RESEARCH_SNAP_CATCH_PREFIX, getFieldResearchSnapCatchStatus } from '@/utilities/research/field-research-snap'
 import { redis } from '@/utilities/redis'
 import type { InvestigationEvent } from '@/utilities/research/field-investigation'
+import type { GatherEvent } from '@/utilities/research/field-gather'
 
 export type FieldResearchState = GameActivityState
 export type FieldResearchCompletionResult = GameActivityCompletionResult
@@ -48,7 +49,7 @@ export async function completeFieldResearch(
   fieldResearchId: string,
   success: boolean,
   collectedDropClaims: { id: string; elapsedMs: number }[] = [],
-  investigation?: { startedAt: number; events: InvestigationEvent[] },
+  proof?: { startedAt: number; events: InvestigationEvent[] | GatherEvent[] },
 ) {
   return completeGameActivity(
     'field-research',
@@ -59,7 +60,7 @@ export async function completeFieldResearch(
     undefined,
     undefined,
     undefined,
-    investigation,
+    proof,
     collectedDropClaims,
   )
 }
