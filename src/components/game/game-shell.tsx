@@ -174,7 +174,7 @@ export function GameShell({
               className={cn(
                 'relative flex-1 min-h-0 overflow-hidden bg-game-canvas outline-none',
                 !isFullscreen && !takeoverActive
-                  ? 'pb-[4.5rem] lg:pb-0 lg:pl-56'
+                  ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-56'
                   : '',
               )}
             >

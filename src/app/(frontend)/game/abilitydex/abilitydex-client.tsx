@@ -1,5 +1,6 @@
 'use client'
 
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-session'
 
 import { CircleHelp, Search, Sparkles, X } from 'lucide-react'
@@ -76,6 +77,7 @@ export default function AbilityDexPage() {
       }),
     [query, registeredAbilityIds],
   )
+  const scrollClickGuard = useScrollClickGuard()
   const position = useVirtualMenu('abilitydex', query)
   const selectedAbility = detail.id ? displayedAbilities.find(row => row.abilityId === detail.id) : null
   const dynamicRowHeight = useDynamicRowHeight({
@@ -148,6 +150,7 @@ export default function AbilityDexPage() {
           <List
             key={position.key}
             defaultScrollOffset={position.offset}
+            {...scrollClickGuard}
             onScroll={position.onScroll}
             rowComponent={AbilityListRow}
             rowCount={displayedAbilities.length}

@@ -175,3 +175,7 @@ Explore checks form types, legendary status and game routes against a generated 
 ## Phase 20 (0.69.186)
 
 The TCG engine dispatches to nine set-family modules with type-only engine dependencies. Both sides use the same attack allowance and turn progression. The visual board module handles targets, damage previews, cloned animation state, status and promotion. The server session module shares lock timing, release and state loading while preserving the existing keys, timeouts, ownership checks and action boundary.
+
+## Phase 21 (0.69.187)
+
+Touch scroll guards now cover the Explore list, Box and Dex lists. Card press feedback respects reduced motion and the mobile navigation reserves space for the home indicator. Slow Explore actions show a delayed status. Cached menus show connection loss and retain their last data. A manual retry after an interrupted voyage or expedition claim reuses the action ID for that run. The server remains authoritative and no action is replayed automatically. The regular Box loads reward screens only for a result, and loads item validation only when selecting a Pokémon for an item. Research badges use the compact TM index.

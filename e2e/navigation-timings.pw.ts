@@ -51,6 +51,30 @@ test('measure Explore open, tab switch and revisit on a populated mobile viewpor
         await expect(explore).toBeVisible()
       })
     }
+    // Keep gesture and offline checks outside the measured navigation loop.
+    await pokemonTab.tap()
+    const card = page.getByRole('button', { name: /^Audit sample / }).first()
+    await expect(card).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const inspector = page.getByRole('dialog', { name: /Audit sample/ })
+    const opened = await card.evaluate(node => {
+      // Simulate Safari's cancelled touch followed by a compatibility click.
+      const pointer = { pointerId: 18, pointerType: 'touch', bubbles: true, clientX: 50, clientY: 50 }
+      node.dispatchEvent(new PointerEvent('pointerdown', pointer))
+      node.dispatchEvent(new PointerEvent('pointercancel', pointer))
+      return node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    })
+    expect(opened).toBe(false)
+    await expect(inspector).toBeHidden()
+    await card.tap()
+    await expect(inspector).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(inspector).toBeHidden()
+    await context.setOffline(true)
+    await expect(page.getByText('Offline. Changes need a connection.')).toBeVisible()
+    await expect(card).toBeVisible()
+    await context.setOffline(false)
+    await expect(page.getByText('Offline. Changes need a connection.')).toBeHidden()
     await testInfo.attach('mobile-navigation-timings', {
       body: JSON.stringify({ viewport: '390x844 touch Chromium', samples }, null, 2),
       contentType: 'application/json',
