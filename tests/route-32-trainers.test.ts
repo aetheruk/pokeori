@@ -10,6 +10,10 @@ import {
   ALPH_RELIEVED_RESEARCHER_TASK_ID,
   ALPH_GRAFFITI_ARTIST_CATCH_ID,
 } from '@/data/ruins-of-alph'
+import { EXPLORE_UNION_CAVE_TASK_ID } from '@/data/route-32'
+import { subCategories } from '@/data/sub-region-map'
+import { journalEntries } from '@/data/journal/journey-journal'
+import exploreTasks from '@/data/explore-tasks.json'
 import { route32Trainers } from '@/data/route-32-trainers'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
@@ -22,6 +26,32 @@ const check = (conditions: TaskCondition[], data: Partial<RequirementData>) =>
   conditions.every((condition) => checkRequirement(data as RequirementData, condition, area))
 
 describe('Route 32 trainer sequence', () => {
+  test('Peter’s victory unlocks Explore Union Cave, and only completion opens its map', () => {
+    const task = tasks.find(({ id }) => id === EXPLORE_UNION_CAVE_TASK_ID)!
+    expect(task).toMatchObject({
+      ...area,
+      name: 'Explore Union Cave',
+      completionTrigger: 'manual',
+      repeatable: false,
+      secret: false,
+      completeButtonText: 'Enter',
+      rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+      exitModal: { message: 'Looks like I’ll have to find my way through here to get to the next Gym.' },
+    })
+    const completedTasks = [stamp(A_CHAT_WITH_FALKNER_TASK_ID)]
+    const peter = route32Trainers.at(-1)!.battleId
+    expect(check(task.requirements, { completedTasks, battleResults: [] })).toBe(false)
+    expect(check(task.requirements, { completedTasks, battleResults: [battleResult(peter, 0)] })).toBe(false)
+    expect(check(task.requirements, { completedTasks, battleResults: [battleResult('route-32-fisherman-henry', 1)] })).toBe(false)
+    const battleResults = [battleResult(peter, 1)]
+    expect(check(task.requirements, { completedTasks, battleResults })).toBe(true)
+    const mapGate = subCategories['Union Cave'].unlockRequirements!
+    expect(check(mapGate, { completedTasks, battleResults })).toBe(false)
+    expect(check(mapGate, { completedTasks: [...completedTasks, stamp(task.id)], battleResults })).toBe(true)
+    expect(exploreTasks.find(({ id }) => id === task.id)).toMatchObject({ requirements: task.requirements })
+    expect(journalEntries.at(-1)?.taskId).toBe(EXPLORE_UNION_CAVE_TASK_ID)
+  })
+
   test('Gordon’s win unlocks a one-time brown Wooper flavour task', () => {
     const task = tasks.find(({ id }) => id === 'route-32-a-brown-wooper')!
     expect(task).toMatchObject({

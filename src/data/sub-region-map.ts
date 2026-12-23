@@ -4,6 +4,7 @@ import { JOHTO_ON_HIS_TRAIL_TASK_ID } from './johto-crystal-investigation'
 import { SPROUT_TOWER_BACKGROUND, SPROUT_TOWER_LI_ICON, SPROUT_TOWER_UNLOCK_REQUIREMENTS } from './johto-sprout-tower'
 import { roadToCherrygroveTaskId } from './route-29'
 import { route31Requirements } from './route-31'
+import { EXPLORE_UNION_CAVE_TASK_ID } from './route-32'
 import { alphOutsideActivity } from './ruins-of-alph'
 
 export interface RegionData {
@@ -483,6 +484,7 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'pokemon', id: '95' },
     music: '/music/johto-union-cave.m4a',
     description: 'A cave passage connecting the southern Johto routes.',
+    unlockRequirements: [{ type: 'task_completed', targetId: EXPLORE_UNION_CAVE_TASK_ID }],
   },
   'Azalea Town': {
     category: 'Azalea Town',

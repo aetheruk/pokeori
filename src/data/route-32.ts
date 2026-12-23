@@ -2,6 +2,7 @@ import { sproutTower2FLevelRange } from './johto-sprout-tower'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from './johto-violet-gym'
 import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
 
+export const EXPLORE_UNION_CAVE_TASK_ID = 'explore-union-cave'
 export const ROUTE_32_ROCK_SMASH_ID = 'route-32-rock-smash'
 export const ROUTE_32_SHINY_BELL_TASK_ID = 'route-32-a-shiny-bell'
 export const route32RockSmashMilestone = {
