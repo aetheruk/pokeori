@@ -1,6 +1,6 @@
 'use server'
 
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { getGameActivityStateForUser, getUser } from '@/app/(frontend)/game/_shared/activity-actions'
 import { acquireActionLock, checkActionRateLimit, getIdempotentResult, releaseActionLock } from '@/utilities/game-integrity'
 import { isArcadeGameType, verifyArcadeCheckpoint, type ArcadeProof, type ArcadeRound } from '@/utilities/research/arcade-authority'
@@ -26,7 +26,7 @@ export async function checkpointArcade(proof: ArcadeProof): Promise<ArcadeCheckp
     if (repeated) return repeated
     const state = await getGameActivityStateForUser(user.id, 'game')
     if (!state || state.expiry < Date.now()) return {success: false, error: 'Arcade session expired. Start a new run.'}
-    const encounter = allGames.find((entry) => entry.id === state.encounterId)
+    const encounter = getGameById(state.encounterId)
     if (!encounter || !isArcadeGameType(encounter.gameType)) return {success: false, error: 'No active arcade session'}
     const result = verifyArcadeCheckpoint(encounter.gameType, encounter.settings, state.roundData, proof)
     if (!result.success) return result

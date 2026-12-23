@@ -1,28 +1,22 @@
 import { getOverworldSpriteIdForProfileIcon, getOverworldSpriteSheet } from '@/data/games/overworld-sprites'
 import { getIcon } from '@/data/user/icons'
 import { getTrainerSprite } from '@/data/trainers'
+import {
+  GRID_TRAINER_SPRITES,
+  getTrainerGender,
+  type GridPlayerAppearance,
+  type GridPlayerDirection,
+} from './trainer-gender'
 
-export const TRAINER_GENDERS = ['male', 'female', 'neither'] as const
-export type TrainerGender = (typeof TRAINER_GENDERS)[number]
-export type GridPlayerDirection = 'down' | 'left' | 'right' | 'up'
-
-export const GRID_TRAINER_SPRITES = {
-  male: '/games/trainers/lucas.png',
-  female: '/games/trainers/dawn.png',
-  neither: '/games/overworld/ditto.png',
-} as const
-
-interface GridPlayerAppearance {
-  src: string
-  frameAspect: number
-  backgroundSize: string
-  backgroundPosition: string
-  isStatic?: boolean
-}
-
-export function getTrainerGender(value: unknown): TrainerGender {
-  return value === 'male' || value === 'female' ? value : 'neither'
-}
+export {
+  GRID_TRAINER_SPRITES,
+  TRAINER_GENDERS,
+  getBasicTrainerAppearance,
+  getTrainerGender,
+  type GridPlayerAppearance,
+  type GridPlayerDirection,
+  type TrainerGender,
+} from './trainer-gender'
 
 export function getGridPlayerAppearance(
   gender: unknown,

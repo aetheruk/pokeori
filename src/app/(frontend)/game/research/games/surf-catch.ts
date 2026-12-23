@@ -3,7 +3,7 @@
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { startBattleFromConfig } from '@/app/(frontend)/game/battles/pve/start-battle'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { BattleConfig } from '@/data/types'
 import {
   getGameActivityStateForUser,
@@ -104,7 +104,7 @@ export async function chooseSurfPokemon(
     const isRadiant = pending.rarity === 'radiant'
     const encounterBackground =
       state.eventConfigSnapshot?.background ||
-      allGames.find((game) => game.id === encounterId)?.background ||
+      getGameById(encounterId)?.background ||
       round.settings?.scene?.backdrop ||
       '/games/surf/backgrounds/kanto-coast.avif'
     const sceneBackground =

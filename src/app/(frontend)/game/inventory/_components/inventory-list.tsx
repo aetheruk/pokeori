@@ -20,10 +20,9 @@ import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { PremiumSearch } from '@/components/game/shared/PremiumSearch'
-import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { StampCardInventoryModal } from '@/components/game/stamp-rally/stamp-rally-frame'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
@@ -50,7 +49,7 @@ import {
 } from '@/data/spirit-channeling-public'
 import { TaskIcon } from '@/data/types'
 import { cn } from '@/lib/utils'
-import { isPokemonTargetedInventoryItem } from '@/utilities/pokemon/item-usability'
+import { isPokemonTargetedInventoryItem } from '@/utilities/pokemon/item-target-check'
 import { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { getItemSkillLockReason } from '@/utilities/skills/unlocks'
 import {
@@ -59,7 +58,18 @@ import {
   useConsumable as applyConsumable,
   useScratchCard as applyScratchCard,
 } from '../actions'
-import { ScratchCardModal } from './scratch-card-modal'
+
+const StampCardInventoryModal = lazy(() =>
+  import('@/components/game/stamp-rally/stamp-rally-frame').then((module) => ({
+    default: module.StampCardInventoryModal,
+  })),
+)
+
+const ScratchCardModal = lazy(() =>
+  import('./scratch-card-modal').then((module) => ({
+    default: module.ScratchCardModal,
+  })),
+)
 
 const CardDrawReveal = lazy(() =>
   import('@/components/tcg/CardDrawReveal').then((module) => ({
@@ -1003,11 +1013,13 @@ export function InventoryList() {
       </div>
 
       {selectedStampCard && (
-        <StampCardInventoryModal
-          card={getStampRallyState(user?.stampRally)?.card ?? null}
-          balance={user?.currency?.[POKE_MILES_ID] ?? 0}
-          onClose={() => setSelectedItem(null)}
-        />
+        <Suspense fallback={null}>
+          <StampCardInventoryModal
+            card={getStampRallyState(user?.stampRally)?.card ?? null}
+            balance={user?.currency?.[POKE_MILES_ID] ?? 0}
+            onClose={() => setSelectedItem(null)}
+          />
+        </Suspense>
       )}
       <GameInfoModal
         open={!!selectedItem && !selectedStampCard}
@@ -1193,18 +1205,22 @@ export function InventoryList() {
           </Suspense>
         )}
       </GameInfoModal>
-      <ScratchCardModal
-        open={!!scratchData?.open}
-        onOpenChange={(open) => !open && setScratchData(null)}
-        background={scratchData?.background || ''}
-        icon={scratchData?.icon || { type: 'item', id: 'unknown' }}
-        rewards={scratchData?.rewards || []}
-        summary={scratchData?.summary}
-        onClose={() => {
-          setScratchData(null)
-          refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
-        }}
-      />
+      {scratchData?.open && (
+        <Suspense fallback={null}>
+          <ScratchCardModal
+            open={scratchData.open}
+            onOpenChange={(open) => !open && setScratchData(null)}
+            background={scratchData.background || ''}
+            icon={scratchData.icon || { type: 'item', id: 'unknown' }}
+            rewards={scratchData.rewards || []}
+            summary={scratchData.summary}
+            onClose={() => {
+              setScratchData(null)
+              refreshUser(true, ['inventory', 'pokedex', 'tcg', 'pokemon'])
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Reward Result Overlay for Consumables */}
       {rewardResult && (
@@ -1322,7 +1338,7 @@ const InventoryItemCard = memo(function InventoryItemCard({
     !!onBulkAction
 
   return (
-    <div data-scroll-anchor={item.id} className="relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border border-game-card-border bg-game-surface p-4">
+    <div data-scroll-anchor={item.id} className="relative flex items-center gap-4 overflow-hidden rounded-md rounded-tr-none border border-game-card-border bg-game-surface p-4 [content-visibility:auto] [contain-intrinsic-size:auto_104px] focus-within:[content-visibility:visible]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-70"

@@ -41,7 +41,7 @@ export function usePlayerEvents(userId: string) {
     [EVENT_FEED_URL, userId],
     fetchPlayerEvents,
     {
-      dedupingInterval: 5000,
+      dedupingInterval: 30000,
       refreshInterval: nextEventRefresh,
       shouldRetryOnError: (failure) => getApiErrorStatus(failure) !== 401,
       errorRetryCount: 2,

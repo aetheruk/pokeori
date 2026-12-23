@@ -48,7 +48,7 @@ import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import { ScenicChoiceCard } from '@/components/game/shared/ScenicChoiceCard'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import { getGridPlayerAppearance } from '@/utilities/trainer-appearance'
+import { getBasicTrainerAppearance } from '@/utilities/trainer-gender'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { useUser } from '@/context/UserContext'
 import { getBanner, getIcon } from '@/data/user'
@@ -88,23 +88,28 @@ export function TrainerDashboard() {
     type: 'pokemon',
     id: '132',
   }
-  const trainerAppearance = getGridPlayerAppearance(
+  const trainerAppearance = getBasicTrainerAppearance(
     user?.trainerGender,
-    'down',
-    0,
     user?.icon,
   )
-  const trainerAppearanceIcon = (
-    <span
-      aria-hidden="true"
-      className="block h-8 w-8 bg-no-repeat [image-rendering:pixelated]"
-      style={{
-        backgroundImage: `url('${trainerAppearance.src}')`,
-        backgroundSize: trainerAppearance.backgroundSize,
-        backgroundPosition: trainerAppearance.backgroundPosition,
-      }}
-    />
-  )
+  const trainerAppearanceIcon =
+    trainerIcon.type === 'pokemon' ? (
+      <TaskIconDisplay
+        icon={trainerIcon}
+        normalizeVisibleBounds
+        className="h-8 w-8"
+      />
+    ) : (
+      <span
+        aria-hidden="true"
+        className="block h-8 w-8 bg-no-repeat [image-rendering:pixelated]"
+        style={{
+          backgroundImage: `url('${trainerAppearance.src}')`,
+          backgroundSize: trainerAppearance.backgroundSize,
+          backgroundPosition: trainerAppearance.backgroundPosition,
+        }}
+      />
+    )
   const sectionIcons: Record<TrainerSection, TaskIcon> = {
     profile: trainerIcon,
     events: { type: 'item', id: 'master-ball' },

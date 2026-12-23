@@ -19,6 +19,7 @@ import {
   getPokemonExperienceCap,
   getTotalPokemonExperienceForLevel,
 } from '@/utilities/pokemon/experience'
+import { isPokemonTargetedInventoryItem } from './item-target-check'
 
 type PokemonStatName =
   | 'hp'
@@ -147,21 +148,7 @@ export function getPokemonItemPickerGroup(item: Item): PokemonItemPickerGroup {
   return 'other'
 }
 
-export function isPokemonTargetedInventoryItem(item: Item): boolean {
-  return (
-    item.category === 'vitamin' ||
-    item.category === 'candy' ||
-    item.category === 'ability-patch' ||
-    !!item.effects?.changeForm ||
-    !!item.effects?.fusePokemon ||
-    !!item.effects?.setTeraType ||
-    !!item.effects?.unlockResearchTmsThroughLevel ||
-    !!(
-      item.effects?.grantPokemonResearchXp &&
-      !item.effects.grantPokemonResearchXp.formId
-    )
-  )
-}
+export { isPokemonTargetedInventoryItem }
 
 function formatAmount(amount: number): string {
   return amount >= 0 ? `+ ${amount}` : `- ${Math.abs(amount)}`

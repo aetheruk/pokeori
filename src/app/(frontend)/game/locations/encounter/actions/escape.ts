@@ -2,8 +2,7 @@
 
 import { settleCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
-import { locations, type LocationReward } from '@/data/locations'
-import { items } from '@/data/items'
+import type { LocationReward } from '@/data/locations'
 import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'

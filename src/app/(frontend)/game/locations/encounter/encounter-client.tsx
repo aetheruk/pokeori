@@ -69,7 +69,7 @@ const CardDrawReveal = nextDynamic(
 import type { CaptureAnimationStatus } from '@/components/CaptureAnimation'
 import { CaptureAnimation } from '@/components/CaptureAnimation'
 import { MOON_STONE_EVOLVERS, ULTRA_BEASTS } from '@/data/lists/special-pokemon'
-import { getLocationById } from '@/data/locations'
+import type { Location } from '@/data/locations'
 import type { TaskExitModal } from '@/data/tasks/types'
 import type { TcgCard } from '@/data/tcg/types'
 import type { ThrowQuality } from '@/utilities/pokemon/catch-balance'
@@ -136,6 +136,10 @@ interface EncounterData {
   }
   gridAdventureReturnOutcome?: 'won'
   locationSnapshot?: import('@/data/types').Location
+  locationMeta?: Pick<
+    import('@/data/types').Location,
+    'id' | 'name' | 'category' | 'subCategory' | 'music' | 'background' | 'levelRange'
+  > | null
   pokemonId: number
   formId: string
   pokemonName: string
@@ -599,9 +603,16 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
   const captureView = phase === 'capture' || earlyAimActive
   const earlyAimOpenedRef = useRef(false)
   const [catchRate, setCatchRate] = useState(0)
-  const [currentLocation, setCurrentLocation] = useState<
-    NonNullable<ReturnType<typeof getLocationById>> | null
-  >(null)
+  const [currentLocation, setCurrentLocation] = useState<Pick<
+    Location,
+    | 'id'
+    | 'name'
+    | 'category'
+    | 'subCategory'
+    | 'music'
+    | 'background'
+    | 'levelRange'
+  > | null>(null)
 
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null)
   const [questionLoading, setQuestionLoading] = useState(false)
@@ -899,7 +910,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
         return
       }
       setEncounter(data)
-      const location = data.locationSnapshot || getLocationById(data.locationId)
+      const location = data.locationSnapshot || data.locationMeta
       setCurrentLocation(location || null)
       setCatchRate(data.currentCatchRate)
       setActiveQte(data.qte || null)
@@ -1821,7 +1832,8 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
 
   // Show full-screen result screen
   if (phase === 'result' && captureResult) {
-    const location = encounter.locationSnapshot || getLocationById(encounter.locationId)
+    const location =
+      encounter.locationSnapshot || encounter.locationMeta || currentLocation
     return (
       <EncounterResults
         captureResult={captureResult as any}

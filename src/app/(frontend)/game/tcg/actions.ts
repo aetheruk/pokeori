@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { headers } from 'next/headers'
@@ -225,7 +224,6 @@ export async function saveTcgDeck(
       data: { tcgDecksByGeneration: generationDecks } as any,
     })
 
-    revalidatePath('/game/tcg')
     return {
       ok: true,
       generationDecks,
@@ -276,7 +274,6 @@ export async function autoBuildTcgDeck(
       data: { tcgDecksByGeneration: generationDecks } as any,
     })
 
-    revalidatePath('/game/tcg')
     return {
       ok: true,
       generationDecks,
@@ -326,7 +323,6 @@ export async function runTestTcgDrawAction(
     const params = normalizeFormData(formData)
     const result = await drawRandomTcgCard(params)
 
-    revalidatePath('/game/tcg')
 
     return {
       ok: true,
@@ -506,7 +502,6 @@ export async function redistributeDuplicateCards(
     }
       },
     )
-    revalidatePath('/game/tcg')
     return result
   } catch (error) {
     console.error('[Duplicate Redistribution Action] Error:', error)

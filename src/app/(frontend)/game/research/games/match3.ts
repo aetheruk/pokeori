@@ -1,6 +1,6 @@
 'use server'
 
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { Match3GameSettings } from '@/data/games/match3/types'
 import { getUser, getGameActivityStateForUser } from '@/app/(frontend)/game/_shared/activity-actions'
 import { acquireActionLock, checkActionRateLimit, getIdempotentResult, releaseActionLock } from '@/utilities/game-integrity'
@@ -45,7 +45,7 @@ export async function submitMatch3Move(input: {
     if (!state || state.encounterId !== input.encounterId || state.startTime !== input.startTime) {
       return { success: false, error: 'Match 3 session changed. Reopen the game.' }
     }
-    const encounter = allGames.find((game) => game.id === state.encounterId)
+    const encounter = getGameById(state.encounterId)
     if (encounter?.gameType !== 'match3' || state.roundData?.kind !== 'match3') {
       return { success: false, error: 'Invalid Match 3 session' }
     }

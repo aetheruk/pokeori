@@ -1,7 +1,7 @@
 'use server'
 
 import { redis } from '@/utilities/redis'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -98,7 +98,7 @@ async function settlePrizeWheelSpin({
       return { success: false, error: 'Research session mismatch' }
     }
 
-    const encounter = allGames.find((entry) => entry.id === state.encounterId)
+    const encounter = getGameById(state.encounterId)
     if (encounter?.gameType !== 'prize-wheel') {
       return { success: false, error: 'Invalid game type' }
     }
@@ -178,7 +178,7 @@ export async function initiatePrizeWheelSpin(clientActionId: string) {
         return { success: false, error: 'Session expired' }
       }
 
-      const encounter = allGames.find((e) => e.id === state.encounterId)
+      const encounter = getGameById(state.encounterId)
       if (encounter?.gameType !== 'prize-wheel') {
         return { success: false, error: 'Invalid game type' }
       }

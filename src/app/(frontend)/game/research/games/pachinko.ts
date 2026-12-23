@@ -8,7 +8,7 @@ import {
   getUser,
   isGridAdventureActivityContextActive,
 } from '@/app/(frontend)/game/_shared/activity-actions'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import type { PachinkoGameSettings } from '@/data/games/pachinko/types'
 import {
   acquireActionLock,
@@ -116,7 +116,7 @@ export async function completePachinkoRound({
         return { success: false, error: 'Pachinko session changed' }
       }
 
-      const encounter = state.eventConfigSnapshot || allGames.find((e) => e.id === encounterId)
+      const encounter = state.eventConfigSnapshot || getGameById(encounterId)
       if (encounter?.gameType !== 'pachinko' || !encounter.settings.board) {
         return { success: false, error: 'Invalid game type' }
       }

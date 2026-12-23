@@ -2,7 +2,7 @@
 
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
 import { redis } from '@/utilities/redis'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -275,9 +275,7 @@ async function ensureHookedAlphaRoll(fishingState: FishingState): Promise<void> 
   const result = fishingState.hookedResult
   if (result?.type !== 'pokemon' || result.isAlpha !== undefined) return
 
-  const encounter = allGames.find(
-    (entry) => entry.id === fishingState.encounterId,
-  ) as FishingGameConfig | undefined
+  const encounter = getGameById(fishingState.encounterId) as FishingGameConfig | undefined
   const keepNet = encounter
     ? await getFishingKeepNetState(fishingState.userId, encounter.id)
     : { entries: [] }
@@ -396,8 +394,8 @@ export async function castFishingLine(rodType: RodType) {
         }
       }
 
-      const encounter = allGames.find(
-        (e) => e.id === researchState.encounterId,
+      const encounter = getGameById(
+        researchState.encounterId,
       ) as FishingGameConfig | undefined
       if (encounter?.gameType !== 'fishing') {
         return { success: false, error: 'Invalid fishing encounter' }
@@ -758,8 +756,8 @@ export async function attemptHook() {
       fishingState.phase = 'hooked'
       fishingState.reactionDeadline = reactionDeadline
       if (fishingState.hookedResult.type === 'pokemon' && fishingState.hookedResult.isAlpha === undefined) {
-        const encounter = allGames.find(
-          (entry) => entry.id === fishingState.encounterId,
+        const encounter = getGameById(
+          fishingState.encounterId,
         ) as FishingGameConfig | undefined
         const keepNet = await getFishingKeepNetState(
           user.id,
@@ -1044,9 +1042,7 @@ export async function getFishingKeepNet() {
   )) as GameActivityState | null
   if (!researchState?.encounterId) return []
 
-  const encounter = allGames.find(
-    (entry) => entry.id === researchState.encounterId,
-  )
+  const encounter = getGameById(researchState.encounterId)
   if (encounter?.gameType !== 'fishing') return []
 
   const keepNet = await getFishingKeepNetState(user.id, researchState.encounterId)
@@ -1218,8 +1214,8 @@ export async function startFishingCatch(options?: {
       if (!encounterId) {
         return { success: false, error: 'Your fishing session has expired' }
       }
-      const encounter = allGames.find(
-        (entry) => entry.id === encounterId,
+      const encounter = getGameById(
+        encounterId,
       ) as FishingGameConfig | undefined
       if (encounter?.gameType !== 'fishing') {
         return { success: false, error: 'Invalid fishing encounter' }

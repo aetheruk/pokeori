@@ -3,7 +3,6 @@
 import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { cookies, headers } from 'next/headers'
-import { revalidatePath } from 'next/cache'
 import { getItemById } from '@/data/items'
 import { scratchCards } from '@/data/scratchcards'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
@@ -247,9 +246,6 @@ export async function useBoosterPack(itemId: string, clientActionId: string) {
       },
     )
 
-    if (result.success) {
-      revalidatePath('/game/tcg')
-    }
     return result
   } catch (error) {
     console.error('Error opening booster pack:', error)
@@ -333,9 +329,6 @@ export async function useAllBoosterPacks(
       },
     )
 
-    if (result.success) {
-      revalidatePath('/game/tcg')
-    }
     return result
   } catch (error) {
     console.error('Error opening booster pack stack:', error)

@@ -91,8 +91,13 @@ export async function getGameRouteDataForUser(
   user: User,
   readStartedAt: string,
 ) {
+  const scopeKeys = GAME_DATA_SCOPE_KEYS[scope]
+  const requestedKeys =
+    scopeKeys.includes('storyState') || scopeKeys.includes('completedTasks')
+      ? scopeKeys
+      : [...scopeKeys, 'storyState' as const]
   return getGameDomainsDataForUser(
-    GAME_DATA_SCOPE_KEYS[scope],
+    requestedKeys,
     payload,
     user,
     readStartedAt,

@@ -7,7 +7,7 @@ import {
   type PvpMove,
   resolvePvpTurn,
 } from '@/app/(frontend)/game/battles/pvp/resolution'
-import { allGames } from '@/data/games'
+import { getGameById } from '@/data/games'
 import { items } from '@/data/items'
 import { createInitialPowersState } from '@/data/powers'
 import type { BattleEnemy, TrainerBattleItemConfig } from '@/data/types'
@@ -198,7 +198,7 @@ function pickRandomUnique<T>(
 }
 
 function getBattleBetsGame() {
-  const game = allGames.find((entry) => entry.id === GAME_ID)
+  const game = getGameById(GAME_ID)
   return game?.gameType === 'battle-bets' ? game : null
 }
 
