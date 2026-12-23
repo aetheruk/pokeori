@@ -1,17 +1,17 @@
 {
-  "note": "Isolated Linux standalone with synthetic accounts and Chromium at 1280px. Per-script gzip level 6 after hydration plus 800ms. Limits allow 5% rounded up to KiB or a tighter passing legacy limit. Pokédex and Inventory ratcheted from 0.69.189 CI runs; /game/tcg added in 0.69.190. These are compressed script bodies, not total network transfer.",
+  "note": "Isolated Linux standalone with synthetic accounts and Chromium at 1280px. Per-script gzip level 6 after hydration plus 800ms. Limits allow 5% rounded up to KiB or a tighter passing legacy limit. Remeasured and ratcheted on 0.69.190 for /game, /game/inventory, /game/artisan, /game/pokedex, /game/movedex, /game/abilitydex, and /game/tcg. These are compressed script bodies, not total network transfer.",
   "routes": {
     "/game/explore": { "baselineGzipBytes": 693163, "maxGzipBytes": 728064 },
     "/game/pokemon": { "baselineGzipBytes": 533714, "maxGzipBytes": 561152 },
-    "/game/inventory": { "baselineGzipBytes": 665983, "maxGzipBytes": 699392 },
+    "/game/inventory": { "baselineGzipBytes": 665235, "maxGzipBytes": 699392 },
     "/game/games/run": { "baselineGzipBytes": 466415, "maxGzipBytes": 490496 },
-    "/game": { "baselineGzipBytes": 742183, "maxGzipBytes": 780288 },
-    "/game/artisan": { "baselineGzipBytes": 720904, "maxGzipBytes": 757760 },
+    "/game": { "baselineGzipBytes": 432137, "maxGzipBytes": 454656 },
+    "/game/artisan": { "baselineGzipBytes": 697032, "maxGzipBytes": 732160 },
     "/game/dex": { "baselineGzipBytes": 348472, "maxGzipBytes": 366592 },
-    "/game/pokedex": { "baselineGzipBytes": 457025, "maxGzipBytes": 480256 },
-    "/game/movedex": { "baselineGzipBytes": 688256, "maxGzipBytes": 722944 },
-    "/game/abilitydex": { "baselineGzipBytes": 735494, "maxGzipBytes": 773120 },
-    "/game/tcg": { "baselineGzipBytes": 690000, "maxGzipBytes": 725000 },
+    "/game/pokedex": { "baselineGzipBytes": 456482, "maxGzipBytes": 480256 },
+    "/game/movedex": { "baselineGzipBytes": 391253, "maxGzipBytes": 411648 },
+    "/game/abilitydex": { "baselineGzipBytes": 361294, "maxGzipBytes": 379904 },
+    "/game/tcg": { "baselineGzipBytes": 530998, "maxGzipBytes": 558080 },
     "/admin": { "baselineGzipBytes": 658689, "maxGzipBytes": 692224 }
   }
 }

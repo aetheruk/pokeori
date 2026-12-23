@@ -131,12 +131,13 @@ describe('Phase 24 client bundle, route gate, and CI budget guards', () => {
     expect(gameShell).not.toContain('hasNestedScopedProvider')
   })
 
-  test('CI CSP and JS budget checks cover /game/tcg and enforce tightened Pokédex cap', () => {
+  test('CI CSP and JS budget checks cover /game/tcg and enforce tightened caps', () => {
     const cspSpec = readRepoFile('e2e/production-csp.pw.ts')
     expect(cspSpec).toContain("'/game/tcg'")
-    expect(budgets.routes['/game/tcg']).toBeDefined()
-    expect(budgets.routes['/game/pokedex'].maxGzipBytes).toBeLessThanOrEqual(
-      500_000,
-    )
+    expect(budgets.routes['/game/tcg'].maxGzipBytes).toBeLessThanOrEqual(560_000)
+    expect(budgets.routes['/game'].maxGzipBytes).toBeLessThanOrEqual(460_000)
+    expect(budgets.routes['/game/pokedex'].maxGzipBytes).toBeLessThanOrEqual(485_000)
+    expect(budgets.routes['/game/movedex'].maxGzipBytes).toBeLessThanOrEqual(420_000)
+    expect(budgets.routes['/game/abilitydex'].maxGzipBytes).toBeLessThanOrEqual(385_000)
   })
 })
