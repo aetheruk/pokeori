@@ -181,7 +181,8 @@ describe('TCG Basic Training content', () => {
     expect(taskDialogue(boosterBoxManufacturing)).toContain(
       'thirty-six matching Booster Packs',
     )
-    expect(taskDialogue(boosterBoxManufacturing)).toContain('8,000 Pokédollars')
+    expect(taskDialogue(boosterBoxManufacturing)).toContain('2,500 Pokédollars')
+    expect(TCG_BOOSTER_BOX_REWARD).toBe(2500)
     expect(taskDialogue(boosterBoxManufacturing)).not.toContain('Artisan')
     expect(taskDialogue(boosterBoxManufacturing)).not.toContain('Explore')
     expect(battleWrapup?.completeButtonText).toBe('Design My First Card')

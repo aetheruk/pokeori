@@ -31,22 +31,27 @@ export function deriveInvalidatedDomainsFromRewardSummary(
   summary?: RewardSummaryInvalidationShape | null,
   options?: {
     baseDomains?: readonly GameDataKeys[]
+    requirements?: readonly TaskCriteriaInvalidationShape[]
     criteria?: readonly TaskCriteriaInvalidationShape[]
     expeditionProgress?: unknown
   },
 ): GameDataKeys[] {
   const domains = new Set<GameDataKeys>(options?.baseDomains ?? [])
 
-  if (options?.criteria) {
-    for (const criterion of options.criteria) {
-      if (!criterion?.consume) continue
-      if (criterion.type === 'item') {
-        domains.add('inventory')
-      } else if (criterion.type === 'pokemon_owned') {
-        domains.add('pokemon')
-      } else if (criterion.type === 'tcg_card_owned') {
-        domains.add('tcg')
-      }
+  const consumedConditions = [
+    ...(options?.requirements ?? []),
+    ...(options?.criteria ?? []),
+  ]
+  for (const criterion of consumedConditions) {
+    if (!criterion?.consume) continue
+    if (criterion.type === 'item' || criterion.type === 'item_owned') {
+      domains.add('inventory')
+    } else if (criterion.type === 'pokemon_owned') {
+      domains.add('pokemon')
+    } else if (criterion.type === 'tcg_card_owned') {
+      domains.add('tcg')
+    } else if (criterion.type === 'egg_owned') {
+      domains.add('ordinaryEggCount')
     }
   }
 

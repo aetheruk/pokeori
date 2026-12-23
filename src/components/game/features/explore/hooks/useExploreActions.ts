@@ -497,6 +497,7 @@ export function useExploreActions(
           true,
           deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
             baseDomains: ['completedTasks', 'storyState'],
+            requirements: taskCutscene.requirements,
             criteria: taskCutscene.criteria,
             expeditionProgress: result.expeditionProgress,
           }),
@@ -615,6 +616,7 @@ export function useExploreActions(
                 true,
                 deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
                   baseDomains: ['completedTasks', 'storyState', 'activeExpedition'],
+                  requirements: task.requirements,
                   criteria: task.criteria,
                   expeditionProgress: result.expeditionProgress,
                 }),
@@ -645,6 +647,7 @@ export function useExploreActions(
               true,
               deriveInvalidatedDomainsFromRewardSummary(result.rewards, {
                 baseDomains: ['completedTasks', 'storyState'],
+                requirements: task.requirements,
                 criteria: task.criteria,
                 expeditionProgress: result.expeditionProgress,
               }),
@@ -728,6 +731,7 @@ export function useExploreActions(
               baseDomains: isExpeditionTaskFlow
                 ? ['completedTasks', 'storyState', 'activeExpedition']
                 : ['completedTasks', 'storyState'],
+              requirements: task.requirements,
               criteria: task.criteria,
               expeditionProgress: result.expeditionProgress,
             }),
@@ -1095,6 +1099,7 @@ export function useExploreActions(
             baseDomains: shouldClearExpeditionContext
               ? ['completedTasks', 'storyState', 'pokemon', 'activeExpedition']
               : ['completedTasks', 'storyState', 'pokemon'],
+            requirements: task.requirements,
             criteria: task.criteria,
             expeditionProgress: result.expeditionProgress,
           }),

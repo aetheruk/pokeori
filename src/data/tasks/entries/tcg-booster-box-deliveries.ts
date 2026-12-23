@@ -3,7 +3,7 @@ import type { Task } from '../../types'
 import { UNDERGROUND_SOCIETY_GUILD_ID } from '@/data/guilds/underground-society'
 
 export const TCG_BOOSTER_BOX_PACK_COUNT = 36
-export const TCG_BOOSTER_BOX_REWARD = 8000
+export const TCG_BOOSTER_BOX_REWARD = 2500
 
 /**
  * Every authored TCG set gets the same wholesale delivery loop. Requirements
