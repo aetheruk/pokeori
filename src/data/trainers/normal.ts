@@ -1,6 +1,8 @@
 import type { TrainerClass } from './types'
 
 export const normalTrainerClasses = [
+  { id: 'ace-trainer-f', name: 'Ace Trainer', spriteId: '/sprites/trainers/ace-trainer-f.avif', overworldSpriteId: 'trainer-ace-trainer-f', payoutModifier: 60, gender: 'f', kind: 'normal', special: false },
+  { id: 'ace-trainer-m', name: 'Ace Trainer', spriteId: '/sprites/trainers/ace-trainer-m.avif', overworldSpriteId: 'trainer-ace-trainer-m', payoutModifier: 60, gender: 'm', kind: 'normal', special: false },
   { id: 'artist', name: 'Artist', spriteId: '/sprites/trainers/artist.avif', overworldSpriteId: 'trainer-artist', payoutModifier: 48, gender: 'm', kind: 'normal', special: false },
   { id: 'beauty', name: 'Beauty', spriteId: '/sprites/trainers/beauty.avif', overworldSpriteId: 'trainer-beauty', payoutModifier: 70, gender: 'f', kind: 'normal', special: false, vsSeeker: true },
   { id: 'biker', name: 'Biker', spriteId: '/sprites/trainers/biker.avif', overworldSpriteId: 'trainer-biker', payoutModifier: 40, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
@@ -18,6 +20,7 @@ export const normalTrainerClasses = [
   { id: 'engineer', name: 'Engineer', spriteId: '/sprites/trainers/engineer.avif', overworldSpriteId: 'trainer-engineer', payoutModifier: 50, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
   { id: 'expert-f', name: 'Expert', spriteId: '/sprites/trainers/expert-f.avif', overworldSpriteId: 'trainer-expert-f', payoutModifier: 50, gender: 'f', kind: 'normal', special: false, vsSeeker: true },
   { id: 'expert-m', name: 'Expert', spriteId: '/sprites/trainers/expert-m.avif', overworldSpriteId: 'trainer-expert-m', payoutModifier: 50, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
+  { id: 'firebreather', name: 'Firebreather', spriteId: '/sprites/trainers/firebreather.avif', overworldSpriteId: 'trainer-firebreather', payoutModifier: 32, gender: 'm', kind: 'normal', special: false },
   { id: 'fisherman', name: 'Fisherman', spriteId: '/sprites/trainers/fisherman.avif', overworldSpriteId: 'trainer-fisherman', payoutModifier: 35, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
   { id: 'gamer', name: 'Gamer', spriteId: '/sprites/trainers/gamer.avif', overworldSpriteId: 'trainer-gamer', payoutModifier: 70, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
   { id: 'gentleman', name: 'Gentleman', spriteId: '/sprites/trainers/gentleman.avif', overworldSpriteId: 'trainer-gentleman', payoutModifier: 70, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
