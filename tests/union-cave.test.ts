@@ -55,7 +55,7 @@ describe('Union Cave entrance', () => {
   })
 
   test('all conversations are navigable and linked to generated Explore cards', () => {
-    for (const task of unionCaveTasks) {
+    for (const task of unionCaveTasks.filter(({ chat }) => chat)) {
       expect(tasks.find(({ id }) => id === task.id)).toEqual(task)
       expect(exploreTasks.find(({ id }) => id === task.id)).toMatchObject({
         category: 'Johto', subCategory: 'Union Cave', name: task.name, requirements: task.requirements,

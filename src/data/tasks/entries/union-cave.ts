@@ -1,7 +1,8 @@
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../../route-32'
+import { UNION_CAVE_SHADY_SELLER_TASK_ID, unionCave1FItemDiscoveries } from '../../union-cave'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
-export const UNION_CAVE_SHADY_SELLER_TASK_ID = 'union-cave-shady-seller'
+export { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../../union-cave'
 export const UNION_CAVE_ROD_OF_LEGENDS_TASK_ID = 'union-cave-rod-of-legends'
 export const UNION_CAVE_ROD_OF_LEGENDS_PT2_TASK_ID = 'union-cave-rod-of-legends-pt-2'
 
@@ -116,4 +117,5 @@ export const unionCaveTasks: Task[] = [
       closeButtonText: 'Continue',
     },
   },
+  ...unionCave1FItemDiscoveries.tasks,
 ]

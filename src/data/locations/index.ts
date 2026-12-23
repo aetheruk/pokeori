@@ -35,6 +35,7 @@ import { route29Locations } from './entries/route-29'
 import { route30Locations } from './entries/route-30'
 import { route31Locations } from './entries/route-31'
 import { route32Locations } from './entries/route-32'
+import { unionCaveLocations } from './entries/union-cave'
 import { ruinsOfAlphLocations } from './entries/ruins-of-alph'
 import { sproutTowerLocations } from './entries/sprout-tower'
 import { darkCaveWestLocations } from './entries/dark-cave-west'
@@ -76,6 +77,7 @@ export const locations: Location[] = [
   ...route30Locations,
   ...route31Locations,
   ...route32Locations,
+  ...unionCaveLocations,
   ...ruinsOfAlphLocations,
   ...sproutTowerLocations,
   ...darkCaveWestLocations,

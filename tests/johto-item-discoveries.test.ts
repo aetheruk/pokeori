@@ -9,6 +9,17 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 
 const groups = [
   {
+    prefix: 'union-cave-1f',
+    finds: [
+      ['x-attack', 'X Attack', 10],
+      ['x-speed', 'X Speed', 10],
+      ['x-defense', 'X Defense', 10],
+      ['big-pearl', 'Big Pearl', 5],
+      ['calcium', 'Calcium', 5],
+      ['ether', 'Ether', 5],
+    ],
+  },
+  {
     prefix: 'route-31',
     finds: [
       ['hp-up', 'HP Up', 5],
