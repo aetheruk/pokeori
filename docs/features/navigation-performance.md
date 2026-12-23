@@ -171,3 +171,7 @@ Per-account menu state retains Dex searches, filters and virtual list offsets fo
 ## Phase 19 (0.69.185)
 
 Explore checks form types, legendary status and game routes against a generated summary. Rebuild it with bun run generate:explore whenever species or games change. VS Seeker eligibility and preview rewards load without trainer generation, held item and battle catalogues. Reward components and conversation sprites load when shown. Live events and active daily tasks retain precedence over static cards. Visibility still evaluates global requirements and overrides before region filtering so cross-region unlocks remain valid.
+
+## Phase 20 (0.69.186)
+
+The TCG engine dispatches to nine set-family modules with type-only engine dependencies. Both sides use the same attack allowance and turn progression. The visual board module handles targets, damage previews, cloned animation state, status and promotion. The server session module shares lock timing, release and state loading while preserving the existing keys, timeouts, ownership checks and action boundary.
