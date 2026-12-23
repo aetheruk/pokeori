@@ -54,9 +54,9 @@ describe('Field Research Snap', () => {
 
   test('each Field Research mode has one slot, with Cry excluded when muted', () => {
     expect(getFieldResearchVariants(true))
-      .toEqual(['observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation'])
+      .toEqual(['observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation', 'gather'])
     expect(getFieldResearchVariants(false))
-      .toEqual(['observation', 'count-survey', 'snap', 'compare', 'investigation'])
+      .toEqual(['observation', 'count-survey', 'snap', 'compare', 'investigation', 'gather'])
   })
 
   test('only Observation and 360 Investigation support claiming bubbles', () => {

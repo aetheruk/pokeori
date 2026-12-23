@@ -15,12 +15,18 @@ export interface FieldResearchSnapRound {
 }
 
 const FIELD_RESEARCH_VARIANTS = [
-  'observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation',
+  'observation', 'count-survey', 'snap', 'cry', 'compare', 'investigation', 'gather',
 ] as const
 const MUTED_FIELD_RESEARCH_VARIANTS = FIELD_RESEARCH_VARIANTS.filter((mode) => mode !== 'cry')
 
 export function getFieldResearchVariants(gameAudioEnabled: boolean) {
   return gameAudioEnabled ? FIELD_RESEARCH_VARIANTS : MUTED_FIELD_RESEARCH_VARIANTS
+}
+
+/** Every eligible mode gets one equally weighted slot. */
+export function rollFieldResearchVariant(gameAudioEnabled: boolean, roll: (max: number) => number) {
+  const modes = getFieldResearchVariants(gameAudioEnabled)
+  return modes[roll(modes.length)]
 }
 
 /** Ordinary Observation and Investigation are the only rounds with tappable bubbles. */

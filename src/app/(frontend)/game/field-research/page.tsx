@@ -5,6 +5,7 @@ import { CryRecognitionGame } from '@/app/(frontend)/game/research/encounter/cry
 import { PokemonSnapGame } from '@/app/(frontend)/game/research/encounter/pokemon-snap'
 import { ResearchCompareGame } from '@/app/(frontend)/game/research/encounter/research-compare'
 import { FieldInvestigationGame } from '@/app/(frontend)/game/research/encounter/field-investigation'
+import { FieldGatherGame } from '@/app/(frontend)/game/research/encounter/field-gather'
 import { GridActivityReturnProvider } from '@/components/game/shared/GridActivityReturnContext'
 import { getFieldResearchState, type FieldResearchState } from './actions'
 import type { GameItem } from '@/data/games'
@@ -65,7 +66,9 @@ export default async function FieldResearchPage({
   const cryRound = state.roundData?.gameType === 'field-research-cry'
     ? state.roundData as FieldResearchCryRound
     : undefined
-  const game = state.roundData?.gameType === 'field-investigation' ? (
+  const game = state.roundData?.gameType === 'field-gather' ? (
+    <FieldGatherGame key={state.startTime} encounter={state.encounter} round={state.roundData} startTime={state.startTime} />
+  ) : state.roundData?.gameType === 'field-investigation' ? (
     <FieldInvestigationGame
       key={state.startTime}
       encounter={state.encounter}

@@ -93,7 +93,7 @@ import {
   allowsFieldResearchBubbleClaims,
   createFieldResearchSnapRound,
   createFieldResearchCryRound,
-  getFieldResearchVariants,
+  rollFieldResearchVariant,
   isFieldResearchCryCorrect,
   FIELD_RESEARCH_VARIANT_TIME_LIMIT,
   type FieldResearchSnapCatchOffer,
@@ -109,6 +109,7 @@ import {
   type InvestigationRound,
   verifyInvestigationProof,
 } from '@/utilities/research/field-investigation'
+import { createGatherRound, GATHER_PLAY_MS, GATHER_READY_MS, verifyGatherSettlement, type GatherRound } from '@/utilities/research/field-gather'
 import {
   buildFieldObservationCollectibleDrops,
   toPublicFieldObservationCollectibleDrop,
@@ -1795,6 +1796,7 @@ export async function startGameActivity(
         const isIncompatibleFieldObservation =
           isFieldObservation &&
           !existingState.fieldResearchVariantSubject &&
+          existingState.roundData?.gameType !== 'field-gather' &&
           restoredRoundUsesKidModeQuestion !== (user.kidMode === true)
         const isIncompatibleMatch3 = encounter.gameType === 'match3' && existingState.roundData?.kind !== 'match3'
         const isIncompatibleRockPush = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push' && existingState.roundData?.kind !== 'rock-push'
@@ -2408,11 +2410,10 @@ export async function startGameActivity(
             entry.weight > 0 && getResearchRequestFormId(entry) === activeRequest.formId,
           )
         ) researchRequestId = activeRequest.id
-        const variants = domain === 'field-research'
-          ? getFieldResearchVariants((await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1')
+        const variant = domain === 'field-research'
+          ? rollFieldResearchVariant((await cookies()).get(AUDIO_ENABLED_COOKIE)?.value === '1', (max) => randomInt(0, max))
           : undefined
-        const variant = variants ? variants[randomInt(0, variants.length)] : undefined
-        if (variant && variant !== 'observation' && variant !== 'count-survey') {
+        if (variant && variant !== 'observation' && variant !== 'count-survey' && variant !== 'gather') {
           fieldResearchVariantSubject = rollFieldObservationVariantSubject(eligibleSettings)
         }
         const compareRound = variant === 'compare' && fieldResearchVariantSubject
@@ -2422,7 +2423,17 @@ export async function startGameActivity(
             )
           : undefined
         if (variant === 'compare' && !compareRound) fieldResearchVariantSubject = undefined
-        if (fieldResearchVariantSubject) {
+        if (variant === 'gather') {
+          const generated = await buildFieldObservationSession({
+            encounter, eligibleSettings, user, userData, payload, weatherSnapshot, activeAbility,
+            questionMode: 'observation',
+          })
+          fieldObservationPrivate = generated.privateRoundData
+          roundData = createGatherRound(generated.publicRoundData.collectibleDrops,
+            eligibleSettings.pokemonPool, () => randomInt(0, 1_000_000) / 1_000_000)
+          startTime = Date.now()
+          expiry = startTime + GATHER_READY_MS + GATHER_PLAY_MS
+        } else if (fieldResearchVariantSubject) {
           const { speciesId, formId } = fieldResearchVariantSubject
           const { pokedex } = await getGameUserData(user, ['pokedex'], { payload })
           const abilityModifier = getAbilityShinyMultiplier({
@@ -2469,7 +2480,7 @@ export async function startGameActivity(
         } else {
           const questionMode = variant === 'observation' || variant === 'count-survey'
             ? variant
-            : variants
+            : variant
               ? (randomInt(0, 2) === 0 ? 'observation' : 'count-survey')
               : undefined
           const generated = await buildFieldObservationSession({
@@ -2598,7 +2609,7 @@ export async function startGameActivity(
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
-          : (fieldResearchVariantSubject ? Math.ceil((expiry - startTime) / 1000) : sessionTimeLimit) + 120
+          : (fieldResearchVariantSubject || roundData?.gameType === 'field-gather' ? Math.ceil((expiry - startTime) / 1000) : sessionTimeLimit) + 120
 
       await interruptCatchStreak(payload, user.id)
       await setGameActivityStateForUser(user.id, domain, state, sessionTTL)
@@ -2677,6 +2688,9 @@ export async function submitGameActivityAnswer(
     const variantSubject = domain === 'field-research' ? state.fieldResearchVariantSubject : undefined
     if (state.roundData?.gameType === 'field-investigation') {
       return { success: false, error: 'Investigation requires a drawing replay' }
+    }
+    if (state.roundData?.gameType === 'field-gather') {
+      return { success: false, error: 'Gather requires a basket replay' }
     }
     const isFieldResearchCry = variantSubject && state.roundData?.gameType === 'field-research-cry'
     const isFieldResearchCompare = variantSubject && state.roundData?.gameType === 'field-research-compare'
@@ -3279,6 +3293,9 @@ export async function collectFieldObservationDrop(dropId: string) {
       if (state.roundData?.gameType === 'field-investigation') {
         return { success: false, error: 'Investigation items are saved with the drawing' }
       }
+      if (state.roundData?.gameType === 'field-gather') {
+        return { success: false, error: 'Gather items are saved with the basket replay' }
+      }
 
       const encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
       if (encounter?.gameType !== 'field-observation') {
@@ -3627,11 +3644,31 @@ export async function completeGameActivity(
       }
 
       const isInvestigation = domain === 'field-research' && state.roundData?.gameType === 'field-investigation'
+      const isGather = domain === 'field-research' && state.roundData?.gameType === 'field-gather'
       const hasCollectibleBubbles = encounter.gameType === 'field-observation' &&
-        allowsFieldResearchBubbleClaims(Boolean(state.fieldResearchVariantSubject), isInvestigation)
+        !isGather && allowsFieldResearchBubbleClaims(Boolean(state.fieldResearchVariantSubject), isInvestigation)
+      const hasCollectibleDrops = hasCollectibleBubbles || isGather
       let latestClaimMs = Infinity
       let loopDropStarts: Map<string, number> | undefined
       let investigationWon = false
+      let gatherWon = false
+      if (isGather) {
+        if (!state.fieldObservationPrivate) {
+          return { success: false, error: 'Invalid Gather session' }
+        }
+        const settlement = verifyGatherSettlement({
+          round: state.roundData as GatherRound,
+          proof: gameplayProof, startTime: state.startTime, now: Date.now(),
+          rewardIds: state.fieldObservationPrivate.collectibleDrops?.map(({ id }) => id) || [],
+          previous: state.fieldObservationPrivate.collectedDropIds,
+          submittedClaims: submittedFieldObservationDropClaims,
+        })
+        if (!settlement) {
+          return { success: false, error: 'Invalid Gather basket replay' }
+        }
+        state.fieldObservationPrivate.collectedDropIds = settlement.collected
+        gatherWon = settlement.won
+      }
       if (isInvestigation) {
         const elapsedMs = Date.now() - state.startTime
         const proof = gameplayProof as { startedAt?: unknown; events?: unknown } | undefined
@@ -3679,6 +3716,9 @@ export async function completeGameActivity(
           Math.ceil((state.expiry - Date.now()) / 1000) + 120,
         )
         await setGameActivityStateForUser(user.id, domain, state, ttlSeconds)
+      }
+      if (isGather) {
+        await setGameActivityStateForUser(user.id, domain, state, Math.max(60, Math.ceil((state.expiry - Date.now()) / 1000) + 120))
       }
 
       const isExpeditionActivityContent =
@@ -3917,6 +3957,7 @@ export async function completeGameActivity(
       ].includes(encounter.gameType)
       const currentWins =
         isUndergroundMining ? (undergroundMiningCleared ? requiredWins : 0)
+        : isGather ? (gatherWon ? requiredWins : 0)
         : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
@@ -4000,7 +4041,7 @@ export async function completeGameActivity(
 
       let rewardSummary = null
       let completionMessage: string | undefined
-      const collectedFieldObservationRewards = hasCollectibleBubbles
+      const collectedFieldObservationRewards = hasCollectibleDrops
         ? getCollectedFieldObservationRewards(state)
         : []
       const collectedUndergroundMiningRewards = isUndergroundMining
@@ -4027,6 +4068,7 @@ export async function completeGameActivity(
           : []
       const lostCollectedFieldObservationRewards =
         encounter.gameType === 'field-observation' &&
+        !isGather &&
         !actualSuccess &&
         collectedFieldObservationRewards.length > 0 &&
         Math.random() < FIELD_OBSERVATION_FAILURE_REWARD_LOSS_CHANCE &&
@@ -4172,7 +4214,7 @@ export async function completeGameActivity(
           const variantSubject = state.fieldResearchVariantSubject
           const settings = encounter.settings as FieldObservationSettings
           // Keep the survey basis for Researcher XP without creating uncollectible loot.
-          const variantSurvey = !hasCollectibleBubbles ? await (async () => {
+          const variantSurvey = !hasCollectibleDrops ? await (async () => {
             const userData = applyGridAdventureRollSnapshot(
               await getGameUserData(user, analyzeRequirements([
                 ...settings.pokemonPool.flatMap(({ requirements }) => requirements || []),
@@ -4457,10 +4499,11 @@ export async function getGameActivityState(domain: GameActivityDomain) {
     if (!isGameActivityDomainAllowed(encounter.gameType, domain)) return null
 
     const timeLimit = getResearchSessionTimeLimit(encounter)
-    const gameEndTime = state.fieldResearchVariantSubject
+    const hasVariantTimer = state.fieldResearchVariantSubject || state.roundData?.gameType === 'field-gather'
+    const gameEndTime = hasVariantTimer
       ? state.expiry
       : state.startTime + timeLimit * 1000
-    const timeLeft = Math.max(0, state.fieldResearchVariantSubject
+    const timeLeft = Math.max(0, hasVariantTimer
       ? Math.ceil((gameEndTime - Date.now()) / 1000)
       : Math.floor((gameEndTime - Date.now()) / 1000))
 
