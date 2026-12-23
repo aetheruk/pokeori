@@ -7,7 +7,7 @@ import { getRequirementProgress, type RequirementData } from '@/utilities/requir
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import { deriveInvalidatedDomainsFromRewardSummary } from '@/utilities/rewards/invalidation'
-import { checkTaskRequirements, getTaskProgress } from '@/utilities/tasks/task-logic'
+import { checkTaskCriteria, checkTaskRequirements, getTaskProgress } from '@/utilities/tasks/task-logic'
 import { tasks } from '@/data/tasks'
 
 function progress(count: number, completedTasks: string[] = [], caught = true): RequirementData {
@@ -63,7 +63,9 @@ describe('Violet Artist Sketch milestones', () => {
       const domains = Object.fromEntries(scope.map(key => [key, initial[key as keyof RequirementData]]))
       const getStore = () => useGameAccountStore.getState()
       store.hydrateSnapshot({ ...domains, user: initial.user } as RequirementData, { nowMs: now })
-      expect(checkTaskRequirements(getStore().gameData!, first)).toBe(false)
+      expect(checkTaskRequirements(getStore().gameData!, first)).toBe(true)
+      expect(getTaskProgress(getStore().gameData!, first).criteriaMet).toBe(false)
+      expect(getTaskProgress(getStore().gameData!, first).criteriaProgress[0]).toMatchObject({ current: 24, target: 25, completed: false })
       const invalidated = deriveInvalidatedDomainsFromRewardSummary({
         sketchedMoves: [{ id: 'move-24', name: 'New move' }],
       })
@@ -78,24 +80,29 @@ describe('Violet Artist Sketch milestones', () => {
       } as RequirementData, { domains: ['sketchedMoves'], nowMs: now + 2 })
       expect(checkTaskRequirements(getStore().gameData!, first)).toBe(true)
       expect(getTaskProgress(getStore().gameData!, first).isCompleted).toBe(false)
+      expect(getTaskProgress(getStore().gameData!, first).criteriaMet).toBe(true)
 
       const afterClaim = progress(25, [VIOLET_ARTIST_TASK_ID, first.id])
       getStore().hydrateSnapshot({
         user: initial.user, completedTasks: afterClaim.completedTasks,
       } as RequirementData, { domains: ['completedTasks'], nowMs: now + 3 })
       expect(getTaskProgress(getStore().gameData!, first).isCompleted).toBe(true)
-      expect(checkTaskRequirements(getStore().gameData!, violetArtistTasks[2])).toBe(false)
+      expect(checkTaskRequirements(getStore().gameData!, violetArtistTasks[2])).toBe(true)
+      expect(checkTaskCriteria(getStore().gameData!, violetArtistTasks[2])).toBe(false)
+      expect(checkTaskRequirements(getStore().gameData!, violetArtistTasks[3])).toBe(false)
     } finally {
       store.resetForAccount(null)
     }
   })
-  test('each milestone unlocks only when predecessor and threshold are met', () => {
+  test('only the next milestone is visible and cannot be claimed until its threshold is met', () => {
     for (const [i, milestone] of PAINTBRUSH_MILESTONES.entries()) {
       const task = violetArtistTasks[i + 1]
       const predecessor = i === 0 ? VIOLET_ARTIST_TASK_ID : PAINTBRUSH_MILESTONES[i - 1].taskId
-      expect(checkTaskRequirements(progress(milestone.count - 1, [predecessor]), task)).toBe(false)
+      expect(checkTaskRequirements(progress(milestone.count - 1, [predecessor]), task)).toBe(true)
+      expect(checkTaskCriteria(progress(milestone.count - 1, [predecessor]), task)).toBe(false)
       expect(checkTaskRequirements(progress(milestone.count), task)).toBe(false)
       expect(checkTaskRequirements(progress(milestone.count, [predecessor]), task)).toBe(true)
+      expect(checkTaskCriteria(progress(milestone.count, [predecessor]), task)).toBe(true)
       expect(task.rewards).toEqual([{ type: 'item', targetId: milestone.itemId, quantity: 1 }])
     }
   })

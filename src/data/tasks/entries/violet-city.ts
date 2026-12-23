@@ -1,6 +1,6 @@
 import { roadToVioletCityTaskId, route31Activity, route31WadeWin } from '../../route-31'
 import { RAPID_JIM_ID } from '../../named-pokemon'
-import { ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
+import { EXPLORE_UNION_CAVE_TASK_ID, ROUTE_32_SHINY_BELL_TASK_ID, route32Activity, route32RockSmashMilestone } from '../../route-32'
 import { route32Trainers, route32TrainerWin } from '../../route-32-trainers'
 import {
   EXPLORE_VIOLET_CITY_TASK_ID,
@@ -59,6 +59,32 @@ export const violetCityTasks: Task[] = [
       closeButtonText: 'Continue',
     },
   })),
+  {
+    ...route32Activity,
+    id: EXPLORE_UNION_CAVE_TASK_ID,
+    name: 'Explore Union Cave',
+    description: 'Wow, it’s crazy how many caves I’ve had to go through so far. I always thought there’d be more infrastructure.',
+    background: '/backgrounds/johto-union-cave.avif',
+    icon: { type: 'local', id: '/sprites/sign.avif' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Enter',
+    requirements: [
+      ...route32Activity.requirements,
+      route32TrainerWin('route-32-bird-keeper-peter'),
+    ],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+    exitModal: {
+      title: 'Union Cave',
+      message: 'Looks like I’ll have to find my way through here to get to the next Gym.',
+      background: '/backgrounds/johto-union-cave.avif',
+      icon: { type: 'local', id: '/sprites/sign.avif' },
+      closeButtonText: 'Continue',
+    },
+  },
   {
     ...route32Activity,
     id: 'route-32-a-brown-wooper',

@@ -16,6 +16,7 @@ import {
 import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JOHTO_DARK_CAVE_CRUMBLING_ROCKS_TASK_ID, JOHTO_ON_HIS_TRAIL_TASK_ID, JOHTO_TRACING_STEPS_TASK_ID } from '../johto-crystal-investigation'
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
+import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
 import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
 
 import { LIS_LAST_STAND_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID } from '../johto-sprout-tower'
@@ -452,5 +453,9 @@ export const journalEntries = [
   {
     taskId: ALPH_RELIEVED_RESEARCHER_TASK_ID,
     message: "The researcher gave me 5,000 Pokédollars for catching Smeargle. I can get back to Route 32 now and continue south.",
+  },
+  {
+    taskId: EXPLORE_UNION_CAVE_TASK_ID,
+    message: 'I made it past the trainers on Route 32. Looks like I’ll have to find my way through Union Cave to reach the next Gym.',
   },
 ] as const
