@@ -59,6 +59,7 @@ const REQUIREMENT_TYPES: TaskRequirementType[] = [
   'card_collected_total',
   'card_collected_set',
   'card_collected_specific',
+  'sketched_moves_total',
   'pokedex_seen_total',
   'pokedex_caught_total',
   'pokedex_seen_specific',

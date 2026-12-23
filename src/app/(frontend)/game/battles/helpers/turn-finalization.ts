@@ -18,7 +18,7 @@ import { handleBattleLoss } from './loss-handler'
 import { BATTLE_TTL } from './state-management'
 import { trimBattleHistory } from '@/utilities/battle/history'
 import { isActivityEligibleForReplay } from '@/utilities/activity-replay'
-import { applyHeldItemIfTriggered } from '@/utilities/battle/held-items'
+import { applyHeldEndTurnItem } from '@/utilities/battle/held-items'
 import { persistConsumedHeldItems } from './held-items'
 import {
   hasAvailableReplacement,
@@ -116,8 +116,8 @@ export async function finalizeTurn(
 
   // Held HP items have priority over residual damage.
   const heldItemMessages = [
-    applyHeldItemIfTriggered(playerMon, 'hp').message,
-    applyHeldItemIfTriggered(enemyMon, 'hp').message,
+    applyHeldEndTurnItem(state, 'player').message,
+    applyHeldEndTurnItem(state, 'enemy').message,
   ].filter(Boolean)
   if (heldItemMessages.length > 0) {
     state.history[0].message += `\n${heldItemMessages.join('\n')}`

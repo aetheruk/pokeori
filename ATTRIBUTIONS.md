@@ -30,6 +30,8 @@ The Violet Trainer Academy portrait is the [Earl Dervish artwork from Pokémon S
 
 The Air Balloon held-item sprite is from Pokémon Scarlet and Violet, sourced via [Serebii's ItemDex](https://www.serebii.net/itemdex/airballoon.shtml) and converted to transparent AVIF.
 
+Additional berry item artwork comes from Scarlet and Violet, Legends: Z-A and Legends: Arceus (Hopo), sourced via Bulbagarden Archives. See [berry catalogue sources](docs/game-data/berry-catalogue.md) for each original file and normalization details.
+
 The unchanged FRLG trainer character sheets in
 `public/games/trainers/source/` come from the [FRLG Accurate NPC Megapack
 (Relic Castle Edition)](https://www.mediafire.com/file/nbr92qe5uhorhlv/FRLG_Accurate_NPC_Megapack_%2528Relic_Castle_Edition%2529.zip/file),

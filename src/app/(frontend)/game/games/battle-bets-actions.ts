@@ -1,5 +1,7 @@
 'use server'
 
+import { EXISTING_RANDOM_HELD_BERRY_IDS } from '@/data/items/entries/berries'
+
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
@@ -8,7 +10,6 @@ import {
   resolvePvpTurn,
 } from '@/app/(frontend)/game/battles/pvp/resolution'
 import { getGameById } from '@/data/games'
-import { items } from '@/data/items'
 import { createInitialPowersState } from '@/data/powers'
 import type { BattleEnemy, TrainerBattleItemConfig } from '@/data/types'
 import type { Pokemon, User } from '@/payload-types'
@@ -78,9 +79,7 @@ const PREVIEW_SIMULATION_COUNT = 8
 const MAX_BATTLE_TURNS = 100
 const FEMALE_USER_ID = 'battle-bets-rocket-f'
 const MALE_USER_ID = 'battle-bets-rocket-m'
-const HELD_BERRY_IDS = items
-  .filter((item) => item.category === 'berry' && item.heldConfig)
-  .map((item) => item.id)
+const HELD_BERRY_IDS = [...EXISTING_RANDOM_HELD_BERRY_IDS]
 
 type SeenPokedex = Record<string, Record<string, { seen?: boolean }>>
 

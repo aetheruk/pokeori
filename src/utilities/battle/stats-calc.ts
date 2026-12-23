@@ -24,6 +24,7 @@ import {
 } from './abilities'
 import { getOwnedDenseRarityCrystalId, resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { refreshBattleRarityTypes } from './rarity-effects'
+import { syncBattlePaintbrushType } from './paintbrush'
 import { NATURES } from '@/data/natures'
 
 export const TYPE_STANCE_PREFERENCES: Record<string, BattleStance> = {
@@ -70,10 +71,11 @@ export const DEFAULT_STAT_STAGES: StatStages = {
  * without needing a separate setup branch.
  */
 export function resetBattleStatStages(
-  pokemon: Pick<BattlePokemon, 'statStages' | 'shoutBoost'>,
+  pokemon: Pick<BattlePokemon, 'statStages' | 'shoutBoost' | 'nextBerryAccuracyMultiplier'>,
 ): void {
   pokemon.statStages = { ...DEFAULT_STAT_STAGES }
   pokemon.shoutBoost = undefined
+  pokemon.nextBerryAccuracyMultiplier = undefined
 }
 
 // Stat stage multipliers (stages -6 to +6)
@@ -528,6 +530,7 @@ export function initializeBattlePokemon(
   const hpThresholdForm = getBattleAbilityHpThresholdFormChange(initialized)
   applyBattleFormChange(initialized, hpThresholdForm.formId)
 
+  syncBattlePaintbrushType(initialized)
   return initialized
 }
 

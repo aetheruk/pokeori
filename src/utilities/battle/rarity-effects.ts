@@ -4,6 +4,7 @@ import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { applyStatus } from './status-effects-logic'
 import type { BattlePokemon, BattleState } from './types'
 import { formatBattleStatName } from './stat-labels'
+import { getBattlePaintbrushType, syncBattlePaintbrushType } from './paintbrush'
 
 const BATTLE_TYPES = [
   'normal',
@@ -76,7 +77,7 @@ function getRarityBattleState(pokemon: BattlePokemon) {
 function applyRarityTypes(pokemon: BattlePokemon, random: RarityRandom) {
   const rarity = resolvePokemonRarity(pokemon)
   const state = getRarityBattleState(pokemon)
-  const baseTypes = state.baseTypes ?? [...pokemon.types]
+  const baseTypes = state.baseTypes ?? pokemon.battlePaintbrushOriginalTypes ?? [...pokemon.types]
   state.baseTypes = [...baseTypes]
 
   let types = [...baseTypes]
@@ -91,7 +92,11 @@ function applyRarityTypes(pokemon: BattlePokemon, random: RarityRandom) {
     if (state.extraType) types = addType(types, state.extraType)
   }
 
-  pokemon.types = types
+  if (getBattlePaintbrushType(pokemon) || pokemon.battlePaintbrushOriginalTypes) {
+    syncBattlePaintbrushType(pokemon, types)
+  } else {
+    pokemon.types = types
+  }
 }
 
 function forceRarityStatus(
@@ -199,6 +204,8 @@ export function applyBattleRarityEntryEffects(
     if (message) messages.push(message)
   }
 
+  if (getBattlePaintbrushType(pokemon)) return messages
+
   if (state.extraType) {
     messages.push(
       `${pokemon.name} added ${formatType(state.extraType)} Type!`,
@@ -218,7 +225,7 @@ export function refreshBattleRarityTypes(
   random: RarityRandom = Math.random,
 ) {
   if (!pokemon.rarityBattleState?.entryApplied) return
-  pokemon.rarityBattleState.baseTypes = [...pokemon.types]
+  pokemon.rarityBattleState.baseTypes = [...(pokemon.battlePaintbrushOriginalTypes ?? pokemon.types)]
   applyRarityTypes(pokemon, random)
 }
 
@@ -239,7 +246,7 @@ export function processBattleRarityTurnEnd(
     if (next) {
       state.extraType = next
       applyRarityTypes(pokemon, random)
-      messages.push(`${pokemon.name}'s extra type changed to ${formatType(next)}!`)
+      if (!getBattlePaintbrushType(pokemon)) messages.push(`${pokemon.name}'s extra type changed to ${formatType(next)}!`)
     }
   }
 

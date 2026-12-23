@@ -11,7 +11,7 @@ import { getEffectiveBattleSpeed } from './stats-calc'
 import { applyStatus, applyMoveAbsorbHealing, applyMoveSelfDamage } from './status-effects-logic'
 import { applyBattleAbilityDamageModifiers, applyBattleAbilityOpposingMoveUseDepletion } from './abilities'
 import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy, resolveCalledMove } from './move-effects'
-import { applyHeldItemDurabilityOnHit, applyHeldItemIfTriggered, getHeldAttackImmunityMessage, healHeldItemFromDamage } from './held-items'
+import { applyHeldBerryAfterDamage, applyHeldDamageBlock, applyHeldItemDurabilityOnHit, applyHeldItemIfTriggered, getHeldAttackImmunityMessage, healHeldItemFromDamage } from './held-items'
 import { restoreConsumedBerryByAbility } from './held-items'
 import { processEndTurnStatusDamage, processEndTurnWeatherDamageForState } from './turn-logic'
 import { applySecondaryStatusesFromMove, processSecondaryStatusesForTurnEnd } from './secondary-statuses'
@@ -585,7 +585,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
             continue
           }
           const ability = applyBattleAbilityDamageModifiers({attacker:actor, defender:target, damage:result.damage, attackStance:stance, attackType:type, typeEffectiveness:result.typeEffectiveness})
-          damage = Math.min(target.currentHp,Math.floor(ability.damage*damageMultiplier))
+          const block = applyHeldDamageBlock(target, Math.floor(ability.damage*damageMultiplier), random, {
+            attackType: type, typeEffectiveness: result.typeEffectiveness,
+          })
+          damage = Math.min(target.currentHp,block.damage)
           target.currentHp -= damage
           if (actor !== target) shellBellDamage += damage
           const durability = applyHeldItemDurabilityOnHit({
@@ -594,6 +597,11 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
           damage += durability.disqualificationDamage
           heldItemMessage = durability.message
           messages.push(...ability.messages)
+          if (block.message) messages.push(block.message)
+          messages.push(...applyHeldBerryAfterDamage({
+            defender: target, attacker: actor, damage, attackStance: stance,
+            typeEffectiveness: result.typeEffectiveness, berryConsumed: block.berryConsumed,
+          }))
           if (side === 'player' && t.side === 'enemy') {
             const currentPhase = phaseKey(activePhase)
             if (currentPhase) phaseDamage[currentPhase].damageDealt += damage
@@ -617,6 +625,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
       }
       if (target.currentHp <= 0) pushEvent({type:'faint', side:t.side, pokemonIndex:targetIndex, hpAfter:0, formId:target.formId, message:`${target.name} fainted!`})
     }
+    if (move && targets.length > 0) actor.nextBerryAccuracyMultiplier = undefined
     if (move?.id === SKETCH_MOVE_ID) {
       moveResolved?.({
         state,

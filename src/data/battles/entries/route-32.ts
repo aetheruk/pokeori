@@ -25,7 +25,7 @@ export const route32Battles: BattleConfig[] = [
       description: trainer.description,
       requirements: [
         ...route32Activity.requirements,
-        ...(trainer.previousWin ? [trainer.previousWin] : []),
+        ...trainer.progressionRequirements,
         { type: 'task_completed', targetId: trainer.taskId },
         { ...route32TrainerWin(trainer.battleId), inverse: true },
       ],

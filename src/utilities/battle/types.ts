@@ -95,6 +95,8 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
   teraTurnsRemaining?: number
   teraActivatedTurn?: number
   teraUsed?: boolean // Whether this Pokemon has used Tera this battle
+  /** Natural battle typing underneath a permanent held-item type change. */
+  battlePaintbrushOriginalTypes?: string[]
   battleTypeOverride?: string[]
   battleTypeOriginalTypes?: string[]
   battleTypeTurnsRemaining?: number
@@ -175,6 +177,7 @@ export interface BattlePokemon extends Omit<Pokemon, 'stats'> {
     remainingUses: number
     sourceMoveName?: string
   }
+  nextBerryAccuracyMultiplier?: number
   nextAccuracyBypass?: {
     remainingUses: number
     sourceMoveName?: string

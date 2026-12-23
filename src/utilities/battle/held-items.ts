@@ -2,6 +2,8 @@ import type { BattlePokemon, BattleState } from './types'
 import { NATURES } from '@/data/natures'
 import { getItemById } from '@/data/items'
 import type { HeldItemConfig } from '@/data/items'
+import { getBattleRestrictedPokemonRarityLabel } from '@/utilities/pokemon/rarity-effects'
+import type { BattleStance } from './types'
 import { applyBattleItemEffect } from './item-effects'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
 import {
@@ -10,6 +12,7 @@ import {
   getBattleBerryEffectMultiplier,
   getBattleBerryTriggerThresholdPercent,
   blocksBattleStatusByAbility,
+  getBattleIndirectDamageBlockMessage,
   suppressesBattleHeldItemEffectsByAbility,
 } from './abilities'
 import type { WeatherType } from '@/data/weather'
@@ -30,6 +33,7 @@ export interface HeldItemUseResult {
 export interface HeldDamageBlockResult {
   damage: number
   blocked: number
+  berryConsumed?: boolean
   applied: boolean
   message: string
   itemId?: string
@@ -193,6 +197,9 @@ function shouldTriggerHeldItem(
   const trigger = item.heldConfig.trigger
 
   if (context === 'hp') {
+    if (trigger.type === 'move-uses-depleted') {
+      return pokemon.moveUsesRemaining === 0
+    }
     if (trigger.type !== 'hp-at-or-below') return false
     const thresholdPercent =
       item.category === 'berry'
@@ -220,9 +227,12 @@ function applyBerryEffectMultiplier(
   item: NonNullable<ReturnType<typeof getHeldItemDefinition>>,
 ): HeldItemConfig['effect'] {
   const effect = item.heldConfig.effect
-  if (item.category !== 'berry' || effect.type !== 'heal') {
-    return effect
+  if (item.category !== 'berry') return effect
+  const multiplier = getBattleBerryEffectMultiplier(pokemon)
+  if (effect.type === 'buff' && effect.buffStages !== undefined) {
+    return { ...effect, buffStages: effect.buffStages * multiplier }
   }
+  if (effect.type !== 'heal') return effect
 
   const baseHealAmount =
     effect.healAmount ??
@@ -231,7 +241,6 @@ function applyBerryEffectMultiplier(
       : undefined)
   if (baseHealAmount === undefined) return effect
 
-  const multiplier = getBattleBerryEffectMultiplier(pokemon)
   if (multiplier === 1 && effect.healAmount !== undefined) return effect
 
   return {
@@ -249,10 +258,15 @@ function applyBerryTasteConfusion(
   const natureName = pokemon.nature?.toLowerCase() as
     | keyof typeof NATURES
     | undefined
+  const dislikedFlavor = item.heldConfig.confuseIfNatureDislikes
+  const loweredStatByFlavor = {
+    spicy: 'attack', dry: 'specialAttack', sweet: 'speed',
+    bitter: 'specialDefense', sour: 'defense',
+  } as const
   if (
-    item.heldConfig.confuseIfNatureDislikes !== 'dry' ||
+    !dislikedFlavor ||
     !natureName ||
-    NATURES[natureName]?.decreased !== 'specialAttack' ||
+    NATURES[natureName]?.decreased !== loweredStatByFlavor[dislikedFlavor] ||
     pokemon.status ||
     blocksBattleStatusByAbility(pokemon, 'confusion')
   ) {
@@ -263,7 +277,7 @@ function applyBerryTasteConfusion(
     id: 'confusion',
     counter: Math.floor(random() * 4) + 2,
   }
-  return `${pokemon.name} became confused from the dry taste of its ${item.name}! [icon:status:confusion]`
+  return `${pokemon.name} became confused from the ${dislikedFlavor} taste of its ${item.name}! [icon:status:confusion]`
 }
 
 export function applyHeldItemIfTriggered(
@@ -276,10 +290,35 @@ export function applyHeldItemIfTriggered(
     return { applied: false, message: '' }
   }
 
-  const effectResult = applyBattleItemEffect({
-    pokemon,
-    battleEffect: applyBerryEffectMultiplier(pokemon, item),
-  })
+  const effect = item.heldConfig.effect
+  if (item.category === 'berry' && getBattleRestrictedPokemonRarityLabel(pokemon)) {
+    return { applied: false, message: '' }
+  }
+  let effectResult: ReturnType<typeof applyBattleItemEffect>
+  if (effect.type === 'berry-random-stat') {
+    const stats = (['attack', 'defense', 'specialAttack', 'specialDefense', 'speed'] as const)
+      .filter(stat => (pokemon.statStages?.[stat] ?? 0) < 6)
+    const stat = stats[Math.floor(random() * stats.length)]
+    if (!stat) return { applied: false, message: '' }
+    effectResult = applyBattleItemEffect({ pokemon, battleEffect: {
+      type: 'buff', buffStat: stat,
+      buffStages: (effect.buffStages ?? 2) * getBattleBerryEffectMultiplier(pokemon),
+    } })
+  } else if (effect.type === 'berry-next-accuracy') {
+    pokemon.nextBerryAccuracyMultiplier = 1 + ((effect.berryAccuracyMultiplier ?? 1.2) - 1) * getBattleBerryEffectMultiplier(pokemon)
+    effectResult = { applied: true, message: `${pokemon.name}'s next move became more accurate!` }
+  } else if (effect.type === 'berry-move-use') {
+    // This game uses a combined move-use budget, not individual PP. Restore
+    // one use and preserve the existing budget rather than granting ten uses.
+    const uses = getBattleBerryEffectMultiplier(pokemon)
+    pokemon.moveUsesRemaining = uses
+    effectResult = { applied: true, message: `${pokemon.name} recovered ${uses} move use${uses === 1 ? '' : 's'}!` }
+  } else {
+    effectResult = applyBattleItemEffect({
+      pokemon,
+      battleEffect: applyBerryEffectMultiplier(pokemon, item),
+    })
+  }
 
   if (!effectResult.applied) {
     return { applied: false, message: '' }
@@ -317,8 +356,27 @@ export function applyHeldDamageBlock(
   pokemon: BattlePokemon,
   incomingDamage: number,
   random: () => number = Math.random,
+  attack?: { attackType?: string; typeEffectiveness?: number },
 ): HeldDamageBlockResult {
   const item = getHeldItemDefinition(getHeldItemId(pokemon))
+  const effect = item?.heldConfig.effect
+  if (
+    item?.heldConfig.trigger.type === 'permanent' && effect?.type === 'berry-resist' &&
+    incomingDamage > 0 && pokemon.currentHp > 0 &&
+    !suppressesBattleHeldItemEffectsByAbility(pokemon) &&
+    !getBattleRestrictedPokemonRarityLabel(pokemon) &&
+    (pokemon.pokemonResearchLevel === undefined || pokemon.pokemonResearchLevel >= 1) &&
+    attackTypeMatches(attack?.attackType, effect.attackType) &&
+    (!effect.berryHitSuperEffective || (attack?.typeEffectiveness ?? 1) > 1)
+  ) {
+    const damage = Math.max(1, Math.floor(incomingDamage / (2 * getBattleBerryEffectMultiplier(pokemon))))
+    markHeldItemConsumed(pokemon, item)
+    clearRuntimeHeldItem(pokemon)
+    return {
+      damage, blocked: incomingDamage - damage, applied: true, berryConsumed: true,
+      itemId: item.id, message: `${pokemon.name}'s ${item.name} softened the attack!`,
+    }
+  }
   if (
     item?.heldConfig.trigger.type !== 'permanent' ||
     item.heldConfig.effect.type !== 'damage-block' ||
@@ -364,6 +422,72 @@ export function applyHeldDamageBlock(
   }
 }
 
+export function applyHeldBerryAfterDamage(params: {
+  defender: BattlePokemon
+  attacker?: BattlePokemon
+  damage: number
+  attackStance?: BattleStance
+  typeEffectiveness?: number
+  berryConsumed?: boolean
+}): string[] {
+  const { defender, attacker, damage, attackStance, typeEffectiveness, berryConsumed } = params
+  // Damage-resist berries are consumed before the actual hit; Cheek Pouch
+  // heals afterwards. A fainted holder cannot heal or eat another berry.
+  if (berryConsumed) return applyBattleBerryConsumedAbilityEffects(defender)
+  const item = getHeldItemDefinition(getHeldItemId(defender))
+  const effect = item?.heldConfig.effect
+  if (
+    !item || effect?.type !== 'berry-reactive' || damage <= 0 ||
+    defender.currentHp <= 0 || suppressesBattleHeldItemEffectsByAbility(defender) ||
+    getBattleRestrictedPokemonRarityLabel(defender) ||
+    (defender.pokemonResearchLevel !== undefined && defender.pokemonResearchLevel < 1) ||
+    (effect.berryHitStance && effect.berryHitStance !== attackStance) ||
+    (effect.berryHitSuperEffective && (typeEffectiveness ?? 1) <= 1)
+  ) return []
+
+  const multiplier = getBattleBerryEffectMultiplier(defender)
+  const messages: string[] = []
+  if (effect.healPercent) {
+    const result = applyBattleItemEffect({ pokemon: defender, battleEffect: {
+      type: 'heal', healPercent: effect.healPercent * multiplier,
+    } })
+    if (!result.applied) return []
+    messages.push(result.message)
+  }
+  if (effect.buffStat && effect.buffStages) {
+    const result = applyBattleItemEffect({ pokemon: defender, battleEffect: {
+      type: 'buff', buffStat: effect.buffStat, buffStages: effect.buffStages * multiplier,
+    } })
+    if (!result.applied) return []
+    messages.push(result.message)
+  }
+  if (effect.berryCounterDamagePercent) {
+    if (!attacker || attacker === defender || attacker.currentHp <= 0) return []
+    const blocked = getBattleIndirectDamageBlockMessage(attacker, item.name)
+    if (blocked) messages.push(blocked)
+    else {
+      const retaliation = Math.min(attacker.currentHp, Math.max(1, Math.floor(attacker.maxHp * effect.berryCounterDamagePercent * multiplier / 100)))
+      attacker.currentHp -= retaliation
+      messages.push(`${attacker.name} was hurt by ${item.name}! [icon:damage:${retaliation}]`)
+    }
+  }
+  if (!messages.length) return []
+  markHeldItemConsumed(defender, item)
+  clearRuntimeHeldItem(defender)
+  return [`${defender.name} used its ${item.name}!`, ...messages, ...applyBattleBerryConsumedAbilityEffects(defender)]
+}
+
+/** Synchronize the legacy singles counters after an automatic Leppa restore. */
+export function applyHeldEndTurnItem(state: BattleState, side: 'player' | 'enemy'): HeldItemUseResult {
+  const mon = side === 'player' ? state.playerTeam[state.activePlayerIndex] : state.enemyTeam[state.activeEnemyIndex]
+  const result = applyHeldItemIfTriggered(mon, 'hp')
+  if (result.applied && result.itemId === 'leppa-berry') {
+    if (side === 'player' && state.powers) state.powers.moveUsesRemaining = mon.moveUsesRemaining ?? 0
+    if (side === 'enemy') state.enemyMoveUsesRemaining = mon.moveUsesRemaining ?? 0
+  }
+  return result
+}
+
 export function getHeldAttackDamageMultiplier(
   pokemon: BattlePokemon,
   attackType?: string,
@@ -380,7 +504,8 @@ export function getHeldAttackDamageMultiplier(
     (pokemon.pokemonResearchLevel !== undefined &&
       pokemon.pokemonResearchLevel < 1) ||
     (effect?.eligibleSpeciesIds?.length &&
-      !effect.eligibleSpeciesIds.includes(pokemon.speciesId))
+      !effect.eligibleSpeciesIds.includes(pokemon.speciesId)) ||
+    (effect?.inactiveWhenTransformed && pokemon.battleAbilityState?.originalTransform)
   ) {
     return 1
   }
@@ -393,11 +518,9 @@ export function getHeldAttackDamageMultiplier(
     return Math.max(0, effect.damageMultiplier ?? 1)
   }
 
-  if (
-    effect?.type !== 'type-damage-boost' ||
-    !attackTypeMatches(attackType, boostedAttackType)
-  ) {
-    return 1
+  if (effect?.type !== 'type-damage-boost') return 1
+  if (!attackTypeMatches(attackType, boostedAttackType)) {
+    return attackType ? Math.max(0, effect.otherTypeDamageMultiplier ?? 1) : 1
   }
 
   return Math.max(0, effect.damageMultiplier ?? 1)

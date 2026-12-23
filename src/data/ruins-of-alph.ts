@@ -7,6 +7,7 @@ export const ALPH_OUTSIDE_RESEARCH_ID = 'ruins-of-alph-outside-field-observation
 export const ALPH_ROCK_SMASH_ID = 'ruins-of-alph-outside-rock-smash'
 export const ALPH_OPPORTUNIST_ARTIST_TASK_ID = 'ruins-of-alph-opportunist-artist'
 export const ALPH_GRAFFITI_ARTIST_CATCH_ID = 'ruins-of-alph-graffiti-artist-catch'
+export const ALPH_RELIEVED_RESEARCHER_TASK_ID = 'ruins-of-alph-relieved-researcher'
 
 export const alphArtistCaught = {
   type: 'location_encounter_result',

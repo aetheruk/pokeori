@@ -123,6 +123,7 @@ export function resolveEnemyAiMoveAccuracy(params: {
     defender: params.defender,
     attackerSide: 'enemy',
     weather: params.weather,
+    consumeBerryAccuracy: true,
   })
 
   return {

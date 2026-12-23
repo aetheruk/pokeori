@@ -1,3 +1,4 @@
+import { ALPH_OPPORTUNIST_ARTIST_TASK_ID, ALPH_RELIEVED_RESEARCHER_TASK_ID, ALPH_RESEARCH_RUINED_TASK_ID } from '../ruins-of-alph'
 import { A_CHAT_WITH_FALKNER_TASK_ID, RETURNING_TO_VIOLET_GYM_TASK_ID } from '../johto-violet-gym'
 import { cherrygroveGuideTaskId, exploreCherrygroveTaskId, roadToCherrygroveTaskId } from '../route-29'
 import { ROCKET_BALL_EMBARGO_TASK_ID } from '../rocket-ball-embargo'
@@ -439,5 +440,17 @@ export const journalEntries = [
   {
     taskId: A_CHAT_WITH_FALKNER_TASK_ID,
     message: "I’ve got the Zephyr Badge. Route 32 leads south towards Azalea Town, where Falkner says I should take on my next Gym. Goldenrod City is my best bet for a PokéGear. I wonder if the professors have found anything yet.",
+  },
+  {
+    taskId: ALPH_RESEARCH_RUINED_TASK_ID,
+    message: "A researcher on Route 32 asked me to catch a Smeargle that's been painting graffiti at the Ruins of Alph. I should investigate the grounds and find the culprit.",
+  },
+  {
+    taskId: ALPH_OPPORTUNIST_ARTIST_TASK_ID,
+    message: "I've spotted the graffiti artist at the Ruins of Alph. Time to catch that Smeargle and report back to the researcher.",
+  },
+  {
+    taskId: ALPH_RELIEVED_RESEARCHER_TASK_ID,
+    message: "The researcher gave me 5,000 Pokédollars for catching Smeargle. I can get back to Route 32 now and continue south.",
   },
 ] as const

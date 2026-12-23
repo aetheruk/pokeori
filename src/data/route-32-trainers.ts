@@ -1,3 +1,4 @@
+import { ALPH_RELIEVED_RESEARCHER_TASK_ID } from './ruins-of-alph'
 import type { TrainerClassId } from './trainers'
 import type { BattleConfig, Reward, TaskCondition } from './types'
 
@@ -65,16 +66,23 @@ export const route32Trainers = trainers.map((trainer, index) => ({
   ...trainer,
   battleId: `route-32-${trainer.slug}`,
   taskId: `route-32-approach-${trainer.slug}`,
-  previousWin: index > 0 ? route32TrainerWin(`route-32-${trainers[index - 1]!.slug}`) : undefined,
+  progressionRequirements: [
+    ...(index > 0 ? [route32TrainerWin(`route-32-${trainers[index - 1]!.slug}`)] : []),
+    // Catching the vandal and reporting back bridges Roland and Gordon. Only
+    // this trainer is newly gated, so existing wins still unlock later trainers.
+    ...(trainer.slug === 'youngster-gordon'
+      ? [{ type: 'task_completed', targetId: ALPH_RELIEVED_RESEARCHER_TASK_ID } satisfies TaskCondition]
+      : []),
+  ],
 }))
 
-export const route32TrainerDrops: Reward[] = route32Trainers.map(({ taskId, previousWin }) => ({
+export const route32TrainerDrops: Reward[] = route32Trainers.map(({ taskId, progressionRequirements }) => ({
   type: 'task_complete',
   targetId: taskId,
   dropChance: 80,
   secret: true,
   requirements: [
-    ...(previousWin ? [previousWin] : []),
+    ...progressionRequirements,
     { type: 'task_completed', targetId: taskId, inverse: true },
   ],
 }))

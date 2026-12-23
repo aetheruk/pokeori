@@ -21,10 +21,20 @@ export function getHeldItemDefinition(
   return isHeldItemDefinition(item) ? item : null
 }
 
-export function getHeldItemOptions(inventory: Record<string, number>): HeldItemDefinition[] {
+/** A type-changing brush is exclusive to its authored eligible species. */
+export function canEquipHeldItemForSpecies(item: HeldItemDefinition, speciesId: number): boolean {
+  const effect = item.heldConfig.effect
+  return !effect.changesHolderType || Boolean(effect.eligibleSpeciesIds?.includes(speciesId))
+}
+
+export function getHeldItemOptions(
+  inventory: Record<string, number>,
+  speciesId?: number,
+): HeldItemDefinition[] {
   return items.filter(
     (item): item is HeldItemDefinition =>
-      isHeldItemDefinition(item) && (inventory[item.id] || 0) > 0,
+      isHeldItemDefinition(item) && (inventory[item.id] || 0) > 0 &&
+      (speciesId === undefined || canEquipHeldItemForSpecies(item, speciesId)),
   )
 }
 
@@ -110,7 +120,9 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
     return `Lowers ${statName} by ${trainingEffect.statPenaltyPercent}% in battle; grants ${trainingEffect.evAmount} ${statName} EV on wins`
   }
 
+  if (item.category === 'berry' && effect.type !== 'heal' && effect.type !== 'buff') return item.description
   if (trigger.type === 'hp-at-or-below') {
+    if (effect.type === 'buff') return item.description
     return `Heals your pokemon when injured`
   }
 
@@ -185,6 +197,11 @@ export function formatHeldItemTrigger(item: HeldItemDefinition): string {
       effect.pokemonType.charAt(0).toUpperCase() +
       effect.pokemonType.slice(1)
     return `Changes Judgment and Arceus form to ${label}`
+  }
+
+  if (effect.changesHolderType && effect.pokemonType) {
+    const label = effect.pokemonType.charAt(0).toUpperCase() + effect.pokemonType.slice(1)
+    return `Smeargle becomes ${label}-type; +20% ${label} damage, -10% other damage`
   }
 
   if (effect.type === 'type-damage-boost' && effect.pokemonType) {

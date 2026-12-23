@@ -34,7 +34,7 @@ import {
 } from '@/utilities/battle/turn-logic'
 import { processSecondaryStatusesForTurnEnd } from '@/utilities/battle/secondary-statuses'
 import {
-  applyHeldItemIfTriggered,
+  applyHeldEndTurnItem,
   restoreConsumedBerryByAbility,
 } from '@/utilities/battle/held-items'
 import {
@@ -728,10 +728,8 @@ export async function resolvePvpTurn(
   }
 
   const heldItemMessages = [
-    applyHeldItemIfTriggered(state.playerTeam[state.activePlayerIndex], 'hp')
-      .message,
-    applyHeldItemIfTriggered(state.enemyTeam[state.activeEnemyIndex], 'hp')
-      .message,
+    applyHeldEndTurnItem(state, 'player').message,
+    applyHeldEndTurnItem(state, 'enemy').message,
   ].filter(Boolean)
   if (heldItemMessages.length > 0) {
     logMessage += `\n${heldItemMessages.join('\n')}`

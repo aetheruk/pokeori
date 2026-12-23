@@ -20,6 +20,7 @@ import {
 } from '@/utilities/battle/research-survival'
 import {
   applyHeldAttackBreak,
+  applyHeldBerryAfterDamage,
   applyHeldDamageBlock,
   applyHeldItemDurabilityOnHit,
   applyHeldItemChargeOnHit,
@@ -136,6 +137,7 @@ export function applyPveExtraHit(params: {
     defender,
     abilityResult.damage,
     random,
+    { attackType, typeEffectiveness },
   )
   if (blockResult.message) messages.push(blockResult.message)
   const endureResult = applyPokemonResearchEndure(
@@ -156,6 +158,10 @@ export function applyPveExtraHit(params: {
     pokemon: defender, defenderSide, damage: endureResult.damage, state,
   })
   if (durability.message) messages.push(durability.message)
+  messages.push(...applyHeldBerryAfterDamage({
+    defender, attacker, damage: endureResult.damage, attackStance, typeEffectiveness,
+    berryConsumed: blockResult.berryConsumed,
+  }))
   messages.push(
     ...applyBattleAbilityOnDamagedStatStages({
       defender,

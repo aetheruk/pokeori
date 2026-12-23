@@ -142,7 +142,7 @@ export function buildEncounterQte({
   random?: () => number
 }): EncounterQteState | undefined {
   const ownedBerries = items
-    .filter((item) => item.category === 'berry' && (inventory[item.id] || 0) > 0)
+    .filter((item) => item.category === 'berry' && !item.berryIngredientOnly && (inventory[item.id] || 0) > 0)
     .map((item) => item.id)
   const types: EncounterQteType[] = ['focus', 'scare', 'chase']
   if (ownedBerries.length >= 3) types.push('calm')

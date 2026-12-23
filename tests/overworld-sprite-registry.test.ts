@@ -5,6 +5,7 @@ import pokemonFollowerAssets from '@/data/pokemon-overworld-follower-assets.json
 import { trainerSprites } from '@/data/trainers/classes'
 import {
   getGridOverworldSpriteAppearance,
+  getOverworldSpriteSheet,
   getOverworldSpriteIdForProfileIcon,
   getPokemonFollowerSpriteId,
   getTrainerOverworldSpriteId,
@@ -115,6 +116,22 @@ describe('overworld sprite registry', () => {
     expect(venusaur.shinyFemale).toBeDefined()
     expect(shinyFemale?.src).toBe(venusaur.shinyFemale)
     expect(normal?.src).toBe(venusaur.normal)
+  })
+
+  test('Artist uses the Gen V portrait and 4×4 walk sheet', () => {
+    expect(getTrainerOverworldSpriteId('artist')).toBe('trainer-artist')
+    const sheet = getOverworldSpriteSheet('trainer-artist')
+    expect(sheet).toMatchObject({
+      src: '/games/trainers/source/unova/artist.png',
+      frameWidth: 32,
+      frameHeight: 32,
+      columns: 4,
+      rows: 4,
+    })
+    const trainer = trainerSprites.find(t => t.id === 'artist')
+    expect(trainer?.spriteId).toBe('/sprites/trainers/artist.avif')
+    expect(existsSync('public/sprites/trainers/artist.avif')).toBe(true)
+    expect(existsSync('public/games/trainers/source/unova/artist.png')).toBe(true)
   })
 
   test('trainer classes and reusable markers resolve separately from battle portraits', () => {

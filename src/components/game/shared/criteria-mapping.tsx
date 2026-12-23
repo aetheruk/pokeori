@@ -542,6 +542,12 @@ export function mapCriteriaToDisplayItem(
         subLabel: 'Expedition Requirement',
       }
     }
+    case 'sketched_moves_total':
+      return {
+        icon: <TaskIconDisplay icon={{ type: 'pokemon', id: '235' }} className="w-8 h-8" normalizeVisibleBounds />,
+        label: `Sketch ${count} different moves`,
+        subLabel: 'Sketch Collection',
+      }
     case 'pokedex_caught_total':
       return {
         icon: <MdCatchingPokemon className="w-5 h-5 text-game-moss-strong" />,

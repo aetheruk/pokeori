@@ -482,7 +482,12 @@ const fishingConfig: any = {
   gameType: 'fishing',
   settings: { rods: { old: rod, good: rod, super: rod } },
 }
-mock.module('@/data/games', () => ({ allGames: [fishingConfig] }))
+// Production now resolves activities through the prebuilt ID index. Both
+// lookups must return the same mutable fixture, including local pool overrides.
+mock.module('@/data/games', () => ({
+  allGames: [fishingConfig],
+  getGameById: (id: string) => id === fishingConfig.id ? fishingConfig : undefined,
+}))
 const actualFishingData = await import('@/data/games/fishing')
 mock.module('@/data/games/fishing', () => ({
   ...actualFishingData,

@@ -4,6 +4,12 @@ import { allGames } from '@/data/games'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from '@/data/johto-violet-gym'
 import { locations } from '@/data/locations'
+import {
+  ALPH_RESEARCH_RUINED_TASK_ID,
+  ALPH_OPPORTUNIST_ARTIST_TASK_ID,
+  ALPH_RELIEVED_RESEARCHER_TASK_ID,
+  ALPH_GRAFFITI_ARTIST_CATCH_ID,
+} from '@/data/ruins-of-alph'
 import { route32Trainers } from '@/data/route-32-trainers'
 import { tasks } from '@/data/tasks'
 import type { TaskCondition } from '@/data/types'
@@ -59,7 +65,11 @@ describe('Route 32 trainer sequence', () => {
       const battleResults = previous.map(({ battleId }) => battleResult(battleId, 1))
       if (upcoming) battleResults.push(battleResult(upcoming.battleId, 0))
       const data = {
-        completedTasks: [stamp(A_CHAT_WITH_FALKNER_TASK_ID), ...previous.map(({ taskId }) => stamp(taskId))],
+        completedTasks: [
+          stamp(A_CHAT_WITH_FALKNER_TASK_ID),
+          ...previous.map(({ taskId }) => stamp(taskId)),
+          ...(i >= 3 ? [stamp(ALPH_RELIEVED_RESEARCHER_TASK_ID)] : []),
+        ],
         battleResults,
       }
       const eligible = (player: typeof data) => approaches[0].filter(({ requirements = [] }) => check(requirements, player))
@@ -85,6 +95,49 @@ describe('Route 32 trainer sequence', () => {
         expect(check(trainerBattle.requirements, { ...introduced, battleResults: [] })).toBe(false)
       }
     }
+  })
+
+  test('Roland leads into the full Smeargle story before Gordon, without the optional Artist', () => {
+    const gordon = route32Trainers.find(({ slug }) => slug === 'youngster-gordon')!
+    const ralph = route32Trainers.find(({ slug }) => slug === 'fisherman-ralph')!
+    const gordonTask = tasks.find(({ id }) => id === gordon.taskId)!
+    const gordonBattle = battles.find(({ id }) => id === gordon.battleId)!
+    const gordonReward = locations.find(({ id }) => id === 'route-32-catch')!.rewards!
+      .find(({ targetId }) => targetId === gordon.taskId)!
+    const ralphTask = tasks.find(({ id }) => id === ralph.taskId)!
+    const prior = [stamp(A_CHAT_WITH_FALKNER_TASK_ID), ...route32Trainers.slice(0, 3).map(({ taskId }) => stamp(taskId))]
+    const battleResults = route32Trainers.slice(0, 3).map(({ battleId }) => battleResult(battleId, 1))
+    const phases = [
+      [],
+      [stamp(ALPH_RESEARCH_RUINED_TASK_ID)],
+      [stamp(ALPH_RESEARCH_RUINED_TASK_ID), stamp(ALPH_OPPORTUNIST_ARTIST_TASK_ID)],
+    ]
+    for (const extra of phases) {
+      const data = {
+        completedTasks: [...prior, ...extra],
+        battleResults,
+        locationEncounterResults: [{
+          locationId: ALPH_GRAFFITI_ARTIST_CATCH_ID, wins: extra.length === 2 ? 1 : 0, losses: 0,
+        }],
+      }
+      expect(check(gordonReward.requirements!, data)).toBe(false)
+      expect(check(gordonTask.requirements, data)).toBe(false)
+      // Pre-update players may already have triggered his approach.
+      expect(check(gordonBattle.requirements, {
+        ...data, completedTasks: [...data.completedTasks, stamp(gordon.taskId)],
+      })).toBe(false)
+    }
+    const reported = { completedTasks: [...prior, ...phases[2], stamp(ALPH_RELIEVED_RESEARCHER_TASK_ID)], battleResults }
+    expect(check(gordonReward.requirements!, reported)).toBe(true)
+    expect(check(gordonTask.requirements, reported)).toBe(true)
+    expect(check(gordonBattle.requirements, {
+      ...reported, completedTasks: [...reported.completedTasks, stamp(gordon.taskId)],
+    })).toBe(true)
+
+    // An existing Gordon victory stays valid: never roll back later progress.
+    expect(check(ralphTask.requirements, {
+      completedTasks: prior, battleResults: [...battleResults, battleResult(gordon.battleId, 1)],
+    })).toBe(true)
   })
 
   test('rosters match the requested order and cap singles teams without requiring a full team', () => {

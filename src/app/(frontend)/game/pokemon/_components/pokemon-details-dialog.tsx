@@ -822,8 +822,8 @@ function MountedPokemonDetailsDialog({
     ((pokemon as any).heldItemId as string | null | undefined) || null
   const currentHeldItem = getHeldItemDefinition(heldItemId)
   const heldItemOptions = useMemo(
-    () => getHeldItemOptions(effectiveInventoryMap),
-    [effectiveInventoryMap],
+    () => getHeldItemOptions(effectiveInventoryMap, pokemon.speciesId),
+    [effectiveInventoryMap, pokemon.speciesId],
   )
   const selectedPokemonPower = normalizeSelectedPokemonPower(
     pokemon.selectedPokemonPower,

@@ -1,6 +1,6 @@
 'use server'
 
-import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
+import { canEquipHeldItemForSpecies, getHeldItemDefinition } from '@/utilities/pokemon/held-items'
 import {
   TRAINER_HELD_ITEM_LEVEL,
   canUseTrainerHeldItems,
@@ -112,6 +112,9 @@ export async function setHeldItem(
     return { success: false, message: 'That item cannot be held' }
   }
   if (nextItem) {
+    if (!canEquipHeldItemForSpecies(nextItem, pokemon.speciesId)) {
+      return { success: false, message: 'Only Smeargle can hold a Paintbrush.' }
+    }
     const skillLockReason = getItemSkillLockReason(nextItem, freshUser.skills)
     if (skillLockReason) {
       return { success: false, message: skillLockReason }

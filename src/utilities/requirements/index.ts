@@ -703,6 +703,11 @@ export function getRequirementProgress(
       break
     }
 
+    case 'sketched_moves_total': {
+      current = new Set(data.sketchedMoves || []).size
+      break
+    }
+
     case 'pokedex_seen_total': {
       current = getPokedexIndex(pokedex).seenTotal
       break

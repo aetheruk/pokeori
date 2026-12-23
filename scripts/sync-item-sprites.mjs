@@ -171,6 +171,20 @@ for (const item of items) {
   })
 }
 
+// Retired candy IDs can still occur in old saved references. The authored
+// catalogue uses the new IDs, but keep their existing visual aliases when
+// regenerating the manifest so unrelated assets do not disappear.
+for (const [retired, tier] of Object.entries({
+  'rare-candy-s': 'xs',
+  'rare-candy-l': 's',
+  'rare-candy-xxl': 'm',
+  'rare-candy-giga': 'l',
+  'rare-candy-max': 'xl',
+})) {
+  itemPaths[retired] = spritePaths[`materials/candy-${tier}`]
+  itemPaths[`${retired}-bag`] = spritePaths[`materials/candy-bag-${tier}`]
+}
+
 const missing = [...missingByItem.values()].sort((a, b) => a.itemId.localeCompare(b.itemId))
 const manifest = {
   basePath: '/sprites/items',
