@@ -1,7 +1,7 @@
 // Only these fixed histogram names and counts can cross the wire.
 export const metrics = [
   'openExplore', 'tabExplore', 'tabBox', 'tabInventory',
-  'sync', 'arcadeSetup', 'battleFrame', 'longTask', 'interactionEvent',
+  'sync', 'arcadeSetup', 'battleFrame', 'tcgFrame', 'longTask', 'interactionEvent',
 ] as const
 
 export type Metric = (typeof metrics)[number]

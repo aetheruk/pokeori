@@ -229,3 +229,5 @@ Run `bun test tests/phase19.test.ts` for phase 19 regression coverage. This is i
 Run `bun test tests/phase20.test.ts` for phase 20 regression coverage. This is included in `bun run perf:check`.
 
 Run `bun test tests/phase21.test.ts` for phase 21 regression coverage. This is included in `bun run perf:check`.
+
+Run `bun test tests/phase22.test.ts` for phase 22 regression coverage. This is included in `bun run perf:check`.

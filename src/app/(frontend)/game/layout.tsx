@@ -6,6 +6,7 @@ import {
   getSaffronTakeoverForUser,
 } from '@/utilities/game-request-context'
 import { buildCoreGameDataForUser } from '@/utilities/game-route-data'
+import { sampleRate } from '@/utilities/performance-rate'
 import type { RequirementData } from '@/utilities/requirements'
 
 export default function GameLayout({ children }: { children: React.ReactNode }) {
@@ -24,14 +25,14 @@ async function GameContent({
   // Seed the shell takeover and core account state from the server so a player
   // lands directly with navigation wallet/avatar and dark blackout chrome ready.
   let initialTakeover = false
-  let samplePerformance = false
+  let samplePerformance = 0
   let accountId: string | undefined
   let initialCoreData: RequirementData | null = null
   try {
     const { payload, user, readStartedAt } = await getGameRequestContext()
     if (user) {
       accountId = user.id
-      samplePerformance = process.env.GAME_PERFORMANCE_SAMPLING === 'true' && !user.kidMode
+      samplePerformance = user.kidMode ? 0 : sampleRate()
       initialTakeover = await getSaffronTakeoverForUser(payload, user)
       initialCoreData = buildCoreGameDataForUser(
         user,

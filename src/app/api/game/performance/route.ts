@@ -1,10 +1,11 @@
 import { APP_VERSION } from '@/utilities/app-version'
 import { getGameRequestContext } from '@/utilities/game-request-context'
+import { sampleRate } from '@/utilities/performance-rate'
 import { acceptsSamples, validHistogram } from '@/utilities/performance-samples'
 import { getClientIp, rateLimit } from '@/utilities/rate-limiter'
 
 export async function POST(request: Request) {
-  if (process.env.GAME_PERFORMANCE_SAMPLING !== 'true') return new Response(null, { status: 404 })
+  if (!sampleRate()) return new Response(null, { status: 404 })
   if (!acceptsSamples(request.headers)) return new Response(null, { status: 400 })
   try {
     const limit = await rateLimit('game-performance', getClientIp(request.headers), 60, 60)
