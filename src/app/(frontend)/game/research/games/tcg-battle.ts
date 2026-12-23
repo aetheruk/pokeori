@@ -1,5 +1,24 @@
 'use server'
 
+import {
+  type TcgPvpStatus,
+  TCG_BATTLE_PERFORMANCE_LOGS,
+  PVP_LOBBY_PREFIX,
+  withTcgPvpLock,
+  withTcgBattleLock,
+  pvpStatusKey,
+  pvpMatchKey,
+  pvpBattleKey,
+  pvpResultKey,
+  pvpQueueKey,
+  pvpQueueMemberKey,
+  loadTcgPvpStatus,
+  loadTcgPvpSharedState,
+  roundTcgBattleDuration,
+  logTcgBattlePerformance,
+  trimTcgBattleLog,
+  getTcgBattleCardCount,
+} from '@/utilities/tcg/battle-session.server'
 import { tcgReadDecision } from '@/utilities/games/pvp-revision'
 import { randomInt, randomUUID } from 'node:crypto'
 import { allGames, type TcgBattleGameConfig } from '@/data/games'
@@ -135,9 +154,7 @@ import {
 } from '@/utilities/tcg/tcg-battle'
 import { getTcgCardSeriesById } from '@/utilities/tcg/tcg'
 import {
-  acquireActionLock,
   checkActionRateLimit,
-  releaseActionLock,
 } from '@/utilities/game-integrity'
 import {
   getUser,
@@ -169,32 +186,11 @@ type WithoutId<T> = T extends { id: string } ? Omit<T, 'id'> : never
 
 const BATTLE_TTL_SECONDS = 60 * 60
 const GAME_TTL_SECONDS = 60 * 60
-const MAX_TCG_BATTLE_LOG_ENTRIES = 40
-const TCG_BATTLE_PERFORMANCE_LOGS = process.env.GAME_PERFORMANCE_LOGS === 'true'
 const PVP_QUEUE_TTL_SECONDS = 5 * 60
 const PVP_ACTION_TIMEOUT_MS = 2 * 60 * 1000
 const PVP_RESULT_TTL_SECONDS = 60 * 60
-const PVP_LOBBY_PREFIX = 'tcg:pvp:lobby:'
-const PVP_QUEUE_PREFIX = 'tcg:pvp:queue:'
-const PVP_QUEUE_MEMBER_PREFIX = 'tcg:pvp:queue-member:'
-const PVP_STATUS_PREFIX = 'tcg:pvp:status:'
-const PVP_MATCH_PREFIX = 'tcg:pvp:match:'
-const PVP_BATTLE_PREFIX = 'tcg:pvp:battle:'
-const PVP_RESULT_PREFIX = 'tcg:pvp:result:'
-
 function battleKey(userId: string) {
   return `tcg-battle:${userId}`
-}
-
-function lockKey(userId: string) {
-  return `lock:tcg-battle:${userId}`
-}
-
-type TcgPvpStatus = {
-  status: 'lobby' | 'queued' | 'matched' | 'battle' | 'finished'
-  encounterId: string
-  code?: string
-  matchId?: string
 }
 
 type TcgPvpLobby = {
@@ -217,30 +213,6 @@ type ValidatedTcgPvpDeck = {
   trainer: TcgBattleTrainerCard
 }
 
-function pvpStatusKey(userId: string) {
-  return `${PVP_STATUS_PREFIX}${userId}`
-}
-
-function pvpMatchKey(matchId: string) {
-  return `${PVP_MATCH_PREFIX}${matchId}`
-}
-
-function pvpBattleKey(matchId: string) {
-  return `${PVP_BATTLE_PREFIX}${matchId}`
-}
-
-function pvpResultKey(matchId: string, userId: string) {
-  return `${PVP_RESULT_PREFIX}${matchId}:${userId}`
-}
-
-function pvpQueueKey(encounterId: string) {
-  return `${PVP_QUEUE_PREFIX}${encounterId}`
-}
-
-function pvpQueueMemberKey(encounterId: string, userId: string) {
-  return `${PVP_QUEUE_MEMBER_PREFIX}${encounterId}:${userId}`
-}
-
 function isTcgPvpEncounter(
   encounter: TcgBattleGameConfig,
 ): encounter is TcgBattleGameConfig & {
@@ -249,149 +221,12 @@ function isTcgPvpEncounter(
   return encounter.settings.battleMode === 'pvp'
 }
 
-async function withTcgPvpLock<T>(matchId: string, action: () => Promise<T>) {
-  const lockStartedAt = performance.now()
-  const lock = await acquireActionLock(`lock:tcg:pvp:${matchId}`, 12)
-  const acquiredAt = performance.now()
-  if (!lock.acquired) {
-    logTcgBattlePerformance('action', {
-      mode: 'pvp',
-      outcome: 'busy',
-      lockWaitMs: roundTcgBattleDuration(acquiredAt - lockStartedAt),
-    }, true)
-    throw new Error('Another TCG PVP action is already being processed.')
-  }
-  let outcome = 'success'
-  try {
-    return await action()
-  } catch (error) {
-    outcome = 'error'
-    throw error
-  } finally {
-    const actionFinishedAt = performance.now()
-    try {
-      await releaseActionLock(lock)
-    } finally {
-      const releasedAt = performance.now()
-      const actionMs = roundTcgBattleDuration(actionFinishedAt - acquiredAt)
-      logTcgBattlePerformance('action', {
-        mode: 'pvp',
-        outcome,
-        lockWaitMs: roundTcgBattleDuration(acquiredAt - lockStartedAt),
-        actionMs,
-        lockReleaseMs: roundTcgBattleDuration(releasedAt - actionFinishedAt),
-      }, actionMs >= 250)
-    }
-  }
-}
-
-async function loadTcgPvpStatus(userId: string) {
-  return (await redis.get(pvpStatusKey(userId))) as TcgPvpStatus | null
-}
-
-async function loadTcgPvpSharedState(matchId: string) {
-  const startedAt = performance.now()
-  const state = (await redis.get(
-    pvpBattleKey(matchId),
-  )) as TcgPvpSharedBattleState | null
-  const durationMs = roundTcgBattleDuration(performance.now() - startedAt)
-  if (state) {
-    const trimmedLogEntries = trimTcgBattleLog(state)
-    logTcgBattlePerformance('state-read', {
-      mode: 'pvp',
-      durationMs,
-      turnNumber: state.turnNumber,
-      logEntries: state.log.length,
-      trimmedLogEntries,
-      cardCount: getTcgBattleCardCount(state),
-    }, durationMs >= 100)
-  }
-  return state
-}
-
 async function rejectTcgBattleStart(userId: string, error: string) {
   // startGameActivity creates the parent research session before the TCG
   // battle-specific validation runs. Clear that session when the deck cannot
   // satisfy this battle so the failed launch cannot trap the user in it.
   await redis.del(`game:${userId}`)
   return { success: false as const, error }
-}
-
-async function withTcgBattleLock<T>(userId: string, action: () => Promise<T>) {
-  const lockStartedAt = performance.now()
-  const lock = await acquireActionLock(lockKey(userId), 10)
-  const acquiredAt = performance.now()
-  if (!lock.acquired) {
-    logTcgBattlePerformance('action', {
-      mode: 'pve',
-      outcome: 'busy',
-      lockWaitMs: roundTcgBattleDuration(acquiredAt - lockStartedAt),
-    }, true)
-    throw new Error('Another TCG battle action is already being processed.')
-  }
-  let outcome = 'success'
-  try {
-    return await action()
-  } catch (error) {
-    outcome = 'error'
-    throw error
-  } finally {
-    const actionFinishedAt = performance.now()
-    try {
-      await releaseActionLock(lock)
-    } finally {
-      const releasedAt = performance.now()
-      const actionMs = roundTcgBattleDuration(actionFinishedAt - acquiredAt)
-      logTcgBattlePerformance('action', {
-        mode: 'pve',
-        outcome,
-        lockWaitMs: roundTcgBattleDuration(acquiredAt - lockStartedAt),
-        actionMs,
-        lockReleaseMs: roundTcgBattleDuration(releasedAt - actionFinishedAt),
-      }, actionMs >= 250)
-    }
-  }
-}
-
-function roundTcgBattleDuration(durationMs: number) {
-  return Math.round(durationMs * 10) / 10
-}
-
-function logTcgBattlePerformance(
-  event: string,
-  details: Record<string, string | number | boolean | undefined>,
-  slow = false,
-) {
-  if (!TCG_BATTLE_PERFORMANCE_LOGS && !slow) return
-  try {
-    console.info(JSON.stringify({ event: `tcg-battle-${event}`, ...details }))
-  } catch {
-    // Diagnostic logging must not affect battle actions.
-  }
-}
-
-function trimTcgBattleLog(state: Pick<TcgBattleState, 'log'>) {
-  if (!Array.isArray(state.log)) {
-    state.log = []
-    return 0
-  }
-  const removed = Math.max(0, state.log.length - MAX_TCG_BATTLE_LOG_ENTRIES)
-  if (removed > 0) state.log.length = MAX_TCG_BATTLE_LOG_ENTRIES
-  return removed
-}
-
-function getTcgBattleCardCount(state: TcgBattleState) {
-  return [state.player, state.opponent].reduce(
-    (total, side) =>
-      total +
-      side.deck.length +
-      side.hand.length +
-      side.front.length +
-      side.back.length +
-      side.discard.length +
-      (side.lostZone?.length || 0),
-    0,
-  )
 }
 
 async function getActiveTcgBattleEncounter(
