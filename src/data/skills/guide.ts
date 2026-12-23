@@ -22,7 +22,7 @@ import {
   SKILL_TITLE_TIERS,
   type CoreSkillId,
 } from '@/utilities/skills/unlocks'
-import { FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS } from '@/utilities/research/research-levels'
+import { FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS } from '@/utilities/research/tm-progress'
 import { FIELD_OBSERVATION_DROP_TIERS, FIELD_OBSERVATION_NUT_POUCH_UNLOCK_LEVEL } from '@/data/games/field-observation/rewards'
 import {
   FIELD_OBSERVATION_ADDITIONAL_NUT_DROP_LEVEL,

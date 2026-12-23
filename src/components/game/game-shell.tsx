@@ -141,18 +141,14 @@ export function GameShell({
   // The Trainer journal has its own secondary rail. Keep its canvas anchored
   // directly to the primary navigation instead of centering it like a grid page.
   const isTrainerDashboard = pathname === '/game'
-  // Sub-routes that still mount their own nested RSC GameRouteDataBoundary.
-  // The main nav tabs and Pokédex/MoveDex/AbilityDex share GameShell's unified account-store provider.
-  const hasNestedScopedProvider = pathname === '/game/tcg'
-
   return (
     <GameAccountCache accountId={accountId}>
       <UserProvider
         mode="unified"
         initialUser={user || null}
         initialGameData={initialCoreData}
-        revalidateOnFocus={!hasNestedScopedProvider}
-        refreshInterval={hasNestedScopedProvider ? 0 : 5 * 60 * 1000}
+        revalidateOnFocus
+        refreshInterval={5 * 60 * 1000}
       >
         <TakeoverRouteGuard />
         <TakeoverActiveProbe onTakeoverChange={setTakeoverActive} />

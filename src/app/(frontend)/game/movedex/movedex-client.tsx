@@ -6,6 +6,7 @@ import { useMenuField, useVirtualMenu, useDexEntry } from '@/hooks/use-menu-sess
 import {
   BookOpen,
   CircleHelp,
+  Loader2,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -14,12 +15,10 @@ import {
 import { activityCardRibbon } from '@/components/game/shared/activity-card-style'
 import Image from 'next/image'
 import type { CSSProperties } from 'react'
-import { useCallback, useMemo, useState, useTransition } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useTransition } from 'react'
 import { List, type RowComponentProps, useDynamicRowHeight } from 'react-window'
 import { toast } from 'sonner'
 import { DexFilterBar, DexPageShell } from '@/components/game/dex'
-import { MoveFieldNote } from '@/components/game/moves/move-field-note'
-import { MoveLearnerList } from '@/components/game/moves/move-learner-list'
 import { PremiumSelect } from '@/components/game/shared/PremiumSelect'
 import {
   STANCE_ICON_CONFIG,
@@ -35,18 +34,14 @@ import { useUser } from '@/context/UserContext'
 import type { MoveConfig } from '@/data/moves/types'
 import { usePokedex } from '@/hooks/usePokedex'
 import { cn } from '@/lib/utils'
-import { BASE_BATTLE_POWER } from '@/utilities/battle/constants'
-import {
-  getMovePresentation,
-  getMoveTypeSpriteItemId,
-} from '@/utilities/pokemon/move-display'
-import {
-  ALL_MOVE_DEX_ENTRIES,
-  getMoveTypeLabel,
-  type MoveDexEntry,
-} from '@/utilities/pokemon/movedex'
 import { getPokemonTypeIconUrl } from '@/utilities/pokemon/sprite-proxy'
 import { recoverLostResearchTms } from './actions'
+
+const LazyMoveDexDetailPanel = lazy(() =>
+  import('./_components/movedex-detail-panel').then((module) => ({
+    default: module.MoveDexDetailPanel,
+  })),
+)
 
 const typeIdMap: Record<string, number> = {
   normal: 1,
@@ -70,13 +65,35 @@ const typeIdMap: Record<string, number> = {
 }
 
 type MoveDexView = 'known' | 'sketchbook'
-type EffectRole = 'damage' | 'status' | 'healing' | 'setup' | 'utility'
+export type MoveDexEffectRole =
+  | 'damage'
+  | 'status'
+  | 'healing'
+  | 'setup'
+  | 'utility'
 type SortOrder = 'name' | 'power' | 'accuracy'
+
+export type MoveDexSummaryEntry = {
+  itemId: string
+  itemName: string
+  moveId: string
+  moveName: string
+  moveType: string
+  stance: MoveConfig['stance']
+  damage: number
+  accuracy: number
+  alwaysHits: boolean
+  basePower: number
+  roles: MoveDexEffectRole[]
+  typeSpriteItemId: string
+  summary: string
+}
+
 type DisplayMove = {
-  entry: MoveDexEntry
+  entry: MoveDexSummaryEntry
   isOwned: boolean
   isSketched: boolean
-  roles: EffectRole[]
+  roles: MoveDexEffectRole[]
 }
 
 const viewOptions = [
@@ -104,48 +121,20 @@ const sortOptions = [
   { id: 'accuracy', label: 'Accuracy' },
 ]
 
-function getMoveEffectRoles(move: MoveConfig): EffectRole[] {
-  const roles: EffectRole[] = []
-  if (
-    move.damage > 0 ||
-    move.damageRange ||
-    move.damageRule ||
-    move.delayedDamage
-  )
-    roles.push('damage')
-  if (
-    move.heal ||
-    move.healFull ||
-    move.weatherHeal ||
-    move.absorb ||
-    move.partyRevive
-  )
-    roles.push('healing')
-  if (
-    move.status ||
-    move.additionalStatuses?.length ||
-    move.randomStatuses?.options.length ||
-    move.secondaryStatuses?.length ||
-    move.statusTransfer
-  )
-    roles.push('status')
-  if (
-    move.buffs?.length ||
-    move.debuffs?.length ||
-    move.onUserDamagedSameTurn?.length ||
-    move.statStageEffect
-  )
-    roles.push('setup')
-  return roles.length ? roles : ['utility']
-}
-function getRoleLabel(role: EffectRole) {
-  return roleOptions.find((option) => option.id === role)?.label ?? role
-}
-function getBasePower(move: MoveConfig) {
-  return move.damage <= 0 ? 0 : Math.round(move.damage * BASE_BATTLE_POWER)
+function getMoveTypeLabel(type: string) {
+  if (type === 'random') return 'Random'
+  return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
-export default function MoveDexPage() {
+function getRoleLabel(role: MoveDexEffectRole) {
+  return roleOptions.find((option) => option.id === role)?.label ?? role
+}
+
+export default function MoveDexPage({
+  entries,
+}: {
+  entries: MoveDexSummaryEntry[]
+}) {
   const { gameData, refreshUser } = useUser()
   const [isRecovering, startRecovery] = useTransition()
   const { entriesByForm } = usePokedex()
@@ -171,17 +160,17 @@ export default function MoveDexPage() {
   )
   const allDisplayMoves = useMemo<DisplayMove[]>(
     () =>
-      ALL_MOVE_DEX_ENTRIES.map((entry) => {
+      entries.map((entry) => {
         const isOwned = (inventory[entry.itemId] || 0) > 0
-        const isSketched = sketchedMoveIds.has(entry.move.id)
+        const isSketched = sketchedMoveIds.has(entry.moveId)
         return {
           entry,
           isOwned,
           isSketched,
-          roles: getMoveEffectRoles(entry.move),
+          roles: entry.roles,
         }
       }),
-    [inventory, sketchedMoveIds],
+    [entries, inventory, sketchedMoveIds],
   )
   const ownedMoveCount = useMemo(
     () => allDisplayMoves.filter((move) => move.isOwned).length,
@@ -206,12 +195,12 @@ export default function MoveDexPage() {
     () => [
       { id: 'all', label: 'All types' },
       ...Array.from(
-        new Set(ALL_MOVE_DEX_ENTRIES.map((entry) => entry.moveType)),
+        new Set(entries.map((entry) => entry.moveType)),
       )
         .sort()
         .map((type) => ({ id: type, label: getMoveTypeLabel(type) })),
     ],
-    [],
+    [entries],
   )
 
   const filteredMoves = useMemo(() => {
@@ -228,32 +217,31 @@ export default function MoveDexPage() {
           return false
         if (
           selectedStance !== 'all' &&
-          displayMove.entry.move.stance !== selectedStance
+          displayMove.entry.stance !== selectedStance
         )
           return false
         if (
           selectedRole !== 'all' &&
-          !displayMove.roles.includes(selectedRole as EffectRole)
+          !displayMove.roles.includes(selectedRole as MoveDexEffectRole)
         )
           return false
         return (
           !normalizedQuery ||
-          displayMove.entry.move.name
+          displayMove.entry.moveName
             .toLocaleLowerCase()
             .includes(normalizedQuery)
         )
       })
       .sort((a, b) => {
         if (sortOrder === 'power') {
-          const difference =
-            getBasePower(b.entry.move) - getBasePower(a.entry.move)
+          const difference = b.entry.basePower - a.entry.basePower
           if (difference) return difference
         }
         if (sortOrder === 'accuracy') {
-          const difference = b.entry.move.accuracy - a.entry.move.accuracy
+          const difference = b.entry.accuracy - a.entry.accuracy
           if (difference) return difference
         }
-        return a.entry.move.name.localeCompare(b.entry.move.name)
+        return a.entry.moveName.localeCompare(b.entry.moveName)
       })
   }, [
     allDisplayMoves,
@@ -312,10 +300,10 @@ export default function MoveDexPage() {
   const subtitle =
     selectedView === 'sketchbook'
       ? `${sketchedMoveCount} recorded`
-      : `${ownedMoveCount} of ${ALL_MOVE_DEX_ENTRIES.length} TMs known`
+      : `${ownedMoveCount} of ${entries.length} TMs known`
   const scrollClickGuard = useScrollClickGuard()
   const position = useVirtualMenu('movedex', selectedView, query, selectedMoveType, selectedStance, selectedRole, sortOrder, filtersExpanded)
-  const selectedMove = detail.id ? filteredMoves.find(row => String(row.entry.move.id) === detail.id) : null
+  const selectedMove = detail.id ? filteredMoves.find(row => String(row.entry.moveId) === detail.id) : null
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: 104,
     key: `${selectedView}:${selectedMoveType}:${selectedStance}:${selectedRole}:${sortOrder}:${query}`,
@@ -462,7 +450,7 @@ export default function MoveDexPage() {
             rowHeight={dynamicRowHeight}
             rowProps={{
               moves: filteredMoves,
-              onSelect: (move: DisplayMove) => detail.open(String(move.entry.move.id)),
+              onSelect: (move: DisplayMove) => detail.open(String(move.entry.moveId)),
             }}
             rowKey={rowKey}
             overscanCount={6}
@@ -483,7 +471,7 @@ export default function MoveDexPage() {
         onOpenChange={(open) => {
           if (!open) detail.close()
         }}
-        title={selectedMove?.entry.move.name ?? 'MoveDex'}
+        title={selectedMove?.entry.moveName ?? 'MoveDex'}
         description={
           selectedMove ? (
             <MoveDexHeroMetadata displayMove={selectedMove} />
@@ -492,7 +480,7 @@ export default function MoveDexPage() {
         icon={
           selectedMove ? (
             <ItemSprite
-              itemId={selectedMove.entry.item.id}
+              itemId={selectedMove.entry.itemId}
               alt=""
               width={72}
               height={72}
@@ -510,38 +498,20 @@ export default function MoveDexPage() {
       >
         <div className="game-page-scroll min-h-0 flex-1 space-y-6 px-5 py-4">
           {selectedMove ? (
-            <>
-              <MoveFieldNote
-                showIdentity={false}
-                presentation={getMovePresentation(selectedMove.entry.move, {
-                  source: {
-                    kind: selectedView === 'sketchbook' ? 'sketch' : 'tm',
-                    label:
-                      selectedView === 'sketchbook'
-                        ? 'Smeargle Sketchbook'
-                        : selectedMove.entry.item.name,
-                  },
-                })}
-              >
-                {selectedView === 'sketchbook' && (
-                  <div className="rounded-md border border-game-ochre/30 bg-game-ochre/10 p-3">
-                    <h3 className="font-display text-sm font-semibold text-game-ink">
-                      Using this record
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-game-muted">
-                      Assign it from a Smeargle&apos;s move loadout; other
-                      Pokémon cannot learn it from this Sketchbook record.
-                    </p>
-                  </div>
-                )}
-              </MoveFieldNote>
-              {selectedView !== 'sketchbook' && (
-                <MoveLearnerList
-                  move={selectedMove.entry.move}
-                  progressByForm={entriesByForm}
-                />
-              )}
-            </>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-12 text-game-muted">
+                  <Loader2 className="size-6 animate-spin" aria-hidden="true" />
+                </div>
+              }
+            >
+              <LazyMoveDexDetailPanel
+                moveId={selectedMove.entry.moveId}
+                itemName={selectedMove.entry.itemName}
+                selectedView={selectedView}
+                entriesByForm={entriesByForm}
+              />
+            </Suspense>
           ) : null}
         </div>
       </ResponsivePanel>
@@ -550,7 +520,7 @@ export default function MoveDexPage() {
 }
 
 function MoveDexHeroMetadata({ displayMove }: { displayMove: DisplayMove }) {
-  const stanceConfig = STANCE_ICON_CONFIG[displayMove.entry.move.stance]
+  const stanceConfig = STANCE_ICON_CONFIG[displayMove.entry.stance]
   const typeId =
     displayMove.entry.moveType === 'random'
       ? null
@@ -560,7 +530,7 @@ function MoveDexHeroMetadata({ displayMove }: { displayMove: DisplayMove }) {
     <span className="inline-flex items-center justify-center gap-2">
       {stanceConfig && (
         <StanceIcon
-          stance={displayMove.entry.move.stance}
+          stance={displayMove.entry.stance}
           className="size-4 text-white"
           aria-hidden="true"
         />
@@ -611,14 +581,14 @@ function MoveDexListItem({
   onSelect: () => void
 }) {
   const { entry, roles } = displayMove
-  const stanceConfig = STANCE_ICON_CONFIG[entry.move.stance]
+  const stanceConfig = STANCE_ICON_CONFIG[entry.stance]
   const moveTypeId =
     entry.moveType === 'random' ? null : typeIdMap[entry.moveType]
   return (
     <button
       type="button"
       data-haptic-disabled="true"
-      aria-label={`View ${entry.move.name} details`}
+      aria-label={`View ${entry.moveName} details`}
       onClick={onSelect}
       className="game-focus-ring group flex min-h-24 w-full items-center gap-3 overflow-hidden rounded-xl border border-game-border bg-game-surface bg-cover bg-center px-3 py-3 text-left hover:border-game-moss/40"
       style={{
@@ -626,7 +596,7 @@ function MoveDexListItem({
       }}
     >
       <ItemSprite
-        itemId={getMoveTypeSpriteItemId(entry.move)}
+        itemId={entry.typeSpriteItemId}
         alt=""
         width={38}
         height={38}
@@ -634,14 +604,14 @@ function MoveDexListItem({
       />
       <div className="min-w-0 flex-1 self-start">
         <h3 className={cn(activityCardRibbon, 'ml-auto -mr-3 -mt-3 bg-[#000]')}>
-          {entry.move.name}
+          {entry.moveName}
         </h3>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <MoveDexTypeChip type={entry.moveType} typeId={moveTypeId} />
           {stanceConfig && (
             <Badge className="gap-1 border-game-border bg-game-canvas px-2 py-0.5 text-[10px] font-semibold text-game-ink">
               <StanceIcon
-                stance={entry.move.stance}
+                stance={entry.stance}
                 className={cn('size-3', stanceConfig.tone)}
               />
               {stanceConfig.label}
@@ -651,17 +621,12 @@ function MoveDexListItem({
             {getRoleLabel(roles[0] ?? 'utility')}
           </Badge>
           <span className="rounded-md bg-game-canvas px-2 py-0.5 font-mono text-[11px] font-bold text-game-ink">
-            {entry.move.damage > 0
-              ? `${getBasePower(entry.move)} BP`
-              : 'Status'}{' '}
-            ·{' '}
-            {entry.move.alwaysHits
-              ? 'Always hits'
-              : `${entry.move.accuracy}% ACC`}
+            {entry.damage > 0 ? `${entry.basePower} BP` : 'Status'} ·{' '}
+            {entry.alwaysHits ? 'Always hits' : `${entry.accuracy}% ACC`}
           </span>
         </div>
         <p className="mt-1.5 hidden truncate rounded-md bg-game-canvas/90 px-2 py-1 text-xs text-game-ink lg:block">
-          {getMovePresentation(entry.move).summary}
+          {entry.summary}
         </p>
       </div>
     </button>

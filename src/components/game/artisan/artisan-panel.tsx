@@ -4,13 +4,17 @@ import { useMenuScroll } from '@/hooks/use-menu-session'
 
 import { useHaptics } from '@haptics/react'
 import {
+  Box,
   Hammer,
+  HelpCircle,
   Loader2,
   MousePointer2,
   RotateCw,
   Sparkles,
+  Star,
   Target,
 } from 'lucide-react'
+import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   type ReactNode,
@@ -29,10 +33,7 @@ import { GameTimer } from '@/components/game/shared/game-timer'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
 import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
-import {
-  type DisplayableReward,
-  mapRewardToDisplayItem,
-} from '@/components/game/shared/reward-mapping'
+import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { AppButton, Button } from '@/components/ui/app-button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
@@ -48,6 +49,7 @@ import {
 } from '@/data/artisan'
 import { getCurrency } from '@/data/currencies'
 import { getItemById } from '@/data/items'
+import { getSkill } from '@/data/skills/definitions'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
 import { cn } from '@/lib/utils'
 import {
@@ -425,17 +427,137 @@ function RecipeNavigation({
   )
 }
 
+function formatRewardQuantity(q?: number | { min: number; max: number }) {
+  if (!q) return ''
+  if (typeof q === 'number') return `x${q}`
+  if (typeof q === 'object' && 'min' in q && 'max' in q) {
+    return q.min === q.max ? `x${q.min}` : `x${q.min}-${q.max}`
+  }
+  return ''
+}
+
+function mapArtisanRewardToDisplayItem(reward: {
+  type: string
+  targetId?: string | number
+  quantity?: number | { min: number; max: number }
+  label?: string
+  dropChance?: number
+  secret?: boolean
+  skill?: string
+}): RewardItem | null {
+  const quantityStr = formatRewardQuantity(reward.quantity)
+  let label: string | ReactNode = reward.label || reward.type
+  let icon: ReactNode = <Box className="w-8 h-8 text-game-muted" />
+  const subLabel = reward.dropChance ? `${reward.dropChance}%` : ''
+
+  switch (reward.type) {
+    case 'item': {
+      const itemDef =
+        typeof reward.targetId === 'string'
+          ? getItemById(reward.targetId)
+          : undefined
+      label = itemDef ? itemDef.name : String(reward.targetId ?? 'Item')
+      if (quantityStr) label += ` ${quantityStr}`
+      if (itemDef) {
+        icon = (
+          <div className="relative w-8 h-8">
+            <ItemSprite
+              itemId={itemDef.id}
+              alt={String(label)}
+              className="object-contain pixelated"
+              width={32}
+              height={32}
+            />
+          </div>
+        )
+      }
+      break
+    }
+    case 'card': {
+      const isPlural =
+        (typeof reward.quantity === 'number' && reward.quantity > 1) ||
+        typeof reward.quantity === 'object'
+      label = `TCG Card${isPlural ? '(s)' : ''}`
+      if (quantityStr) label += ` ${quantityStr}`
+      icon = (
+        <div className="relative w-8 h-8">
+          <Image
+            src="/sprites/card.avif"
+            alt="TCG Card"
+            width={32}
+            height={32}
+            className="object-contain pixelated"
+          />
+        </div>
+      )
+      break
+    }
+    case 'xp': {
+      const lookupId = String(reward.targetId || reward.skill || '')
+      const skill = getSkill(lookupId)
+      const qty = typeof reward.quantity === 'number' ? reward.quantity : 0
+      if (skill?.iconId) {
+        label = `${qty}x ${skill.name} XP`
+        if (skill.iconId.match(/\.(?:avif|png|webp|jpe?g)$/)) {
+          icon = (
+            <div className="relative w-8 h-8">
+              <Image
+                src={`/fallback/skills/${skill.iconId}`}
+                alt={skill.name}
+                width={32}
+                height={32}
+                className="object-contain"
+              />
+            </div>
+          )
+        } else {
+          icon = (
+            <div className="relative w-8 h-8">
+              <ItemSprite
+                itemId={skill.iconId}
+                alt={skill.name}
+                width={32}
+                height={32}
+                className="object-contain pixelated"
+              />
+            </div>
+          )
+        }
+      } else {
+        label = `${qty}x ${lookupId} XP`
+        icon = <Star className="w-6 h-6 text-game-ochre" />
+      }
+      break
+    }
+    case 'task_complete': {
+      const taskId = String(reward.targetId ?? '')
+      if (reward.secret) {
+        label = 'Secret to Unlock'
+        icon = <SecretPokemonIcon className="w-6 h-6" />
+      } else {
+        label = `Unlock: ${taskId}`
+        icon = <HelpCircle className="w-6 h-6 text-game-ochre" />
+      }
+      break
+    }
+    default:
+      break
+  }
+
+  return { label, subLabel, icon }
+}
+
 function getRecipeRewardItems(recipe: ArtisanRecipe): RewardItem[] {
   const primaryOutputRewardIndex = getPrimaryOutputRewardIndex(recipe)
   return recipe.rewards
     .map((reward, index) =>
-      mapRewardToDisplayItem({
+      mapArtisanRewardToDisplayItem({
         ...reward,
         quantity:
           index === primaryOutputRewardIndex
             ? { min: recipe.outputQuantity.min, max: recipe.outputQuantity.max }
             : reward.quantity,
-      } as DisplayableReward),
+      }),
     )
     .filter((reward): reward is RewardItem => reward !== null)
 }
@@ -446,7 +568,7 @@ function getSkillXpReward(recipe: ArtisanRecipe): RewardItem | null {
     recipe.artisanLevel,
     recipe.skillXp,
   )
-  return mapRewardToDisplayItem({
+  return mapArtisanRewardToDisplayItem({
     type: 'xp',
     skill: xpConfig.skill,
     quantity: calculateContentSkillXp(xpConfig.skill, xpConfig.level),

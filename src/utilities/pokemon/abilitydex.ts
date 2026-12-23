@@ -7,8 +7,9 @@ import {
 } from '@/data/abilities'
 import type { LocationReward } from '@/data/types'
 import pokemonData from '@/data/pokemon-data'
-import { USER_STATE_COLLECTIONS } from '@/utilities/user-state'
 import type { PayloadRequest } from 'payload'
+
+const USER_ABILITY_DEX_COLLECTION = 'user-abilitydex-entries' as const
 
 export type AbilityDexEntry = {
   ability: AbilityConfig
@@ -268,7 +269,7 @@ export async function registerAbilityDexEntry(
   if (!abilityId || !ABILITIES[abilityId]) return { registered: false, isNew: false }
 
   const existing = await payload.find({
-    collection: USER_STATE_COLLECTIONS.abilityDex,
+    collection: USER_ABILITY_DEX_COLLECTION,
     where: {
       and: [{ user: { equals: userId } }, { abilityId: { equals: abilityId } }],
     },
@@ -282,7 +283,7 @@ export async function registerAbilityDexEntry(
   if (existing.docs?.[0]) return { registered: true, isNew: false }
 
   await payload.create({
-    collection: USER_STATE_COLLECTIONS.abilityDex,
+    collection: USER_ABILITY_DEX_COLLECTION,
     data: {
       user: userId,
       abilityId,

@@ -1,14 +1,18 @@
 import {
   authoredPokemonResearchLevelRewards,
+  FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS,
   getMaxResearchLevelForXp,
   getPokemonResearchLevelTmUnlocks,
+  getResearchXpForLevel,
   MAX_RESEARCH_LEVEL,
   RESEARCH_LEVEL_THRESHOLDS,
   type PokemonResearchLevelItemRewardConfig,
 } from './tm-progress'
 export {
+  FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS,
   getMaxResearchLevelForXp,
   getPokemonResearchLevelTmUnlocks,
+  getResearchXpForLevel,
   hasPendingResearchTmUnlock,
   isResearchTmUnlocked,
   MAX_RESEARCH_LEVEL,
@@ -175,18 +179,6 @@ export function getRecoverableResearchTmRewards(
 export const RESEARCH_XP_PER_ENCOUNTER = { min: 3, max: 5 }
 
 /**
- * Get the research level achievable given current XP (not yet claimed).
- * This tells us the max level the player COULD level up to.
- */
-/**
- * Get XP threshold required for a specific research level
- */
-export function getResearchXpForLevel(level: number): number {
-  if (level < 0 || level >= RESEARCH_LEVEL_THRESHOLDS.length) return Infinity
-  return RESEARCH_LEVEL_THRESHOLDS[level]
-}
-
-/**
  * Generate random research XP for a capture/evolve event
  */
 export function rollResearchXp(): number {
@@ -214,13 +206,6 @@ export function getPokemonResearchLevel(
 }
 
 export const FIELD_OBSERVATION_RESEARCH_XP_BONUS_CHANCE = 0.2
-export const FIELD_OBSERVATION_RESEARCH_XP_UNLOCKS = [
-  { level: 1, amount: 1 },
-  { level: 18, amount: 2 },
-  { level: 50, amount: 3 },
-  { level: 70, amount: 4 },
-  { level: 100, amount: 5 },
-] as const
 
 export function getFieldObservationResearchXpBaseAmount(
   researcherLevel: number,
