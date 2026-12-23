@@ -257,4 +257,71 @@ export const healingItems: Item[] = [
       conditions: [{ type: 'status', target: 'self', status: 'all' }],
     },
   },
+
+  {
+    id: 'ether', name: 'Ether', description: 'Restores 2 move uses to the active Pokémon.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'restore-move-uses', restoreMoveUses: 2, restoreMoveUsesTeam: false, skipsTurn: true },
+  },
+  {
+    id: 'high-ether', name: 'High Ether', description: 'Restores all move uses to the active Pokémon.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'restore-move-uses', restoreMoveUses: 'full', restoreMoveUsesTeam: false, skipsTurn: true },
+  },
+  {
+    id: 'elixir', name: 'Elixir', description: 'Restores 2 move uses to every Pokémon in the team.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'restore-move-uses', restoreMoveUses: 2, restoreMoveUsesTeam: true, skipsTurn: true },
+  },
+  {
+    id: 'max-elixir', name: 'Max Elixir', description: 'Restores all move uses to every Pokémon in the team.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'restore-move-uses', restoreMoveUses: 'full', restoreMoveUsesTeam: true, skipsTurn: true },
+  },
+  {
+    id: 'energy-powder', name: 'Energy Powder', description: 'Restores 60 HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', healAmount: 60, bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'energy-root', name: 'Energy Root', description: 'Restores 120 HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', healAmount: 120, bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'heal-powder', name: 'Heal Powder', description: 'Cures status conditions, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', clearStatus: 'all', bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'revival-herb', name: 'Revival Herb', description: 'Revives a fainted Pokémon with full HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'revive', reviveHpPercent: 100, bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'remedy', name: 'Remedy', description: 'Restores 60 HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', healAmount: 60, bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'fine-remedy', name: 'Fine Remedy', description: 'Restores 100 HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', healAmount: 100, bitterMedicine: true, skipsTurn: true },
+  },
+  {
+    id: 'superb-remedy', name: 'Superb Remedy', description: 'Restores 150 HP, but lowers friendship.',
+    category: 'potion',
+    skillRequirements: { battling: 1 },
+    battleEffect: { type: 'heal', healAmount: 150, bitterMedicine: true, skipsTurn: true },
+  },
 ]

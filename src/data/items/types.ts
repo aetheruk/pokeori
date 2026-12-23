@@ -40,6 +40,7 @@ export type BerryZaFlavorProfile = Record<'spicy' | 'fresh' | 'sweet' | 'bitter'
 export interface BattleEffect {
   type:
     | 'heal'
+    | 'restore-move-uses'
     | 'revive'
     | 'buff'
     | 'tera'
@@ -68,6 +69,9 @@ export interface BattleEffect {
   berryHitSuperEffective?: boolean
   berryCounterDamagePercent?: number
   berryAccuracyMultiplier?: number
+  restoreMoveUses?: number | 'full'
+  restoreMoveUsesTeam?: boolean
+  bitterMedicine?: boolean
   healAmount?: number // For potions - flat HP restore
   healPercent?: number // Percentage of the holder's max HP restored by a held effect
   damageHealFraction?: number // Share of direct HP damage restored to the holder

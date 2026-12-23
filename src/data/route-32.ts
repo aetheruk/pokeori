@@ -1,6 +1,6 @@
 import { sproutTower2FLevelRange } from './johto-sprout-tower'
 import { A_CHAT_WITH_FALKNER_TASK_ID } from './johto-violet-gym'
-import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
+import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
 export const EXPLORE_UNION_CAVE_TASK_ID = 'explore-union-cave'
 export const ROUTE_32_ROCK_SMASH_ID = 'route-32-rock-smash'
@@ -21,6 +21,26 @@ export const route32Activity = {
   background: '/backgrounds/grassy-route.avif',
   requirements: [{ type: 'task_completed', targetId: A_CHAT_WITH_FALKNER_TASK_ID }] satisfies TaskCondition[],
 }
+
+// One-time discoveries roll independently on successful normal Route 32
+// catches, wild battles and Field Research, just like its trainer approaches.
+export const route32ItemDiscoveries = [
+  { itemId: 'unstable-poison-barb', name: 'Unstable Poison Barb', quantity: 1, chance: 5 },
+  { itemId: 'unstable-miracle-seed', name: 'Unstable Miracle Seed', quantity: 1, chance: 5 },
+  { itemId: 'battle-super-potion', name: 'Super Potion', quantity: 3, chance: 10 },
+  { itemId: 'great-ball', name: 'Great Ball', quantity: 5, chance: 10 },
+].map((entry) => ({
+  ...entry,
+  taskId: `route-32-found-${entry.itemId}`,
+}))
+
+export const route32ItemDiscoveryDrops: Reward[] = route32ItemDiscoveries.map(({ taskId, chance }) => ({
+  type: 'task_complete',
+  targetId: taskId,
+  dropChance: chance,
+  secret: true,
+  requirements: [{ type: 'task_completed', targetId: taskId, inverse: true }],
+}))
 
 export const route32LevelRange = {
   min: sproutTower2FLevelRange.min + 2,
