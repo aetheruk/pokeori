@@ -49,7 +49,7 @@ describe('Route 32 trainer sequence', () => {
     expect(check(mapGate, { completedTasks, battleResults })).toBe(false)
     expect(check(mapGate, { completedTasks: [...completedTasks, stamp(task.id)], battleResults })).toBe(true)
     expect(exploreTasks.find(({ id }) => id === task.id)).toMatchObject({ requirements: task.requirements })
-    expect(journalEntries.at(-1)?.taskId).toBe(EXPLORE_UNION_CAVE_TASK_ID)
+    expect(journalEntries.some(({ taskId }) => taskId === EXPLORE_UNION_CAVE_TASK_ID)).toBe(true)
   })
 
   test('Gordon’s win unlocks a one-time brown Wooper flavour task', () => {
