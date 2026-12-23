@@ -18,27 +18,32 @@ test('opted-in performance reports include only histogram counts', async ({ brow
     await context.addCookies([{ name: 'payload-token', value: (await login.json()).token,
       url: origin, httpOnly: true, sameSite: 'Lax' }])
     const page = await context.newPage()
+    const nextReport = async (timeout: number) => {
+      const response = await page.waitForResponse(origin + '/api/game/performance', { timeout })
+      expect(response.status()).toBe(204)
+      // Chromium can represent a suppressed referrer as an empty header.
+      expect((await response.request().headerValue('referer')) ?? '').toBe('')
+      const batch = response.request().postDataJSON()
+      expect(validHistogram(batch)).toBe(true)
+      return batch
+    }
     await page.goto(origin + '/game/explore')
     await expect(page.locator('[data-explore-ready="true"]')).toBeVisible()
-    await page.waitForLoadState('networkidle')
+    // Wait for the real one-minute flush. The event stream can keep the
+    // network active after this batch has already been delivered.
+    expect((await nextReport(80_000)).openExplore).toContain(1)
     await page.locator('nav[aria-label="Game sections"] a[href="/game/pokemon"]:visible').click()
     await expect(page.locator('[data-box-ready="true"]')).toBeVisible()
     // Allow two animation frames for the ready marker before simulating hide.
     await page.evaluate(() => new Promise<void>(resolve => {
       requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }))
-    const report = page.waitForResponse(origin + '/api/game/performance', { timeout: 10_000 })
+    const report = nextReport(10_000)
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true })
       document.dispatchEvent(new Event('visibilitychange'))
     })
-    const response = await report
-    expect(response.status()).toBe(204)
-    // Chromium can represent a suppressed referrer as an empty header.
-    expect((await response.request().headerValue('referer')) ?? '').toBe('')
-    const batch = response.request().postDataJSON()
-    expect(validHistogram(batch)).toBe(true)
-    expect(batch.openExplore).toContain(1)
+    const batch = await report
     expect(batch.tabBox).toContain(1)
     const invalid = await page.evaluate(async batch => {
       const result = await fetch('/api/game/performance', {
