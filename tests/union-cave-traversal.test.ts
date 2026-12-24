@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { unionCaveTraversals } from '@/data/games/rock-push/entries/union-cave'
-import { unionCaveTraversalBattles } from '@/data/battles/entries/union-cave'
+import { unionCaveTraversals, unionCaveCorridor } from '@/data/games/rock-push/entries/union-cave'
+import { unionCaveTraversalBattles, unionCaveCorridorTyphlosion } from '@/data/battles/entries/union-cave'
 import { unionCaveTasks } from '@/data/tasks/entries/union-cave'
-import { UNION_CAVE_TRAVERSALS, UNION_CAVE_DISTANCE_TASK_ID, UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_SHADY_SELLER_TASK_ID, unionCaveB1FEncounters } from '@/data/union-cave'
+import { UNION_CAVE_TRAVERSALS, UNION_CAVE_DISTANCE_TASK_ID, UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_SHADY_SELLER_TASK_ID, unionCaveB1FEncounters, unionCaveFuriousFirebreatherDrop, UNION_CAVE_FIREBREATHER_TASK_ID, UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID, UNION_CAVE_DIG_GAME_ID, UNION_CAVE_CORRIDOR_GAME_ID, UNION_CAVE_TINY_FLICKER_TASK_ID } from '@/data/union-cave'
 import { getBattleById } from '@/data/battles'
+import { snakeGames } from '@/data/games/snake'
+import { createTrajectoryState, stepTrajectoryState } from '@/utilities/research/trajectory-arcade'
+import type { Pokemon } from '@/payload-types'
 import { getLocationById } from '@/data/locations'
 import { getGameById } from '@/data/games'
 import { validateGameItem } from '@/data/games/schemas'
@@ -68,7 +71,8 @@ function solveRoom(room: RockPushScreenConfig, start: RockPushPosition, last: bo
 // whether a room can be solved by delivering each boulder to a hole before
 // touching another one. A false result proves a real dependency between
 // boulders rather than just a longer or more winding walking route.
-function canSolveSerially(room: RockPushScreenConfig, start: RockPushPosition) {
+function canSolveSerially(room: RockPushScreenConfig, start: RockPushPosition, size = 9) {
+  const encode = ({ x, y }: RockPushPosition) => y * size + x
   const walls = new Set([...Array.from({ length: size }, (_, x) => x), ...(room.barriers ?? []).map(encode)])
   const step = (cell: number, dx: number, dy: number) => {
     const x = cell % size + dx, y = Math.floor(cell / size) + dy
@@ -112,7 +116,8 @@ function canSolveSerially(room: RockPushScreenConfig, start: RockPushPosition) {
 
 // Even with every NPC and movable boulder removed, the doorway must remain
 // unreachable if ANY one of the room's chasms remains unfilled.
-function canReachDoor(room: RockPushScreenConfig, start: RockPushPosition, unfilled: RockPushPosition) {
+function canReachDoor(room: RockPushScreenConfig, start: RockPushPosition, unfilled: RockPushPosition, size = 9) {
+  const encode = ({ x, y }: RockPushPosition) => y * size + x
   const door = encode(room.teleporters![0]!)
   const blocked = new Set([...(room.barriers ?? []).map(encode), encode(unfilled)])
   const reachable = new Set([encode(start)])
@@ -221,12 +226,13 @@ describe('Union Cave successive traversals', () => {
     for (const activity of [catchEntry, battle, field, fishing]) {
       expect(check(activity.requirements!, before)).toBe(false)
       expect(check(activity.requirements!, after)).toBe(true)
-      expect(activity.rewards).toEqual([])
+      expect(activity.rewards).toEqual(activity === fishing ? [] : [unionCaveFuriousFirebreatherDrop])
     }
-    expect(unionCaveB1FEncounters.reduce((sum, entry) => sum + entry.chance, 0)).toBe(100)
-    expect(unionCaveB1FEncounters.map(({ speciesId, chance }) => [speciesId, chance])).toEqual([[28,5],[42,24],[169,1],[75,25],[20,25],[95,20]])
+    const activePool = unionCaveB1FEncounters.filter(entry => check(entry.requirements ?? [], after))
+    expect(activePool.reduce((sum, entry) => sum + entry.chance, 0)).toBe(100)
+    expect(activePool.map(({ speciesId, chance }) => [speciesId, chance])).toEqual([[28,5],[42,24],[169,1],[75,25],[20,25],[95,20]])
     expect(catchEntry.encounters).toEqual(unionCaveB1FEncounters)
-    expect(battle.enemyTeam.map(({ speciesId, formId, chance }) => ({ speciesId, formId, chance }))).toEqual(unionCaveB1FEncounters.map(({ speciesId, formId, chance }) => ({ speciesId, formId, chance })))
+    expect(battle.enemyTeam.map(({ speciesId, formId, chance, requirements }) => ({ speciesId, formId, chance, requirements }))).toEqual(unionCaveB1FEncounters.map(({ speciesId, formId, chance, requirements }) => ({ speciesId, formId, chance, requirements })))
     const clue = unionCaveTasks.find(task => task.id === UNION_CAVE_DISTANCE_TASK_ID)!
     expect(clue.completionTrigger).toBe('auto')
     expect(clue.completeButtonText).toBeUndefined()
@@ -236,5 +242,170 @@ describe('Union Cave successive traversals', () => {
     expect(check(exit.requirements, after)).toBe(false)
     expect(check(exit.requirements, all)).toBe(true)
     expect(exit.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 1000 }])
+  })
+})
+
+// Push-state search: collapse walks within the same reachable area into one
+// canonical state, then record the actual legal walk and push for each step.
+// This is fast even for four interacting boulders, and independently creates
+// a proof for the server's authoritative movement verifier.
+function solveCorridorRoom(room: RockPushScreenConfig, start: RockPushPosition, size: number) {
+  const encode = ({ x, y }: RockPushPosition) => y * size + x
+  const door = encode(room.teleporters![0]!)
+  const walls = new Set((room.barriers ?? []).map(encode))
+  for (let x = 0; x < size; x++) if (x !== door) walls.add(x)
+  const step = (cell: number, dx: number, dy: number) => {
+    const x = cell % size + dx, y = Math.floor(cell / size) + dy
+    return x >= 0 && x < size && y >= 0 && y < size ? y * size + x : -1
+  }
+  const initial = {
+    player: encode(start), rocks: room.boulders!.map(encode), holes: room.holes!.map(encode), moves: [] as string[], pushes: 0,
+  }
+  const queue = [initial]
+  const seen = new Set<string>()
+  for (let i = 0; i < queue.length; i++) {
+    const state = queue[i]!
+    const blocked = new Set([...walls, ...state.rocks, ...state.holes])
+    const walks = new Map<number, string[]>([[state.player, []]])
+    for (const [cell, path] of walks) {
+      for (const [dir, dx, dy] of directions) {
+        const next = step(cell, dx, dy)
+        if (next >= 0 && !blocked.has(next) && !walks.has(next) && (next !== door || !state.holes.length)) walks.set(next, [...path, dir])
+      }
+    }
+    if (!state.holes.length && walks.has(door)) return { moves: [...state.moves, ...walks.get(door)!], pushes: state.pushes }
+    const signature = [Math.min(...walks.keys()), key(state.rocks), key(state.holes)].join('|')
+    if (seen.has(signature)) continue
+    seen.add(signature)
+    for (const rock of state.rocks) {
+      for (const [dir, dx, dy] of directions) {
+        const behind = step(rock, -dx, -dy), target = step(rock, dx, dy)
+        if (!walks.has(behind) || target < size || walls.has(target) || target === door || state.rocks.includes(target)) continue
+        const fills = state.holes.includes(target)
+        const solid = (cell: number) => cell < 0 || walls.has(cell)
+        if (!fills && (solid(step(target, 0, 1)) || solid(step(target, 0, -1))) &&
+          (solid(step(target, 1, 0)) || solid(step(target, -1, 0)))) continue
+        queue.push({
+          player: rock, rocks: [...state.rocks.filter(value => value !== rock), ...(fills ? [] : [target])],
+          holes: state.holes.filter(hole => hole !== target),
+          moves: [...state.moves, ...walks.get(behind)!, dir],
+          pushes: state.pushes + 1,
+        })
+      }
+    }
+  }
+  throw new Error(`Unsolvable corridor room ${room.id} (${seen.size} canonical states)`)
+}
+
+describe('Hidden Union Cave Cyndaquil corridor', () => {
+  const b1fWin = win(UNION_CAVE_TRAVERSALS[1])
+  const task = (id: string) => unionCaveTasks.find(entry => entry.id === id)!
+  const state = (completed: string[] = [], gameResults = [b1fWin], pokemon: Pokemon[] = []) => ({
+    completedTasks: completed.map(taskId => ({ taskId, count: 1 })), gameResults, pokemon,
+  } as RequirementData)
+  const meets = (data: RequirementData, conditions: Parameters<typeof checkRequirement>[1][]) => conditions.every(condition => checkRequirement(data, condition))
+
+  test('single secret 10% unlock from all three normal B1F activities, not fishing, gated by the B1F unlock', () => {
+    expect(task(UNION_CAVE_FIREBREATHER_TASK_ID)).toMatchObject({ secret: true, repeatable: false, completionTrigger: 'auto', icon: { type: 'trainer', id: 'firebreather' } })
+    const drop = unionCaveFuriousFirebreatherDrop
+    expect(drop).toMatchObject({ type: 'task_complete', dropChance: 10, secret: true, targetId: UNION_CAVE_FIREBREATHER_TASK_ID })
+    expect(meets(state([], []), task(UNION_CAVE_FIREBREATHER_TASK_ID).requirements)).toBe(false)
+    expect(meets(state(), drop.requirements!)).toBe(true)
+    expect(meets(state([UNION_CAVE_FIREBREATHER_TASK_ID]), drop.requirements!)).toBe(false)
+    for (const activity of [
+      getLocationById('union-cave-b1f-catch')!,
+      getBattleById('union-cave-b1f-battle')!,
+      getGameById('union-cave-b1f-field-observation')!,
+    ]) expect(activity.rewards).toEqual([drop])
+    expect(getGameById('union-cave-b1f-fishing')!.rewards).toEqual([])
+  })
+
+  test('hidden companion criterion requires an XL-or-larger current Onix, never consumes it', () => {
+    const collapsed = task(UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID)
+    expect(meets(state(), collapsed.requirements)).toBe(false)
+    expect(meets(state([UNION_CAVE_FIREBREATHER_TASK_ID]), collapsed.requirements)).toBe(true)
+    expect(collapsed.criteria).toEqual([{ type: 'companion', companionCheck: { speciesId: 95, size: ['XL', 'XXL', 'XXXL'] }, secret: true }])
+    expect(collapsed.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 1000 }])
+    const mon = (speciesId: number, size: Pokemon['size'], isCompanion: boolean) => ({ speciesId, formId: String(speciesId), size, isCompanion } as Pokemon)
+    for (const size of ['XL', 'XXL', 'XXXL'] as const) expect(meets(state([], [b1fWin], [mon(95, size, true)]), collapsed.criteria!)).toBe(true)
+    expect(meets(state([], [b1fWin], [mon(95, 'L', true)]), collapsed.criteria!)).toBe(false)
+    expect(meets(state([], [b1fWin], [mon(95, 'XL', false), mon(208, 'XXXL', true)]), collapsed.criteria!)).toBe(false)
+  })
+
+  test('dig, corridor, then Tiny Flicker only unlock sequentially after actual wins', () => {
+    const dig = snakeGames.find(game => game.id === UNION_CAVE_DIG_GAME_ID)!
+    const corridor = unionCaveCorridor
+    const tiny = task(UNION_CAVE_TINY_FLICKER_TASK_ID)
+    const afterCollapsed = [UNION_CAVE_FIREBREATHER_TASK_ID, UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID]
+    const wonDig = [...[b1fWin], win(UNION_CAVE_DIG_GAME_ID)]
+    const wonCorridor = [...wonDig, win(UNION_CAVE_CORRIDOR_GAME_ID)]
+    expect(meets(state([UNION_CAVE_FIREBREATHER_TASK_ID]), dig.requirements)).toBe(false)
+    expect(meets(state(afterCollapsed), dig.requirements)).toBe(true)
+    expect(meets(state(afterCollapsed, wonDig), dig.requirements)).toBe(false)
+    expect(meets(state(afterCollapsed, [b1fWin, { gameId: UNION_CAVE_DIG_GAME_ID, wins: 0, losses: 1 }]), corridor.requirements)).toBe(false)
+    expect(meets(state(afterCollapsed, wonDig), corridor.requirements)).toBe(true)
+    expect(meets(state(afterCollapsed, wonCorridor), corridor.requirements)).toBe(false)
+    expect(meets(state(afterCollapsed, wonDig), tiny.requirements)).toBe(false)
+    expect(meets(state(afterCollapsed, wonCorridor), tiny.requirements)).toBe(true)
+    expect(tiny.completeButtonText).toBe('Explore')
+    expect(dig.settings.winScore).toBe(400)
+    const round = createTrajectoryState('snake', dig.settings, 42)
+    const food = { x: dig.settings.initialPosition.x, y: dig.settings.initialPosition.y - 27 }
+    expect(stepTrajectoryState('snake', dig.settings, { ...round, score: 380, foodEaten: 38, food }, [])).toMatchObject({ score: 390, status: 'playing' })
+    expect(stepTrajectoryState('snake', dig.settings, { ...round, score: 390, foodEaten: 39, food }, [])).toMatchObject({ score: 400, status: 'won' })
+  })
+
+  test('Cyndaquil appears only after Tiny Flicker; both pools total 100% and all three share the exact gates', () => {
+    const before = state()
+    const after = state([UNION_CAVE_TINY_FLICKER_TASK_ID])
+    const beforePool = unionCaveB1FEncounters.filter(entry => meets(before, entry.requirements ?? []))
+    const afterPool = unionCaveB1FEncounters.filter(entry => meets(after, entry.requirements ?? []))
+    expect(beforePool.map(({ speciesId, chance }) => [speciesId, chance])).toEqual([[28,5],[42,24],[169,1],[75,25],[20,25],[95,20]])
+    expect(afterPool.map(({ speciesId, chance }) => [speciesId, chance])).toEqual([[28,5],[42,21.5],[169,1],[75,22.5],[20,22.5],[95,17.5],[155,10]])
+    expect(beforePool.reduce((sum, entry) => sum + entry.chance, 0)).toBe(100)
+    expect(afterPool.reduce((sum, entry) => sum + entry.chance, 0)).toBe(100)
+    const field = getGameById('union-cave-b1f-field-observation')!
+    expect(field.gameType).toBe('field-observation')
+    if (field.gameType !== 'field-observation') throw new Error('Wrong mode')
+    expect(field.settings.pokemonPool).toEqual(unionCaveB1FEncounters.map(({ speciesId, formId, chance, requirements }) => ({ speciesId, formId, weight: chance, requirements })))
+    expect(getLocationById('union-cave-b1f-catch')!.encounters).toEqual(unionCaveB1FEncounters)
+    expect(getBattleById('union-cave-b1f-battle')!.enemyTeam.map(({ speciesId, formId, chance, requirements }) => ({ speciesId, formId, chance, requirements }))).toEqual(unionCaveB1FEncounters.map(({ speciesId, formId, chance, requirements }) => ({ speciesId, formId, chance, requirements })))
+  })
+
+  test('three 4-boulder puzzle rooms need interleaved pushes before reaching the level 60 Typhlosion', () => {
+    const settings = unionCaveCorridor.settings
+    const screens = settings.screens!
+    const size = settings.grid_size!
+    expect(validateGameItem({ ...unionCaveCorridor, gameType: 'grid-puzzle' }).success).toBe(true)
+    expect(getGameById(UNION_CAVE_CORRIDOR_GAME_ID)?.gameType).toBe('grid-puzzle')
+    expect(screens).toHaveLength(4)
+    const moves: string[] = []
+    let start = settings.playerStart
+    let pushCount = 0
+    for (const room of screens.slice(0, -1)) {
+      expect(room.boulders).toHaveLength(4)
+      expect(room.holes).toHaveLength(4)
+      expect(canSolveSerially(room, start, size)).toBe(false)
+      for (const hole of room.holes!) expect(canReachDoor(room, start, hole, size)).toBe(false)
+      const solution = solveCorridorRoom(room, start, size)
+      expect(solution.pushes).toBeGreaterThanOrEqual(30)
+      moves.push(...solution.moves)
+      pushCount += solution.pushes
+      start = room.teleporters![0]!.target
+    }
+    expect(pushCount).toBeGreaterThanOrEqual(100)
+    expect(unionCaveCorridorTyphlosion.enemyTeam[0]).toMatchObject({ speciesId: 157, level: 60, nature: 'timid', ivs: { specialAttack: 31, speed: 31 }, evs: { specialAttack: 252, speed: 252 } })
+    expect(unionCaveCorridorTyphlosion.gridAdventureOnly).toBe(true)
+    expect(getOverworldSpriteSheet('157')).not.toBeNull()
+    expect(start).toMatchObject({ x: 5, y: 9 })
+    const targets = getRockPushObjectProofTargets(settings)
+    expect(targets).toHaveLength(1)
+    expect(targets[0]?.targetId).toBe(unionCaveCorridorTyphlosion.id)
+    moves.push('up', 'interact:up', 'up', 'up', 'up', 'up', 'up')
+    expect(moves.length).toBeLessThan(settings.maxMoves!)
+    const verified = { [targets[0]!.key]: 1 }
+    expect(verifyRockPushProof(settings, { kind: 'rock-push', moves }, verified).solved).toBe(true)
+    expect(verifyRockPushProof(settings, { kind: 'rock-push', moves }).solved).toBe(false)
+    expect(verifyRockPushProof(settings, { kind: 'rock-push', moves: moves.slice(0, -1) }, verified).solved).toBe(false)
   })
 })

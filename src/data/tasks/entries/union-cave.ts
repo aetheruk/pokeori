@@ -1,5 +1,5 @@
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../../route-32'
-import { UNION_CAVE_SHADY_SELLER_TASK_ID, unionCave1FActivity, unionCave1FItemDiscoveries, UNION_CAVE_TRAVERSALS, UNION_CAVE_DISTANCE_TASK_ID, UNION_CAVE_EXIT_TASK_ID, unionCaveTraversalWin } from '../../union-cave'
+import { UNION_CAVE_SHADY_SELLER_TASK_ID, unionCave1FActivity, unionCave1FItemDiscoveries, UNION_CAVE_TRAVERSALS, UNION_CAVE_DISTANCE_TASK_ID, UNION_CAVE_EXIT_TASK_ID, unionCaveTraversalWin, unionCaveB1FActivity, UNION_CAVE_FIREBREATHER_TASK_ID, UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID, UNION_CAVE_TINY_FLICKER_TASK_ID, UNION_CAVE_CORRIDOR_GAME_ID, unionCaveXLOnix } from '../../union-cave'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
 export { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../../union-cave'
@@ -118,6 +118,61 @@ export const unionCaveTasks: Task[] = [
     },
   },
   ...unionCave1FItemDiscoveries.tasks,
+  {
+    ...unionCaveB1FActivity,
+    id: UNION_CAVE_FIREBREATHER_TASK_ID,
+    name: 'Furious Firebreather',
+    description: 'A Firebreather is getting rather worked up about something.',
+    icon: { type: 'trainer', id: 'firebreather' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Furious Firebreather',
+      message: 'I can’t believe I came all this way for rumours of a Fire-type Pokémon, only for there to be a cave-in…',
+      background: unionCaveB1FActivity.background,
+      icon: { type: 'trainer', id: 'firebreather' },
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...unionCaveB1FActivity,
+    id: UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID,
+    name: 'The Collapsed Corridor',
+    description: 'It looks like there used to be a way through here. I’d need a HUGE partner to be able to dig this out though.',
+    icon: { type: 'local', id: '/games/rockpush/boulder.avif' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Investigate',
+    requirements: [...unionCaveB1FActivity.requirements, { type: 'task_completed', targetId: UNION_CAVE_FIREBREATHER_TASK_ID }],
+    criteria: [unionCaveXLOnix],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+  },
+  {
+    ...unionCaveB1FActivity,
+    id: UNION_CAVE_TINY_FLICKER_TASK_ID,
+    name: 'Tiny Flicker',
+    description: 'Continue exploring Union Cave.',
+    icon: { type: 'pokemon', id: '155' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Explore',
+    requirements: [...unionCaveB1FActivity.requirements, unionCaveTraversalWin(UNION_CAVE_CORRIDOR_GAME_ID)],
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Tiny Flicker',
+      message: 'As you dive further in, you notice hundreds of tiny flickering lights. These must be the Fire-types that clown-looking guy was talking about!',
+      background: unionCaveB1FActivity.background,
+      icon: { type: 'pokemon', id: '155' },
+      closeButtonText: 'Continue',
+    },
+  },
+
   {
     ...unionCave1FActivity,
     id: UNION_CAVE_DISTANCE_TASK_ID,

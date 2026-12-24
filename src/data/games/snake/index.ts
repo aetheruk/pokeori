@@ -4,6 +4,7 @@ import {
   SPROUT_TOWER_BACKGROUND,
   berrySquashingWin,
 } from '../../johto-sprout-tower'
+import { UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID, UNION_CAVE_DIG_GAME_ID, unionCaveB1FActivity, unionCaveTraversalWin } from '../../union-cave'
 import type { SnakeGameConfig, SnakeGameSettings } from './types'
 
 export * from './types'
@@ -98,6 +99,25 @@ export const snakeGames: SnakeGameConfig[] = [
       ...onixSettings,
       sprites: { ...onixSettings.sprites, food: '/sprites/items/berries/cheri.avif' },
       winScore: 200,
+    },
+  },
+  {
+    ...unionCaveB1FActivity,
+    id: UNION_CAVE_DIG_GAME_ID,
+    gameType: 'snake',
+    name: 'What Cave In?',
+    description: 'Onix should be able to clear this cave-in no problem at all! Reach 400 points.',
+    icon: { type: 'pokemon', id: '95' },
+    requirements: [
+      ...unionCaveB1FActivity.requirements,
+      { type: 'task_completed', targetId: UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID },
+      { ...unionCaveTraversalWin(UNION_CAVE_DIG_GAME_ID), inverse: true },
+    ],
+    rewards: [],
+    isEligibleForReplay: false,
+    settings: {
+      ...onixSettings,
+      winScore: 400,
     },
   },
 ]

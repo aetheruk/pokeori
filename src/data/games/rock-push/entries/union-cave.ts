@@ -1,5 +1,5 @@
-import { unionCaveTraversalBattles } from '@/data/battles/entries/union-cave'
-import { UNION_CAVE_TRAVERSALS, unionCave1FActivity, unionCaveTraversalRequirements } from '@/data/union-cave'
+import { unionCaveTraversalBattles, unionCaveCorridorTyphlosion } from '@/data/battles/entries/union-cave'
+import { UNION_CAVE_TRAVERSALS, unionCave1FActivity, unionCaveTraversalRequirements, unionCaveB1FActivity, UNION_CAVE_CORRIDOR_GAME_ID, UNION_CAVE_DIG_GAME_ID, unionCaveTraversalWin } from '@/data/union-cave'
 import type { BattleConfig } from '@/data/types'
 import type { RockPushGameConfig, RockPushScreenConfig } from '../types'
 
@@ -89,3 +89,123 @@ export const unionCaveTraversals: RockPushGameConfig[] = rooms.map((layouts, sta
       stage === 2 ? (index === 1 ? undefined : unionCaveTraversalBattles[stage]![index === 0 ? 0 : 1]) : unionCaveTraversalBattles[stage]![index])),
   },
 }))
+
+// The hidden corridor uses larger chambers and shared four-boulder staging
+// areas. Every chamber needs interleaved pushes; the middle turns the
+// chasm approach sideways. Typhlosion waits beyond all three puzzles.
+// A single final chasm behind the Pokémon keeps server hole completion
+// impossible until the mandatory battle has been won.
+const corridorRooms = [
+  [
+    '#####D#####',
+    '..........#',
+    '#####o#####',
+    '#####o#####',
+    '#####o#####',
+    '#####o#####',
+    '.#....B...#',
+    '.##...#B..#',
+    '....B.#.B.#',
+    '##.#.S..#.#',
+    '###########',
+  ],
+  [
+    '###########',
+    '.#.#####.##',
+    '....####.##',
+    '.#..####.##',
+    '...#####.##',
+    '#.B#####.##',
+    'SBB.####.D#',
+    '.B..####.##',
+    '#...oooo.##',
+    '##..####.##',
+    '#...####.##',
+  ],
+  [
+    '#####D#####',
+    '..........#',
+    '###o#######',
+    '###o#######',
+    '###o#######',
+    '###o#######',
+    '.#...#..#.#',
+    '##...BB...#',
+    '....B.B...#',
+    '..###S##..#',
+    '###########',
+  ],
+  [
+    '###########',
+    '###########',
+    '#####o#####',
+    '#####B#####',
+    '####...####',
+    '####...####',
+    '####...####',
+    '#####T#####',
+    '#####.#####',
+    '#####S#####',
+    '###########',
+  ],
+] as const
+
+function corridorPositions(layout: readonly string[], symbol: string) {
+  return layout.flatMap((row, y) => [...row].flatMap((kind, x) => kind === symbol ? [{ x, y }] : []))
+}
+
+const corridorRoomId = (index: number) => `${UNION_CAVE_CORRIDOR_GAME_ID}-room-${index + 1}`
+const corridorEntry = (index: number) => corridorPositions(corridorRooms[index]!, 'S')[0]!
+
+const corridorScreens: RockPushScreenConfig[] = corridorRooms.map((layout, index) => {
+  const door = corridorPositions(layout, 'D')[0]
+  const boss = corridorPositions(layout, 'T')[0]
+  return {
+    id: corridorRoomId(index),
+    barriers: corridorPositions(layout, '#').filter(({ y }) => y !== 0),
+    boulders: corridorPositions(layout, 'B'),
+    holes: corridorPositions(layout, 'o'),
+    ...(door ? { teleporters: [{
+      id: 'next-passage',
+      ...door,
+      target: { screen: corridorRoomId(index + 1), ...corridorEntry(index + 1) },
+      oneWay: true,
+    }] } : {}),
+    ...(boss ? { objects: [{
+      id: 'typhlosion',
+      objectId: 'pokemon-battle-trigger',
+      overworldSpriteId: String(unionCaveCorridorTyphlosion.enemyTeam[0]!.speciesId),
+      ...boss,
+      removeOnSuccess: true,
+      interaction: { type: 'battle', targetId: unionCaveCorridorTyphlosion.id, victory: 'clear' },
+    }] } : {}),
+  }
+})
+
+export const unionCaveCorridor: RockPushGameConfig = {
+  ...unionCaveB1FActivity,
+  id: UNION_CAVE_CORRIDOR_GAME_ID,
+  name: 'Exploring Union Cave: Corridor',
+  description: 'The cave-in is cleared, but there’s still a lot of rock between me and those strange lights.',
+  icon: { type: 'pokemon', id: '95' },
+  requirements: [
+    ...unionCaveB1FActivity.requirements,
+    unionCaveTraversalWin(UNION_CAVE_DIG_GAME_ID),
+    { ...unionCaveTraversalWin(UNION_CAVE_CORRIDOR_GAME_ID), inverse: true },
+  ],
+  criteria: [],
+  rewards: [],
+  isEligibleForReplay: false,
+  settings: {
+    variant: 'rock-push',
+    tilePaletteId: 'basic-cave',
+    grid_size: 11,
+    timeLimit: 1800,
+    lives: 1,
+    orderedBattleWaves: true,
+    maxMoves: 800,
+    playerStart: corridorEntry(0),
+    startScreen: corridorRoomId(0),
+    screens: corridorScreens,
+  },
+}

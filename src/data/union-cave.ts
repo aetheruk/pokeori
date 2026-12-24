@@ -1,6 +1,6 @@
 import { createItemDiscoveries } from './item-discoveries'
 import { route32LevelRange } from './route-32'
-import type { LocationEncounter, TaskCondition, TaskIcon } from './types'
+import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
 export const UNION_CAVE_SHADY_SELLER_TASK_ID = 'union-cave-shady-seller'
 export const UNION_CAVE_TRAVERSALS = [
@@ -10,6 +10,30 @@ export const UNION_CAVE_TRAVERSALS = [
 ] as const
 export const UNION_CAVE_DISTANCE_TASK_ID = 'union-cave-something-in-the-distance'
 export const UNION_CAVE_EXIT_TASK_ID = 'union-cave-exiting'
+export const UNION_CAVE_FIREBREATHER_TASK_ID = 'union-cave-furious-firebreather'
+export const UNION_CAVE_COLLAPSED_CORRIDOR_TASK_ID = 'union-cave-collapsed-corridor'
+export const UNION_CAVE_DIG_GAME_ID = 'union-cave-what-cave-in'
+export const UNION_CAVE_CORRIDOR_GAME_ID = 'union-cave-exploring-corridor'
+export const UNION_CAVE_TINY_FLICKER_TASK_ID = 'union-cave-tiny-flicker'
+export const UNION_CAVE_TYPHLOSION_BATTLE_ID = 'union-cave-corridor-typhlosion'
+
+export const unionCaveFuriousFirebreatherDrop: Reward = {
+  type: 'task_complete',
+  targetId: UNION_CAVE_FIREBREATHER_TASK_ID,
+  dropChance: 10,
+  secret: true,
+  requirements: [{ type: 'task_completed', targetId: UNION_CAVE_FIREBREATHER_TASK_ID, inverse: true }],
+}
+
+export const unionCaveTinyFlickerComplete: TaskCondition = {
+  type: 'task_completed', targetId: UNION_CAVE_TINY_FLICKER_TASK_ID,
+}
+
+export const unionCaveXLOnix: TaskCondition = {
+  type: 'companion',
+  companionCheck: { speciesId: 95, size: ['XL', 'XXL', 'XXXL'] },
+  secret: true,
+}
 
 export const unionCaveTraversalWin = (id: string): TaskCondition => ({
   type: 'game_result', targetId: id, battleStatus: 'win', count: 1,
@@ -55,13 +79,24 @@ export const unionCaveB1FActivity = {
 }
 
 export const unionCaveB1FLevelRange = { ...unionCave1FLevelRange }
+// Preserve the rare slots and the original pre-quest pool. After Tiny Flicker,
+// make Cyndaquil a 10% encounter by trimming only the four common slots.
+function b1fCommonSlot(speciesId: number, before: number, after: number): LocationEncounter[] {
+  const slot = { speciesId, formId: String(speciesId) }
+  return [
+    { ...slot, chance: before, requirements: [{ ...unionCaveTinyFlickerComplete, inverse: true }] },
+    { ...slot, chance: after, requirements: [unionCaveTinyFlickerComplete] },
+  ]
+}
+
 export const unionCaveB1FEncounters: LocationEncounter[] = [
   { speciesId: 28, formId: '28', chance: 5 }, // Sandslash
-  { speciesId: 42, formId: '42', chance: 24 }, // Golbat
+  ...b1fCommonSlot(42, 24, 21.5), // Golbat
   { speciesId: 169, formId: '169', chance: 1 }, // Crobat
-  { speciesId: 75, formId: '75', chance: 25 }, // Graveler
-  { speciesId: 20, formId: '20', chance: 25 }, // Raticate
-  { speciesId: 95, formId: '95', chance: 20 }, // Onix
+  ...b1fCommonSlot(75, 25, 22.5), // Graveler
+  ...b1fCommonSlot(20, 25, 22.5), // Raticate
+  ...b1fCommonSlot(95, 20, 17.5), // Onix
+  { speciesId: 155, formId: '155', chance: 10, requirements: [unionCaveTinyFlickerComplete] },
 ]
 
 export const unionCave1FItemDiscoveries = createItemDiscoveries('union-cave-1f', unionCave1FActivity, [
