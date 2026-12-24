@@ -6,6 +6,7 @@ import { roadToCherrygroveTaskId } from './route-29'
 import { route31Requirements } from './route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from './route-32'
 import { alphOutsideActivity } from './ruins-of-alph'
+import { UNION_CAVE_EXIT_TASK_ID } from './union-cave'
 
 export interface RegionData {
   category: string
@@ -494,6 +495,7 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'trainer', id: 'gym-johto-bugsy' },
     music: '/music/johto-azalea-town.m4a',
     description: 'A quiet town known for its Slowpoke Well and Apricorn crafts.',
+    unlockRequirements: [{ type: 'task_completed', targetId: UNION_CAVE_EXIT_TASK_ID }],
   },
   'Slowpoke Well': {
     category: 'Slowpoke Well',

@@ -1,4 +1,4 @@
-import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange, unionCaveB1FActivity, unionCaveB1FEncounters, unionCaveB1FLevelRange } from '../../union-cave'
+import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange, unionCaveB1FActivity, unionCaveB1FEncounters, unionCaveB1FLevelRange, unionCaveFuriousFirebreatherDrop } from '../../union-cave'
 import type { Location } from '../../types'
 
 export const unionCaveLocations: Location[] = [
@@ -16,6 +16,6 @@ export const unionCaveLocations: Location[] = [
     encounters: unionCaveB1FEncounters,
     levelRange: unionCaveB1FLevelRange,
     timer: 20,
-    rewards: [],
+    rewards: [unionCaveFuriousFirebreatherDrop],
   },
 ]

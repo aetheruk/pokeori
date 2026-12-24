@@ -11,6 +11,7 @@ import {
   ALPH_GRAFFITI_ARTIST_CATCH_ID,
 } from '@/data/ruins-of-alph'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '@/data/route-32'
+import { UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_TRAVERSALS, UNION_CAVE_TINY_FLICKER_TASK_ID } from '@/data/union-cave'
 import { subCategories } from '@/data/sub-region-map'
 import { journalEntries } from '@/data/journal/journey-journal'
 import exploreTasks from '@/data/explore-tasks.json'
@@ -51,6 +52,16 @@ describe('Route 32 trainer sequence', () => {
     expect(check(mapGate, { completedTasks: [...completedTasks, stamp(task.id)], battleResults })).toBe(true)
     expect(exploreTasks.find(({ id }) => id === task.id)).toMatchObject({ requirements: task.requirements })
     expect(journalEntries.some(({ taskId }) => taskId === EXPLORE_UNION_CAVE_TASK_ID)).toBe(true)
+  })
+
+  test('Azalea Town opens on completing Exiting Union Cave, not merely winning the third traversal or the optional Cyndaquil quest', () => {
+    const map = subCategories['Azalea Town']
+    expect(map.icon).toEqual({ type: 'trainer', id: 'gym-johto-bugsy' })
+    expect(map.unlockRequirements).toEqual([{ type: 'task_completed', targetId: UNION_CAVE_EXIT_TASK_ID }])
+    const gameResults = UNION_CAVE_TRAVERSALS.map(gameId => ({ gameId, wins: 1, losses: 0 }))
+    expect(check(map.unlockRequirements!, { gameResults, completedTasks: [] })).toBe(false)
+    expect(check(map.unlockRequirements!, { gameResults, completedTasks: [stamp(UNION_CAVE_TINY_FLICKER_TASK_ID)] })).toBe(false)
+    expect(check(map.unlockRequirements!, { gameResults, completedTasks: [stamp(UNION_CAVE_EXIT_TASK_ID)] })).toBe(true)
   })
 
   test('Gordon’s win unlocks a one-time brown Wooper flavour task', () => {

@@ -1,4 +1,4 @@
-import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange, unionCaveB1FActivity, unionCaveB1FEncounters, unionCaveB1FLevelRange, unionCaveTraversalRequirements } from '../../union-cave'
+import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange, unionCaveB1FActivity, unionCaveB1FEncounters, unionCaveB1FLevelRange, unionCaveTraversalRequirements, unionCaveFuriousFirebreatherDrop, UNION_CAVE_DIG_GAME_ID, UNION_CAVE_CORRIDOR_GAME_ID, UNION_CAVE_TYPHLOSION_BATTLE_ID, unionCaveTraversalWin } from '../../union-cave'
 import type { BattleConfig } from '../../types'
 import type { TrainerClassId } from '../../trainers'
 import { trainerBattleIdentity } from '../trainer-payouts'
@@ -58,6 +58,34 @@ export const unionCaveTraversalBattles = [
   ],
 ]
 
+export const unionCaveCorridorTyphlosion: BattleConfig = {
+  ...unionCaveB1FActivity,
+  id: UNION_CAVE_TYPHLOSION_BATTLE_ID,
+  name: 'Typhlosion',
+  description: 'An imposing Typhlosion blocks the passage ahead.',
+  icon: { type: 'pokemon', id: '157' },
+  requirements: [
+    ...unionCaveB1FActivity.requirements,
+    unionCaveTraversalWin(UNION_CAVE_DIG_GAME_ID),
+    { ...unionCaveTraversalWin(UNION_CAVE_CORRIDOR_GAME_ID), inverse: true },
+  ],
+  gridAdventureOnly: true,
+  isWildBattle: true,
+  allowAlpha: false,
+  allowVariantCatches: false,
+  maxPokemon: 2,
+  aiProfile: 'advanced',
+  enemyAttackTelegraphChance: 2,
+  enemyTeam: [{
+    speciesId: 157, formId: '157', level: 60, rarity: 'normal', nature: 'timid',
+    ivs: { hp: 28, attack: 16, defense: 26, specialAttack: 31, specialDefense: 26, speed: 31 },
+    evs: { hp: 4, specialAttack: 252, speed: 252 },
+  }],
+  rewards: [],
+  disableLossPayout: true,
+  firstWinRewardsOnly: true,
+}
+
 export const unionCaveBattles: BattleConfig[] = [
   {
     ...unionCave1FActivity,
@@ -77,7 +105,8 @@ export const unionCaveBattles: BattleConfig[] = [
     maxPokemon: 1,
     enemyTeam: unionCaveB1FEncounters.map((encounter) => ({ ...encounter, level: unionCaveB1FLevelRange })),
     enemyAttackTelegraphChance: 2,
-    rewards: [],
+    rewards: [unionCaveFuriousFirebreatherDrop],
   },
   ...unionCaveTraversalBattles.flat(),
+  unionCaveCorridorTyphlosion,
 ]

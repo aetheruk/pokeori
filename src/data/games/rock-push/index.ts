@@ -7,7 +7,7 @@ import { celadonGameCornerbasicEntries } from './entries/celadon-game-corner'
 import { newRootsGridAdventure } from './entries/new-roots'
 import { violetGymGridAdventure } from './entries/violet-gym'
 import { gauntletGridAdventureEntries } from './entries/gauntlets'
-import { unionCaveTraversals } from './entries/union-cave'
+import { unionCaveTraversals, unionCaveCorridor } from './entries/union-cave'
 
 /** Rock Push ruleset entries; exposed to the app through grid-puzzle. */
 export const basicEntries: RockPushGameConfig[] = [
@@ -18,4 +18,5 @@ export const basicEntries: RockPushGameConfig[] = [
   violetGymGridAdventure,
   newRootsGridAdventure,
   ...unionCaveTraversals,
+  unionCaveCorridor,
 ]
