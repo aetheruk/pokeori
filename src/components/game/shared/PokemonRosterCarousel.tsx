@@ -80,8 +80,7 @@ export function PokemonRosterCarousel({
                     isSelected ? 'text-game-cream' : 'text-game-muted',
                   )}
                 >
-                  LVL {p.level}
-                  {renderDetails && renderDetails(p)}
+                  {renderDetails ? renderDetails(p) : `LVL ${p.level}`}
                 </div>
 
                 {isSelected && (

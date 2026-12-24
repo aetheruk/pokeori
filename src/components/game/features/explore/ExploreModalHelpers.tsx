@@ -27,7 +27,6 @@ import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
 import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
 import { PokemonRosterCarousel } from '@/components/game/shared/PokemonRosterCarousel'
-import { getPokemonTypeIconUrlByName } from '@/utilities/pokemon/sprite-proxy'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
@@ -2142,15 +2141,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
                 const defender = getDefenceDefender(pokemon)
                 if (!defender) return null
                 return (
-                  <span className="flex items-center justify-center gap-1">
-                    <span role="img" className="flex items-center gap-0.5" aria-label={`${defender.cost} energy`}>
-                      <Zap className="h-3 w-3" aria-hidden />
-                      {defender.cost}
-                    </span>
-                    {defender.types.map((type) => {
-                      const src = getPokemonTypeIconUrlByName(type)
-                      return src ? <Image key={type} src={src} alt={type} width={45} height={18} unoptimized className="h-3 w-auto max-w-[29px] object-contain" /> : null
-                    })}
+                  <span role="img" className="flex items-center justify-center gap-0.5" aria-label={`${defender.cost} energy`}>
+                    <Zap className="h-3 w-3" aria-hidden />
+                    {defender.cost}
                   </span>
                 )
               }}
