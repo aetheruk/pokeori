@@ -13,3 +13,55 @@
 @media (max-height:760px){.main{gap:8px}.hud{margin-bottom:8px}.detail,.wavePreview{padding:7px}.board{max-width:min(100%,360px);align-self:center}.root{padding-top:8px}.roster button{min-height:56px}.rosterSprite{width:34px;height:34px}}
 
 .pathArrow{color:#8f754e;position:absolute;z-index:2;font-size:16px;font-weight:bold}
+
+/* Compact, icon-led defence chrome. Contextual information is hidden when
+   no defender is selected. The active board is not covered with range overlays. */
+.root{padding: max(13px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.hud{margin-bottom:6px;gap:7px}
+.main{gap:8px;min-height:0}
+.wavePreview{border:0;background:transparent;box-shadow:none;padding:0 5px;min-height:43px;flex-shrink:0;justify-content:flex-start;flex-wrap:nowrap;gap:9px}
+.waveMarker{display:grid;place-items:center;color:#57756b;flex:0 0 22px}
+.waveEnemies{display:flex;align-items:center;gap:10px;overflow-x:auto;min-width:0;scrollbar-width:none;flex:1}
+.waveEnemy{white-space:nowrap;gap:4px;font-size:12px;flex-shrink:0}
+.waveEnemy .sprite,.waveEnemy .fallbackSprite{width:44px;height:44px;margin:-5px}
+.speed{display:grid;place-items:center;flex:0 0 43px;height:38px;border:1px solid #cbded7;background:var(--game-surface,#fff);border-radius:20px;font-weight:750;color:#34584c}
+.board{border-width:3px;border-radius:12px;box-shadow:0 9px 18px #263c301c;margin-block:auto;align-self:center}
+.unit{inset:-24%}.enemy{transform:translate(-50%,-50%) scale(1.36)}.boss{transform:translate(-50%,-50%) scale(1.76)}
+.controlDock{display:flex;flex-direction:column;gap:9px;flex-shrink:0;margin:12px 0 0}
+.roster{padding:5px;border-radius:13px;background:var(--game-surface,#fff);border:1px solid #d3e1d9;gap:3px;box-shadow:0 3px 8px #0001}
+.roster button{border:1px solid transparent;background:transparent;box-shadow:none;min-height:68px;gap:0;padding:1px 0 5px;overflow:visible}
+.roster button[data-deployed=true]{background:#eff4f0;color:#4a6359}
+.roster button[aria-pressed=true]{border:1.5px solid #28867d;background:#e9f6ee}
+.rosterSprite{width:49px;height:49px}
+.roster button>span:last-child{font-size:11px;line-height:13px}
+.check{top:4px;right:4px}
+.detail{padding:7px 9px;border:0;box-shadow:none;background:var(--game-surface,#fff);border-radius:10px}
+.detailHead{min-height:25px;display:flex;align-items:center;gap:7px}
+.detailHead strong{font-size:14px;line-height:20px;white-space:nowrap}
+.detailNotice{margin-left:auto;font-size:11px;color:#70827a;white-space:nowrap}
+.dismiss{margin-left:0;min-width:28px;height:28px;color:#556b61;display:grid;place-items:center}
+.typeOptions{gap:6px;margin-top:3px;flex-wrap:nowrap}
+.typeOptions button{min-height:35px;padding:6px 7px;gap:5px;white-space:nowrap;max-width:100%;font-weight:600;font-size:11px}
+.typeOptions button:disabled[aria-pressed=true]{opacity:1}
+.typeBadge{width:53px}
+.typeOptions .upgrade{margin-left:auto;display:flex;align-items:center;background:#293b34;color:#fff;border-color:#293b34;min-width:69px;justify-content:center}
+.typeOptions .upgrade:disabled{opacity:.42}
+.maxed{font-size:10px;font-weight:700;color:#718277;margin-left:auto}
+.actions{margin-top:0;min-height:0;flex-wrap:nowrap;gap:7px}
+.actions:empty{display:none}
+.actions button{min-height:45px;font-size:14px;gap:7px}
+.actions .secondary{flex:0 0 46px;padding:0}
+.saving{flex:0 0 12px;display:grid;place-items:center;margin-left:1px}
+.savingDot{width:7px;height:7px;border-radius:99px;background:#77b9ad;animation:defenceSaving .9s infinite alternate}
+@keyframes defenceSaving{from{opacity:.35}to{opacity:1}}
+@media(max-height:680px){.main{gap:5px}.wavePreview{min-height:35px}.board{max-width:min(100%,340px)}.controlDock{gap:6px;margin-top:5px}.roster button{min-height:57px}.rosterSprite{width:40px;height:40px}.detail{padding:5px 7px}.typeOptions button{min-height:32px}.hud{margin-bottom:2px}.actions button{min-height:41px}}
+@media(max-width:350px){.typeOptions button{padding:5px;gap:3px;font-size:10px}.typeBadge{width:46px}.rosterSprite{width:42px;height:42px}.chip{padding:7px 8px}}
+
+/* Keep placement and combat coordinates stable as the inspector opens/closes. */
+.arena{display:flex;flex-direction:column;justify-content:center;gap:7px;flex:1 0 auto;min-width:0}
+.arena .board{margin-block:0}
+.controlDock{margin:7px 0 0;gap:7px}
+.detailSlot{height:75px;display:flex;align-items:flex-end;flex-shrink:0}
+.detailSlot .detail{width:100%}
+.actions,.actions:empty{display:flex;min-height:45px}
+@media(max-height:680px){.arena{gap:2px}.controlDock{margin:4px 0 0;gap:5px}.detailSlot{height:65px}.actions,.actions:empty{min-height:41px}.board{max-width:min(100%,340px,calc(100dvh - 265px))}}

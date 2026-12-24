@@ -1,7 +1,13 @@
+import { test } from 'bun:test'
 import { strict as assert } from 'node:assert'
 import type { Payload } from 'payload'
 import type { RunEconomyActionOptions, EconomyTransactionContext } from '../../src/utilities/economy/transactions'
 
+// Only run against the CI-owned disposable database. Bun's normal test
+// preload resolves the server-only marker for direct server-module testing;
+// production Next builds still enforce the marker.
+const optedIn=process.env.POKEORI_DEFENCE_MONGO_SMOKE==='1'
+test.skipIf(!optedIn)('isolated Mongo defence entry transaction and replay', async () => {
 // Fail closed outside the fresh, isolated CI database. No live account can
 // ever be used for this destructive integration test.
 assert.equal(process.env.GITHUB_ACTIONS, 'true')
@@ -64,4 +70,4 @@ try {
   await payload.delete({collection:'users',id:trainer.id,overrideAccess:true})
   await payload.destroy()
 }
-process.exit(0)
+})

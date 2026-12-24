@@ -1,5 +1,16 @@
 'use client'
-import { Check, DoorOpen, Flag, Heart, Zap } from 'lucide-react'
+import {
+  ArrowDown,
+  Check,
+  ChevronsUp,
+  DoorOpen,
+  Eye,
+  Flag,
+  Heart,
+  Play,
+  X,
+  Zap,
+} from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -81,7 +92,7 @@ const defaultActions: Actions = {
   checkpoint: checkpointDefence,
   complete: completeGame,
 }
-const pointKey = (p: DefencePoint) => p.x + ':' + p.y
+const pointKey = (p: DefencePoint) => `${p.x}:${p.y}`
 function Sprite({
   formId,
   female,
@@ -315,6 +326,7 @@ export function TowerDefenceGame({
     events.current.push(action)
     publish(next)
     setTile(null)
+    setSelected(null)
     setLeaveConfirm(false)
     void save()
   }
@@ -410,366 +422,408 @@ export function TowerDefenceGame({
         </button>
       </header>
       <main className={styles.main}>
-        <div className={styles.status}>
-          <strong>{encounter.name}</strong>
-          <span>
-            {ended
-              ? s.status === 'won'
-                ? 'COMPLETE'
-                : 'ENDED'
-              : s.status === 'playing'
-                ? 'WAVE IN PROGRESS'
-                : `PREPARE FOR WAVE ${s.wave + 1}`}
-          </span>
-        </div>
-        <section
-          aria-label="Defence playfield"
-          className={styles.board}
-          style={{
-            gridTemplateColumns: `repeat(${n},1fr)`,
-            gridTemplateRows: `repeat(${n},1fr)`,
-          }}
-        >
-          {Array.from({ length: n * n }, (_, i) => {
-            const x = i % n,
-              y = Math.floor(i / n),
-              p = { x, y },
-              k = pointKey(p),
-              path = route.has(k),
-              block = blocked.has(k),
-              placement = s.placements.find((q) => pointKey(q) === k)
-            const highlight =
-                !!preview && Math.hypot(preview.x - x, preview.y - y) <= range,
-              chosen = !!preview && pointKey(preview) === k
-            const floor =
-              y === 0 && block
-                ? palette.walls?.back?.src || palette.floor.common.src
-                : palette.floor.common.src
-            return (
+        <div className={styles.arena}>
+          <section
+            className={styles.wavePreview}
+            aria-label={
+              s.status === 'planning' ? 'Next wave' : 'Remaining enemies'
+            }
+          >
+            {!ended && (
+              <>
+                <span
+                  className={styles.waveMarker}
+                  title={
+                    s.status === 'planning' ? 'Next wave' : 'Remaining enemies'
+                  }
+                >
+                  {s.status === 'planning' ? (
+                    <Eye size={17} />
+                  ) : (
+                    <Flag size={17} />
+                  )}
+                </span>
+                <div className={styles.waveEnemies}>
+                  {[...remaining].map(([id, count]) => (
+                    <span className={styles.waveEnemy} key={id}>
+                      <Sprite formId={id} />×{count}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+            {s.status === 'playing' && (
               <button
-                key={k}
-                aria-label={
-                  placement
-                    ? `Inspect ${round.roster[placement.slot]!.name} at ${x}, ${y}`
-                    : path
-                      ? `Path ${x}, ${y}`
-                      : block
-                        ? `Blocked ${x}, ${y}`
-                        : `Tile ${x}, ${y}`
-                }
-                disabled={
-                  inputDisabled ||
-                  (!placement &&
-                    (path || block || selected === null || !!placed))
-                }
-                className={`${styles.cell} ${path ? styles.path : ''} ${highlight ? styles.range : ''} ${chosen ? styles.chosen : ''}`}
-                style={
-                  path
-                    ? { backgroundColor: settings.pathColor }
-                    : { backgroundImage: `url("${floor}")` }
-                }
-                onClick={() =>
-                  placement ? select(placement.slot) : setTile(p)
-                }
+                className={styles.speed}
+                onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))}
+                aria-label="Change wave speed"
               >
-                {block && y !== 0 && palette.floor.blockers?.small && (
-                  <Image
-                    width={64}
-                    height={64}
-                    unoptimized
-                    className={styles.blocker}
-                    src={palette.floor.blockers.small.src}
-                    alt=""
-                  />
-                )}
-                {path && pointKey(settings.path[0]!) === k && (
-                  <span aria-hidden className={styles.pathArrow}>
-                    {settings.path[1]!.x > x
-                      ? '→'
-                      : settings.path[1]!.x < x
-                        ? '←'
-                        : settings.path[1]!.y > y
-                          ? '↓'
-                          : '↑'}
-                  </span>
-                )}
-                {pointKey(goal) === k && (
-                  <span className={styles.goal}>
+                {speed}×
+              </button>
+            )}
+            {(saving || settlementPending) && (
+              <span
+                className={styles.saving}
+                role="status"
+                aria-label="Saving…"
+              >
+                <span className={styles.savingDot} />
+                <span className="sr-only">Saving…</span>
+              </span>
+            )}
+          </section>
+          <section
+            aria-label="Defence playfield"
+            className={styles.board}
+            style={{
+              gridTemplateColumns: `repeat(${n},1fr)`,
+              gridTemplateRows: `repeat(${n},1fr)`,
+            }}
+          >
+            {Array.from({ length: n * n }, (_, i) => {
+              const x = i % n,
+                y = Math.floor(i / n),
+                p = { x, y },
+                k = pointKey(p),
+                path = route.has(k),
+                block = blocked.has(k),
+                placement = s.placements.find((q) => pointKey(q) === k)
+              const highlight =
+                  !!preview &&
+                  Math.hypot(preview.x - x, preview.y - y) <= range,
+                chosen = !!preview && pointKey(preview) === k
+              const floor =
+                y === 0 && block
+                  ? palette.walls?.back?.src || palette.floor.common.src
+                  : palette.floor.common.src
+              return (
+                <button
+                  key={k}
+                  aria-label={
+                    placement
+                      ? `Inspect ${round.roster[placement.slot]!.name} at ${x}, ${y}`
+                      : path
+                        ? `Path ${x}, ${y}`
+                        : block
+                          ? `Blocked ${x}, ${y}`
+                          : `Tile ${x}, ${y}`
+                  }
+                  disabled={
+                    inputDisabled ||
+                    (!placement &&
+                      (path || block || selected === null || !!placed))
+                  }
+                  className={`${styles.cell} ${path ? styles.path : ''} ${highlight ? styles.range : ''} ${chosen ? styles.chosen : ''}`}
+                  style={
+                    path
+                      ? { backgroundColor: settings.pathColor }
+                      : { backgroundImage: `url("${floor}")` }
+                  }
+                  onClick={() =>
+                    placement ? select(placement.slot) : setTile(p)
+                  }
+                >
+                  {block && y !== 0 && palette.floor.blockers?.small && (
                     <Image
                       width={64}
                       height={64}
                       unoptimized
-                      src={settings.goal.sprite}
-                      alt={settings.goal.label}
+                      className={styles.blocker}
+                      src={palette.floor.blockers.small.src}
+                      alt=""
                     />
-                    {settings.goal.overlaySprite && (
+                  )}
+                  {path && pointKey(settings.path[0]!) === k && (
+                    <span aria-hidden className={styles.pathArrow}>
+                      {settings.path[1]!.x > x
+                        ? '→'
+                        : settings.path[1]!.x < x
+                          ? '←'
+                          : settings.path[1]!.y > y
+                            ? '↓'
+                            : '↑'}
+                    </span>
+                  )}
+                  {pointKey(goal) === k && (
+                    <span className={styles.goal}>
                       <Image
-                        width={100}
-                        height={100}
+                        width={64}
+                        height={64}
                         unoptimized
-                        src={settings.goal.overlaySprite}
-                        alt=""
+                        src={settings.goal.sprite}
+                        alt={settings.goal.label}
                       />
-                    )}
-                  </span>
-                )}
-                {placement && (
-                  <>
-                    <span className={styles.stand} />
-                    <span className={styles.unit}>
-                      <Sprite
-                        {...round.roster[placement.slot]!}
-                        tick={s.status === 'playing' ? s.tick : 0}
-                      />
+                      {settings.goal.overlaySprite && (
+                        <Image
+                          width={100}
+                          height={100}
+                          unoptimized
+                          src={settings.goal.overlaySprite}
+                          alt=""
+                        />
+                      )}
                     </span>
-                    <span className={styles.rank}>{placement.level}</span>
-                  </>
-                )}
-                {!placement && available && chosen && !placed && (
-                  <>
-                    <span className={`${styles.stand} ${styles.preview}`} />
-                    <span className={`${styles.unit} ${styles.preview}`}>
-                      <Sprite {...available} />
-                    </span>
-                  </>
-                )}
-              </button>
-            )
-          })}
-          {s.enemies.map((e) => {
-            const p = getDefenceEnemyPosition(settings.path, e.progress),
-              next =
-                settings.path[
-                  Math.min(
-                    settings.path.length - 1,
-                    Math.floor(e.progress / 100) + 1,
-                  )
-                ]!
-            const direction =
-              next.x > p.x
-                ? 'right'
-                : next.x < p.x
-                  ? 'left'
-                  : next.y < p.y
-                    ? 'up'
-                    : 'down'
-            return (
-              <div
-                key={e.id}
-                className={`${styles.enemy} ${e.boss ? styles.boss : ''}`}
-                style={{
-                  left: `${((p.x + 0.5) * 100) / n}%`,
-                  top: `${((p.y + 0.5) * 100) / n}%`,
-                  width: `${100 / n}%`,
-                  height: `${100 / n}%`,
-                }}
-              >
-                <Sprite formId={e.formId} tick={s.tick} direction={direction} />
-                <span className={styles.health}>
-                  <span
-                    style={{ width: `${Math.max(0, (e.hp / e.maxHp) * 100)}%` }}
-                  />
-                </span>
-              </div>
-            )
-          })}
-          <svg
-            aria-hidden
-            className={styles.effects}
-            viewBox={`0 0 ${n * 100} ${n * 100}`}
-          >
-            {s.hits.map((h, i) => {
-              const x = (h.target.x + 0.5) * 100,
-                y = (h.target.y + 0.5) * 100
-              return (
-                <g key={i}>
-                  <line
-                    x1={(h.from.x + 0.5) * 100}
-                    y1={(h.from.y + 0.5) * 100}
-                    x2={x}
-                    y2={y}
-                    stroke={typeColor[h.type]}
-                    strokeWidth="7"
-                    strokeLinecap="round"
-                  />
-                  <circle cx={x} cy={y} r="12" fill={typeColor[h.type]} />
-                  <text
-                    x={x + 14}
-                    y={y - 15}
-                    fontSize="24"
-                    fill="white"
-                    stroke="#222"
-                    strokeWidth="3"
-                    paintOrder="stroke"
-                  >
-                    {h.damage}
-                  </text>
-                </g>
+                  )}
+                  {placement && (
+                    <>
+                      <span className={styles.stand} />
+                      <span className={styles.unit}>
+                        <Sprite
+                          {...round.roster[placement.slot]!}
+                          tick={s.status === 'playing' ? s.tick : 0}
+                        />
+                      </span>
+                      <span className={styles.rank}>{placement.level}</span>
+                    </>
+                  )}
+                  {!placement && available && chosen && !placed && (
+                    <>
+                      <span className={`${styles.stand} ${styles.preview}`} />
+                      <span className={`${styles.unit} ${styles.preview}`}>
+                        <Sprite {...available} />
+                      </span>
+                    </>
+                  )}
+                </button>
               )
             })}
-          </svg>
-        </section>
-        <div className={styles.wavePreview}>
-          <div>
-            <b>
-              {s.status === 'planning'
-                ? 'Next wave'
-                : ended
-                  ? 'Enemies defeated'
-                  : 'Remaining enemies'}
-            </b>
-            <small>
-              {ended ? s.kills : `Protect ${settings.goal.label.toLowerCase()}`}
-            </small>
-          </div>
-          {!ended &&
-            [...remaining].map(([id, count]) => (
-              <span className={styles.waveEnemy} key={id}>
-                <Sprite formId={id} />×{count}
-              </span>
-            ))}
-        </div>
-        <div className={styles.detail} aria-live="polite">
-          {available ? (
-            <>
-              <div className={styles.detailHead}>
-                <div className={styles.detailSprite}>
-                  <Sprite {...available} />
-                </div>
-                <div>
-                  <b>{available.name}</b>
-                  <small>
-                    {placed
-                      ? `Lv. ${placed.level} · ${DEFENCE_ROLE_LABELS[DEFENCE_ROLES[placed.type]]}`
-                      : `BST ${available.bst} · ${DEFENCE_ROLE_LABELS[DEFENCE_ROLES[selectedType]]}`}
-                  </small>
-                </div>
-                <span className={styles.cost}>
-                  <Zap size={15} />
-                  {placed
-                    ? placed.level >= settings.maxUpgradeLevel
-                      ? 'MAX'
-                      : upgradeCost
-                    : available.cost}
-                </span>
-              </div>
-              <div className={styles.typeOptions}>
-                {available.types.map((type) => (
-                  <button
-                    key={type}
-                    aria-pressed={type === (placed?.type || selectedType)}
-                    disabled={!!placed || inputDisabled}
-                    onClick={() => setSelectedType(type)}
-                  >
-                    <TypeBadge type={type} />
-                    <span>{DEFENCE_ROLE_LABELS[DEFENCE_ROLES[type]]}</span>
-                  </button>
-                ))}
-                <small>Range {range.toFixed(1)}</small>
-              </div>
-            </>
-          ) : (
-            <>
-              <b>Select a defender</b>
-              <small>Choose a Pokémon below, then tap a free tile.</small>
-            </>
-          )}
-        </div>
-        <div
-          className={styles.roster}
-          style={{
-            gridTemplateColumns: `repeat(${round.roster.length},minmax(0,1fr))`,
-          }}
-        >
-          {round.roster.map((d, i) => {
-            const p = s.placements.find((p) => p.slot === i)
-            return (
-              <button
-                key={i}
-                type="button"
-                aria-label={`Select ${d.name}, ${p ? `level ${p.level}` : `${d.cost} energy`}`}
-                aria-pressed={selected === i}
-                onClick={() => select(i)}
-                disabled={inputDisabled}
-              >
-                <span className={styles.rosterSprite}>
-                  <Sprite {...d} />
-                </span>
-                {p ? (
-                  <>
-                    <Check size={11} className={styles.check} />
-                    <span>Lv. {p.level}</span>
-                  </>
-                ) : (
-                  <span>
-                    <Zap size={11} />
-                    {d.cost}
+            {s.enemies.map((e) => {
+              const p = getDefenceEnemyPosition(settings.path, e.progress),
+                next =
+                  settings.path[
+                    Math.min(
+                      settings.path.length - 1,
+                      Math.floor(e.progress / 100) + 1,
+                    )
+                  ]!
+              const direction =
+                next.x > p.x
+                  ? 'right'
+                  : next.x < p.x
+                    ? 'left'
+                    : next.y < p.y
+                      ? 'up'
+                      : 'down'
+              return (
+                <div
+                  key={e.id}
+                  className={`${styles.enemy} ${e.boss ? styles.boss : ''}`}
+                  style={{
+                    left: `${((p.x + 0.5) * 100) / n}%`,
+                    top: `${((p.y + 0.5) * 100) / n}%`,
+                    width: `${100 / n}%`,
+                    height: `${100 / n}%`,
+                  }}
+                >
+                  <Sprite
+                    formId={e.formId}
+                    tick={s.tick}
+                    direction={direction}
+                  />
+                  <span className={styles.health}>
+                    <span
+                      style={{
+                        width: `${Math.max(0, (e.hp / e.maxHp) * 100)}%`,
+                      }}
+                    />
                   </span>
-                )}
-              </button>
-            )
-          })}
+                </div>
+              )
+            })}
+            <svg
+              aria-hidden
+              className={styles.effects}
+              viewBox={`0 0 ${n * 100} ${n * 100}`}
+            >
+              {s.hits.map((h, i) => {
+                const x = (h.target.x + 0.5) * 100,
+                  y = (h.target.y + 0.5) * 100
+                return (
+                  <g key={i}>
+                    <line
+                      x1={(h.from.x + 0.5) * 100}
+                      y1={(h.from.y + 0.5) * 100}
+                      x2={x}
+                      y2={y}
+                      stroke={typeColor[h.type]}
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                    />
+                    <circle cx={x} cy={y} r="12" fill={typeColor[h.type]} />
+                    <text
+                      x={x + 14}
+                      y={y - 15}
+                      fontSize="24"
+                      fill="white"
+                      stroke="#222"
+                      strokeWidth="3"
+                      paintOrder="stroke"
+                    >
+                      {h.damage}
+                    </text>
+                  </g>
+                )
+              })}
+            </svg>
+          </section>
         </div>
-        {error && (
-          <div className={styles.error} role="alert">
-            {error} <button onClick={() => void save()}>Retry save</button>
-            <button onClick={() => router.push('/game/explore')}>
-              Return to Explore
-            </button>
+        <div className={styles.controlDock}>
+          <div className={styles.detailSlot}>
+            {available && !ended && (
+              <div className={styles.detail} aria-live="polite">
+                <div className={styles.detailHead}>
+                  <strong>{available.name}</strong>
+                  <span className={styles.detailNotice}>
+                    {placed
+                      ? `Lv. ${placed.level}`
+                      : tile
+                        ? ''
+                        : 'Choose a tile'}{' '}
+                  </span>
+                  <button
+                    className={styles.dismiss}
+                    aria-label="Clear selected Pokémon"
+                    onClick={() => {
+                      setSelected(null)
+                      setTile(null)
+                    }}
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+                <div
+                  className={styles.typeOptions}
+                  title={`Range ${range.toFixed(1)} tiles`}
+                >
+                  {(placed ? [placed.type] : available.types).map((type) => (
+                    <button
+                      key={type}
+                      aria-pressed={type === (placed?.type || selectedType)}
+                      disabled={!!placed || inputDisabled}
+                      onClick={() => setSelectedType(type)}
+                    >
+                      <TypeBadge type={type} />
+                      <span>
+                        {DEFENCE_ROLES[type] === 'dot'
+                          ? type === 'fire'
+                            ? 'Burn'
+                            : type === 'poison'
+                              ? 'Poison'
+                              : 'Hex'
+                          : DEFENCE_ROLE_LABELS[DEFENCE_ROLES[type]]}
+                      </span>
+                    </button>
+                  ))}
+                  {placed && placed.level < settings.maxUpgradeLevel && (
+                    <button
+                      className={styles.upgrade}
+                      aria-label={`Upgrade ${available.name} for ${upgradeCost} energy`}
+                      disabled={inputDisabled || s.energy < upgradeCost}
+                      onClick={() =>
+                        dispatch({ kind: 'upgrade', slot: placed.slot })
+                      }
+                    >
+                      <ChevronsUp size={16} />
+                      <Zap size={13} />
+                      {upgradeCost}
+                    </button>
+                  )}
+                  {placed && placed.level === settings.maxUpgradeLevel && (
+                    <span className={styles.maxed}>MAX</span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-        <div className={styles.actions}>
-          {s.status === 'planning' && (
-            <button
-              disabled={inputDisabled || !s.placements.length}
-              onClick={() => dispatch({ kind: 'wave' })}
-            >
-              Start wave
-            </button>
+          <div
+            className={styles.roster}
+            style={{
+              gridTemplateColumns: `repeat(${round.roster.length},minmax(0,1fr))`,
+            }}
+          >
+            {round.roster.map((d, i) => {
+              const p = s.placements.find((p) => p.slot === i)
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Select ${d.name}, ${p ? `level ${p.level}` : `${d.cost} energy`}`}
+                  aria-pressed={selected === i}
+                  data-deployed={!!p}
+                  onClick={() => {
+                    if (selected === i) {
+                      setSelected(null)
+                      setTile(null)
+                    } else select(i)
+                  }}
+                  disabled={inputDisabled}
+                >
+                  <span className={styles.rosterSprite}>
+                    <Sprite {...d} />
+                  </span>
+                  {p ? (
+                    <>
+                      <Check size={12} className={styles.check} />
+                      <span>
+                        <ChevronsUp size={12} />
+                        {p.level}
+                      </span>
+                    </>
+                  ) : (
+                    <span>
+                      <Zap size={11} />
+                      {d.cost}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {error && (
+            <div className={styles.error} role="alert">
+              {error} <button onClick={() => void save()}>Retry save</button>
+              <button onClick={() => router.push('/game/explore')}>
+                Return to Explore
+              </button>
+            </div>
           )}
-          {s.status === 'playing' && (
-            <button
-              className={styles.secondary}
-              onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))}
-              aria-label="Change wave speed"
-            >
-              {speed}×
-            </button>
-          )}
-          {available && selected !== null && !placed && tile && (
-            <button
-              disabled={inputDisabled || !canDeploy}
-              onClick={() =>
-                dispatch({
-                  kind: 'place',
-                  slot: selected,
-                  x: tile.x,
-                  y: tile.y,
-                  type: selectedType,
-                })
-              }
-            >
-              Place Pokémon <Zap size={15} />
-              {available.cost}
-            </button>
-          )}
-          {placed && available && placed.level < settings.maxUpgradeLevel && (
-            <button
-              disabled={inputDisabled || s.energy < upgradeCost}
-              onClick={() => dispatch({ kind: 'upgrade', slot: placed.slot })}
-            >
-              Upgrade <Zap size={15} />
-              {upgradeCost}
-            </button>
-          )}
-          {s.status === 'playing' && !placed && !tile && (
-            <span className={styles.hint}>Defend the supply</span>
-          )}
-          {(saving || settlementPending) && (
-            <span className={styles.saving} role="status">
-              Saving…
-            </span>
-          )}
+          <div className={styles.actions}>
+            {available && selected !== null && !placed && tile ? (
+              <>
+                <button
+                  className={styles.secondary}
+                  aria-label="Cancel placement"
+                  onClick={() => setTile(null)}
+                >
+                  <X size={18} />
+                </button>
+                <button
+                  aria-label={`Place Pokémon for ${available.cost} energy`}
+                  disabled={inputDisabled || !canDeploy}
+                  onClick={() =>
+                    dispatch({
+                      kind: 'place',
+                      slot: selected,
+                      x: tile.x,
+                      y: tile.y,
+                      type: selectedType,
+                    })
+                  }
+                >
+                  <ArrowDown size={17} /> Deploy <Zap size={15} />
+                  {available.cost}
+                </button>
+              </>
+            ) : s.status === 'planning' ? (
+              <button
+                aria-label="Start wave"
+                disabled={inputDisabled || !s.placements.length}
+                onClick={() => dispatch({ kind: 'wave' })}
+              >
+                <Play size={17} fill="currentColor" /> Start wave
+              </button>
+            ) : null}
+          </div>
         </div>
       </main>
       {leaveConfirm && (
