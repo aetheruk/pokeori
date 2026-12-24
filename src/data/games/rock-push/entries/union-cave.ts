@@ -4,9 +4,11 @@ import type { BattleConfig } from '@/data/types'
 import type { RockPushGameConfig, RockPushScreenConfig } from '../types'
 
 // # = barrier, B = movable boulder, o = chasm, T = required battle,
-// D = one-way doorway, S = entrance. Each room has two mandatory chasms:
-// the only openings in full-width rock walls. The last room puts its
-// Alpha before both chasms, so the final filled chasm ends the traversal.
+// D = one-way doorway, S = entrance. Stage one introduces independent
+// chasms; stages two and three share constrained boulder manoeuvring space.
+// Later doorways are beyond serial chasms (vertical or horizontal), so
+// every hole must be filled before leaving a room. The final room always
+// places its Alpha across the entrance to the puzzle.
 const rooms = [
   [
     ['####D####', '####T####', '.........', '##o######', '.....B...', '.#.....#.', '######o##', '.B.......', '....S....'],
@@ -14,14 +16,14 @@ const rooms = [
     ['#########', '######o##', '..B......', '.....#...', '##o######', '......B..', '...#.#...', '####T####', '....S....'],
   ],
   [
-    ['####D####', '####T####', '...#.....', '#####o###', '.B.......', '......#..', '###o#####', '.......B.', '....S....'],
-    ['####D####', '####T####', '.....#...', '#o#######', '......B..', '...#..#..', '#######o#', '.B.......', '....S....'],
-    ['#########', '#o#######', '......B..', '...#.....', '#######o#', '.B.......', '.....#...', '####T####', '....S....'],
+    ['####D####', '....T....', '######o##', '######o##', '#......#.', '.#B......', '..B......', '.#.#.....', '....S....'],
+    ['####D####', '....T....', '#.#######', '#oo.....#', '####..#B.', '.#.#....#', '...##...#', '.......B.', '..#.S....'],
+    ['#########', '.........', '#####o###', '#####o###', '#.....#..', '#..BB..##', '..##.....', '####T####', '....S....'],
   ],
   [
-    ['####D####', '####T####', '.#....#..', '###o#####', '.......B.', '..#......', '####o####', '.B.......', '....S....'],
-    ['####D####', '####.####', '..#......', '######o##', '.B.......', '...#.#...', '#o#######', '.......B.', '....S....'],
-    ['#########', '#######o#', '.B.......', '.....#...', '#o#######', '.......B.', '...#.....', '####T####', '....S....'],
+    ['####D####', '....T....', '###o#####', '###o#####', '###o#####', '#........', '.#.....B#', '......BB.', '#..#S....'],
+    ['####D####', '.........', '#.#######', '#ooo...##', '#####....', '...#...#.', '...BB.B..', '......#..', '....S#...'],
+    ['#########', '#..#...oo', '..#.#....', '....#B...', '.#.BB..#.', 'o...#....', '........#', '####T####', '....S....'],
   ],
 ] as const
 
@@ -62,8 +64,8 @@ export const unionCaveTraversals: RockPushGameConfig[] = rooms.map((layouts, sta
   name: `Traversing Union Cave ${stage + 1}`,
   description: [
     'Push the boulders into the chasms and battle your way through the first rocky passages.',
-    'The passages grow narrower. Shift the stones carefully and clear the path to the lower cavern.',
-    'The way to daylight is blocked by more boulders and a powerful wild Pokémon.',
+    'The boulders are getting in each other’s way. Work out which stones to move first to open the passage.',
+    'Three boulders in each passage, tight corners and a powerful wild Pokémon stand between you and daylight.',
   ][stage]!,
   category: unionCave1FActivity.category,
   subCategory: unionCave1FActivity.subCategory,
@@ -80,7 +82,7 @@ export const unionCaveTraversals: RockPushGameConfig[] = rooms.map((layouts, sta
     timeLimit: 1800,
     lives: 1,
     orderedBattleWaves: true,
-    maxMoves: [200, 210, 220][stage],
+    maxMoves: [200, 260, 340][stage],
     playerStart: entry,
     startScreen: roomId(stage, 0),
     screens: layouts.map((layout, index) => parseRoom(stage, index, layout,
