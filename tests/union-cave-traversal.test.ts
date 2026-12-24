@@ -64,6 +64,69 @@ function solveRoom(room: RockPushScreenConfig, start: RockPushPosition, last: bo
   throw new Error(`No solution for ${room.id}: ${seen.size} states, minimum holes ${Math.min(...queue.map(s => s.holes.length))}, fought ${queue.some(s => s.fought)}`)
 }
 
+// A second, push-level solver ignores walking distance entirely. It asks
+// whether a room can be solved by delivering each boulder to a hole before
+// touching another one. A false result proves a real dependency between
+// boulders rather than just a longer or more winding walking route.
+function canSolveSerially(room: RockPushScreenConfig, start: RockPushPosition) {
+  const walls = new Set([...Array.from({ length: size }, (_, x) => x), ...(room.barriers ?? []).map(encode)])
+  const step = (cell: number, dx: number, dy: number) => {
+    const x = cell % size + dx, y = Math.floor(cell / size) + dy
+    return x >= 0 && x < size && y >= 0 && y < size ? y * size + x : -1
+  }
+  const initial = { player: encode(start), rocks: (room.boulders ?? []).map(encode), holes: (room.holes ?? []).map(encode), locked: -1 }
+  const queue = [initial]
+  const seen = new Set<string>()
+  for (let i = 0; i < queue.length; i++) {
+    const state = queue[i]!
+    if (!state.holes.length) return true
+    const blocked = new Set([...walls, ...state.rocks, ...state.holes])
+    // Grant all battles in advance to avoid mistaking an NPC for a puzzle.
+    const reachable = new Set([state.player])
+    for (const cell of reachable) {
+      for (const [, dx, dy] of directions) {
+        const next = step(cell, dx, dy)
+        if (next >= 0 && !blocked.has(next)) reachable.add(next)
+      }
+    }
+    const signature = [Math.min(...reachable), key(state.rocks), key(state.holes), state.locked].join('|')
+    if (seen.has(signature)) continue
+    seen.add(signature)
+    for (const rock of state.rocks) {
+      if (state.locked !== -1 && state.locked !== rock) continue
+      for (const [, dx, dy] of directions) {
+        const behind = step(rock, -dx, -dy), target = step(rock, dx, dy)
+        if (!reachable.has(behind) || target < 0 || walls.has(target) || state.rocks.includes(target)) continue
+        const fills = state.holes.includes(target)
+        queue.push({
+          player: rock,
+          rocks: [...state.rocks.filter(value => value !== rock), ...(fills ? [] : [target])],
+          holes: state.holes.filter(hole => hole !== target),
+          locked: fills ? -1 : target,
+        })
+      }
+    }
+  }
+  return false
+}
+
+// Even with every NPC and movable boulder removed, the doorway must remain
+// unreachable if ANY one of the room's chasms remains unfilled.
+function canReachDoor(room: RockPushScreenConfig, start: RockPushPosition, unfilled: RockPushPosition) {
+  const door = encode(room.teleporters![0]!)
+  const blocked = new Set([...(room.barriers ?? []).map(encode), encode(unfilled)])
+  const reachable = new Set([encode(start)])
+  for (const cell of reachable) {
+    if (cell === door) return true
+    const x = cell % size, y = Math.floor(cell / size)
+    for (const [, dx, dy] of directions) {
+      const nx = x + dx, ny = y + dy, next = ny * size + nx
+      if (nx >= 0 && nx < size && ny >= 0 && ny < size && (ny !== 0 || next === door) && !blocked.has(next)) reachable.add(next)
+    }
+  }
+  return false
+}
+
 const win = (gameId: string, wins = 1) => ({ gameId, wins, losses: 0 })
 const check = (requirements: Parameters<typeof checkRequirement>[1][], gameResults: ReturnType<typeof win>[] = [], started = true) => requirements.every(condition =>
   checkRequirement({ completedTasks: started ? [{ taskId: UNION_CAVE_SHADY_SELLER_TASK_ID, count: 1 }] : [], gameResults } as RequirementData, condition))
@@ -104,8 +167,8 @@ describe('Union Cave successive traversals', () => {
     expect(moves.length).toBeGreaterThan(65)
     expect(moves.length).toBeLessThan(game.settings.maxMoves!)
     for (const screen of screens) {
-      expect(screen.boulders).toHaveLength(2)
-      expect(screen.holes).toHaveLength(2)
+      expect(screen.boulders).toHaveLength(game.id === UNION_CAVE_TRAVERSALS[2] ? 3 : 2)
+      expect(screen.holes).toHaveLength(game.id === UNION_CAVE_TRAVERSALS[2] ? 3 : 2)
       for (const object of screen.objects ?? []) expect(getOverworldSpriteSheet(object.overworldSpriteId!)).not.toBeNull()
     }
     const targets = getRockPushObjectProofTargets(game.settings)
@@ -123,12 +186,27 @@ describe('Union Cave successive traversals', () => {
     }
   })
 
+  test('later rooms require interleaved boulder movements, not simply individual deliveries or longer walks', () => {
+    const serialSolutions = unionCaveTraversals.map(game => game.settings.screens!.map(room => canSolveSerially(room, game.settings.playerStart)))
+    expect(serialSolutions).toEqual([[true, true, true], [true, false, false], [false, false, false]])
+  })
+
+  test('all chasms physically block one-way room exits until filled', () => {
+    for (const game of unionCaveTraversals) {
+      for (const screen of game.settings.screens!.slice(0, -1)) {
+        for (const hole of screen.holes!) {
+          expect(canReachDoor(screen, game.settings.playerStart, hole)).toBe(false)
+        }
+      }
+    }
+  })
+
   test('all five original trainers appear in order and each stage ends in a fixed Alpha', () => {
     expect(unionCaveTraversalBattles.flat().filter(battle => !battle.isWildBattle).map(battle => battle.trainerName)).toEqual(['Ray', 'Daniel', 'Russel', 'Bill', 'Larry'])
     expect(unionCaveTraversalBattles.map(battles => battles.at(-1)?.enemyTeam[0])).toEqual([
       { speciesId: 42, formId: '42', level: 50, isAlpha: true },
       { speciesId: 75, formId: '75', level: 52, isAlpha: true },
-      { speciesId: 208, formId: '208', level: 54, isAlpha: true },
+      { speciesId: 28, formId: '28', level: 54, isAlpha: true },
     ])
   })
 

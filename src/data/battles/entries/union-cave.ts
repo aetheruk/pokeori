@@ -54,7 +54,7 @@ export const unionCaveTraversalBattles = [
   ],
   [
     caveTrainer(2, 'pokemaniac-larry', 'pokemaniac', 'Larry', [[79, 51]]),
-    caveAlpha(2, 208, 'Steelix', 54),
+    caveAlpha(2, 28, 'Sandslash', 54),
   ],
 ]
 
