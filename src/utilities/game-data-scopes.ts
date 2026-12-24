@@ -126,6 +126,8 @@ export const EXPLORE_POKEMON_SELECT = {
   formId: true,
   name: true,
   namedPokemonId: true,
+  nameLocked: true,
+  releaseLocked: true,
   ability: true,
   heldItemId: true,
   level: true,

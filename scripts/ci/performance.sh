@@ -44,6 +44,7 @@ for attempt in {1..30}; do
 done
 query 'quit(db.hello().isWritablePrimary ? 0 : 1)'
 
+bun scripts/ci/tower-defence-entry-smoke.ts
 bun run build:standalone
 bun scripts/prepare-production-smoke.ts
 bun scripts/prepare-production-smoke.ts --seed-run

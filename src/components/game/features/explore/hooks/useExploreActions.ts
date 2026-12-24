@@ -1171,6 +1171,7 @@ export function useExploreActions(
       }
 
       if (result.success) {
+        if (encounter.gameType === 'tower-defence') void refreshUser(true, ['pokemon']).catch(() => {})
         router.push(redirectPath)
       } else {
         if (

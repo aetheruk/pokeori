@@ -214,6 +214,8 @@ import { battleBetsGames } from './battle-bets'
 import { brickBreakerGames } from './brick-breaker'
 import { snakeGames } from './snake'
 import { rockSmashGames } from './rock-smash'
+import { towerDefenceGames } from './tower-defence'
+export * from './tower-defence/types'
 import type { BaseGameConfig } from './shared'
 
 export type GameType =
@@ -248,12 +250,14 @@ export type GameType =
   | 'brick-breaker'
   | 'snake'
   | 'rock-smash'
+  | 'tower-defence'
 
 export type FieldResearchGameType = Extract<GameType, 'field-observation'>
 export type MiniGameType = Exclude<GameType, FieldResearchGameType>
 
 // Unified settings type that covers all game settings
 export interface GameSettings {
+  towerDefence?: import('./tower-defence/types').TowerDefenceSettings
   target?: number
   targetMissMessage?: string
   pokemonPool?: any[]
@@ -525,6 +529,7 @@ export const allGames: GameItem[] = [
   ...brickBreakerGames.map((g) => ({ ...g, gameType: 'brick-breaker' as const })),
   ...snakeGames.map((g) => ({ ...g, gameType: 'snake' as const })),
   ...rockSmashGames,
+  ...towerDefenceGames,
 ]
 
 export const fieldResearchGames = allGames.filter(

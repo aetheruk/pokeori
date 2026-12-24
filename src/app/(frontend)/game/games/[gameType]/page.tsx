@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { recoverDefenceEntry } from '@/app/(frontend)/game/research/games/tower-defence'
 import { isArcadeGameType } from '@/utilities/research/arcade-authority'
 import { GameClient } from './game-client'
 import { getBattleBetsState } from '@/app/(frontend)/game/games/battle-bets-actions'
@@ -202,11 +203,13 @@ export default async function GamePage({
   }
 
   const scope = isArcadeGameType(gameType) ? 'core' : 'inventory'
-  const [state, authUser] = await Promise.all([
+  let [state, authUser] = await Promise.all([
     getGameState(),
     checkUserAuth(),
   ])
   if (!authUser) redirect('/auth')
+  if (gameType === 'tower-defence' && state && state.expiry <= Date.now()) state = null
+  if (!state && gameType === 'tower-defence' && await recoverDefenceEntry()) state = await getGameState()
   if (!state) redirect('/game/explore')
   const gameState = state as GameStateWithEncounter
   const encounter = gameState.encounter as GameStateWithEncounter['encounter']

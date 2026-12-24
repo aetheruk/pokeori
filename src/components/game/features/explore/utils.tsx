@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import {
   Store,
   Compass,
@@ -106,6 +107,8 @@ export const getTypeIcon = (item: ExploreItem) => {
         return <Disc className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'battle-bets')
         return <Swords className="w-4 h-4 text-game-moss-strong" />
+      if (gameType === 'tower-defence')
+        return <Flag className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'brick-breaker')
         return <BrickWall className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'snake')
@@ -223,6 +226,8 @@ export const getGameTypeLabel = (item: ExploreItem) => {
       return 'BATTLE BETS'
     case 'brick-breaker':
       return 'BRICK BREAKER'
+    case 'tower-defence':
+      return 'DEFENCE'
     case 'snake':
       return 'ONIX SNAKE'
     case 'rock-smash':

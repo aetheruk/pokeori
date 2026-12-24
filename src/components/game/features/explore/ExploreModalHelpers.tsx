@@ -18,10 +18,12 @@ import {
   Users,
 } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
+import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
@@ -1433,7 +1435,7 @@ export function ActionButton({
     )
   }
 
-  const isBoxFull = userData.pokemon.length >= (userData.user.maxPokemon || 50)
+  const isBoxFull = item.originalData?.gameType !== 'tower-defence' && userData.pokemon.length >= (userData.user.maxPokemon || 50)
   const isEncounterType =
     item.type === 'location' ||
     item.type === 'game' ||
@@ -2109,6 +2111,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         0,
       )
       const eligiblePokemon = userData.pokemon.filter((p) => {
+        if (encounterData.gameType === 'tower-defence') return isDefencePokemonEligible(p)
         if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
         return consumePokemonCriteria.some((c: any) => {
           if (c.pokemonCriteria) return isPokemonEligible(p, c.pokemonCriteria)
@@ -2129,11 +2132,13 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             </p>
           </div>
 
+          {encounterData.gameType === 'tower-defence' && <Link className="text-xs font-bold underline text-game-moss-strong" href="/game/games/tower-defence">Resume an existing Defence run</Link>}
           <PokemonSelectionList
             eligiblePokemon={eligiblePokemon}
             selectedPokemonIds={item.selectedPokemonIds || []}
             onToggle={(id) => item.togglePokemonSelection(id, totalRequired)}
             totalRequired={totalRequired}
+            describePokemon={encounterData.gameType === 'tower-defence' ? (p) => { const d=getDefenceDefender(p); return d ? `ϟ ${d.cost} · ${d.types.join(' / ')}` : '' } : undefined}
           />
         </div>
       )

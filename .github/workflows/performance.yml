@@ -35,5 +35,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run perf:check
+      - run: bun test tests/tower-defence.test.ts tests/tower-defence-entry.test.ts
       - name: Check script budgets, CSP, navigation and populated Box
         run: bash scripts/ci/performance.sh
