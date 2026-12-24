@@ -46,6 +46,7 @@ describe('Route 32 trainer sequence', () => {
     const battleResults = [battleResult(peter, 1)]
     expect(check(task.requirements, { completedTasks, battleResults })).toBe(true)
     const mapGate = subCategories['Union Cave'].unlockRequirements!
+    expect(subCategories['Union Cave'].icon).toEqual({ type: 'trainer', id: 'hiker' })
     expect(check(mapGate, { completedTasks, battleResults })).toBe(false)
     expect(check(mapGate, { completedTasks: [...completedTasks, stamp(task.id)], battleResults })).toBe(true)
     expect(exploreTasks.find(({ id }) => id === task.id)).toMatchObject({ requirements: task.requirements })

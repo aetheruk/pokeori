@@ -2,6 +2,8 @@
 
 **Shadow Dedenne awakening (0.69.198):** Completing **The Professor’s Impulse** now requires and consumes the recovered Shadow Crystal once, as part of the same task transaction. Inventory refreshes after the cutscene. The earlier theft and recovery remain unchanged; already-completed awakening tasks cannot be replayed or consume another crystal.
 
+**Union Cave (0.69.198):** The Johto sub-region map displays the Hiker trainer portrait instead of Onix; its unlock and activities are unchanged.
+
 **Mirror Wing and Stamp Rally:** Mirror Wing reflects damaging Electric attacks for the current turn only; unsuccessful reflection costs one Defense stage. Every successful stamp claim awards 10 PokéMiles in addition to any completed-card payout.
 
 **Field Research journal drops (0.69.147):** Per global draw with all entries unlocked and no companion bonus, Journal Page is 18%, Volume 6%, Archive 0.5%, Compendium 0.2%, and Broken Poké Ball 43.3%. The four journal tiers collectively fall from 39.25% to 24.7%; all other weights, unlocks, roll counts, and non-global drops are unchanged.

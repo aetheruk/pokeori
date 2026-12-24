@@ -481,7 +481,7 @@ export const subCategories: Record<string, RegionData> = {
     region: 'Johto',
     order: 60,
     image: '/backgrounds/johto-union-cave.avif',
-    icon: { type: 'pokemon', id: '95' },
+    icon: { type: 'trainer', id: 'hiker' },
     music: '/music/johto-union-cave.m4a',
     description: 'A cave passage connecting the southern Johto routes.',
     unlockRequirements: [{ type: 'task_completed', targetId: EXPLORE_UNION_CAVE_TASK_ID }],
