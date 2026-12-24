@@ -49,8 +49,10 @@ describe('daily task generator', () => {
     })) as any
     const gemIds = new Set<string>()
 
-    for (let initialSeed = 1; initialSeed <= 80; initialSeed += 1) {
-      let seed = initialSeed
+    // Spread seeds over the generator range rather than sampling adjacent
+    // starting states; new encounter sources legitimately change RNG consumption.
+    for (let initialSeed = 1; initialSeed <= 256; initialSeed += 1) {
+      let seed = (initialSeed * 1_000_003) % 2_147_483_647
       const generated = generateDailyTasks(userData, {
         previousTasks: otherFamilies,
         random: () => {
