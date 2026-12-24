@@ -16,6 +16,7 @@ import {
   Timer,
   Trophy,
   Users,
+  Zap,
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -25,6 +26,8 @@ import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
 import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
+import { PokemonRosterCarousel } from '@/components/game/shared/PokemonRosterCarousel'
+import { getPokemonTypeIconUrlByName } from '@/utilities/pokemon/sprite-proxy'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
@@ -2120,6 +2123,43 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
         })
       })
 
+      if (encounterData.gameType === 'tower-defence') {
+        return (
+          <div className="space-y-4">
+            <SectionDivider>ASSEMBLE TEAM</SectionDivider>
+            <div className="flex items-start gap-3 rounded-md border border-game-clay/35 bg-game-clay/10 p-4">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-game-clay-strong" />
+              <p className="text-[11px] font-medium leading-relaxed text-game-clay-strong">
+                Caution: Selected Pokémon are permanently consumed when Defence starts.
+                Make sure you want to part with them.
+              </p>
+            </div>
+            <PokemonRosterCarousel
+              eligiblePokemon={eligiblePokemon}
+              selectedPokemonIds={item.selectedPokemonIds || []}
+              onToggle={(id) => item.togglePokemonSelection(id, totalRequired)}
+              renderDetails={(pokemon) => {
+                const defender = getDefenceDefender(pokemon)
+                if (!defender) return null
+                return (
+                  <span className="flex items-center justify-center gap-1">
+                    <span role="img" className="flex items-center gap-0.5" aria-label={`${defender.cost} energy`}>
+                      <Zap className="h-3 w-3" aria-hidden />
+                      {defender.cost}
+                    </span>
+                    {defender.types.map((type) => {
+                      const src = getPokemonTypeIconUrlByName(type)
+                      return src ? <Image key={type} src={src} alt={type} width={45} height={18} unoptimized className="h-3 w-auto max-w-[29px] object-contain" /> : null
+                    })}
+                  </span>
+                )
+              }}
+            />
+            <Link className="text-xs font-bold underline text-game-moss-strong" href="/game/games/tower-defence">Resume an existing Defence run</Link>
+          </div>
+        )
+      }
+
       return (
         <div className="space-y-6 mt-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <SectionDivider>Selection Required</SectionDivider>
@@ -2132,13 +2172,11 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
             </p>
           </div>
 
-          {encounterData.gameType === 'tower-defence' && <Link className="text-xs font-bold underline text-game-moss-strong" href="/game/games/tower-defence">Resume an existing Defence run</Link>}
           <PokemonSelectionList
             eligiblePokemon={eligiblePokemon}
             selectedPokemonIds={item.selectedPokemonIds || []}
             onToggle={(id) => item.togglePokemonSelection(id, totalRequired)}
             totalRequired={totalRequired}
-            describePokemon={encounterData.gameType === 'tower-defence' ? (p) => { const d=getDefenceDefender(p); return d ? `ϟ ${d.cost} · ${d.types.join(' / ')}` : '' } : undefined}
           />
         </div>
       )

@@ -23,6 +23,7 @@ import { CarddexDuplicateFixture } from './carddex-duplicate-fixture'
 import { SyncFixture } from './sync-fixture'
 import { SnakeFixture } from './snake-fixture'
 import { DefenceFixture } from './defence-fixture'
+import { DefenceEntryFixture } from './defence-entry-fixture'
 import { SideScrollerGameFixture } from './side-scroller-game-fixture'
 import { UfoFixture } from './ufo-fixture'
 import { DexLayoutFixture } from './dex-layout-fixture'
@@ -49,6 +50,7 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
+  const [defenceEntry, setDefenceEntry] = useState(false)
   const [sideScroller, setSideScroller] = useState<'run' | 'flap' | null>(null)
   const [ufo, setUfo] = useState(false)
   const [inspector, setInspector] = useState(false)
@@ -96,6 +98,7 @@ export function UiTestFixture() {
       </SWRConfig>
     )
   }
+  if (defenceEntry) return <DefenceEntryFixture />
   if (carddexDuplicates) return <CarddexDuplicateFixture />
   if (artisanBalance) return <ArtisanBalanceFixture />
   return <>
@@ -110,6 +113,7 @@ export function UiTestFixture() {
       <Button onClick={() => setSync(true)}>Test scoped sync</Button>
       <Button onClick={() => setSnake(true)}>Test Onix joystick</Button>
       <Button onClick={()=>setDefence(true)}>Test Pokémon Defence</Button>
+      <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>
       <Button onClick={() => setSideScroller('run')}>Test Rattata canvas</Button>
       <Button onClick={() => setSideScroller('flap')}>Test Flap canvas</Button>
       <Button onClick={() => setUfo(true)}>Test UFO Catcher</Button>
