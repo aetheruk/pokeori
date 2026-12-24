@@ -73,6 +73,24 @@ describe('Pokemon item usability', () => {
     expect(isPokemonTargetedInventoryItem(item('reins-of-unity'))).toBe(true)
   })
 
+  test('EV-reducing berries appear under training only for a Pokémon with that EV above zero', () => {
+    const pairs = [
+      ['pomeg-berry', 'hp', 'HP'], ['kelpsy-berry', 'attack', 'Attack'],
+      ['qualot-berry', 'defense', 'Defense'], ['hondew-berry', 'specialAttack', 'Sp. Atk'],
+      ['grepa-berry', 'specialDefense', 'Sp. Def'], ['tamato-berry', 'speed', 'Speed'],
+    ] as const
+    for (const [id, stat, label] of pairs) {
+      const berry = item(id)
+      expect(isPokemonTargetedInventoryItem(berry)).toBe(true)
+      expect(getPokemonItemPickerGroup(berry)).toBe('training')
+      expect(getPokemonItemEffectLabel(berry)).toBe(`${label} EV - 10`)
+      expect(getPokemonItemUnavailableReason(berry, { level: 30, evs: { [stat]: 1 } })).toBeNull()
+      expect(getPokemonItemUnavailableReason(berry, { level: 30, evs: { [stat]: 252 } })).toBeNull()
+      expect(getPokemonItemUnavailableReason(berry, { level: 30, evs: { [stat]: 0 } })).toBe(`${stat} EVs are already at 0.`)
+      expect(getPokemonItemUnavailableReason(berry, { rarity: 'shadow', evs: { [stat]: 50 } })).toBe('Items cannot be used on Shadow Pokemon.')
+    }
+  })
+
   test('hides level-gated candies that cannot affect the selected Pokemon', () => {
     expect(
       getPokemonItemUnavailableReason(item('rare-candy-m'), { level: 10 }),

@@ -771,14 +771,20 @@ describe('generated data integrity', () => {
     })
   })
 
-  test('berries are authored only as materials or held items', () => {
+  test('berries are materials or held items except the six out-of-battle EV reducers', () => {
     const berries = items.filter((item) => item.category === 'berry')
     expect(berries.length).toBeGreaterThan(0)
 
+    const reducers: Record<string, 'hp' | 'attack' | 'defense' | 'specialAttack' | 'specialDefense' | 'speed'> = {
+      'pomeg-berry': 'hp', 'kelpsy-berry': 'attack', 'qualot-berry': 'defense',
+      'hondew-berry': 'specialAttack', 'grepa-berry': 'specialDefense', 'tamato-berry': 'speed',
+    }
     for (const berry of berries) {
       expect(berry.battleEffect, berry.id).toBeUndefined()
       expect(berry.enemyBattleUse, berry.id).toBeUndefined()
-      expect(berry.effects, berry.id).toBeUndefined()
+      expect(berry.effects, berry.id).toEqual(reducers[berry.id]
+        ? { decreaseEv: { stat: reducers[berry.id], amount: 10 } }
+        : undefined)
       expect(berry.effects?.increaseFriendship, berry.id).toBeUndefined()
     }
   })

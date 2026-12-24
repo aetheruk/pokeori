@@ -10,6 +10,7 @@ export function isPokemonTargetedInventoryItem(item: Item): boolean {
     item.category === 'vitamin' ||
     item.category === 'candy' ||
     item.category === 'ability-patch' ||
+    !!item.effects?.decreaseEv ||
     !!item.effects?.changeForm ||
     !!item.effects?.fusePokemon ||
     !!item.effects?.setTeraType ||

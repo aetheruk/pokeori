@@ -60,7 +60,7 @@ describe('Experience candies', () => {
     }
   })
 
-  test('candies settle XP and standard results atomically through the item action', () => {
+  test('candies and EV-reducing berries settle stat changes atomically through the item action', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'tests/fixtures/candy-experience.ts'],
       cwd: process.cwd(),

@@ -1113,15 +1113,29 @@ export function InventoryList() {
           ) : selectedItem &&
             isArtisanIngredientItem(selectedItem) &&
             !selectedItem.effects?.grantRandomPokemonMaterials && !selectedItem.effects?.openRewards ? (
-            <Button
-              className="w-full bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong"
-              onClick={() => openArtisanForItem(selectedItem)}
-            >
-              <span className="flex items-center gap-2">
-                <Hammer className="h-4 w-4" />
-                Find recipes
-              </span>
-            </Button>
+            <div className="flex w-full flex-col gap-2">
+              {isPokemonTargetedInventoryItem(selectedItem) && (
+                <Button
+                  className="w-full bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong"
+                  disabled={!!selectedPokemonItemLockReason || isUsing}
+                  onClick={() => handleUseInventoryItem(selectedItem)}
+                >
+                  {selectedPokemonItemLockReason ? 'Locked' : 'Use Item'}
+                </Button>
+              )}
+              <Button
+                variant={isPokemonTargetedInventoryItem(selectedItem) ? 'outline' : 'default'}
+                className={isPokemonTargetedInventoryItem(selectedItem)
+                  ? 'w-full font-bold'
+                  : 'w-full bg-game-charcoal font-bold text-game-cream hover:bg-game-charcoal-strong'}
+                onClick={() => openArtisanForItem(selectedItem)}
+              >
+                <span className="flex items-center gap-2">
+                  <Hammer className="h-4 w-4" />
+                  Find recipes
+                </span>
+              </Button>
+            </div>
           ) : selectedItem?.category === 'booster-pack' ? (
             <div className="flex w-full items-center gap-2">
               <Button

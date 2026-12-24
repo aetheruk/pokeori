@@ -99,11 +99,11 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
 
   return (
     <div
-      className="game-activity-chrome relative h-dvh touch-none overflow-hidden bg-cover bg-center text-game-ink select-none"
+      className="game-activity-chrome relative flex h-dvh flex-col touch-none overflow-hidden bg-cover bg-center text-game-ink select-none"
       style={{ backgroundImage: `url(${encounter.background})` }}
     >
       <div className="pointer-events-none absolute inset-0 bg-game-ink/25" />
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex items-start justify-between gap-2 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="pointer-events-none relative z-[60] flex shrink-0 items-start justify-between gap-2 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised/95 px-3 py-1.5 font-mono text-sm font-bold text-game-ink shadow-md backdrop-blur-sm">
           <output aria-label="Score">Score {score}{scoreTarget ? ` / ${scoreTarget}` : ''}</output>
           {settings.timeLimit ? <span>{timeLeft}s</span> : null}
@@ -115,94 +115,105 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
           <DoorOpen className="size-4" />
         </Button>
       </header>
-      <section
-        aria-label={`${encounter.name} playfield`}
-        aria-describedby="snake-controls snake-status"
-        className="absolute left-1/2 top-1/2 z-10 w-full -translate-x-1/2 -translate-y-1/2 touch-none overflow-hidden"
-        style={{ aspectRatio: `${runtimePlayfield.width} / ${runtimePlayfield.height}`, maxWidth: `${runtimePlayfield.width / runtimePlayfield.height * 100}dvh` }}
-      >
-        {runtimeObstacles.map((obstacle, index) => (
-          <div
-            key={`${obstacle.x}:${obstacle.y}:${index}`}
-            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-game-line/30 bg-game-ink/75 shadow-lg"
-            style={sceneCircleStyle(
-              obstacle,
-              obstacle.radius * 2,
-              runtimePlayfield,
-            )}
-          />
-        ))}
-
-        {food ? (
-          <div
-            className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-            style={sceneCircleStyle(
-              food,
-              settings.foodRadius * 2,
-              runtimePlayfield,
-            )}
+      {/* Fit the authored collision rectangle between the HUD and controls, not
+          against the viewport. Draw the wall outside it so the coordinate space
+          and the visible inner edge are exactly the same size. */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 py-1">
+        <div className="relative h-full w-full [container-type:size]">
+          <section
+            aria-label={`${encounter.name} playfield`}
+            aria-describedby="snake-controls snake-status"
+            className="absolute left-1/2 top-1/2 z-10 w-full -translate-x-1/2 -translate-y-1/2 touch-none overflow-hidden"
+            style={{
+              aspectRatio: `${runtimePlayfield.width} / ${runtimePlayfield.height}`,
+              maxWidth: `${runtimePlayfield.width / runtimePlayfield.height * 100}cqh`,
+              boxShadow: '0 0 0 1px rgba(255,255,255,.85), 0 0 0 3px rgba(0,0,0,.7), 0 0 0 100vmax rgba(0,0,0,.38)',
+            }}
           >
-            <Image
-              src={settings.sprites.food}
-              alt="Pickup"
-              fill
-              sizes="48px"
-              className="object-contain drop-shadow-md"
-            />
-          </div>
-        ) : null}
+            {runtimeObstacles.map((obstacle, index) => (
+              <div
+                key={`${obstacle.x}:${obstacle.y}:${index}`}
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-game-line/30 bg-game-ink/75 shadow-lg"
+                style={sceneCircleStyle(
+                  obstacle,
+                  obstacle.radius * 2,
+                  runtimePlayfield,
+                )}
+              />
+            ))}
 
-        {sceneRewards.map((reward) => (
-          <div
-            key={reward.id}
-            className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-game-ochre/70 bg-game-ochre/20 shadow-[0_0_14px_rgba(40,127,122,0.48)]"
-            style={sceneCircleStyle(
-              reward.position,
-              settings.rewardRadius * 2,
-              runtimePlayfield,
-            )}
-          >
-            <span className="pointer-events-none absolute inset-[10%] rounded-full border border-amber-200/35 motion-safe:animate-ping" />
-            <span className="relative z-10 h-[72%] w-[72%]">
-              <EndlessCollectibleSprite reward={reward.reward} size={50} />
-            </span>
-          </div>
-        ))}
+            {food ? (
+              <div
+                className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+                style={sceneCircleStyle(
+                  food,
+                  settings.foodRadius * 2,
+                  runtimePlayfield,
+                )}
+              >
+                <Image
+                  src={settings.sprites.food}
+                  alt="Pickup"
+                  fill
+                  sizes="48px"
+                  className="object-contain drop-shadow-md"
+                />
+              </div>
+            ) : null}
 
-        {[...snake].reverse().map((segment, reverseIndex) => {
-          const index = snake.length - 1 - reverseIndex
-          const kind =
-            index === 0 ? 'head' : index === snake.length - 1 ? 'tail' : 'body'
-          const segmentHeading =
-            kind === 'head'
-              ? heading
-              : getSegmentHeading(segment, snake[index - 1])
-          const radius =
-            kind === 'head' ? settings.headRadius : settings.bodyRadius
-          return (
-            <SnakeSegment
-              key={index}
-              src={settings.sprites[kind]}
-              kind={kind}
-              position={segment}
-              heading={segmentHeading}
-              radius={radius}
-              playfield={runtimePlayfield}
-            />
-          )
-        })}
+            {sceneRewards.map((reward) => (
+              <div
+                key={reward.id}
+                className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-game-ochre/70 bg-game-ochre/20 shadow-[0_0_14px_rgba(40,127,122,0.48)]"
+                style={sceneCircleStyle(
+                  reward.position,
+                  settings.rewardRadius * 2,
+                  runtimePlayfield,
+                )}
+              >
+                <span className="pointer-events-none absolute inset-[10%] rounded-full border border-amber-200/35 motion-safe:animate-ping" />
+                <span className="relative z-10 h-[72%] w-[72%]">
+                  <EndlessCollectibleSprite reward={reward.reward} size={50} />
+                </span>
+              </div>
+            ))}
 
-        {countdown > 0 && !result ? <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center">
-          <GameTimer timeLeft={countdown} totalTime={3} size="xl" colorOverride="text-game-moss" />
-        </div> : null}
-      </section>
+            {[...snake].reverse().map((segment, reverseIndex) => {
+              const index = snake.length - 1 - reverseIndex
+              const kind =
+                index === 0 ? 'head' : index === snake.length - 1 ? 'tail' : 'body'
+              const segmentHeading =
+                kind === 'head'
+                  ? heading
+                  : getSegmentHeading(segment, snake[index - 1])
+              const radius =
+                kind === 'head' ? settings.headRadius : settings.bodyRadius
+              return (
+                <SnakeSegment
+                  key={index}
+                  src={settings.sprites[kind]}
+                  kind={kind}
+                  position={segment}
+                  heading={segmentHeading}
+                  radius={radius}
+                  playfield={runtimePlayfield}
+                />
+              )
+            })}
 
-      {!result && <div className="absolute inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {countdown > 0 && !result ? <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center">
+              <GameTimer timeLeft={countdown} totalTime={3} size="xl" colorOverride="text-game-moss" />
+            </div> : null}
+          </section>
+        </div>
+      </div>
+
+      <div className={`relative z-40 flex shrink-0 justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] ${result ? 'invisible' : ''}`}>
         <SnakeJoystick disabled={!playing || !visible} onDirection={(angle) => {
           pressedKeysRef.current.clear()
           targetHeadingRef.current = normalizeAngle(angle)
         }} onRelease={clearSteering} />
-      </div>}
+      </div>
       <p id="snake-controls" className="sr-only">
         Drag the joystick around its centre to steer clockwise or counterclockwise.
         Release to continue straight. Arrow keys or WASD aim in screen directions.
