@@ -206,7 +206,7 @@ describe('Union Cave successive traversals', () => {
     expect(unionCaveTraversalBattles.map(battles => battles.at(-1)?.enemyTeam[0])).toEqual([
       { speciesId: 42, formId: '42', level: 50, isAlpha: true },
       { speciesId: 75, formId: '75', level: 52, isAlpha: true },
-      { speciesId: 208, formId: '208', level: 54, isAlpha: true },
+      { speciesId: 28, formId: '28', level: 54, isAlpha: true },
     ])
   })
 
