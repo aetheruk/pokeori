@@ -1,5 +1,7 @@
 **Gather field research (0.69.182):** An equally weighted bonus round in ordinary Field Research (1 in 7 with audio enabled, 1 in 6 when Cry is excluded). Hold the basket to start a 15-second round, slide horizontally to catch already-rolled bubble items, avoid falling eligible local Pokémon. Releasing the basket, contacting a Pokémon or the timer ends the run and keeps every item caught. One or more items count as a normal research win (XP, requests and progression); zero items do not. No additional item rolls, separate reward pool, or custom results screen.
 
+**Shadow Dedenne awakening (0.69.198):** Completing **The Professor’s Impulse** now requires and consumes the recovered Shadow Crystal once, as part of the same task transaction. Inventory refreshes after the cutscene. The earlier theft and recovery remain unchanged; already-completed awakening tasks cannot be replayed or consume another crystal.
+
 **Mirror Wing and Stamp Rally:** Mirror Wing reflects damaging Electric attacks for the current turn only; unsuccessful reflection costs one Defense stage. Every successful stamp claim awards 10 PokéMiles in addition to any completed-card payout.
 
 **Field Research journal drops (0.69.147):** Per global draw with all entries unlocked and no companion bonus, Journal Page is 18%, Volume 6%, Archive 0.5%, Compendium 0.2%, and Broken Poké Ball 43.3%. The four journal tiers collectively fall from 39.25% to 24.7%; all other weights, unlocks, roll counts, and non-global drops are unchanged.

@@ -1,5 +1,7 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
+import { newBarkTownTasks } from '@/data/tasks/entries/new-bark-town'
+import { JOHTO_PROFESSORS_IMPULSE_TASK_ID, JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID, JOHTO_IT_HATCHED_TASK_ID } from '@/data/johto-crystal-investigation'
 
 const daily: any = {
   id: 'daily-1', repeatable: false, daily: true, requirements: [], criteria: [],
@@ -12,6 +14,7 @@ const user: any = {
 }
 const proofs = new Map<string, unknown>()
 const completedTasks: Record<string, any> = {}
+let inventory: Record<string, number> = {}
 let grants = 0
 const payload: any = {
   findByID: async ({ collection }: any) => collection === 'users' ? structuredClone(user) : null,
@@ -24,16 +27,14 @@ mock.module('payload', () => ({ getPayload: async () => payload }))
 mock.module('@/payload.config', () => ({ default: {} }))
 mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@/utilities/auth/server-auth', () => ({ checkUserAuth: async () => ({ user }) }))
-mock.module('@/data/tasks', () => ({ tasks: [passwordTask] }))
-mock.module('@/utilities/tasks/task-logic', () => ({
-  checkTaskRequirements: () => true, checkTaskCriteria: () => true, isPokemonEligible: () => true,
-}))
+mock.module('@/data/tasks', () => ({ tasks: [passwordTask, ...newBarkTownTasks] }))
 mock.module('@/utilities/rewards/reward-logic', () => ({
   grantRewards: async () => { grants++; return { summary: {} } },
 }))
 mock.module('@/utilities/rewards/conditional-rewards', () => ({ filterEligibleRewards: (rewards: any) => rewards }))
 mock.module('@/utilities/game-data', () => ({ getGameUserData: async () => ({
-  completedTasks: Object.keys(completedTasks).map((taskId) => ({ taskId })), pokemon: [], inventory: [],
+  user, completedTasks: Object.entries(completedTasks).map(([taskId, completion]) => ({ taskId, ...completion })),
+  pokemon: [], inventory: Object.entries(inventory).map(([itemId, quantity]) => ({ itemId, quantity })),
 }) }))
 mock.module('@/utilities/requirements/analysis', () => ({ analyzeRequirements: () => [] }))
 mock.module('@/utilities/expeditions/server', () => ({
@@ -47,7 +48,8 @@ mock.module('@/utilities/pokemon/origin', () => ({ resolveTaskPokemonOrigin: () 
 mock.module('@/utilities/user-state', () => ({
   getUserCompletedTasksMap: async () => completedTasks,
   setUserCompletedTasksMap: async (_p: any, _u: any, map: any) => Object.assign(completedTasks, map),
-  getUserInventoryMap: async () => ({}), setUserInventoryMap: async () => {},
+  getUserInventoryMap: async () => ({ ...inventory }),
+  setUserInventoryMap: async (_p: any, _u: any, map: any) => { inventory = { ...map } },
 }))
 mock.module('@/utilities/redis', () => ({ redis: {
   get: async (key: string) => proofs.get(key),
@@ -82,3 +84,22 @@ assert.equal((await completeTask(passwordTask.id, [], 'wrong-proof')).success, f
 assert.equal((await validateEnterModalPassword(passwordTask.id, 'missingno')).correct, true)
 assert.equal((await completeTask(passwordTask.id, [], 'verified')).success, true)
 assert.equal(grants, 3)
+
+// The actual cutscene settlement must consume the recovered crystal once.
+inventory = { 'shadow-crystal': 1, potion: 3 }
+assert.equal((await completeTask(JOHTO_PROFESSORS_IMPULSE_TASK_ID, [], 'before-lab')).success, false)
+assert.equal(inventory['shadow-crystal'], 1)
+completedTasks[JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID] = { count: 1 }
+inventory['shadow-crystal'] = 0
+assert.equal((await completeTask(JOHTO_PROFESSORS_IMPULSE_TASK_ID, [], 'missing-crystal')).success, false)
+assert.equal(Object.hasOwn(completedTasks, JOHTO_PROFESSORS_IMPULSE_TASK_ID), false)
+inventory['shadow-crystal'] = 1
+assert.equal((await completeTask(JOHTO_PROFESSORS_IMPULSE_TASK_ID, [], 'hatch-crystal')).success, true)
+assert.equal(inventory['shadow-crystal'], 0)
+assert.equal(inventory.potion, 3)
+assert.equal(completedTasks[JOHTO_PROFESSORS_IMPULSE_TASK_ID]?.count, 1)
+assert.equal((await completeTask(JOHTO_IT_HATCHED_TASK_ID, [], 'after-hatch')).success, true)
+inventory['shadow-crystal'] = 1
+assert.equal((await completeTask(JOHTO_PROFESSORS_IMPULSE_TASK_ID, [], 'replay-hatch')).success, false)
+assert.equal(inventory['shadow-crystal'], 1)
+assert.equal(completedTasks[JOHTO_PROFESSORS_IMPULSE_TASK_ID]?.count, 1)
