@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-test('task claims enforce daily completion and server password proof across distinct request IDs', () => {
+test('task claims enforce daily completion, password proof and crystal consumption across distinct request IDs', () => {
   // Isolate action-module mocks from other tests in Bun's shared module cache.
   const result = Bun.spawnSync({
     cmd: ['bun', 'tests/fixtures/task-claim-security.ts'],

@@ -18,6 +18,7 @@ import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-
 import { roadToVioletCityTaskId } from '../route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
 import { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../tasks/entries/union-cave'
+import { UNION_CAVE_EXIT_TASK_ID } from '../union-cave'
 import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
 
 import { LIS_LAST_STAND_TASK_ID, RETURNING_TO_SPROUT_TOWER_TASK_ID, SAGE_CHOWS_TRIAL_TASK_ID, SAGELY_SUPPLIES_TASK_ID } from '../johto-sprout-tower'
@@ -462,5 +463,9 @@ export const journalEntries = [
   {
     taskId: UNION_CAVE_SHADY_SELLER_TASK_ID,
     message: 'I met a former Team Rocket member at the Pokémon Center outside Union Cave. He left after the boss man did and mentioned Slowpoke tails. I wonder if he meant Giovanni.',
+  },
+  {
+    taskId: UNION_CAVE_EXIT_TASK_ID,
+    message: 'I made it through Union Cave. There’s another passage below the water, but for now Azalea Town should be just ahead.',
   },
 ] as const

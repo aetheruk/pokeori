@@ -735,7 +735,7 @@ export const newBarkTownTasks: Task[] = [
     cutscene: JOHTO_SHADOW_EGG_CUTSCENE.id,
     completeButtonText: "Continue",
     requirements: [{ type: 'task_completed', targetId: JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID }],
-    criteria: [],
+    criteria: [{ type: 'item_owned', targetId: 'shadow-crystal', count: 1, consume: true, secret: true }],
     rewards: [],
   },
   {
