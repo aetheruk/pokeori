@@ -68,3 +68,31 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(/\/(game\/explore|auth)/, { timeout: 20000 })
   })
 }
+
+// The wall is the edge of the actual authored coordinate plane, not the
+// viewport. Check narrow/short phones, tall phones, and desktop.
+for (const [width, height] of [[320, 568], [390, 844], [430, 932], [1280, 720]]) {
+  test(`Snake walls fit between HUD and joystick at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/ui-test')
+    await page.getByRole('button', { name: 'Test Onix joystick', exact: true }).click()
+    const arena = page.getByRole('region', { name: 'Onix Tunnel Survey playfield' })
+    await expect(arena).toBeVisible()
+    const field = (await arena.boundingBox())!
+    const hud = (await page.getByRole('button', { name: 'Leave game' }).boundingBox())!
+    const joystick = (await page.getByRole('button', { name: 'Steering joystick' }).boundingBox())!
+    expect(field.x).toBeGreaterThan(0)
+    expect(field.x + field.width).toBeLessThan(width)
+    expect(field.y).toBeGreaterThanOrEqual(hud.y + hud.height + 3)
+    expect(field.y + field.height).toBeLessThanOrEqual(joystick.y - 3)
+    expect(Math.abs(field.width / field.height - 390 / 700)).toBeLessThan(0.003)
+    const visualWall = await arena.evaluate((element) => ({
+      shadow: getComputedStyle(element).boxShadow,
+      border: getComputedStyle(element).borderWidth,
+      clip: getComputedStyle(element).overflow,
+    }))
+    expect(visualWall.shadow).not.toBe('none')
+    expect(visualWall.border).toBe('0px')
+    expect(visualWall.clip).toBe('hidden')
+  })
+}

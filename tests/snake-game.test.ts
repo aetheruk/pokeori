@@ -208,6 +208,27 @@ describe('continuous Snake mechanics', () => {
     ).toBe('self')
   })
 
+  test('uses the same authored wall radius on all four visible edges', () => {
+    const { width, height } = snakeGames[0].settings.playfield
+    const radius = snakeGames[0].settings.boundaryRadius
+    const base = {
+      speed: 100, turnRate: 360, deltaSeconds: 0.05, segmentSpacing: 24,
+      headRadius: 22, bodyRadius: 14, boundaryRadius: radius,
+      playfield: { width, height },
+    }
+    const cases = [
+      { heading: 270, safe: { x: width / 2, y: radius + 6 }, crash: { x: width / 2, y: radius + 4 } },
+      { heading: 90, safe: { x: width / 2, y: height - radius - 6 }, crash: { x: width / 2, y: height - radius - 4 } },
+      { heading: 180, safe: { x: radius + 6, y: height / 2 }, crash: { x: radius + 4, y: height / 2 } },
+      { heading: 0, safe: { x: width - radius - 6, y: height / 2 }, crash: { x: width - radius - 4, y: height / 2 } },
+    ]
+    for (const { heading, safe, crash } of cases) {
+      const motion = { ...base, heading, targetHeading: heading }
+      expect(advanceContinuousSnake({ ...motion, snake: [safe] }).collision).toBeNull()
+      expect(advanceContinuousSnake({ ...motion, snake: [crash] }).collision).toBe('boundary')
+    }
+  })
+
   test('wraps the logical plane when configured', () => {
     const result = advanceContinuousSnake({
       snake: [{ x: 2, y: 50 }],
