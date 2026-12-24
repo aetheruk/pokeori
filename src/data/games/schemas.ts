@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 import { GRID_TILE_PALETTE_IDS, gridFloorRenderConfigSchema, gridObjectPlacementSchema } from './grid-tiles'
 
@@ -1642,6 +1643,23 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
+  'tower-defence': z.object({
+    timeLimit:z.literal(7200),
+    towerDefence:z.object({
+      gridSize:z.number().int().min(6).max(12),tilePaletteId:gridTilePaletteIdSchema,
+      goal:z.object({label:z.string().min(1).max(60),sprite:z.string().startsWith('/'),overlaySprite:z.string().startsWith('/').optional()}).strict(),
+      pathColor:z.string().regex(/^#[a-f0-9]{6}$/i).optional(),
+      path:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).min(2).max(144),
+      blockers:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).max(144),
+      rosterSize:z.number().int().min(1).max(6),startingEnergy:z.number().int().min(25).max(300),
+      lives:z.number().int().min(1).max(10),maxUpgradeLevel:z.number().int().min(1).max(5),
+      waves:z.array(z.object({clearEnergy:z.number().int().nonnegative().max(150),groups:z.array(z.object({
+        formId:z.string().min(1),count:z.number().int().min(1).max(70),hp:z.number().int().min(1).max(2000),
+        speed:z.number().int().min(1).max(100),gapTicks:z.number().int().min(1).max(60),energy:z.number().int().min(0).max(30),boss:z.boolean().optional(),
+      }).strict()).min(1).max(8)}).strict()).min(1).max(10),
+      loanedFormIds:z.array(z.string().min(1)).min(1).max(6).optional(),
+    }).strict().refine(s=>validateDefenceSettings(s as import('./tower-defence/types').TowerDefenceSettings),'Invalid tower defence path, roster or waves'),
+  }).strict(),
   snake: snakeSettingsSchema,
 }
 
@@ -1661,6 +1679,13 @@ export const gameItemSchema = baseGameSchema
     }
 
     const parsed = settingsSchema.safeParse(game.settings)
+    if(game.gameType==='tower-defence' && parsed.success){
+      const settings=game.settings.towerDefence as import('./tower-defence/types').TowerDefenceSettings
+      const consumes=game.criteria?.filter(c=>c.consume)||[]
+      if(settings.loanedFormIds?consumes.length!==0:consumes.length!==1||consumes[0]?.type!=='pokemon_owned'||consumes[0]?.count!==settings.rosterSize||!!consumes[0]?.pokemonCriteria||!!consumes[0]?.targetId){
+        ctx.addIssue({code:'custom',path:['criteria'],message:'Defence entry must consume exactly its roster size of unrestricted reserve Pokémon, or use a loaned roster.'})
+      }
+    }
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         ctx.addIssue({ ...issue, path: ['settings', ...issue.path] })

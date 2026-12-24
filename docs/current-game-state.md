@@ -3949,3 +3949,6 @@ Coin-gated milling now resolves opponent deck discard on heads and Risk Taker's 
 Energy-scaled deck-mill attacks now retain their modeled mill while Energy-card damage bonuses resolve as zero in Pokémon-only decks. Rushing Magma, Hammer-lanche, and Mega Tidal Wave are recognized. Magma Mantle offers its optional top-Pokémon discard, with its Fire Energy bonus inactive. Coverage is 30,682 of 31,296 attacks, with 614 unmatched across 522 text groups.
 Deck series availability is loaded from the server-side TCG collection because the Trainer route does not include collection data in its client state. Set logos render above the header backdrop so the selected series art remains visible.
 Rocket Slots is eligible for daily game-win challenges. A winning spin records progress for the matching daily immediately; ending the slot session does not duplicate that progress.
+
+### Pokémon Defence test system
+- Reusable five-wave tower defence ruleset now has two Kanto / Test entries: Berry Defence (Practice) with loaned Pokémon, and Berry Defence with six protected reserve Pokémon consumed on confirmed entry. Type/stat-derived tower profiles support all forms; no mainline, drop or shop change. See [tower defence](features/tower-defence.md).

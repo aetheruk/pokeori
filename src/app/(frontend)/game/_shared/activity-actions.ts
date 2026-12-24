@@ -210,6 +210,7 @@ import {
   getResearchRequestFormId,
   researchRequestProgress,
 } from '@/utilities/research/research-requests'
+import { beginDefenceEntry, persistDefenceEntry } from '@/utilities/research/tower-defence-entry'
 import { createArcadeRound, getArcadeSessionSettings, normalizeArcadeRound, isArcadeGameType, verifyArcadeCheckpoint } from '@/utilities/research/arcade-authority'
 import {
   createUndergroundMiningRound,
@@ -1736,6 +1737,10 @@ export async function startGameActivity(
 
       // Check for existing session first
       const existingState = await getGameActivityStateForUser(user.id, domain)
+      if (existingState?.roundData?.kind === 'tower-defence' && existingState.expiry > Date.now() &&
+          existingState.encounterId !== validatedEncounterId && domain === 'game') {
+        return { success: false, error: 'Finish or leave your active Pokémon Defence run first.' }
+      }
       if (fromRoamingCatch && existingState && existingState.expiry > Date.now()) {
         // A surprise catch redirect should never replace a different ongoing minigame.
         return { success: false, error: 'Finish the active game first.' }
@@ -1754,7 +1759,7 @@ export async function startGameActivity(
         shouldRestoreExistingGameActivity({
           existingEncounterId: existingState.encounterId,
           requestedEncounterId: validatedEncounterId,
-          forceReset: validatedForceReset ?? false,
+          forceReset: encounter.gameType === 'tower-defence' ? false : validatedForceReset ?? false,
         })
       if (
         existingState &&
@@ -1959,6 +1964,21 @@ export async function startGameActivity(
         prizeWheelSlots?.length === 0
       ) {
         return { success: false, error: 'No eligible prize wheel slots' }
+      }
+
+      // Defence entry owns its own atomic deletion + immutable roster receipt.
+      // It must not fall through to the legacy generic consumption loop.
+      if (encounter.gameType === 'tower-defence') {
+        const otherCriteria=activityCriteria.filter(req=>!(req.type==='pokemon_owned'&&req.consume))
+        if (otherCriteria.some(req=>req.consume||!checkRequirement(userData,req,{
+          category: encounter.category, subCategory: encounter.subCategory, weather: weatherSnapshot.weather,
+        }))) return {success:false,error:'Defence entry criteria not met.'}
+        const entry = await beginDefenceEntry(payload, user.id, encounter, validatedConsumedPokemonIds)
+        if (!entry.success) return entry
+        await persistDefenceEntry(entry.state)
+        await interruptCatchStreak(payload, user.id)
+        return { success: true, encounterId: entry.state.encounterId, startTime: entry.state.startTime,
+          expiry: entry.state.expiry, roundData: entry.state.roundData, wins:0, restored: entry.state.encounterId !== encounter.id }
       }
 
       // Check and Consume Criteria
@@ -3762,6 +3782,13 @@ export async function completeGameActivity(
         arcadeResult = verified
         state.roundData = verified.roundData
       }
+      const isDefence = encounter.gameType === 'tower-defence'
+      if (isDefence && (
+        state.roundData?.kind !== 'tower-defence' ||
+        !['won','lost'].includes(state.roundData.simulation?.status) ||
+        validatedSuccess !== (state.roundData.simulation.status === 'won') ||
+        gameplayProof !== undefined || validatedFinalScore !== undefined
+      )) return { success:false, error:'Finish the defence round before claiming its result.' }
       let rockPushVerification: RockPushProofResult = { solved: false, prizeIds: [] }
       let partialTournamentCashOut = false
       if (encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'rock-push') {
@@ -3956,7 +3983,8 @@ export async function completeGameActivity(
         'sliding-puzzle', 'procedure-order', 'field-observation',
       ].includes(encounter.gameType)
       const currentWins =
-        isUndergroundMining ? (undergroundMiningCleared ? requiredWins : 0)
+        isDefence ? (state.roundData.simulation.status === 'won' ? requiredWins : 0)
+        : isUndergroundMining ? (undergroundMiningCleared ? requiredWins : 0)
         : isGather ? (gatherWon ? requiredWins : 0)
         : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
@@ -4031,7 +4059,8 @@ export async function completeGameActivity(
         !partialTournamentCashOut &&
         encounter.gameType !== 'fishing' &&
         encounter.gameType !== 'slots' &&
-        !isDailyExcludedGameType(encounter.gameType)
+        !isDailyExcludedGameType(encounter.gameType) &&
+        !(isDefence && (encounter.subCategory === 'Test' || encounter.settings.towerDefence?.loanedFormIds))
       ) {
         await recordDailyActivityProgress(user.id, {
           kind: domain === 'field-research' ? 'field_research_win' : 'game_win',

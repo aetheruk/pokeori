@@ -12,6 +12,7 @@ interface PokemonSelectionListProps {
   selectedPokemonIds: string[]
   onToggle: (id: string) => void
   totalRequired: number
+  describePokemon?: (pokemon: Pokemon) => string
 }
 
 export function PokemonSelectionList({
@@ -19,6 +20,7 @@ export function PokemonSelectionList({
   selectedPokemonIds,
   onToggle,
   totalRequired,
+  describePokemon,
 }: PokemonSelectionListProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -91,7 +93,7 @@ export function PokemonSelectionList({
               )}
             </div>
             <div className="mt-1 font-mono text-[10px] font-bold text-game-muted">
-              LVL {p.level}
+              {describePokemon ? describePokemon(p) : `LVL ${p.level}`}
             </div>
           </button>
         )

@@ -44,6 +44,7 @@ for attempt in {1..30}; do
 done
 query 'quit(db.hello().isWritablePrimary ? 0 : 1)'
 
+POKEORI_DEFENCE_MONGO_SMOKE=1 bun test --timeout 60000 scripts/ci/tower-defence-entry-smoke.test.ts
 bun run build:standalone
 bun scripts/prepare-production-smoke.ts
 bun scripts/prepare-production-smoke.ts --seed-run

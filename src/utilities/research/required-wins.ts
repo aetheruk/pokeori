@@ -17,7 +17,8 @@ export function getRequiredResearchWins(encounter: ResearchGameConfig): number {
     encounter.gameType === 'tcg-battle' ||
     encounter.gameType === 'procedure-order' ||
     encounter.gameType === 'brick-breaker' ||
-    encounter.gameType === 'snake'
+    encounter.gameType === 'snake' ||
+    encounter.gameType === 'tower-defence'
   ) {
     return 1
   }
