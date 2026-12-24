@@ -1,4 +1,4 @@
-import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange } from '../../../union-cave'
+import { unionCave1FActivity, unionCave1FEncounters, unionCave1FItemDiscoveries, unionCave1FLevelRange, unionCaveB1FActivity, unionCaveB1FEncounters, unionCaveB1FLevelRange } from '../../../union-cave'
 import type { FieldObservationConfig } from '../types'
 
 export const unionCaveFieldObservationEntries: FieldObservationConfig[] = [
@@ -11,6 +11,18 @@ export const unionCaveFieldObservationEntries: FieldObservationConfig[] = [
         speciesId, formId, weight: chance,
       })),
       levelRange: unionCave1FLevelRange,
+      timeLimit: 12,
+      answerTimeLimit: 12,
+      difficulty: 2,
+    },
+  },
+  {
+    ...unionCaveB1FActivity,
+    id: 'union-cave-b1f-field-observation',
+    rewards: [],
+    settings: {
+      pokemonPool: unionCaveB1FEncounters.map(({ speciesId, formId, chance }) => ({ speciesId, formId, weight: chance })),
+      levelRange: unionCaveB1FLevelRange,
       timeLimit: 12,
       answerTimeLimit: 12,
       difficulty: 2,

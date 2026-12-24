@@ -706,9 +706,17 @@ const gridPuzzleSettingsSchema = z.union([
         const uniqueBattles = new Set(activityObjects.flatMap(({ interaction }) =>
           interaction?.type === 'battle' && interaction.victory === 'clear' ? [interaction.targetId] : [],
         ))
+        // The server independently verifies that every ordered battle was won
+        // before accepting a rock-push transcript. A mixed cave adventure may
+        // therefore finish by filling the final chasm rather than by the final
+        // battle. Do not allow an exit tile to bypass the hole objective.
+        const rooms = settings.screens?.length ? settings.screens : [settings]
+        const holeFinish = !settings.winCondition &&
+          rooms.some(room => (room.holes?.length || 0) > 0) &&
+          rooms.every(room => !room.winTiles?.length)
         if (!activityObjects.length || settings.lives !== 1 ||
           uniqueBattles.size !== activityObjects.length ||
-          (!settings.orderedBattleCashOut && settings.winCondition?.count !== activityObjects.length)) {
+          (!settings.orderedBattleCashOut && !holeFinish && settings.winCondition?.count !== activityObjects.length)) {
           ctx.addIssue({
             code: 'custom',
             path: ['orderedBattleWaves'],

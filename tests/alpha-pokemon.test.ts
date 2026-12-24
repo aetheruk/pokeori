@@ -388,6 +388,7 @@ describe('Alpha Pokémon', () => {
         'sprout-tower-2f-battle',
         'sprout-tower-b2f-battle',
         'union-cave-1f-battle',
+        'union-cave-b1f-battle',
         'vermilion-squirtle-cove-open-battle',
         'viridian-forest-battle',
         'viridian-secret-garden-open-battle',

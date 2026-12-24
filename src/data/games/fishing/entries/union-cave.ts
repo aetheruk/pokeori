@@ -1,4 +1,4 @@
-import { unionCave1FActivity } from '../../../union-cave'
+import { unionCave1FActivity, unionCaveB1FActivity } from '../../../union-cave'
 import type { FishingGameConfig, FishingRodConfig } from '../types'
 
 function rod(
@@ -21,7 +21,7 @@ function rod(
   }
 }
 
-export const unionCaveFishing: FishingGameConfig[] = [
+const firstFloorFishing: FishingGameConfig[] = [
   {
     ...unionCave1FActivity,
     id: 'union-cave-1f-fishing',
@@ -46,5 +46,16 @@ export const unionCaveFishing: FishingGameConfig[] = [
         super: rod(40, 700, [[129, 20], [118, 70], [119, 10]]),
       },
     },
+  },
+]
+
+export const unionCaveFishing: FishingGameConfig[] = [
+  ...firstFloorFishing,
+  {
+    ...firstFloorFishing[0]!,
+    ...unionCaveB1FActivity,
+    id: 'union-cave-b1f-fishing',
+    description: 'Fish from the accessible ledge overlooking the deeper cavern.',
+    icon: { type: 'item', id: 'old-rod' },
   },
 ]

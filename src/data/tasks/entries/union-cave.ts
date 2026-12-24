@@ -1,5 +1,5 @@
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../../route-32'
-import { UNION_CAVE_SHADY_SELLER_TASK_ID, unionCave1FItemDiscoveries } from '../../union-cave'
+import { UNION_CAVE_SHADY_SELLER_TASK_ID, unionCave1FActivity, unionCave1FItemDiscoveries, UNION_CAVE_TRAVERSALS, UNION_CAVE_DISTANCE_TASK_ID, UNION_CAVE_EXIT_TASK_ID, unionCaveTraversalWin } from '../../union-cave'
 import type { Task, TaskEnterModalStep, TaskIcon } from '../types'
 
 export { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../../union-cave'
@@ -118,4 +118,38 @@ export const unionCaveTasks: Task[] = [
     },
   },
   ...unionCave1FItemDiscoveries.tasks,
+  {
+    ...unionCave1FActivity,
+    id: UNION_CAVE_DISTANCE_TASK_ID,
+    name: 'Something in the Distance',
+    description: 'It looks like there’s a way further down, but I’ve got no way across the water.',
+    icon: { type: 'local', id: '/sprites/sign.avif' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'auto',
+    requirements: [unionCaveTraversalWin(UNION_CAVE_TRAVERSALS[1])],
+    criteria: [],
+    rewards: [],
+  },
+  {
+    ...unionCave1FActivity,
+    id: UNION_CAVE_EXIT_TASK_ID,
+    name: 'Exiting Union Cave',
+    description: 'I can see daylight on the other side!',
+    icon: { type: 'local', id: '/sprites/sign.avif' },
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Exit',
+    requirements: [unionCaveTraversalWin(UNION_CAVE_TRAVERSALS[2])],
+    criteria: [],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+    exitModal: {
+      title: 'Exiting Union Cave',
+      message: 'Azalea Town should be just ahead and my 7th Gym Badge is waiting!',
+      background: unionCave1FActivity.background,
+      icon: { type: 'local', id: '/sprites/sign.avif' },
+      closeButtonText: 'Continue',
+    },
+  },
 ]
