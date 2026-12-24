@@ -51,14 +51,18 @@ describe('Audited berry catalogue', () => {
     ])
   })
 
-  test('existing EV-reducing berry materials do not bypass the crafting economy', () => {
-    for (const slug of ['pomeg', 'kelpsy', 'qualot', 'hondew', 'grepa', 'tamato']) {
+  test('six EV-reducing berries have their training effects without losing crafting or flavour metadata', () => {
+    for (const [slug, stat] of [['pomeg', 'hp'], ['kelpsy', 'attack'], ['qualot', 'defense'], ['hondew', 'specialAttack'], ['grepa', 'specialDefense'], ['tamato', 'speed']] as const) {
       const item = berry(slug)
-      expect(item.effects).toBeUndefined()
+      expect(item.effects).toEqual({ decreaseEv: { stat, amount: 10 } })
+      expect(item.category).toBe('berry')
+      expect(item.berryPower).toBe(10)
       expect(item.heldConfig).toBeUndefined()
       expect(item.berryFlavor).not.toBeNull()
-      expect(isPokemonTargetedInventoryItem(item)).toBe(false)
+      expect(isPokemonTargetedInventoryItem(item)).toBe(true)
     }
+    expect(isPokemonTargetedInventoryItem(berry('oran'))).toBe(false)
+    expect(isPokemonTargetedInventoryItem(berry('hyper-pomeg'))).toBe(false)
   })
 })
 

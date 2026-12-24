@@ -91,12 +91,6 @@ export function UseItemDialog({
   const decrementItem = useInventoryStore((state) => state.decrementItem)
   const incrementItem = useInventoryStore((state) => state.incrementItem)
 
-  const [currentLevel, setCurrentLevel] = useState(pokemon.level || 1)
-
-  useEffect(() => {
-    setCurrentLevel(pokemon.level || 1)
-  }, [pokemon.level])
-
   useEffect(() => {
     if (open) {
       if (!restrictedRarity) loadItems()
@@ -111,32 +105,29 @@ export function UseItemDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, restrictedRarity])
 
-  const loadItems = async (
-    levelOverride?: number,
-    experienceOverride?: number | null,
-  ) => {
+  const loadItems = async (target: Pokemon = pokemon) => {
     setLoading(true)
     try {
       const result = await getUsableItems({
-        rarity: pokemon.rarity,
-        shiny: pokemon.shiny,
-        isShadow: pokemon.isShadow,
-        isRadiant: pokemon.isRadiant,
-        speciesId: pokemon.speciesId,
-        formId: pokemon.formId,
-        level: levelOverride ?? currentLevel,
-        experience: experienceOverride ?? pokemon.experience,
-        evs: pokemon.evs,
-        ivs: pokemon.ivs,
-        nature: pokemon.nature,
-        friendship: pokemon.friendship,
+        rarity: target.rarity,
+        shiny: target.shiny,
+        isShadow: target.isShadow,
+        isRadiant: target.isRadiant,
+        speciesId: target.speciesId,
+        formId: target.formId,
+        level: target.level,
+        experience: target.experience,
+        evs: target.evs,
+        ivs: target.ivs,
+        nature: target.nature,
+        friendship: target.friendship,
         ability:
-          typeof pokemon.ability === 'string' ? pokemon.ability : undefined,
-        teraType: pokemon.teraType,
-        fusionItemId: pokemon.fusionItemId,
-        fusionBaseFormId: pokemon.fusionBaseFormId,
-        fusedWithPokemonId: pokemon.fusedWithPokemonId,
-        fusedIntoPokemonId: pokemon.fusedIntoPokemonId,
+          typeof target.ability === 'string' ? target.ability : undefined,
+        teraType: target.teraType,
+        fusionItemId: target.fusionItemId,
+        fusionBaseFormId: target.fusionBaseFormId,
+        fusedWithPokemonId: target.fusedWithPokemonId,
+        fusedIntoPokemonId: target.fusedIntoPokemonId,
       })
       const usableItems = result.filter(
         (item): item is UsableItem => item !== null,
@@ -226,11 +217,11 @@ export function UseItemDialog({
       if (result.success && result.pokemon) {
         const itemName = loadedItem?.definition.name || itemId
         if (!result.summary) toast.success(result.message)
-        const newLevel = result.pokemon.level || 1
-        setCurrentLevel(newLevel)
         onUpdate?.(result.pokemon)
         refreshUser(true, ['pokemon', 'inventory', 'pokedex', 'abilityDex'])
-        loadItems(newLevel, result.pokemon.experience) // Reload items to update quantity and XP checks
+        // Filter using the committed Pokémon snapshot, not stale props. EV
+        // reducers disappear immediately when their target EV reaches zero.
+        loadItems(result.pokemon)
         setSelectedItemForStat(null) // Reset selection view
         setSelectedFusionItem(null)
         setFusionPartnerOptions([])

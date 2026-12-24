@@ -413,3 +413,46 @@ assert.deepEqual(ancestral.summary?.items.map(({ id }) => id), ['tm-pika-papow',
 assert.deepEqual(ancestral.summary?.researchXp ?? [], [])
 assert.equal(inventory['tm-thunder-wave'], 1)
 assert.equal(inventory['ancestral-memory'], 1)
+
+
+// Exercise the real server picker and economy action together, using authored
+// berries and the same transaction/receipt path as the Pokémon item dialog.
+const { calculateStats } = await import('@/utilities/pokemon/pokemon-mechanics')
+for (const [id, stat] of [
+  ['pomeg-berry', 'hp'], ['kelpsy-berry', 'attack'], ['qualot-berry', 'defense'],
+  ['hondew-berry', 'specialAttack'], ['grepa-berry', 'specialDefense'], ['tamato-berry', 'speed'],
+] as const) {
+  reset(50, id)
+  pokemon.evs = { hp: 15, attack: 15, defense: 15, specialAttack: 15, specialDefense: 15, speed: 15 }
+  pokemon = calculateStats(pokemon)
+  pokemon.friendship = 100
+  inventory[id] = 3
+  const before = structuredClone(pokemon)
+  const visible = async () => (await getUsableItems(pokemon)).some(item => item?.itemId === id)
+  assert.equal(await visible(), true, id)
+  const result = await applyItemToPokemon(pokemonId, id, undefined, 'first-berry')
+  assert.equal(result.success, true, id)
+  assert.deepEqual(pokemon.evs, { ...before.evs, [stat]: 5 })
+  assert.equal(pokemon.friendship, 100)
+  assert.equal(inventory[id], 2)
+  assert.deepEqual(pokemon.stats, calculateStats({ ...before, evs: { ...before.evs, [stat]: 5 } }).stats)
+  assert.deepEqual(result.pokemon?.evs, pokemon.evs)
+  assert.equal((await applyItemToPokemon(pokemonId, id, undefined, 'first-berry')).success, true)
+  assert.equal(inventory[id], 2, 'replayed request must not consume again')
+  assert.equal(pokemon.evs[stat], 5)
+  assert.equal(await visible(), true)
+  failConsumption = true
+  assert.equal((await applyItemToPokemon(pokemonId, id, undefined, 'final-berry')).success, false)
+  assert.equal(pokemon.evs[stat], 5, 'failed inventory write must roll back EVs')
+  assert.equal(inventory[id], 2)
+  failConsumption = false
+  const final = await applyItemToPokemon(pokemonId, id, undefined, 'final-berry')
+  assert.equal(final.success, true)
+  assert.deepEqual(pokemon.evs, { ...before.evs, [stat]: 0 })
+  assert.deepEqual(final.pokemon?.evs, pokemon.evs)
+  assert.deepEqual(pokemon.stats, calculateStats({ ...before, evs: { ...before.evs, [stat]: 0 } }).stats)
+  assert.equal(inventory[id], 1)
+  assert.equal(await visible(), false)
+  assert.equal((await applyItemToPokemon(pokemonId, id, undefined, 'no-effect')).success, false)
+  assert.equal(inventory[id], 1)
+}
