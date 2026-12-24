@@ -116,9 +116,9 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
         </Button>
       </header>
       {/* Fit the authored collision rectangle between the HUD and controls, not
-          against the viewport. Draw the wall outside it so the coordinate space
-          and the visible inner edge are exactly the same size. */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 py-1">
+          against the viewport. Dim everything outside that exact rectangle,
+          including the HUD and joystick background, without drawing a border. */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-1">
         <div className="relative h-full w-full [container-type:size]">
           <section
             aria-label={`${encounter.name} playfield`}
@@ -127,7 +127,7 @@ export function SnakeGame({ encounter, initialState, actions }: SnakeGameProps) 
             style={{
               aspectRatio: `${runtimePlayfield.width} / ${runtimePlayfield.height}`,
               maxWidth: `${runtimePlayfield.width / runtimePlayfield.height * 100}cqh`,
-              boxShadow: '0 0 0 1px rgba(255,255,255,.85), 0 0 0 3px rgba(0,0,0,.7), 0 0 0 100vmax rgba(0,0,0,.38)',
+              boxShadow: '0 0 0 100vmax rgba(0,0,0,.38)',
             }}
           >
             {runtimeObstacles.map((obstacle, index) => (

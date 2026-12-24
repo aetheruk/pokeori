@@ -90,8 +90,13 @@ for (const [width, height] of [[320, 568], [390, 844], [430, 932], [1280, 720]])
       shadow: getComputedStyle(element).boxShadow,
       border: getComputedStyle(element).borderWidth,
       clip: getComputedStyle(element).overflow,
+      ancestors: [element.parentElement!, element.parentElement!.parentElement!].map((parent) => getComputedStyle(parent).overflow),
     }))
-    expect(visualWall.shadow).not.toBe('none')
+    // One large exterior shade, no contrasting outline, and no intermediate
+    // clipping before it reaches the background under both HUD and controls.
+    expect(visualWall.shadow).toMatch(/^rgba\(0, 0, 0, 0\.38\) 0px 0px 0px [\d.]+px$/)
+    expect(visualWall.ancestors).toEqual(['visible', 'visible'])
+    await expect(page.getByRole('button', { name: 'Steering joystick' }).locator('..').locator('svg')).toHaveCount(0)
     expect(visualWall.border).toBe('0px')
     expect(visualWall.clip).toBe('hidden')
   })

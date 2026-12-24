@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, RotateCw } from 'lucide-react'
 import { normalizeAngle } from '@/utilities/research/snake'
 
 export function SnakeJoystick({ disabled, onDirection, onRelease }: {
@@ -34,9 +33,7 @@ export function SnakeJoystick({ disabled, onDirection, onRelease }: {
     if (length < 0.18) onRelease()
     else onDirection(normalizeAngle(Math.atan2(y, x) * 180 / Math.PI))
   }
-  return <div className="flex items-center gap-3">
-    <RotateCcw aria-hidden className="size-5 text-game-ink" />
-    <button
+  return <button
       type="button"
       aria-label="Steering joystick"
       aria-describedby="snake-controls"
@@ -65,7 +62,5 @@ export function SnakeJoystick({ disabled, onDirection, onRelease }: {
     >
       <span aria-hidden className="pointer-events-none absolute inset-3 rounded-full border border-game-border bg-game-canvas" />
       <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-12 rounded-full border border-game-moss bg-game-moss shadow-sm" style={{ transform: `translate(calc(-50% + ${thumb.x * 30}px), calc(-50% + ${thumb.y * 30}px))` }} />
-    </button>
-    <RotateCw aria-hidden className="size-5 text-game-ink" />
-  </div>
+  </button>
 }
