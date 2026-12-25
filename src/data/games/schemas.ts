@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
+import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
 import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 import { GRID_TILE_PALETTE_IDS, gridFloorRenderConfigSchema, gridObjectPlacementSchema } from './grid-tiles'
 
@@ -309,8 +310,13 @@ const magnemiteCircuitTargetSchema = voltorbGridPositionSchema
   .extend({
     formId: z.string().min(1).max(80).optional(),
     sprite: z.string().min(1).optional(),
+    charge: z.number().int().min(1).max(99).optional(),
   })
   .strict()
+
+const magnemiteChargeNodeSchema = magnemiteCircuitTargetSchema.extend({
+  charge: z.number().int().min(1).max(99),
+})
 
 function addGridPositionBoundsIssues(
   ctx: z.RefinementCtx,
@@ -1549,6 +1555,11 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       source: voltorbGridPositionSchema,
       targets: z.array(magnemiteCircuitTargetSchema).min(1),
       tiles: z.array(magnemiteCircuitTileSchema).min(1),
+      charge: z.object({
+        sources: z.array(magnemiteChargeNodeSchema).min(1).max(10),
+        absorbers: z.array(magnemiteChargeNodeSchema).max(20),
+        hazards: z.array(magnemiteCircuitTargetSchema).max(20),
+      }).strict().optional(),
       timeLimit: z.number().positive().optional(),
       maxRotations: z.number().int().positive().optional(),
       winRate: z.number().positive().optional(),
@@ -1570,11 +1581,17 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
             label: `tiles.${index}`,
             position,
           })),
+          ...(settings.charge?.sources.map((position, index) => ({ label: `charge.sources.${index}`, position })) ?? []),
+          ...(settings.charge?.absorbers.map((position, index) => ({ label: `charge.absorbers.${index}`, position })) ?? []),
+          ...(settings.charge?.hazards.map((position, index) => ({ label: `charge.hazards.${index}`, position })) ?? []),
         ],
         'Magnemite Circuit position must fit inside the board',
       )
 
       const tileKeys = new Set(settings.tiles.map((tile) => `${tile.x},${tile.y}`))
+      if (tileKeys.size !== settings.tiles.length) {
+        ctx.addIssue({ code: 'custom', path: ['tiles'], message: 'Circuit tiles must have unique positions' })
+      }
       if (!tileKeys.has(`${settings.source.x},${settings.source.y}`)) {
         ctx.addIssue({
           code: 'custom',
@@ -1592,6 +1609,36 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
           })
         }
       })
+      if (settings.charge) {
+        const { sources, absorbers, hazards } = settings.charge
+        const positionId = (p: { x: number; y: number }) => `${p.x},${p.y}`
+        const nodes = [...sources, ...settings.targets, ...absorbers, ...hazards]
+        const ids = nodes.map(positionId)
+        if (!sources.some((source) => positionId(source) === positionId(settings.source))) {
+          ctx.addIssue({ code: 'custom', path: ['charge', 'sources'], message: 'Charge sources must include the primary source' })
+        }
+        if (new Set(ids).size !== ids.length || ids.some((id) => !tileKeys.has(id))) {
+          ctx.addIssue({ code: 'custom', path: ['charge'], message: 'Charge devices must occupy distinct authored tiles' })
+        }
+        if (settings.targets.some((target) => target.charge === undefined)) {
+          ctx.addIssue({ code: 'custom', path: ['targets'], message: 'Charge-balanced targets require a charge demand' })
+        }
+        if (hazards.some((hazard) => hazard.charge !== undefined)) {
+          ctx.addIssue({ code: 'custom', path: ['charge', 'hazards'], message: 'Hazards cannot also consume charge' })
+        }
+        const surplus = sources.reduce((sum, node) => sum + node.charge, 0) -
+          settings.targets.reduce((sum, node) => sum + (node.charge ?? 0), 0)
+        // Because absorbers may stay disconnected, only a subset must match the surplus.
+        const possible = new Set([0])
+        for (const absorber of absorbers) for (const amount of [...possible]) possible.add(amount + absorber.charge)
+        if (!possible.has(surplus)) {
+          ctx.addIssue({ code: 'custom', path: ['charge'], message: 'Total supply and target demand cannot be balanced by the authored absorbers' })
+        }
+        const initial = evaluateCircuit(settings)
+        if (initial.hazardKey || initial.solved) {
+          ctx.addIssue({ code: 'custom', path: ['tiles'], message: 'Charge circuit must start unsolved without an energised hazard' })
+        }
+      }
     }),
   'art-academy': z
     .object({

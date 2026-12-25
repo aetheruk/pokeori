@@ -4,6 +4,9 @@ export type {
   MagnemiteCircuitSettings,
   MagnemiteCircuitTile,
   MagnemiteCircuitTileType,
+  MagnemiteCircuitTarget,
+  MagnemiteCircuitChargeNode,
+  MagnemiteCircuitChargeSettings,
 } from './types'
 
 import { MagnemiteCircuitGameConfig } from './types'

@@ -8,6 +8,19 @@ export interface MagnemiteCircuitPosition {
 export interface MagnemiteCircuitTarget extends MagnemiteCircuitPosition {
   formId?: string
   sprite?: string
+  /** Demand in charge-balanced layouts. */
+  charge?: number
+}
+
+export interface MagnemiteCircuitChargeNode extends MagnemiteCircuitTarget {
+  charge: number
+}
+
+export interface MagnemiteCircuitChargeSettings {
+  /** Includes the primary source; every generator participates in the solution. */
+  sources: MagnemiteCircuitChargeNode[]
+  absorbers: MagnemiteCircuitChargeNode[]
+  hazards: MagnemiteCircuitTarget[]
 }
 
 export type MagnemiteCircuitTileType = 'straight' | 'corner' | 'tee' | 'cross'
@@ -26,6 +39,8 @@ export interface MagnemiteCircuitSettings {
   source: MagnemiteCircuitPosition
   targets: MagnemiteCircuitTarget[]
   tiles: MagnemiteCircuitTile[]
+  /** Omit for legacy connectivity-only boards. */
+  charge?: MagnemiteCircuitChargeSettings
   timeLimit?: number
   maxRotations?: number
   winRate?: number

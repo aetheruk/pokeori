@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { allGames } from '@/data/games'
 import type { MagnemiteCircuitGameConfig } from '@/data/games'
-import type { MagnemiteCircuitTile } from '@/data/games/magnemite-circuit'
+import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
+import { findSafeCircuitSolution } from './helpers/circuit-solver'
+import { verifyCircuitProof } from '@/utilities/research/puzzle-verification'
 import type { GridPuzzleVoltorbGameConfig } from '@/data/games/grid-puzzle'
 import { gymLeaderChronicleBattles } from '@/data/battles/entries/gym-leader-chronicles'
 import {
@@ -373,188 +375,6 @@ function solveVoltorbGrid(
   }
 
   return best
-}
-
-const magnemiteConnections: Record<string, GridDirection[]> = {
-  straight: ['up', 'down'],
-  corner: ['up', 'right'],
-  tee: ['up', 'right', 'down'],
-  cross: ['up', 'right', 'down', 'left'],
-}
-
-function getMagnemiteConnections(tile: MagnemiteCircuitTile): GridDirection[] {
-  const rotation = tile.rotation || 0
-  return magnemiteConnections[tile.type].map((direction) => {
-    const index = orderedDirections.indexOf(direction)
-    return orderedDirections[(index + rotation) % orderedDirections.length]
-  })
-}
-
-const orderedDirections: GridDirection[] = ['up', 'right', 'down', 'left']
-const oppositeDirection: Record<GridDirection, GridDirection> = {
-  up: 'down',
-  right: 'left',
-  down: 'up',
-  left: 'right',
-}
-
-function getMagnemitePoweredTiles(
-  settings: MagnemiteCircuitGameConfig['settings'],
-  tiles: MagnemiteCircuitTile[],
-) {
-  const tilesByKey = new Map(tiles.map((tile) => [key(tile), tile]))
-  const powered = new Set<string>()
-  const queue = [key(settings.source)]
-
-  while (queue.length) {
-    const currentKey = queue.shift()!
-    if (powered.has(currentKey)) continue
-    const tile = tilesByKey.get(currentKey)
-    if (!tile) continue
-
-    powered.add(currentKey)
-    for (const direction of getMagnemiteConnections(tile)) {
-      const delta = gridMoves[direction]
-      const next = { x: tile.x + delta.x, y: tile.y + delta.y }
-      const nextTile = tilesByKey.get(key(next))
-      if (
-        nextTile &&
-        getMagnemiteConnections(nextTile).includes(oppositeDirection[direction])
-      ) {
-        queue.push(key(next))
-      }
-    }
-  }
-
-  return powered
-}
-
-function magnemiteCircuitSolved(
-  settings: MagnemiteCircuitGameConfig['settings'],
-  tiles: MagnemiteCircuitTile[],
-) {
-  const powered = getMagnemitePoweredTiles(settings, tiles)
-  return settings.targets.every((target) => powered.has(key(target)))
-}
-
-function magnemiteMinClicks(
-  settings: MagnemiteCircuitGameConfig['settings'],
-): number | null {
-  const tilesByKey = new Map(settings.tiles.map((tile) => [key(tile), tile]))
-  const isLocked = (position: Point) => tilesByKey.get(key(position))?.locked
-
-  // Shared corridor: unlocked tiles reachable from the source before any
-  // locked junction tile. Every target depends on these rotations.
-  const sharedUnlocked: MagnemiteCircuitTile[] = []
-  {
-    const queue = [settings.source]
-    const visited = new Set<string>([key(settings.source)])
-    while (queue.length) {
-      const current = queue.shift()!
-      for (const delta of Object.values(gridMoves)) {
-        const next = { x: current.x + delta.x, y: current.y + delta.y }
-        const nextKey = key(next)
-        if (visited.has(nextKey)) continue
-        const tile = tilesByKey.get(nextKey)
-        if (!tile || tile.locked) continue
-        visited.add(nextKey)
-        sharedUnlocked.push(tile)
-        queue.push(next)
-      }
-    }
-  }
-
-  // Per-target corridors: unlocked tiles reachable from each target before
-  // the locked junction. These are disjoint from the shared corridor.
-  const branchTiles: MagnemiteCircuitTile[][] = settings.targets.map(
-    (target) => {
-      const tiles: MagnemiteCircuitTile[] = []
-      const queue = [target]
-      const visited = new Set<string>([key(target)])
-      while (queue.length) {
-        const current = queue.shift()!
-        for (const delta of Object.values(gridMoves)) {
-          const next = { x: current.x + delta.x, y: current.y + delta.y }
-          const nextKey = key(next)
-          if (visited.has(nextKey)) continue
-          const tile = tilesByKey.get(nextKey)
-          if (!tile || tile.locked) continue
-          visited.add(nextKey)
-          tiles.push(tile)
-          queue.push(next)
-        }
-      }
-      return tiles
-    },
-  )
-
-  const startRotation = (tile: MagnemiteCircuitTile) => tile.rotation || 0
-  const clickCost = (tile: MagnemiteCircuitTile, rotation: number) =>
-    (rotation - startRotation(tile) + 4) % 4
-
-  const minForAssignment = (
-    tiles: MagnemiteCircuitTile[],
-    fixed: Map<string, number>,
-    target: Point,
-  ): number | null => {
-    const unlocked = tiles.filter((tile) => !tile.locked)
-    let best: number | null = null
-    const combinations = 4 ** unlocked.length
-    for (let mask = 0; mask < combinations; mask += 1) {
-      let value = mask
-      const rotations = new Map(fixed)
-      unlocked.forEach((tile) => {
-        rotations.set(key(tile), value % 4)
-        value = Math.floor(value / 4)
-      })
-      const candidate = settings.tiles.map((tile) =>
-        rotations.has(key(tile))
-          ? { ...tile, rotation: rotations.get(key(tile)) }
-          : tile,
-      )
-      if (!getMagnemitePoweredTiles(settings, candidate).has(key(target))) {
-        continue
-      }
-      const clicks = unlocked.reduce(
-        (sum, tile) => sum + clickCost(tile, rotations.get(key(tile))!),
-        0,
-      )
-      if (best === null || clicks < best) best = clicks
-    }
-    return best
-  }
-
-  let bestTotal: number | null = null
-  const sharedCombinations = 4 ** sharedUnlocked.length
-  for (let mask = 0; mask < sharedCombinations; mask += 1) {
-    let value = mask
-    const sharedRotations = new Map<string, number>()
-    sharedUnlocked.forEach((tile) => {
-      sharedRotations.set(key(tile), value % 4)
-      value = Math.floor(value / 4)
-    })
-
-    let total = sharedUnlocked.reduce(
-      (sum, tile) => sum + clickCost(tile, sharedRotations.get(key(tile))!),
-      0,
-    )
-    let feasible = true
-    for (let index = 0; index < branchTiles.length; index += 1) {
-      const branchMin = minForAssignment(
-        branchTiles[index],
-        sharedRotations,
-        settings.targets[index],
-      )
-      if (branchMin === null) {
-        feasible = false
-        break
-      }
-      total += branchMin
-    }
-    if (feasible && (bestTotal === null || total < bestTotal)) bestTotal = total
-  }
-
-  return bestTotal
 }
 
 type BattleStanceChoice = 'power' | 'speed' | 'tech'
@@ -1240,18 +1060,16 @@ describe('Chronicle gameplay balance', () => {
     expect(game).toBeDefined()
 
     const settings = game!.settings
-    expect(magnemiteCircuitSolved(settings, settings.tiles)).toBe(false)
-    expect(
-      settings.targets.filter((target) =>
-        getMagnemitePoweredTiles(settings, settings.tiles).has(key(target)),
-      ).length,
-    ).toBe(0)
-
-    const minimum = magnemiteMinClicks(settings)
-    expect(minimum, 'the chronicle circuit must have a solution').not.toBeNull()
-    expect(minimum!, game!.id).toBeGreaterThanOrEqual(8)
-    expect(minimum!, game!.id).toBeLessThanOrEqual(settings.maxRotations ?? 18)
-    expect(settings.maxRotations! - minimum!, game!.id).toBeLessThanOrEqual(6)
+    const initial = evaluateCircuit(settings)
+    expect(initial.solved).toBe(false)
+    expect(initial.hazardKey).toBeUndefined()
+    expect(initial.satisfied.size).toBe(0)
+    const proof = findSafeCircuitSolution(settings)
+    expect(proof, 'the chronicle circuit must have a safe solution').not.toBeNull()
+    expect(verifyCircuitProof(settings, { kind: 'magnemite-circuit', moves: proof })).toBe(true)
+    expect(proof!.length).toBeGreaterThanOrEqual(12)
+    expect(proof!.length).toBeLessThanOrEqual(settings.maxRotations!)
+    expect(settings.maxRotations! - proof!.length).toBeLessThanOrEqual(6)
   })
 
   test('every Chronicle battle is winnable with its authored memory team', () => {

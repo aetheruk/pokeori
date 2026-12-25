@@ -2,7 +2,7 @@
 
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 
-import { RotateCw, Zap } from 'lucide-react'
+import { BatteryCharging, LockKeyhole, RotateCw, TriangleAlert, Zap } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -15,8 +15,8 @@ import type {
   MagnemiteCircuitGameConfig,
   MagnemiteCircuitPosition,
   MagnemiteCircuitTile,
-  MagnemiteCircuitTileType,
 } from '@/data/games/magnemite-circuit'
+import { circuitConnections, circuitKey, evaluateCircuit, rotateCircuitTile } from '@/utilities/research/magnemite-circuit'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
@@ -28,47 +28,7 @@ import {
 interface MagnemiteCircuitGameProps {
   encounter: MagnemiteCircuitGameConfig & { isEligibleForReplay?: boolean }
   initialState?: any
-}
-
-type Direction = 'up' | 'right' | 'down' | 'left'
-
-const directionDeltas: Record<Direction, MagnemiteCircuitPosition> = {
-  up: { x: 0, y: -1 },
-  right: { x: 1, y: 0 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-}
-
-const oppositeDirection: Record<Direction, Direction> = {
-  up: 'down',
-  right: 'left',
-  down: 'up',
-  left: 'right',
-}
-
-const baseConnections: Record<MagnemiteCircuitTileType, Direction[]> = {
-  straight: ['up', 'down'],
-  corner: ['up', 'right'],
-  tee: ['up', 'right', 'down'],
-  cross: ['up', 'right', 'down', 'left'],
-}
-
-const orderedDirections: Direction[] = ['up', 'right', 'down', 'left']
-
-function positionKey(position: MagnemiteCircuitPosition) {
-  return `${position.x},${position.y}`
-}
-
-function rotateDirection(direction: Direction, rotation: number): Direction {
-  const index = orderedDirections.indexOf(direction)
-  return orderedDirections[(index + rotation) % orderedDirections.length]
-}
-
-function getConnections(tile: MagnemiteCircuitTile): Direction[] {
-  const rotation = tile.rotation || 0
-  return baseConnections[tile.type].map((direction) =>
-    rotateDirection(direction, rotation),
-  )
+  actions?: { start: typeof startGame; complete: typeof completeGameActivity }
 }
 
 function isSamePosition(
@@ -86,40 +46,10 @@ function getTargetSprite(
   return target.sprite || null
 }
 
-function getPoweredTiles(
-  source: MagnemiteCircuitPosition,
-  tilesByKey: Map<string, MagnemiteCircuitTile>,
-) {
-  const powered = new Set<string>()
-  const queue = [positionKey(source)]
-
-  while (queue.length > 0) {
-    const currentKey = queue.shift()
-    if (!currentKey || powered.has(currentKey)) continue
-
-    const tile = tilesByKey.get(currentKey)
-    if (!tile) continue
-
-    powered.add(currentKey)
-    for (const direction of getConnections(tile)) {
-      const delta = directionDeltas[direction]
-      const next = { x: tile.x + delta.x, y: tile.y + delta.y }
-      const nextKey = positionKey(next)
-      const nextTile = tilesByKey.get(nextKey)
-      if (!nextTile) continue
-
-      if (getConnections(nextTile).includes(oppositeDirection[direction])) {
-        queue.push(nextKey)
-      }
-    }
-  }
-
-  return powered
-}
-
 export function MagnemiteCircuitGame({
   encounter,
   initialState,
+  actions,
 }: MagnemiteCircuitGameProps) {
   useGameMusic(encounter)
   const { playSfx } = useAudioActions()
@@ -130,10 +60,14 @@ export function MagnemiteCircuitGame({
   const timeLimit = encounter.settings.timeLimit || 75
   const maxRotations = encounter.settings.maxRotations
   const themeColour = encounter.settings.themeColour || '#facc15'
+  const charge = encounter.settings.charge
+  const startAction = actions?.start ?? startGame
+  const completeAction = actions?.complete ?? completeGameActivity
 
   const [tiles, setTiles] = useState<MagnemiteCircuitTile[]>(
     encounter.settings.tiles,
   )
+  const tilesRef = useRef(tiles)
   const [rotations, setRotations] = useState(0)
   const [timeLeft, setTimeLeft] = useState(timeLimit)
   const [gameStarted, setGameStarted] = useState(false)
@@ -143,19 +77,12 @@ export function MagnemiteCircuitGame({
   const moveProofRef = useRef<string[]>([])
 
   const tilesByKey = useMemo(
-    () => new Map(tiles.map((tile) => [positionKey(tile), tile])),
+    () => new Map(tiles.map((tile) => [circuitKey(tile), tile])),
     [tiles],
   )
-  const poweredKeys = useMemo(
-    () => getPoweredTiles(encounter.settings.source, tilesByKey),
-    [encounter.settings.source, tilesByKey],
-  )
-  const poweredTargetCount = encounter.settings.targets.filter((target) =>
-    poweredKeys.has(positionKey(target)),
-  ).length
-  const allTargetsPowered = encounter.settings.targets.every((target) =>
-    poweredKeys.has(positionKey(target)),
-  )
+  const evaluation = useMemo(() => evaluateCircuit(encounter.settings, tiles), [encounter.settings, tiles])
+  const poweredTargetCount = evaluation.satisfied.size
+  const allTargetsPowered = evaluation.solved
 
   const completeGame = useCallback(
     async (success: boolean, message: string) => {
@@ -163,7 +90,7 @@ export function MagnemiteCircuitGame({
       completionRef.current = true
       setGameEnded(true)
 
-      const completion = await completeGameActivity(encounter.id, success, undefined, undefined, undefined, undefined, undefined, {
+      const completion = await completeAction(encounter.id, success, undefined, undefined, undefined, undefined, undefined, {
         kind: 'magnemite-circuit', moves: [...moveProofRef.current],
       })
       completionInvalidatesRef.current = completion.invalidates
@@ -175,11 +102,11 @@ export function MagnemiteCircuitGame({
       })
       playSfx(finalSuccess ? 'good' : 'bad')
     },
-    [encounter.id, playSfx],
+    [completeAction, encounter.id, playSfx],
   )
 
   const initGame = useCallback(async () => {
-    const start = await startGame(encounter.id)
+    const start = await startAction(encounter.id)
     if (!start.success) {
       setResult({
         success: false,
@@ -190,6 +117,7 @@ export function MagnemiteCircuitGame({
 
     completionRef.current = false
     moveProofRef.current = []
+    tilesRef.current = encounter.settings.tiles
     setTiles(encounter.settings.tiles)
     setRotations(0)
     setGameStarted(true)
@@ -200,7 +128,7 @@ export function MagnemiteCircuitGame({
         ? Math.max(0, Math.floor((start.expiry - Date.now()) / 1000))
         : timeLimit,
     )
-  }, [encounter.id, encounter.settings.tiles, timeLimit])
+  }, [encounter.id, encounter.settings.tiles, startAction, timeLimit])
 
   useEffect(() => {
     if (!gameStarted) {
@@ -225,57 +153,35 @@ export function MagnemiteCircuitGame({
   }, [completeGame, gameEnded, gameStarted, timeLeft])
 
   useEffect(() => {
-    if (gameStarted && !gameEnded && allTargetsPowered) {
-      void completeGame(true, 'Circuit restored.')
-    }
-  }, [allTargetsPowered, completeGame, gameEnded, gameStarted])
+    if (!gameStarted || gameEnded) return
+    if (evaluation.hazardKey) void completeGame(false, 'A hazard received charge!')
+    else if (allTargetsPowered) void completeGame(true, 'Circuit restored.')
+    else if (timeLeft <= 0) void completeGame(false, 'The charge faded.')
+  }, [allTargetsPowered, completeGame, evaluation.hazardKey, gameEnded, gameStarted, timeLeft])
 
   const rotateTile = useCallback(
     (tileKey: string) => {
-      if (!gameStarted || gameEnded) return
-      const tile = tilesByKey.get(tileKey)
-      if (!tile || tile.locked) return
+      if (!gameStarted || gameEnded || completionRef.current) return
+      const nextTiles = rotateCircuitTile(tilesRef.current, tileKey)
+      if (!nextTiles) return
       moveProofRef.current.push(tileKey)
-
-      const nextRotations = rotations + 1
-      const nextTiles = tiles.map((entry) =>
-        positionKey(entry) === tileKey
-          ? { ...entry, rotation: ((entry.rotation || 0) + 1) % 4 }
-          : entry,
-      )
-      const nextTilesByKey = new Map(
-        nextTiles.map((entry) => [positionKey(entry), entry]),
-      )
-      const nextPoweredKeys = getPoweredTiles(
-        encounter.settings.source,
-        nextTilesByKey,
-      )
-      const nextSolved = encounter.settings.targets.every((target) =>
-        nextPoweredKeys.has(positionKey(target)),
-      )
+      const nextRotations = moveProofRef.current.length
+      tilesRef.current = nextTiles
+      const nextEvaluation = evaluateCircuit(encounter.settings, nextTiles)
 
       setRotations(nextRotations)
       setTiles(nextTiles)
       playSfx('select')
 
-      if (nextSolved) {
+      if (nextEvaluation.hazardKey) {
+        void completeGame(false, 'A hazard received charge!')
+      } else if (nextEvaluation.solved) {
         void completeGame(true, 'Circuit restored.')
       } else if (maxRotations && nextRotations >= maxRotations) {
         void completeGame(false, 'The circuit locked up.')
       }
     },
-    [
-      completeGame,
-      encounter.settings.source,
-      encounter.settings.targets,
-      gameEnded,
-      gameStarted,
-      maxRotations,
-      playSfx,
-      rotations,
-      tiles,
-      tilesByKey,
-    ],
+    [completeGame, encounter.settings, gameEnded, gameStarted, maxRotations, playSfx],
   )
 
   const cells = Array.from({ length: rows * cols }, (_, index) => ({
@@ -301,7 +207,7 @@ export function MagnemiteCircuitGame({
       </div>
 
       <main className="relative z-10 flex min-h-dvh flex-col">
-        <div className="pointer-events-none absolute left-1/2 top-4 z-50 flex -translate-x-1/2 flex-row gap-3">
+        <div className="pointer-events-none absolute left-4 top-4 z-50 flex flex-row gap-2">
           <div className="flex items-center gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-xs font-bold text-game-ink shadow-sm backdrop-blur-sm">
             <Zap className="h-3 w-3 text-game-ochre" />
             <span>
@@ -337,109 +243,119 @@ export function MagnemiteCircuitGame({
           <GameTimer timeLeft={timeLeft} totalTime={timeLimit} />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-4 pb-6">
-          <div
-            className="grid max-w-[92vw] rounded-md border border-[#f1cf7a]/20 bg-[#081014]/55 p-3 shadow-2xl backdrop-blur"
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-3 pt-20 pb-6">
+          {charge && (
+            <section className="flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2" aria-label="Live charge networks">
+              {evaluation.networks.map((network, index) => (
+                <output key={index}
+                  className={cn('flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums',
+                    network.state === 'balanced' ? 'border-emerald-400/70 bg-emerald-950/75 text-emerald-200'
+                      : network.state === 'hazard' || network.state === 'surplus' ? 'border-orange-400/60 bg-orange-950/75 text-orange-200'
+                      : 'border-yellow-400/50 bg-yellow-950/75 text-yellow-200')}
+                  aria-label={`Network ${index + 1}: ${network.supply} supplied, ${network.demand + network.absorbed} needed, ${network.state}`}>
+                  <Zap className="h-3 w-3" />
+                  <span>{network.supply} / {network.demand + network.absorbed}</span>
+                </output>
+              ))}
+            </section>
+          )}
+          <section
+            aria-label="Circuit board"
+            className="grid max-w-[94vw] rounded-xl border border-[#f1cf7a]/20 bg-[#081014]/85 p-1.5 shadow-2xl"
             style={{
               gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
               gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-              width: 'min(92vw, 560px)',
+              width: 'min(94vw, 560px)',
               aspectRatio: `${cols} / ${rows}`,
-              gap: 6,
+              gap: 2,
             }}
           >
             {cells.map((cell) => {
-              const key = positionKey(cell)
+              const key = circuitKey(cell)
               const tile = tilesByKey.get(key)
-              const powered = poweredKeys.has(key)
-              const source = isSamePosition(cell, encounter.settings.source)
-              const target = encounter.settings.targets.find((entry) =>
-                isSamePosition(entry, cell),
-              )
-              const targetSprite = getTargetSprite(target)
-
+              const network = evaluation.byKey.get(key)
+              const powered = Boolean(network)
+              const generator = charge?.sources.find((entry) => isSamePosition(entry, cell))
+              const source = !!generator || (!charge && isSamePosition(cell, encounter.settings.source))
+              const target = encounter.settings.targets.find((entry) => isSamePosition(entry, cell))
+              const absorber = charge?.absorbers.find((entry) => isSamePosition(entry, cell))
+              const hazard = charge?.hazards.find((entry) => isSamePosition(entry, cell))
+              const device = generator || target || absorber || hazard
+              const sprite = source ? getTargetSprite(generator) || getPokemonImageUrl('81', 'home') : getTargetSprite(device)
+              const satisfied = evaluation.satisfied.has(key)
+              const colour = network?.state === 'hazard' ? '#f87171'
+                : network?.state === 'surplus' ? '#fb923c'
+                : network?.state === 'balanced' && charge ? '#6ee7b7'
+                : powered ? themeColour : '#647883'
+              const badge = source && generator ? `+${generator.charge}`
+                : target?.charge ? `−${target.charge}` : absorber ? `−${absorber.charge}` : null
+              const label = hazard ? 'Hazard' : source ? 'Generator' : target ? 'Target' : absorber ? 'Absorber' : 'Wire'
               return (
                 <button
                   key={key}
                   type="button"
-                  disabled={!tile || tile.locked || gameEnded}
+                  disabled={!tile || tile.locked || !gameStarted || gameEnded}
                   onClick={() => rotateTile(key)}
                   className={cn(
-                    'relative aspect-square overflow-hidden rounded-md border transition',
-                    tile
-                      ? 'border-[#5b686b] bg-[#172733]'
-                      : 'border-[#40545c] bg-[#0d1820]/80',
-                    tile &&
-                      !tile.locked &&
-                      'hover:border-[#c9d8a7]/60 hover:bg-[#f9f9f9]/10',
-                    powered &&
-                      'border-yellow-200 bg-yellow-300/15 shadow-[0_0_18px_rgba(250,204,21,0.35)]',
-                    target &&
-                      powered &&
-                      'border-emerald-200 shadow-[0_0_18px_rgba(52,211,153,0.45)]',
+                    'relative aspect-square min-w-0 overflow-hidden rounded border transition-colors',
+                    tile ? 'border-[#40545c] bg-[#172733]' : 'border-transparent bg-[#0d1820]/40',
+                    tile && !tile.locked && 'active:bg-[#f9f9f9]/20',
+                    powered && 'bg-[#26373a]',
+                    satisfied && 'border-emerald-300 bg-emerald-950/80',
+                    hazard && 'border-red-500/80 bg-red-950/75',
+                    hazard && powered && 'motion-safe:animate-pulse bg-red-600',
+                    absorber && 'border-violet-500/70',
+                    source && 'border-sky-500/70',
                   )}
-                  style={{
-                    color: powered ? themeColour : undefined,
-                  }}
-                  aria-label={
-                    tile ? 'Rotate circuit tile' : 'Empty circuit tile'
-                  }
+                  style={{ color: colour }}
+                  aria-label={tile ? `${label} ${key}${badge ? ` ${badge}` : ''}${tile.locked ? ', locked' : ', rotate'}${network ? `, ${network.state}` : ', disconnected'}` : `Empty tile ${key}`}
+                  data-circuit-cell={key}
+                  data-network-state={network?.state ?? 'disconnected'}
                 >
                   {tile && (
                     <div className="absolute inset-0">
-                      {getConnections(tile).map((direction) => (
-                        <div
-                          key={direction}
-                          className={cn(
-                            'absolute bg-current opacity-80',
-                            direction === 'up' &&
-                              'left-1/2 top-0 h-1/2 w-2 -translate-x-1/2',
-                            direction === 'down' &&
-                              'bottom-0 left-1/2 h-1/2 w-2 -translate-x-1/2',
-                            direction === 'left' &&
-                              'left-0 top-1/2 h-2 w-1/2 -translate-y-1/2',
-                            direction === 'right' &&
-                              'right-0 top-1/2 h-2 w-1/2 -translate-y-1/2',
-                          )}
+                      {circuitConnections(tile).map((direction) => (
+                        <div key={direction}
+                          className={cn('absolute bg-current rounded-sm',
+                            direction === 'up' && 'left-1/2 top-0 h-1/2 w-[16%] -translate-x-1/2',
+                            direction === 'down' && 'bottom-0 left-1/2 h-1/2 w-[16%] -translate-x-1/2',
+                            direction === 'left' && 'left-0 top-1/2 h-[16%] w-1/2 -translate-y-1/2',
+                            direction === 'right' && 'right-0 top-1/2 h-[16%] w-1/2 -translate-y-1/2')}
+                          style={powered ? { boxShadow: '0 0 6px currentColor' } : undefined}
                         />
                       ))}
-                      <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" />
+                      <div className="absolute left-1/2 top-1/2 h-[25%] w-[25%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" />
                     </div>
                   )}
-
-                  {source && (
-                    <Image
-                      src={getPokemonImageUrl('81', 'home')}
-                      alt="Magnemite"
-                      width={42}
-                      height={42}
-                      className="absolute inset-0 m-auto h-[70%] w-[70%] object-contain"
+                  {sprite && (
+                    <Image src={sprite} alt="" width={42} height={42}
+                      className={cn('absolute inset-0 z-10 m-auto h-[76%] w-[76%] object-contain',
+                        target && !satisfied && 'opacity-75',
+                        powered && 'drop-shadow-[0_0_4px_currentColor]')}
                     />
                   )}
-                  {targetSprite ? (
-                    <div className="absolute inset-[15%] z-20">
-                      <Image
-                        src={targetSprite}
-                        alt=""
-                        fill
-                        sizes="48px"
-                        className={cn(
-                          'object-contain [image-rendering:pixelated] transition',
-                          powered
-                            ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.75)]'
-                            : 'grayscale opacity-75',
-                        )}
-                      />
-                    </div>
-                  ) : (
-                    target && (
-                      <Zap className="absolute right-1 top-1 h-4 w-4 text-emerald-200" />
-                    )
+                  {target && !sprite && <Zap className="absolute inset-0 m-auto h-1/2 w-1/2" />}
+                  {badge && (
+                    <span className={cn('absolute bottom-0 right-0 z-20 rounded-tl bg-black/85 px-[2px] text-[clamp(9px,2.5vw,12px)] leading-tight font-bold tabular-nums',
+                      source ? 'text-sky-200' : absorber ? 'text-violet-200' : 'text-white')}>
+                      {badge}
+                    </span>
                   )}
+                  {hazard && <TriangleAlert className="absolute right-0 top-0 z-20 h-[35%] w-[35%] rounded-bl bg-red-950 text-red-200" />}
+                  {tile?.locked && !device && !source && <LockKeyhole className="absolute top-0.5 right-0.5 h-2 w-2 text-white/45" />}
                 </button>
               )
             })}
-          </div>
+          </section>
+          {charge && (
+            <section className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] font-medium text-white/80" aria-label="Circuit legend">
+              <span className="flex items-center gap-1"><Zap className="h-3 w-3 text-sky-300" /> Supply</span>
+              <span className="flex items-center gap-1"><span className="text-emerald-300">−</span> Target</span>
+              <span className="flex items-center gap-1"><BatteryCharging className="h-3 w-3 text-violet-300" /> Absorb</span>
+              <span className="flex items-center gap-1"><TriangleAlert className="h-3 w-3 text-red-300" /> Avoid</span>
+              <span className="basis-full text-center text-white/65">Match supply to demand. Never power a hazard.</span>
+            </section>
+          )}
         </div>
       </main>
 
@@ -460,7 +376,7 @@ export function MagnemiteCircuitGame({
               <Button
                 size="lg"
                 onClick={async () => {
-                  const replay = await startGame(encounter.id, true)
+                  const replay = await startAction(encounter.id, true)
                   if (replay.success) router.refresh()
                   else router.push('/game/explore')
                 }}
