@@ -1,6 +1,6 @@
 .root{position:relative;min-height:100dvh;height:100dvh;display:flex;flex-direction:column;align-items:center;overflow-y:auto;background:var(--game-canvas,#f4f5f3);color:var(--game-ink,#273631);padding: max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));font-size:14px;touch-action:manipulation}
 .hud{display:flex;width:min(100%,430px);gap:7px;justify-content:space-between;align-items:center;margin-bottom:12px;flex-shrink:0}
-.chip{display:flex;align-items:center;gap:6px;white-space:nowrap;border-radius:30px;padding:7px 10px;border:1px solid #cbded7;background:var(--game-surface,#fff);box-shadow:0 2px 5px #0001;font-weight:700}.chip svg{color:#2c8981}.chip .energyIcon{color:#ad8021}
+.chip{display:flex;align-items:center;gap:6px;white-space:nowrap;border-radius:30px;padding:7px 10px;border:1px solid #cbded7;background:var(--game-surface,#fff);box-shadow:0 2px 5px #0001;font-weight:700}.chip svg{color:#2c8981}
 .leave{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--game-surface,#fff);border:1px solid #cbded7}
 .main{max-width:430px;width:100%;display:flex;flex-direction:column;gap:11px;flex:1}.status{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#62786d}.status strong{font-size:13px;color:var(--game-ink,#26332f)}
 .board{position:relative;display:grid;flex-shrink:0;width:100%;aspect-ratio:1;border:4px solid #a2ada5;border-radius:12px;overflow:hidden;box-shadow:0 12px 24px #263c3021;isolation:isolate}.cell{position:relative;background-position:center;background-size:100% 100%;min-height:0;min-width:0;border:.5px solid #ffffff25;overflow:visible;padding:0;display:grid;place-items:center}.cell:disabled{opacity:1;cursor:default}.cell.path{background:#d2ad72;background-image:radial-gradient(#b28e6355 .7px,transparent 1px),radial-gradient(#ecd3a250 .7px,transparent 1px);background-size:8px 9px,11px 10px;border:0}.cell.range::before{content:'';position:absolute;inset:0;background:#65dccb55;border:1px solid #b4ffe2ad;z-index:1}.cell.chosen::before{background:#a5f6bb65;border:2px solid #fff;box-shadow:inset 0 0 0 1px #266b59}.stand{position:absolute;inset:13%;border:2px solid #f6f0d7;border-radius:50%;z-index:2;background:#203f3b22;box-shadow:0 1px 2px #0005}.unit{position:absolute;inset:-18%;display:grid;place-items:center;z-index:3;pointer-events:none}.preview{opacity:.62}.rank{z-index:4;position:absolute;right:0;bottom:0;border-radius:9px;background:#346e5e;color:#fff;font-size:10px;min-width:15px;text-align:center;padding:1px 3px}.sprite,.fallbackSprite{display:block;width:100%;height:100%;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none;object-fit:contain;filter:drop-shadow(0 1px 1px #0004)}.blocker{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;image-rendering:pixelated}.goal{position:absolute;inset:4%;background:#ffeac49e;border:1px solid #e7c99a;border-radius:5px;z-index:2}.goal img{position:absolute;width:100%;height:100%;object-fit:contain}.goal img+img{width:53%;height:53%;top:-2%;right:5%}
@@ -38,7 +38,6 @@
 .detail{padding:7px 9px;border:0;box-shadow:none;background:var(--game-surface,#fff);border-radius:10px}
 .detailHead{min-height:25px;display:flex;align-items:center;gap:7px}
 .detailHead strong{font-size:14px;line-height:20px;white-space:nowrap}
-.detailNotice{margin-left:auto;font-size:11px;color:#70827a;white-space:nowrap}
 .dismiss{margin-left:0;min-width:28px;height:28px;color:#556b61;display:grid;place-items:center}
 .typeOptions{gap:6px;margin-top:3px;flex-wrap:nowrap}
 .typeOptions button{min-height:35px;padding:6px 7px;gap:5px;white-space:nowrap;max-width:100%;font-weight:600;font-size:11px}
@@ -65,3 +64,73 @@
 .detailSlot .detail{width:100%}
 .actions,.actions:empty{display:flex;min-height:45px}
 @media(max-height:680px){.arena{gap:2px}.controlDock{margin:4px 0 0;gap:5px}.detailSlot{height:65px}.actions,.actions:empty{min-height:41px}.board{max-width:min(100%,340px,calc(100dvh - 265px))}}
+
+/* One compact HUD with the game's TCG resource symbol and an unboxed inspector. */
+.chip{gap:0;padding:7px 11px;min-width:0;flex:0 1 auto}
+.hudMetric{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.hudMetric+.hudMetric{border-left:1px solid var(--game-border,#d5e3dc);margin-left:9px;padding-left:9px}
+.leave{flex-shrink:0;margin-left:auto}
+.detailSlot .detail{background:transparent;border:0;box-shadow:none;padding:4px 9px}
+.detailHead{position:relative;justify-content:center;padding-inline:30px}
+.detailHead strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.dismiss{position:absolute;right:0;top:0}
+.typeOptions{position:relative;justify-content:center;margin-top:1px;min-height:35px}
+.typeOptions .typeChoice{border:0;background:transparent;padding:4px 3px;min-height:35px;opacity:.55;transition:opacity .12s,transform .12s;position:relative}
+.typeOptions .typeChoice[aria-pressed=true]{border:0;background:transparent;opacity:1}
+.typeOptions .typeChoice:not(:disabled)[aria-pressed=true]::after{content:'';position:absolute;bottom:0;left:25%;right:25%;height:2px;background:#28867c;border-radius:2px}
+.typeOptions .typeChoice:focus-visible{outline:2px solid #28867c;outline-offset:2px}
+.typeOptions .typeBadge{width:69px;height:auto}
+.typeOptions .upgrade,.typeOptions .maxed{position:absolute;right:0}
+@media(max-width:350px){.chip{padding:7px 8px}.hudMetric{gap:4px;font-size:12px}.hudMetric+.hudMetric{margin-left:6px;padding-left:6px}.typeOptions .typeBadge{width:60px}}
+
+/* Effects are animated in SVG grid coordinates, never as interactive elements.
+   Each hit is mounted once and self-fades, even while waiting for a checkpoint. */
+.attackFlight{animation:defenceFlight .19s cubic-bezier(.18,.65,.55,1) both}
+.attackImpact{animation:defenceImpact .26s .13s ease-out both}
+.attackDamage{animation:defenceDamage .38s .08s ease-out both}
+@keyframes defenceFlight{0%{opacity:0;transform:translateX(0) scale(.6)} 15%{opacity:1} 78%{opacity:1} 100%{opacity:0;transform:translateX(var(--travel)) scale(.86)}}
+@keyframes defenceImpact{0%{opacity:0;transform:scale(.45)} 18%{opacity:1;transform:scale(.95)} 100%{opacity:0;transform:scale(1.7)}}
+@keyframes defenceDamage{0%{opacity:0;transform:translateY(0)} 18%{opacity:1} 65%{opacity:1} 100%{opacity:0;transform:translateY(-24px)}}
+@media(prefers-reduced-motion:reduce){.attackFlight{display:none}.attackImpact,.attackDamage{animation:defenceStill .42s ease-out both;transform:none}.typeOptions .typeChoice{transition:none}}
+
+/* Element-specific motion on top of the common travel/impact timing. */
+.attackArt{transform-origin:0 0}
+[data-defence-effect="normal"] .attackArt{animation:defenceDash .19s ease-out both}
+[data-defence-effect="fighting"] .attackArt{animation:defencePunch .19s ease-in both}
+[data-defence-effect="flying"] .attackArt{animation:defenceGust .19s ease-out both}
+[data-defence-effect="poison"] .attackArt{animation:defenceBubble .19s ease-in-out both}
+[data-defence-effect="ground"] .attackArt{animation:defenceQuake .19s linear both}
+[data-defence-effect="rock"] .attackArt{animation:defenceTumble .19s linear both}
+[data-defence-effect="bug"] .attackArt{animation:defenceFlutter .19s linear both}
+[data-defence-effect="ghost"] .attackArt{animation:defenceWisp .19s ease-in-out both}
+[data-defence-effect="steel"] .attackArt{animation:defenceBlade .19s ease-in both}
+[data-defence-effect="fire"] .attackArt{animation:defenceFlame .19s linear both}
+[data-defence-effect="water"] .attackArt{animation:defenceWave .19s ease-out both}
+[data-defence-effect="grass"] .attackArt{animation:defenceLeaf .19s ease-in-out both}
+[data-defence-effect="electric"] .attackFlight{animation-duration:.13s}
+[data-defence-effect="electric"] .attackArt{animation:defenceSpark .13s steps(3,end) both}
+[data-defence-effect="psychic"] .attackArt{animation:defenceSpiral .19s ease-out both}
+[data-defence-effect="ice"] .attackArt{animation:defenceCrystal .19s ease-in both}
+[data-defence-effect="dragon"] .attackArt{animation:defenceDragon .19s ease-in-out both}
+[data-defence-effect="dark"] .attackArt{animation:defenceShadow .19s ease-in both}
+[data-defence-effect="fairy"] .attackArt{animation:defenceTwinkle .19s ease-in-out both}
+@keyframes defenceDash{from{transform:scale(.8,1.15)}to{transform:scale(1.5,.65)}}
+@keyframes defencePunch{0%{transform:translateX(-12px) scale(.65)}70%{transform:scale(1.1)}100%{transform:translateX(8px) scale(1.2)}}
+@keyframes defenceGust{from{transform:rotate(-12deg) scale(.5,.65)}to{transform:rotate(10deg) scale(1.35,1.1)}}
+@keyframes defenceBubble{0%{transform:scale(.6)}50%{transform:scale(1.2,.8)}100%{transform:scale(.8,1.2)}}
+@keyframes defenceQuake{0%,100%{transform:translateY(3px)}25%,75%{transform:translateY(-5px)}50%{transform:translateY(7px)}}
+@keyframes defenceTumble{from{transform:rotate(-120deg)}to{transform:rotate(120deg)}}
+@keyframes defenceFlutter{0%,100%{transform:scaleY(1.2)}30%,70%{transform:scaleY(.45)}50%{transform:scaleY(1.3)}}
+@keyframes defenceWisp{0%{transform:translateY(10px) scale(.8)}50%{transform:translateY(-9px) scale(1.1)}100%{transform:translateY(0) scale(1)}}
+@keyframes defenceBlade{from{transform:rotate(-20deg) scale(.7)}to{transform:rotate(12deg) scale(1.2,.85)}}
+@keyframes defenceFlame{0%,100%{transform:scale(1,.8)}25%,75%{transform:scale(1.3,1.1)}50%{transform:scale(.9,1.2)}}
+@keyframes defenceWave{from{transform:scale(.7,.8) rotate(-12deg)}to{transform:scale(1.3,1.2) rotate(14deg)}}
+@keyframes defenceLeaf{0%{transform:rotate(-45deg)}50%{transform:rotate(28deg)}100%{transform:rotate(-16deg)}}
+@keyframes defenceSpark{0%,100%{transform:scale(1.3,.9)}33%{transform:scale(.9,1.2) translateY(-4px)}66%{transform:scale(1.1,.8) translateY(4px)}}
+@keyframes defenceSpiral{from{transform:rotate(-130deg) scale(.65)}to{transform:rotate(85deg) scale(1.12)}}
+@keyframes defenceCrystal{from{transform:rotate(-20deg) scale(.75)}to{transform:rotate(20deg) scale(1.1)}}
+@keyframes defenceDragon{0%{transform:rotate(-9deg) scale(.7)}50%{transform:rotate(12deg) scale(1.18)}100%{transform:rotate(-4deg) scale(1.08)}}
+@keyframes defenceShadow{from{transform:scale(.45,1.1) rotate(-45deg)}to{transform:scale(1.3,1) rotate(22deg)}}
+@keyframes defenceTwinkle{0%{transform:rotate(-35deg) scale(.5)}50%{transform:rotate(15deg) scale(1.25)}100%{transform:rotate(65deg) scale(.9)}}
+@keyframes defenceStill{0%,65%{opacity:.9}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.attackArt{animation:none!important}}

@@ -16,7 +16,6 @@ import {
   Timer,
   Trophy,
   Users,
-  Zap,
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -26,6 +25,7 @@ import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
 import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
+import { DefenceEnergyIcon } from '@/components/game/shared/DefenceEnergyIcon'
 import { PokemonRosterCarousel } from '@/components/game/shared/PokemonRosterCarousel'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
 import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
@@ -2142,7 +2142,7 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
                 if (!defender) return null
                 return (
                   <span role="img" className="flex items-center justify-center gap-0.5" aria-label={`${defender.cost} energy`}>
-                    <Zap className="h-3 w-3" aria-hidden />
+                    <DefenceEnergyIcon size={12} />
                     {defender.cost}
                   </span>
                 )

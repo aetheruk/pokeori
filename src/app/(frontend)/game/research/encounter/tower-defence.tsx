@@ -9,7 +9,6 @@ import {
   Heart,
   Play,
   X,
-  Zap,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -19,6 +18,7 @@ import {
   checkpointDefence,
   type DefenceCheckpointResult,
 } from '@/app/(frontend)/game/research/games/tower-defence'
+import { DefenceEnergyIcon } from '@/components/game/shared/DefenceEnergyIcon'
 import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { useGameActions } from '@/context/UserContext'
 import { type GameItem, getGridTilePalette } from '@/data/games'
@@ -42,6 +42,11 @@ import {
   getDefenceUpgradeCost,
   stepDefenceRound,
 } from '@/utilities/research/tower-defence'
+import {
+  DefenceAttackEffects,
+  retainDefenceVisualHits,
+  type DefenceVisualHit,
+} from './defence-attack-effects'
 import styles from './tower-defence.module.css'
 
 const typeId: Record<DefenceType, number> = {
@@ -63,26 +68,6 @@ const typeId: Record<DefenceType, number> = {
   dragon: 16,
   dark: 17,
   fairy: 18,
-}
-const typeColor: Record<DefenceType, string> = {
-  normal: '#e5e5e5',
-  fighting: '#e16e67',
-  flying: '#b5dcff',
-  poison: '#d79cff',
-  ground: '#e5bc82',
-  rock: '#d8ba85',
-  bug: '#b9e36a',
-  ghost: '#c6a2f1',
-  steel: '#dde5ea',
-  fire: '#ff8b5a',
-  water: '#85d9ff',
-  grass: '#8eefa8',
-  electric: '#ffe065',
-  psychic: '#f9a4cc',
-  ice: '#bcf4ff',
-  dragon: '#c7bbff',
-  dark: '#b9a3a3',
-  fairy: '#ffbfea',
 }
 type Actions = {
   checkpoint: (proof: DefenceProof) => Promise<DefenceCheckpointResult>
@@ -179,7 +164,23 @@ export function TowerDefenceGame({
   const [settlementPending, setSettlementPending] = useState(false)
   const terminal = useRef(false),
     disposed = useRef(false)
+  const [visualHits, setVisualHits] = useState<DefenceVisualHit[]>([])
   const publish = useCallback((next: DefenceRound) => {
+    // Server acknowledgments of the same tick must not replay effects.
+    if (next.simulation.tick !== roundRef.current?.simulation.tick) {
+      setVisualHits((previous) =>
+        retainDefenceVisualHits(
+          previous,
+          next.simulation.hits,
+          next.simulation.tick,
+        ),
+      )
+    } else if (
+      next.simulation.status !== 'playing' &&
+      !next.simulation.hits.length
+    ) {
+      setVisualHits([])
+    }
     roundRef.current = next
     setRound(next)
   }, [])
@@ -397,20 +398,22 @@ export function TowerDefenceGame({
     <div className={styles.root}>
       <header className={styles.hud}>
         <Chip>
-          <Flag size={16} />
-          <output aria-label="Wave">
-            {s.wave + 1} / {round.waves.length}
-          </output>
-        </Chip>
-        <Chip>
-          <Heart size={16} fill="currentColor" />
-          <output aria-label="Hearts">
-            {s.lives} / {settings.lives}
-          </output>
-        </Chip>
-        <Chip>
-          <Zap size={16} className={styles.energyIcon} />
-          <output aria-label="Energy">{s.energy}</output>
+          <span className={styles.hudMetric}>
+            <Flag size={16} />
+            <output aria-label="Wave">
+              {s.wave + 1} / {round.waves.length}
+            </output>
+          </span>
+          <span className={styles.hudMetric}>
+            <Heart size={16} fill="currentColor" />
+            <output aria-label="Hearts">
+              {s.lives} / {settings.lives}
+            </output>
+          </span>
+          <span className={styles.hudMetric}>
+            <DefenceEnergyIcon />
+            <output aria-label="Energy">{s.energy}</output>
+          </span>
         </Chip>
         <button
           className={styles.leave}
@@ -630,41 +633,7 @@ export function TowerDefenceGame({
                 </div>
               )
             })}
-            <svg
-              aria-hidden
-              className={styles.effects}
-              viewBox={`0 0 ${n * 100} ${n * 100}`}
-            >
-              {s.hits.map((h, i) => {
-                const x = (h.target.x + 0.5) * 100,
-                  y = (h.target.y + 0.5) * 100
-                return (
-                  <g key={i}>
-                    <line
-                      x1={(h.from.x + 0.5) * 100}
-                      y1={(h.from.y + 0.5) * 100}
-                      x2={x}
-                      y2={y}
-                      stroke={typeColor[h.type]}
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                    />
-                    <circle cx={x} cy={y} r="12" fill={typeColor[h.type]} />
-                    <text
-                      x={x + 14}
-                      y={y - 15}
-                      fontSize="24"
-                      fill="white"
-                      stroke="#222"
-                      strokeWidth="3"
-                      paintOrder="stroke"
-                    >
-                      {h.damage}
-                    </text>
-                  </g>
-                )
-              })}
-            </svg>
+            <DefenceAttackEffects hits={visualHits} size={n} />
           </section>
         </div>
         <div className={styles.controlDock}>
@@ -673,13 +642,6 @@ export function TowerDefenceGame({
               <div className={styles.detail} aria-live="polite">
                 <div className={styles.detailHead}>
                   <strong>{available.name}</strong>
-                  <span className={styles.detailNotice}>
-                    {placed
-                      ? `Lv. ${placed.level}`
-                      : tile
-                        ? ''
-                        : 'Choose a tile'}{' '}
-                  </span>
                   <button
                     className={styles.dismiss}
                     aria-label="Clear selected Pokémon"
@@ -698,20 +660,14 @@ export function TowerDefenceGame({
                   {(placed ? [placed.type] : available.types).map((type) => (
                     <button
                       key={type}
+                      className={styles.typeChoice}
+                      aria-label={type}
+                      title={DEFENCE_ROLE_LABELS[DEFENCE_ROLES[type]]}
                       aria-pressed={type === (placed?.type || selectedType)}
                       disabled={!!placed || inputDisabled}
                       onClick={() => setSelectedType(type)}
                     >
                       <TypeBadge type={type} />
-                      <span>
-                        {DEFENCE_ROLES[type] === 'dot'
-                          ? type === 'fire'
-                            ? 'Burn'
-                            : type === 'poison'
-                              ? 'Poison'
-                              : 'Hex'
-                          : DEFENCE_ROLE_LABELS[DEFENCE_ROLES[type]]}
-                      </span>
                     </button>
                   ))}
                   {placed && placed.level < settings.maxUpgradeLevel && (
@@ -724,7 +680,7 @@ export function TowerDefenceGame({
                       }
                     >
                       <ChevronsUp size={16} />
-                      <Zap size={13} />
+                      <DefenceEnergyIcon size={14} />
                       {upgradeCost}
                     </button>
                   )}
@@ -771,7 +727,7 @@ export function TowerDefenceGame({
                     </>
                   ) : (
                     <span>
-                      <Zap size={11} />
+                      <DefenceEnergyIcon size={12} />
                       {d.cost}
                     </span>
                   )}
@@ -810,7 +766,7 @@ export function TowerDefenceGame({
                     })
                   }
                 >
-                  <ArrowDown size={17} /> Deploy <Zap size={15} />
+                  <ArrowDown size={17} /> Deploy <DefenceEnergyIcon size={16} />
                   {available.cost}
                 </button>
               </>
