@@ -146,6 +146,8 @@ export type {
   MagnemiteCircuitSettings,
   MagnemiteCircuitTile,
   MagnemiteCircuitTileType,
+  MagnemiteCircuitTarget,
+  MagnemiteCircuitChargeSettings,
 } from './magnemite-circuit'
 export { magnemiteCircuitGames } from './magnemite-circuit'
 
@@ -441,8 +443,9 @@ export interface GameSettings {
   maxLives?: number
   // Magnemite Circuit specific
   source?: import('./magnemite-circuit').MagnemiteCircuitPosition
-  targets?: import('./magnemite-circuit').MagnemiteCircuitPosition[]
+  targets?: import('./magnemite-circuit').MagnemiteCircuitTarget[]
   tiles?: import('./magnemite-circuit').MagnemiteCircuitTile[]
+  charge?: import('./magnemite-circuit').MagnemiteCircuitChargeSettings
   maxRotations?: number
   // Rock Tunnel Echo Map specific
   revealDurationMs?: number

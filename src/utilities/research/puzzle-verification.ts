@@ -1,12 +1,10 @@
-import type { MagnemiteCircuitSettings, MagnemiteCircuitTileType } from '@/data/games/magnemite-circuit/types'
+import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
 import type { RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map/types'
 import type { VoltorbGridSettings } from '@/data/games/voltorb-grid/types'
+import { evaluateCircuit, rotateCircuitTile } from './magnemite-circuit'
 
 const directions = ['up', 'right', 'down', 'left'] as const
 const deltas = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
-const connections: Record<MagnemiteCircuitTileType, number[]> = {
-  straight: [0, 2], corner: [0, 1], tee: [0, 1, 2], cross: [0, 1, 2, 3],
-}
 const key = ({ x, y }: { x: number; y: number }) => `${x},${y}`
 
 export function readPuzzleTranscript(proof: unknown, kind: string): string[] | null {
@@ -19,29 +17,17 @@ export function readPuzzleTranscript(proof: unknown, kind: string): string[] | n
 export function verifyCircuitProof(settings: MagnemiteCircuitSettings, proof: unknown): boolean {
   const moves = readPuzzleTranscript(proof, 'magnemite-circuit')
   if (!moves || (settings.maxRotations && moves.length > settings.maxRotations)) return false
-  const tiles = new Map(settings.tiles.map((tile) => [key(tile), { ...tile }]))
+  let tiles = settings.tiles
+  let evaluation = evaluateCircuit(settings, tiles)
   for (const move of moves) {
-    const tile = tiles.get(move)
-    if (!tile || tile.locked) return false
-    tile.rotation = ((tile.rotation || 0) + 1) % 4
+    // A valid final board is not enough: the player must never energise a hazard.
+    if (evaluation.hazardKey || evaluation.solved) return false
+    const next = rotateCircuitTile(tiles, move)
+    if (!next) return false
+    tiles = next
+    evaluation = evaluateCircuit(settings, tiles)
   }
-  const powered = new Set<string>()
-  const pending = [key(settings.source)]
-  for (let index = 0; index < pending.length; index++) {
-    const id = pending[index]
-    if (powered.has(id)) continue
-    const tile = tiles.get(id)
-    if (!tile) continue
-    powered.add(id)
-    for (const connection of connections[tile.type]) {
-      const direction = (connection + (tile.rotation || 0)) % 4
-      const delta = deltas[direction]
-      const nextId = key({ x: tile.x + delta.x, y: tile.y + delta.y })
-      const next = tiles.get(nextId)
-      if (next && connections[next.type].some((port) => (port + (next.rotation || 0)) % 4 === (direction + 2) % 4)) pending.push(nextId)
-    }
-  }
-  return settings.targets.length > 0 && settings.targets.every((target) => powered.has(key(target)))
+  return evaluation.solved
 }
 
 export function verifyEchoMapProof(settings: RockTunnelEchoMapSettings, proof: unknown): boolean {

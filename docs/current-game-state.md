@@ -3952,3 +3952,5 @@ Rocket Slots is eligible for daily game-win challenges. A winning spin records p
 
 ### Pokémon Defence test system
 - Reusable five-wave tower defence ruleset now has two Kanto / Test entries: Berry Defence (Practice) with loaned Pokémon, and Berry Defence with six protected reserve Pokémon consumed on confirmed entry. Type/stat-derived tower profiles support all forms; no mainline, drop or shop change. See [tower defence](features/tower-defence.md).
+
+- Release `0.69.205` reworks Magnemite Circuit Test and Surge’s Light the Way to the Gym into charge-balancing puzzles. Multiple generators supply separate wire networks; machinery targets require exact charge and optional absorbers remove surplus. Energising Voltorb (or another configured hazard) immediately fails the run. Server replay evaluates every rotation, with the original encounter IDs, unlocks and rewards preserved.

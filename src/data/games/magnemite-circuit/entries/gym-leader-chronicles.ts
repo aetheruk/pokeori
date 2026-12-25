@@ -1,3 +1,4 @@
+import { chargeCircuitLayout } from './charge-layouts'
 import type { MagnemiteCircuitGameConfig } from '../types'
 
 export const gymLeaderChronicleCircuitEntries: MagnemiteCircuitGameConfig[] = [
@@ -11,36 +12,7 @@ export const gymLeaderChronicleCircuitEntries: MagnemiteCircuitGameConfig[] = [
     requirements: [{ type: 'task_completed', targetId: 'thunder-badge-memory-revealed' }],
     criteria: [], rewards: [],
     settings: {
-      gridSize: { cols: 8, rows: 6 },
-      source: { x: 0, y: 3 },
-      targets: [
-        { x: 7, y: 1, formId: '81' },
-        { x: 7, y: 3, formId: '100' },
-        { x: 7, y: 5, formId: '82' },
-      ],
-      tiles: [
-        { x: 0, y: 3, type: 'straight', rotation: 1, locked: true },
-        { x: 1, y: 3, type: 'straight', rotation: 0 },
-        { x: 2, y: 3, type: 'straight', rotation: 0 },
-        { x: 3, y: 3, type: 'cross', rotation: 0, locked: true },
-        { x: 4, y: 3, type: 'straight', rotation: 0 },
-        { x: 5, y: 3, type: 'straight', rotation: 0 },
-        { x: 6, y: 3, type: 'straight', rotation: 0 },
-        { x: 7, y: 3, type: 'straight', rotation: 1, locked: true },
-        { x: 3, y: 2, type: 'straight', rotation: 0 },
-        { x: 3, y: 1, type: 'corner', rotation: 0 },
-        { x: 4, y: 1, type: 'straight', rotation: 0 },
-        { x: 5, y: 1, type: 'straight', rotation: 0 },
-        { x: 6, y: 1, type: 'straight', rotation: 0 },
-        { x: 7, y: 1, type: 'straight', rotation: 1, locked: true },
-        { x: 3, y: 4, type: 'straight', rotation: 0 },
-        { x: 3, y: 5, type: 'corner', rotation: 0 },
-        { x: 4, y: 5, type: 'straight', rotation: 0 },
-        { x: 5, y: 5, type: 'straight', rotation: 0 },
-        { x: 6, y: 5, type: 'straight', rotation: 0 },
-        { x: 7, y: 5, type: 'straight', rotation: 1, locked: true },
-      ],
-      timeLimit: 115, maxRotations: 18, winRate: 1, themeColour: '#287f7a',
+      ...chargeCircuitLayout(true),
       background: '/backgrounds/chronicle-surge-blackout-streets.avif',
     },
   },

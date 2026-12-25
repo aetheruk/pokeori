@@ -3,9 +3,6 @@ import {
   allGames,
   type BrickBreakerGameConfig,
   type MagnemiteCircuitGameConfig,
-  type MagnemiteCircuitPosition,
-  type MagnemiteCircuitTile,
-  type MagnemiteCircuitTileType,
   type PachinkoGameConfig,
   type PrizeWheelGameConfig,
   type SnakeGameConfig,
@@ -26,6 +23,9 @@ import {
   scoreSerializedArtAcademyDrawing,
 } from '@/utilities/research/art-academy-server'
 import { authoredGamesSnapshot } from './setup'
+import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
+import { findSafeCircuitSolution } from './helpers/circuit-solver'
+import { verifyCircuitProof } from '@/utilities/research/puzzle-verification'
 
 type Direction = 'up' | 'right' | 'down' | 'left'
 
@@ -35,15 +35,6 @@ const directionDeltas: Record<Direction, VoltorbGridPosition> = {
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
 }
-
-const oppositeDirection: Record<Direction, Direction> = {
-  up: 'down',
-  right: 'left',
-  down: 'up',
-  left: 'right',
-}
-
-const orderedDirections: Direction[] = ['up', 'right', 'down', 'left']
 
 function gridKey(position: { x: number; y: number }) {
   return `${position.x},${position.y}`
@@ -286,88 +277,6 @@ function simulateVoltorbGrid(
     protectedPokemon,
     voltorbs,
   }
-}
-
-const magnemiteConnections: Record<MagnemiteCircuitTileType, Direction[]> = {
-  straight: ['up', 'down'],
-  corner: ['up', 'right'],
-  tee: ['up', 'right', 'down'],
-  cross: ['up', 'right', 'down', 'left'],
-}
-
-function getMagnemiteConnections(tile: MagnemiteCircuitTile): Direction[] {
-  const rotation = tile.rotation || 0
-  return magnemiteConnections[tile.type].map((direction) => {
-    const index = orderedDirections.indexOf(direction)
-    return orderedDirections[(index + rotation) % orderedDirections.length]
-  })
-}
-
-function getMagnemitePoweredTiles(
-  source: MagnemiteCircuitPosition,
-  tiles: MagnemiteCircuitTile[],
-) {
-  const tilesByKey = new Map(tiles.map((tile) => [gridKey(tile), tile]))
-  const powered = new Set<string>()
-  const queue = [gridKey(source)]
-
-  while (queue.length > 0) {
-    const currentKey = queue.shift()
-    if (!currentKey || powered.has(currentKey)) continue
-
-    const tile = tilesByKey.get(currentKey)
-    if (!tile) continue
-
-    powered.add(currentKey)
-    for (const direction of getMagnemiteConnections(tile)) {
-      const delta = directionDeltas[direction]
-      const next = { x: tile.x + delta.x, y: tile.y + delta.y }
-      const nextTile = tilesByKey.get(gridKey(next))
-      if (
-        nextTile &&
-        getMagnemiteConnections(nextTile).includes(oppositeDirection[direction])
-      ) {
-        queue.push(gridKey(next))
-      }
-    }
-  }
-
-  return powered
-}
-
-function magnemiteCircuitIsSolved(
-  settings: MagnemiteCircuitGameConfig['settings'],
-) {
-  const powered = getMagnemitePoweredTiles(settings.source, settings.tiles)
-  return settings.targets.every((target) => powered.has(gridKey(target)))
-}
-
-function magnemiteCircuitHasSolution(
-  settings: MagnemiteCircuitGameConfig['settings'],
-) {
-  const unlockedTiles = settings.tiles.filter((tile) => !tile.locked)
-  const combinations = 4 ** unlockedTiles.length
-
-  for (let mask = 0; mask < combinations; mask++) {
-    let value = mask
-    const rotations = new Map<string, number>()
-    unlockedTiles.forEach((tile) => {
-      rotations.set(gridKey(tile), value % 4)
-      value = Math.floor(value / 4)
-    })
-
-    const candidate = settings.tiles.map((tile) =>
-      rotations.has(gridKey(tile))
-        ? { ...tile, rotation: rotations.get(gridKey(tile)) }
-        : tile,
-    )
-    const powered = getMagnemitePoweredTiles(settings.source, candidate)
-    if (settings.targets.every((target) => powered.has(gridKey(target)))) {
-      return true
-    }
-  }
-
-  return false
 }
 
 describe('generated game data schemas', () => {
@@ -1289,8 +1198,12 @@ describe('generated game data schemas', () => {
       | MagnemiteCircuitGameConfig['settings']
       | undefined
     expect(magnemiteSettings).toBeDefined()
-    expect(magnemiteCircuitIsSolved(magnemiteSettings!)).toBe(false)
-    expect(magnemiteCircuitHasSolution(magnemiteSettings!)).toBe(true)
+    expect(evaluateCircuit(magnemiteSettings!).solved).toBe(false)
+    const proof = findSafeCircuitSolution(magnemiteSettings!)
+    expect(proof).not.toBeNull()
+    expect(verifyCircuitProof(magnemiteSettings!, { kind: 'magnemite-circuit', moves: proof })).toBe(true)
+    expect(proof!.length).toBeGreaterThanOrEqual(12)
+    expect(magnemiteSettings!.maxRotations! - proof!.length).toBeLessThanOrEqual(6)
   })
 
   test('Magnemite Circuit validation requires source and target tiles', () => {
