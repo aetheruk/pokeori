@@ -1,0 +1,72 @@
+'use client'
+import { useMemo, useState } from 'react'
+import { SWRConfig } from 'swr'
+import { MazeChaseGame } from '@/app/(frontend)/game/research/encounter/maze-chase'
+import { AudioProvider } from '@/context/AudioContext'
+import { UserProvider } from '@/context/UserContext'
+import { mazeChaseGames } from '@/data/games/maze-chase'
+import { verifyMazeResult, type MazeRound } from '@/utilities/research/maze-chase'
+import type { RequirementData } from '@/utilities/requirements'
+export function MazeFixture() {
+  const encounter = mazeChaseGames[0]
+  const [result, setResult] = useState('')
+  const actions = useMemo(() => {
+    let startTime = Date.now()
+    const round: MazeRound = { kind: 'maze-chase', version: 1, seed: 42 }
+    return {
+      start: async (_id: string, reset?: boolean) => {
+        if (reset) startTime = Date.now()
+        return { success: true, startTime, roundData: round, expiry: startTime + 7200000 }
+      },
+      complete: async (
+        _id: string,
+        success: boolean,
+        _score?: number,
+        _losses?: number,
+        _rewards?: Record<string, number>,
+        _objects?: string[],
+        _drawing?: string,
+        proof?: unknown,
+      ) => {
+        const verified = verifyMazeResult(
+          encounter.settings.mazeChase,
+          encounter.settings.timeLimit,
+          round,
+          startTime,
+          Date.now(),
+          proof,
+          success,
+        )
+        setResult(verified ? (success ? 'Verified win' : 'Verified loss') : 'Invalid result')
+        return {
+          success: verified,
+          activitySuccess: verified && success,
+          summary: {},
+          ...(!verified ? { error: 'Invalid replay' } : {}),
+        }
+      },
+    }
+  }, [encounter])
+  return (
+    <SWRConfig value={{ isPaused: () => true }}>
+      <UserProvider
+        initialGameData={
+          {
+            user: { id: 'ui-test', trainerName: 'Test trainer', icon: 'trainer-gb-red' },
+            inventory: [],
+            pokemon: [],
+          } as unknown as RequirementData
+        }
+      >
+        <AudioProvider>
+          <div className="fixed inset-0 z-40">
+            <MazeChaseGame encounter={encounter} actions={actions} />
+            <output className="sr-only" aria-label="Maze result">
+              {result}
+            </output>
+          </div>
+        </AudioProvider>
+      </UserProvider>
+    </SWRConfig>
+  )
+}

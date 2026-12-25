@@ -1,0 +1,225 @@
+.main {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px max(22px, env(safe-area-inset-bottom));
+  gap: 18px;
+  background: var(--game-canvas, #f3f3f3);
+  color: var(--game-ink, #273330);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 530px;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--game-surface-raised, #fbfcfc);
+  border: 1px solid var(--game-border, #d1e0df);
+  box-shadow: 0 2px 5px #0002;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.chip img {
+  object-fit: contain;
+}
+.board {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: min(100%, 530px, calc((100dvh - 230px) * var(--maze-ratio, 1)));
+  flex: none;
+  overflow: hidden;
+  border: 4px solid #929a94;
+  border-radius: 12px;
+  box-shadow: 0 14px 30px #0003;
+  touch-action: none;
+}
+.tile {
+  margin: -0.5px;
+  min-width: 0;
+  min-height: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  position: relative;
+}
+.rock {
+  position: absolute;
+  inset: 0;
+  background-color: #24170b66;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.token {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+.token img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gem img {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 0 2px #ffeab0aa);
+  animation: gem-bob 1.15s ease-in-out infinite alternate;
+}
+.power img {
+  width: 72%;
+  height: 72%;
+  animation: gem-bob 0.8s ease-in-out infinite alternate;
+}
+@keyframes gem-bob {
+  from {
+    transform: translateY(-1px);
+  }
+  to {
+    transform: translateY(2px);
+  }
+}
+.exit img {
+  width: 87%;
+  height: 87%;
+}
+.locked img {
+  opacity: 0.45;
+}
+.lock {
+  position: absolute;
+  color: #fff4d0;
+  filter: drop-shadow(0 1px 2px black);
+}
+.actor {
+  z-index: 3;
+  transition:
+    top 100ms linear,
+    left 100ms linear;
+  will-change: top, left;
+}
+.enemySprite {
+  display: block;
+  width: 110%;
+  height: 110%;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  transform: scale(1.5);
+}
+.player {
+  z-index: 4;
+}
+.repelled {
+  filter: grayscale(0.4) hue-rotate(46deg) brightness(1.25);
+  opacity: 0.78;
+}
+.frozen {
+  filter: sepia(1) hue-rotate(155deg) saturate(2) brightness(1.3);
+}
+.grace {
+  opacity: 0.55;
+  transition: none;
+}
+.controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(220px, 44dvh);
+  flex: none;
+}
+.direction {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--game-surface-raised, #fbfbfb);
+  border: 1px solid var(--game-border-strong, #47534e);
+  border-radius: 11px;
+  color: var(--game-ink, #273330);
+  touch-action: none;
+  box-shadow: 0 1px 3px #0001;
+}
+.direction[data-direction='up'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.direction[data-direction='left'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.direction[data-direction='down'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.direction[data-direction='right'] {
+  grid-column: 3;
+  grid-row: 2;
+}
+.active {
+  background: #2b827a;
+  color: white;
+}
+.direction:disabled {
+  opacity: 0.55;
+}
+.error {
+  position: fixed;
+  z-index: 9;
+  inset: auto 16px 22px;
+  background: var(--game-surface-raised, #fff);
+  padding: 16px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 2px 16px #0003;
+}
+@media (max-height: 600px) {
+  .main {
+    padding: 8px;
+    gap: 8px;
+  }
+  .board {
+    width: min(100%, 530px, calc((100dvh - 202px) * var(--maze-ratio, 1)));
+  }
+  .controls {
+    width: min(168px, 33dvh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actor {
+    transition: none;
+  }
+  .gem img,
+  .power img {
+    animation: none;
+  }
+}

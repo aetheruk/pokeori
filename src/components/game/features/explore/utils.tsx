@@ -117,7 +117,7 @@ export const getTypeIcon = (item: ExploreItem) => {
         return (item.originalData as any).settings?.gatheringMode === 'headbutt'
           ? <TreeDeciduous className="w-4 h-4 text-game-moss-strong" />
           : <Fish className="w-4 h-4 text-game-moss-strong" />
-      if (gameType === 'match3')
+      if (gameType === 'maze-chase' || gameType === 'match3')
         return <Gem className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'spelling')
         return <BookA className="w-4 h-4 text-game-moss-strong" />
@@ -228,6 +228,8 @@ export const getGameTypeLabel = (item: ExploreItem) => {
       return 'BRICK BREAKER'
     case 'tower-defence':
       return 'DEFENCE'
+    case 'maze-chase':
+      return 'MAZE CHASE'
     case 'snake':
       return 'ONIX SNAKE'
     case 'rock-smash':
