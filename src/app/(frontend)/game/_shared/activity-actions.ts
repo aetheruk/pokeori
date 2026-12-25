@@ -177,6 +177,7 @@ import {
 import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
+import { verifyMazeResult } from '@/utilities/research/maze-chase'
 import { verifyCircuitProof, verifyEchoMapProof, verifyVoltorbProof } from '@/utilities/research/puzzle-verification'
 import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
 import type { RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map/types'
@@ -2195,6 +2196,9 @@ export async function startGameActivity(
       let roundData: any
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
+      } else if (encounter.gameType === 'maze-chase') {
+        roundData = {kind:'maze-chase',version:1,seed:randomInt(0, 2 ** 32)}
+        expiry = startTime + 7_200_000
       } else if (isArcadeGameType(encounter.gameType)) {
         const arcadeSettings = getArcadeSessionSettings(
           encounter.gameType,
@@ -2625,7 +2629,7 @@ export async function startGameActivity(
       const isEndlessMode =
         (encounter as any).settings?.endless?.enabled || false
       const sessionTTL =
-        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher'
+        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher' || encounter.gameType === 'maze-chase'
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
@@ -3829,6 +3833,13 @@ export async function completeGameActivity(
             )
         }
       }
+      const isMaze = encounter.gameType === 'maze-chase'
+      const mazeVerified = isMaze && Boolean(encounter.settings.mazeChase) && state.expiry >= Date.now() &&
+        verifyMazeResult(encounter.settings.mazeChase!, encounter.settings.timeLimit!, state.roundData,
+          state.startTime, Date.now(), gameplayProof, validatedSuccess)
+      if (isMaze && (!mazeVerified || validatedFinalScore !== undefined || validatedCollectedEndlessRewards !== undefined || validatedCollectedRockPushRewardIds !== undefined || validatedArtAcademyDrawing !== undefined)) {
+        return {success:false,error:'The maze run could not be verified.'}
+      }
       const isTranscriptPuzzle = encounter.gameType === 'magnemite-circuit' || encounter.gameType === 'grid-puzzle'
       const transcriptVerified = encounter.gameType === 'magnemite-circuit'
         ? verifyCircuitProof(encounter.settings as unknown as MagnemiteCircuitSettings, gameplayProof)
@@ -3989,6 +4000,7 @@ export async function completeGameActivity(
         : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
+        : isMaze ? (mazeVerified && validatedSuccess ? requiredWins : 0)
         : isTranscriptPuzzle ? (transcriptVerified && validatedSuccess ? requiredWins : 0)
         : isScoreCompletionGame ? (scoreCompletionSuccess ? requiredWins : 0)
         : isSnapTargetMode || isFieldObservation || usesVerifiedRounds

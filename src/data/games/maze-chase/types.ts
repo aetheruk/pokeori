@@ -1,0 +1,47 @@
+import type { BaseGameConfig } from '../shared'
+
+export type MazeDirection = 'up' | 'down' | 'left' | 'right'
+export interface MazePoint {
+  x: number
+  y: number
+}
+export interface MazeEnemy {
+  formId: string
+  spawn: MazePoint
+  /** Ticks to cross one tile (100 ms per tick). Lower is faster. */
+  moveTicks: number
+  behavior: 'chase' | 'ambush' | 'patrol' | 'wander'
+  patrol?: MazePoint[]
+  shiny?: boolean
+  female?: boolean
+  spriteId?: string
+}
+export interface MazeCollectible extends MazePoint {
+  sprite: string
+}
+export interface MazePowerUp extends MazeCollectible {
+  effect: 'repel' | 'freeze' | 'speed'
+  durationTicks: number
+}
+export interface MazeChaseSettings {
+  /** Rectangular grid, # = blocked, . = floor. */
+  map: string[]
+  tilePaletteId: string
+  playerSpawn: MazePoint
+  initialDirection: MazeDirection
+  playerMoveTicks: number
+  lives: number
+  collision: 'life' | 'instant'
+  collectibles: MazeCollectible[]
+  powerUps: MazePowerUp[]
+  tunnels?: { a: MazePoint; b: MazePoint }[]
+  enemies: MazeEnemy[]
+  objective: 'collect' | 'exit' | 'survive'
+  requiredCollectibles: number
+  exit?: MazePoint
+  hudSprite: string
+}
+export interface MazeChaseGameConfig extends BaseGameConfig {
+  gameType: 'maze-chase'
+  settings: { timeLimit: number; mazeChase: MazeChaseSettings }
+}
