@@ -28,7 +28,7 @@ test('mobile Gem Chase plays a full verified round with a compact icon-only HUD'
   await page.getByRole('button', { name: 'Test Gem Chase', exact: true }).click()
   const board = page.locator('[data-maze-tick]')
   await expect(board).toBeVisible()
-  await expect(board.locator('[data-grid-wall-kind="corner"]')).toHaveCount(4)
+  await expect(board.locator('[data-maze-terrain]')).toHaveAttribute('data-wall-corners', '4')
   await expect(page.getByLabel('Gems collected')).toHaveText('0 / 14')
   await expect(page.getByLabel('Lives', { exact: true })).toHaveText('2')
   await expect(board.locator('[data-maze-exit]')).toHaveAttribute('data-maze-exit', 'locked')

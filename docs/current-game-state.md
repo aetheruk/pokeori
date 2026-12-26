@@ -3965,3 +3965,7 @@ All nine grid tile palettes now include coordinated side and corner sprites, wit
 ### Gem Chase Endless (v0.69.207)
 
 Kanto → Test adds Gem Chase (Endless): eight initial gems, deterministic replacements every 0.5 seconds after pickup, two lives, no ladder or countdown, verified personal high scores. Optional target-score variants auto-complete at the target; existing Gem Chase remains the 14-gem exit challenge.
+
+### v0.69.208 — Maze Chase wall rendering
+
+The background terrain is composed at native sprite resolution before responsive scaling, preventing seams between the rotated wall tiles on high-DPI mobile screens. The map, encounters, controls and progression are unchanged.
