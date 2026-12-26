@@ -40,6 +40,7 @@ import {
   type GenericResult,
 } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
+import { ItemSprite } from '@/components/ui/item-sprite'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
@@ -586,17 +587,20 @@ function BuildRecap({ summary, level, baseMove, player }: {
         <b>Lv. {level}</b>
       </div>
       <div className={styles.recapMoves}>
-        <div className={styles.recapAttack}><Swords size={17} /><span>{summary.primary.length ? summary.primary.map(path => path.name).join(' + ') : baseMove}</span></div>
+        <div className={styles.recapAttack} data-survival-recap-primary>
+          <ItemSprite itemId={`tm-${player.types[0]}`} alt="" width={22} height={22} className={styles.recapTm} />
+          <span>{summary.primary.length ? summary.primary.map(path => path.name).join(' + ') : baseMove}</span>
+        </div>
         {summary.auxiliary.map(move => (
-          <div className={styles.recapMove} key={move.id}>
-            <EvolutionIcon type={move.type} pattern={move.pattern} />
+          <div className={styles.recapMove} key={move.id} data-survival-recap-auxiliary={move.type}>
+            <ItemSprite itemId={`tm-${move.type}`} alt="" width={22} height={22} className={styles.recapTm} />
             <span>{move.name}</span><b>{move.rank}/{move.maxRank}</b>
           </div>
         ))}
       </div>
       {(summary.transformations.length > 0 || synergies.length > 0) && (
         <div className={styles.recapTransformations}>{[...summary.transformations, ...synergies.map(perk => ({ ...perk, description: V3_UPGRADES[perk.id as keyof typeof V3_UPGRADES].description }))].map(perk => (
-          <div key={perk.id}><Sparkles size={13}/><span><b>{perk.name}</b><small>{perk.description}</small></span></div>
+          <div key={perk.id}><span><b>{perk.name}</b><small>{perk.description}</small></span></div>
         ))}</div>
       )}
       {regular.length > 0 && (
