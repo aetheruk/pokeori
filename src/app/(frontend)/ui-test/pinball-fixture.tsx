@@ -15,6 +15,7 @@ import {
   type PinballInput,
   type PinballProof,
 } from '@/utilities/research/pinball'
+import { getItemById } from '@/data/items'
 import type { RequirementData } from '@/utilities/requirements'
 
 export function PinballFixture({
@@ -41,22 +42,14 @@ export function PinballFixture({
   const [savedProof, setSavedProof] = useState<unknown>(undefined)
   const actions = useMemo(() => {
     let startTime = Date.now(),
-      seed = demo ? 0 : 42
-    let round = createPinballRound(
-      encounter.settings.pinball,
-      encounter.settings.timeLimit,
-      seed,
-    )
+      seed = demo || quick ? 0 : 42
+    let round = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit, seed)
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
           startTime = Date.now()
           seed++
-          round = createPinballRound(
-            encounter.settings.pinball,
-            encounter.settings.timeLimit,
-            seed,
-          )
+          round = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit, seed)
         }
         if (demo && !reset) {
           // A legal control replay, not injected ball positions, makes the
@@ -72,12 +65,8 @@ export function PinballFixture({
               else charge = 0
             } else charge = 0
             for (const b of s.balls) {
-              if (b.mode !== 'free' || b.vy < 0 || b.y < 520 || b.y > 575)
-                continue
-              const x =
-                b.x +
-                b.vx *
-                  Math.max(0, Math.min(0.14, (553 - b.y) / Math.max(70, b.vy)))
+              if (b.mode !== 'free' || b.vy < 0 || b.y < 520 || b.y > 575) continue
+              const x = b.x + b.vx * Math.max(0, Math.min(0.14, (553 - b.y) / Math.max(70, b.vy)))
               if (x > 72 && x < 255) next |= x < 163 ? 1 : 2
             }
             if (next !== mask) {
@@ -94,10 +83,7 @@ export function PinballFixture({
             tick: s.tick,
             inputs,
           }
-          sessionStorage.setItem(
-            'pinball:ui-test:' + encounter.id,
-            JSON.stringify(proof),
-          )
+          sessionStorage.setItem('pinball:ui-test:' + encounter.id, JSON.stringify(proof))
         }
         return {
           success: true,
@@ -116,29 +102,28 @@ export function PinballFixture({
         _drawing?: string,
         proof?: unknown,
       ) => {
-        const result = getVerifiedPinballResult(
-          round,
-          startTime,
-          Date.now(),
-          proof,
-          success,
-        )
+        const result = getVerifiedPinballResult(round, startTime, Date.now(), proof, success)
         setSavedProof(proof)
-        setVerified(
-          result
-            ? `Verified ${result.status}: ${result.score}`
-            : 'Invalid result',
-        )
+        setVerified(result ? `Verified ${result.status}: ${result.score}` : 'Invalid result')
         return {
           success: Boolean(result),
           activitySuccess: Boolean(result) && success,
           finalScore: result?.score,
-          summary: {},
+          summary: {
+            items:
+              result?.bubbleRewards
+                .filter((r) => r.type === 'item')
+                .map((r) => ({
+                  id: String(r.targetId),
+                  name: getItemById(String(r.targetId))?.name ?? String(r.targetId),
+                  quantity: typeof r.quantity === 'number' ? r.quantity : 1,
+                })) ?? [],
+          },
           ...(!result ? { error: 'Invalid replay' } : {}),
         }
       },
     }
-  }, [encounter, demo])
+  }, [encounter, demo, quick])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider

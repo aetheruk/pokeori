@@ -10,6 +10,7 @@ export const PINBALL_TICK_MS = 1000 / PINBALL_HZ
 export const PINBALL_WIDTH = 360
 export const PINBALL_HEIGHT = 640
 export const PINBALL_RADIUS = 7
+export const PINBALL_BUBBLE_RADIUS = 17
 export const PINBALL_INPUT = { left: 1, right: 2, plunger: 4 } as const
 const DT = 1 / PINBALL_HZ
 const MAX_SPEED = 1120
@@ -50,6 +51,13 @@ export interface PinballPulse extends PinballPoint {
   until: number
   points: number
 }
+export interface PinballBubble extends PinballPoint {
+  id: string
+  ruleIndex: number
+  slotIndex: number
+  until: number
+  spawnedAt: number
+}
 export interface PinballState {
   tick: number
   score: number
@@ -86,10 +94,11 @@ export interface PinballState {
   skillLane: number
   hits: number
   nextBallAt: number
+  bubbles: PinballBubble[]
+  bubbleCollections: Record<string, number>
 }
 
-const clamp = (x: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, x))
+const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x))
 const round = (x: number) => Math.round(x * 10_000) / 10_000
 const length = (x: number, y: number) => Math.hypot(x, y)
 const rest = [0.44, Math.PI - 0.44] as const
@@ -159,9 +168,7 @@ export function validatePinballSettings(s: PinballSettings, timeLimit: number) {
     return false
   const point = (p: PinballPoint) => validPoint(p)
   if (
-    !s.rails.every(
-      (r) => point(r.a) && point(r.b) && r.radius >= 2 && r.radius <= 12,
-    ) ||
+    !s.rails.every((r) => point(r.a) && point(r.b) && r.radius >= 2 && r.radius <= 12) ||
     !s.bumpers.every((b) => point(b) && b.radius >= 15 && b.radius <= 40) ||
     !s.targets.every((t) => point(t) && t.radius >= 7 && t.radius <= 16) ||
     !s.lanes.every((t) => point(t) && t.radius >= 10 && t.radius <= 24) ||
@@ -191,30 +198,73 @@ export function validatePinballSettings(s: PinballSettings, timeLimit: number) {
   for (const list of [s.bumpers, s.targets, s.lanes, s.ramps]) {
     if (
       new Set(list.map((x) => x.id)).size !== list.length ||
-      !list.every(
-        (x) => Number.isInteger(x.points) && x.points > 0 && x.points <= 10_000,
-      )
+      !list.every((x) => Number.isInteger(x.points) && x.points > 0 && x.points <= 10_000)
     )
       return false
   }
   if (
     s.flippers.left.x >= s.flippers.right.x ||
     s.flippers.right.x - s.flippers.left.x < 90 ||
-    new Set(s.evolutionPool.map((p) => p.base)).size !==
-      s.evolutionPool.length ||
-    s.evolutionPool.some(
-      (p) => !s.capturePool.includes(p.base) || p.base === p.evolved,
-    )
+    new Set(s.evolutionPool.map((p) => p.base)).size !== s.evolutionPool.length ||
+    s.evolutionPool.some((p) => !s.capturePool.includes(p.base) || p.base === p.evolved)
   )
     return false
+  if (s.bubbles) {
+    const { slots, rewards } = s.bubbles
+    const clearance = (p: PinballPoint, r: PinballRail) => {
+      const dx = r.b.x - r.a.x,
+        dy = r.b.y - r.a.y
+      const d = dx * dx + dy * dy
+      const t = d ? clamp(((p.x - r.a.x) * dx + (p.y - r.a.y) * dy) / d, 0, 1) : 0
+      return length(p.x - r.a.x - t * dx, p.y - r.a.y - t * dy)
+    }
+    if (
+      !Array.isArray(slots) ||
+      slots.length < 1 ||
+      slots.length > 12 ||
+      !Array.isArray(rewards) ||
+      rewards.length < 1 ||
+      rewards.length > 12 ||
+      !slots.every((p) => point(p) && p.x >= 30 && p.x <= 296 && p.y >= 88 && p.y <= 480) ||
+      slots.some(
+        (p, i) =>
+          slots
+            .slice(i + 1)
+            .some((q) => length(p.x - q.x, p.y - q.y) < 2 * PINBALL_BUBBLE_RADIUS) ||
+          s.rails.some((r) => clearance(p, r) < r.radius + PINBALL_BUBBLE_RADIUS) ||
+          [...s.bumpers, ...s.targets, ...s.lanes].some(
+            (b) => length(p.x - b.x, p.y - b.y) < b.radius + PINBALL_BUBBLE_RADIUS,
+          ),
+      ) ||
+      new Set(rewards.map((r) => r.id)).size !== rewards.length ||
+      rewards.some(
+        (r) =>
+          !r.id ||
+          !Number.isInteger(r.score) ||
+          r.score < 1 ||
+          r.score > MAX_SCORE ||
+          !['target', 'every'].includes(r.dropRule) ||
+          (r.dropRule === 'every' && r.score < 100) ||
+          !Number.isFinite(r.dropChance) ||
+          r.dropChance < 0 ||
+          r.dropChance > 100 ||
+          !Number.isFinite(r.timeLimit) ||
+          r.timeLimit < 0.5 ||
+          r.timeLimit > 60 ||
+          !r.iconItemId ||
+          !r.reward ||
+          !r.reward.type ||
+          (r.reward.dropChance !== undefined && r.reward.dropChance !== 100),
+      )
+    )
+      return false
+  }
   return (
     [s.catchBonus, s.evolutionBonus, s.jackpot].every(
       (n) => Number.isInteger(n) && n > 0 && n <= 100_000,
     ) &&
     (s.targetScore === undefined ||
-      (Number.isInteger(s.targetScore) &&
-        s.targetScore > 0 &&
-        s.targetScore <= MAX_SCORE))
+      (Number.isInteger(s.targetScore) && s.targetScore > 0 && s.targetScore <= MAX_SCORE))
   )
 }
 export function createPinballRound(
@@ -222,8 +272,7 @@ export function createPinballRound(
   timeLimit: number,
   seed: number,
 ): PinballRound {
-  if (!validatePinballSettings(settings, timeLimit))
-    throw new Error('Invalid pinball table')
+  if (!validatePinballSettings(settings, timeLimit)) throw new Error('Invalid pinball table')
   return {
     kind: 'pinball',
     version: 1,
@@ -232,11 +281,7 @@ export function createPinballRound(
     timeLimit,
   }
 }
-function currentEncounter(
-  settings: PinballSettings,
-  seed: number,
-  index: number,
-) {
+function currentEncounter(settings: PinballSettings, seed: number, index: number) {
   return settings.capturePool[
     ((seed % settings.capturePool.length) + index) % settings.capturePool.length
   ]!
@@ -294,6 +339,8 @@ export function createPinballState(roundData: PinballRound): PinballState {
     skillLane: roundData.seed % s.lanes.length,
     hits: 0,
     nextBallAt: 0,
+    bubbles: [],
+    bubbleCollections: {},
   }
   state.balls.push(readyBall(state, s))
   return state
@@ -305,9 +352,7 @@ export function flipperTip(f: PinballFlipper, angle: number): PinballPoint {
   }
 }
 function approach(current: number, goal: number, delta: number) {
-  return current < goal
-    ? Math.min(goal, current + delta)
-    : Math.max(goal, current - delta)
+  return current < goal ? Math.min(goal, current + delta) : Math.max(goal, current - delta)
 }
 function notice(s: PinballState, text: string, seconds = 2.4) {
   s.notice = text
@@ -371,9 +416,7 @@ function capsule(
   const dx = b.x - a.x,
     dy = b.y - a.y
   const denom = dx * dx + dy * dy
-  const t = denom
-    ? clamp(((ball.x - a.x) * dx + (ball.y - a.y) * dy) / denom, 0, 1)
-    : 0
+  const t = denom ? clamp(((ball.x - a.x) * dx + (ball.y - a.y) * dy) / denom, 0, 1) : 0
   const cx = a.x + t * dx,
     cy = a.y + t * dy
   let nx = ball.x - cx,
@@ -411,19 +454,8 @@ function boost(ball: PinballBall, p: PinballPoint, speed: number) {
   ball.vx += (dx / d) * add
   ball.vy += (dy / d) * add
 }
-function railContact(
-  ball: PinballBall,
-  r: PinballRail,
-  s: PinballState,
-  i: number,
-) {
-  const hit = capsule(
-    ball,
-    r.a,
-    r.b,
-    r.radius,
-    r.kind === 'sling' ? 0.92 : 0.76,
-  )
+function railContact(ball: PinballBall, r: PinballRail, s: PinballState, i: number) {
+  const hit = capsule(ball, r.a, r.b, r.radius, r.kind === 'sling' ? 0.92 : 0.76)
   if (r.kind === 'sling' && hit.impulse > 65 && ball.cooldown === 0) {
     const centre = { x: (r.a.x + r.b.x) / 2, y: (r.a.y + r.b.y) / 2 }
     boost(ball, centre, 365)
@@ -434,14 +466,10 @@ function railContact(
 function completeTargets(s: PinballState, settings: PinballSettings) {
   if (s.targets.length === settings.targets.length && !s.catchReady) {
     s.catchReady = true
-    notice(s, 'CATCH READY • shoot a loop', 4)
+    notice(s, 'CATCH READY', 2)
   }
 }
-function spawnMultiball(
-  s: PinballState,
-  ball: PinballBall,
-  settings: PinballSettings,
-) {
+function spawnMultiball(s: PinballState, ball: PinballBall, settings: PinballSettings) {
   if (s.multiball) return
   s.multiball = true
   s.lock = 0
@@ -468,7 +496,7 @@ function spawnMultiball(
     })
   }
   pulse(s, 'multiball', ball, 0)
-  notice(s, 'MULTIBALL • jackpot loops!', 4)
+  notice(s, 'MULTIBALL!', 2)
 }
 function rampComplete(
   s: PinballState,
@@ -492,11 +520,7 @@ function rampComplete(
   if (s.catchReady) {
     const form = s.encounter
     const evolution = cfg.evolutionPool.find((p) => p.base === form)
-    if (
-      s.captured.includes(form) &&
-      evolution &&
-      !s.evolved.includes(evolution.evolved)
-    ) {
+    if (s.captured.includes(form) && evolution && !s.evolved.includes(evolution.evolved)) {
       s.evolved.push(evolution.evolved)
       award(s, 'evolution', ball, cfg.evolutionBonus, false)
       notice(s, 'EVOLUTION!', 3.5)
@@ -533,18 +557,13 @@ function freeBall(
   ball.x += ball.vx * DT
   ball.y += ball.vy * DT
   if (ball.cooldown > 0) ball.cooldown--
-  for (let i = 0; i < cfg.rails.length; i++)
-    railContact(ball, cfg.rails[i]!, state, i)
+  for (let i = 0; i < cfg.rails.length; i++) railContact(ball, cfg.rails[i]!, state, i)
   for (const [i, f] of [cfg.flippers.left, cfg.flippers.right].entries()) {
     const angle = state.angles[i]!,
       tip = flipperTip(f, angle)
     const hit = capsule(ball, f, tip, f.radius, 0.72, angular[i]!)
     // Only a powered upstroke adds a kick; holding a flipper catches/deflects.
-    if (
-      hit.impulse > 35 &&
-      (i === 0 ? angular[i]! < 0 : angular[i]! > 0) &&
-      ball.y < f.y + 10
-    ) {
+    if (hit.impulse > 35 && (i === 0 ? angular[i]! < 0 : angular[i]! > 0) && ball.y < f.y + 10) {
       ball.vy = Math.min(ball.vy, -430)
       pulse(state, i === 0 ? 'flipper-left' : 'flipper-right', ball, 0)
     }
@@ -572,10 +591,7 @@ function freeBall(
     }
   }
   for (const [i, l] of cfg.lanes.entries()) {
-    if (
-      length(ball.x - l.x, ball.y - l.y) < l.radius &&
-      !state.lanes.includes(l.id)
-    ) {
+    if (length(ball.x - l.x, ball.y - l.y) < l.radius && !state.lanes.includes(l.id)) {
       state.lanes.push(l.id)
       award(state, 'lane-' + l.id, l, l.points, false)
       if (state.skillShot && i === state.skillLane) {
@@ -611,8 +627,7 @@ function freeBall(
   }
   // Clear a trapped ball without awarding anything. A stationary cradle does
   // not count as stuck; releasing the flipper naturally lets it roll.
-  if (length(ball.vx, ball.vy) < 16 && (ball.y < 500 || !(state.input & 3)))
-    ball.stall++
+  if (length(ball.vx, ball.vy) < 16 && (ball.y < 500 || !(state.input & 3))) ball.stall++
   else ball.stall = 0
   if (ball.stall > PINBALL_HZ * 2) {
     const centre = (cfg.flippers.left.x + cfg.flippers.right.x) / 2
@@ -626,8 +641,78 @@ function freeBall(
   ball.vy = round(ball.vy)
 }
 
-/** Advance exactly one simulation tick. Mutates the local state. The same
- * function runs when recording user controls and when verifying on the server. */
+/** Stateless seeded rolls so replay, resume and multiball have identical drops.
+ * Separate lanes of randomness for chance and placement. */
+function bubbleRandom(seed: number, ruleIndex: number, occurrence: number, salt = 0) {
+  let n =
+    (seed ^ Math.imul(ruleIndex + 1, 0x9e3779b1) ^ Math.imul(occurrence, 0x85ebca6b) ^ salt) >>> 0
+  n = Math.imul(n ^ (n >>> 16), 0x7feb352d)
+  n = Math.imul(n ^ (n >>> 15), 0x846ca68b)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
+function collectBubbles(s: PinballState, cfg: PinballSettings, ball: PinballBall) {
+  if (!cfg.bubbles || ball.mode !== 'free') return
+  s.bubbles = s.bubbles.filter((b) => {
+    if (length(ball.x - b.x, ball.y - b.y) > PINBALL_RADIUS + PINBALL_BUBBLE_RADIUS) return true
+    const key = String(b.ruleIndex)
+    s.bubbleCollections[key] = (s.bubbleCollections[key] ?? 0) + 1
+    pulse(s, 'bubble-' + b.id, b, 0)
+    return false
+  })
+}
+function spawnBubbles(roundData: PinballRound, s: PinballState, previousScore: number) {
+  const config = roundData.rules.bubbles
+  if (!config || s.score <= previousScore) return
+  for (const [i, rule] of config.rewards.entries()) {
+    // Catch every crossed multiple, even if a jackpot skips over several.
+    const first = rule.dropRule === 'target' ? 1 : Math.floor(previousScore / rule.score) + 1
+    const last =
+      rule.dropRule === 'target'
+        ? previousScore < rule.score && s.score >= rule.score
+          ? 1
+          : 0
+        : Math.floor(s.score / rule.score)
+    if (rule.dropChance === 0 || first > last) continue
+    const slots = config.slots
+      .map((p, index) => ({ p, index }))
+      .filter(
+        ({ p, index }) =>
+          !s.bubbles.some((b) => b.slotIndex === index) &&
+          !s.balls.some(
+            (b) => length(b.x - p.x, b.y - p.y) < PINBALL_RADIUS + PINBALL_BUBBLE_RADIUS + 2,
+          ),
+      )
+    for (let occurrence = first; occurrence <= last; occurrence++) {
+      // No free slots: crossings still pass, never queue stale rewards.
+      if (!slots.length) break
+      if (bubbleRandom(roundData.seed, i, occurrence) * 100 >= rule.dropChance) continue
+      const { p, index } = slots.splice(
+        Math.floor(bubbleRandom(roundData.seed, i, occurrence, 0xa53a9e11) * slots.length),
+        1,
+      )[0]!
+      s.bubbles.push({
+        ...p,
+        id: i + '-' + occurrence,
+        ruleIndex: i,
+        slotIndex: index,
+        spawnedAt: s.tick,
+        until: s.tick + Math.round(rule.timeLimit * PINBALL_HZ),
+      })
+    }
+  }
+}
+/** Convert only replay-proven pops to guaranteed settlement rewards.
+ * Test encounters may exercise the bubble mechanic without granting loot. */
+export function getPinballBubbleRewards(roundData: PinballRound, s: PinballState) {
+  return (roundData.rules.bubbles?.rewards ?? []).flatMap((rule, i) =>
+    Array.from({ length: s.bubbleCollections[String(i)] ?? 0 }, () => ({
+      ...rule.reward,
+      dropChance: 100,
+      guaranteed: true,
+    })),
+  )
+}
+/** Advance exactly one simulation tick. Shared by recording and server replay. */
 export function stepPinball(
   roundData: PinballRound,
   s: PinballState,
@@ -636,7 +721,9 @@ export function stepPinball(
   if (s.status !== 'playing') return s
   const cfg = roundData.rules
   const prev = s.input
+  const previousScore = s.score
   s.tick++
+  s.bubbles = s.bubbles.filter((b) => b.until > s.tick)
   s.input = mask & 7
   s.pulses = s.pulses.filter((p) => p.until > s.tick)
   if (s.tick > s.comboUntil) s.combo = 0
@@ -644,9 +731,7 @@ export function stepPinball(
   for (let i = 0; i < 2; i++) {
     const old = s.angles[i]!,
       pressed = Boolean(mask & (1 << i))
-    s.angles[i] = round(
-      approach(old, pressed ? active[i]! : rest[i]!, DT * (pressed ? 18 : 11)),
-    )
+    s.angles[i] = round(approach(old, pressed ? active[i]! : rest[i]!, DT * (pressed ? 18 : 11)))
     angular[i] = (s.angles[i]! - old) / DT
   }
   const ready = s.balls.find((b) => b.mode === 'ready')
@@ -668,8 +753,7 @@ export function stepPinball(
   for (const b of [...s.balls]) {
     if (b.mode === 'ready') continue
     if (b.mode === 'shooter' || b.mode === 'ramp') {
-      const path =
-        b.mode === 'shooter' ? cfg.shooterPath : cfg.ramps[b.route!]!.path
+      const path = b.mode === 'shooter' ? cfg.shooterPath : cfg.ramps[b.route!]!.path
       b.travel += b.speed * DT
       const at = pathPosition(path, b.travel)
       Object.assign(b, at.point)
@@ -680,8 +764,7 @@ export function stepPinball(
         b.cooldown = 12
         b.stall = 0
         if (isRamp) {
-          b.vx =
-            b.x > (cfg.flippers.left.x + cfg.flippers.right.x) / 2 ? -24 : 24
+          b.vx = b.x > (cfg.flippers.left.x + cfg.flippers.right.x) / 2 ? -24 : 24
           b.vy = 190
           rampComplete(s, b, roundData, idx!)
         } else {
@@ -690,7 +773,10 @@ export function stepPinball(
           b.vy = 230 - b.launchPower * 310
         }
       }
-    } else freeBall(b, s, roundData, angular)
+    } else {
+      freeBall(b, s, roundData, angular)
+      collectBubbles(s, cfg, b)
+    }
   }
   if (s.multiball) {
     for (let i = 0; i < s.balls.length; i++)
@@ -720,10 +806,7 @@ export function stepPinball(
       }
   }
   const free = s.balls.filter(
-    (b) =>
-      b.y < PINBALL_HEIGHT + PINBALL_RADIUS &&
-      b.x >= -15 &&
-      b.x <= PINBALL_WIDTH + 15,
+    (b) => b.y < PINBALL_HEIGHT + PINBALL_RADIUS && b.x >= -15 && b.x <= PINBALL_WIDTH + 15,
   )
   if (free.length !== s.balls.length) {
     const drained = s.balls.length - free.length
@@ -774,8 +857,8 @@ export function stepPinball(
     s.charge = 0
     s.saveUntil = 0
   }
-  if (cfg.targetScore !== undefined && s.score >= cfg.targetScore)
-    s.status = 'won'
+  spawnBubbles(roundData, s, previousScore)
+  if (cfg.targetScore !== undefined && s.score >= cfg.targetScore) s.status = 'won'
   else if (s.ballsLeft <= 0 || s.tick >= roundData.timeLimit * PINBALL_HZ)
     s.status = cfg.targetScore === undefined && s.score > 0 ? 'won' : 'lost'
   return s
@@ -847,15 +930,10 @@ export function getVerifiedPinballResult(
   success: boolean,
 ) {
   const p = proof as PinballProof | undefined
-  if (
-    !p ||
-    typeof p.tick !== 'number' ||
-    p.tick * PINBALL_TICK_MS > now - startTime + 500
-  )
+  if (!p || typeof p.tick !== 'number' || p.tick * PINBALL_TICK_MS > now - startTime + 500)
     return null
   const s = replayPinball(roundData, startTime, proof)
-  if (!s || s.status === 'playing' || (s.status === 'won') !== success)
-    return null
+  if (!s || s.status === 'playing' || (s.status === 'won') !== success) return null
   return {
     score: s.score,
     status: s.status,
@@ -863,5 +941,7 @@ export function getVerifiedPinballResult(
     evolved: s.evolved.length,
     ramps: s.rampShots,
     jackpots: s.jackpots,
+    bubbleRewards: getPinballBubbleRewards(roundData, s),
+    bubblesCollected: Object.values(s.bubbleCollections).reduce((a, b) => a + b, 0),
   }
 }

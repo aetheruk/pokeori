@@ -1,6 +1,9 @@
-import type { BaseGameConfig, VerifiedScoreRewards } from '../shared'
+import type { BaseGameConfig, VerifiedScoreRewards, LocationReward } from '../shared'
 
-export interface PinballPoint { x: number; y: number }
+export interface PinballPoint {
+  x: number
+  y: number
+}
 export interface PinballRail {
   a: PinballPoint
   b: PinballPoint
@@ -38,6 +41,18 @@ export interface PinballFlipper extends PinballPoint {
   length: number
   radius: number
 }
+/** Score thresholds are measured across the whole run, not per ball. */
+export interface PinballBubbleReward {
+  id: string
+  score: number
+  dropRule: 'target' | 'every'
+  /** Percentage (0–100), rolled once per crossed threshold. */
+  dropChance: number
+  timeLimit: number
+  /** Existing item sprite used inside the bubble. */
+  iconItemId: string
+  reward: LocationReward
+}
 export interface PinballSettings {
   /** Coordinates are in a shared 360 x 640 logical table. */
   name: string
@@ -64,6 +79,8 @@ export interface PinballSettings {
   jackpot: number
   /** Win on a score threshold; omit for a normal arcade run. */
   targetScore?: number
+  /** Optional non-solid, lower-playfield collectibles. Author clear spawn points. */
+  bubbles?: { slots: PinballPoint[]; rewards: PinballBubbleReward[] }
 }
 export interface PinballGameConfig extends BaseGameConfig {
   gameType: 'pinball'

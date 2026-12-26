@@ -19,20 +19,14 @@ import {
 } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
+import { getItemSpriteUrl, getItemSpriteFilter, getItemHueRotate } from '@/data/items/utils'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
-import {
-  completeGame,
-  startGame,
-} from '@/utilities/games/client-action-recovery'
+import { completeGame, startGame } from '@/utilities/games/client-action-recovery'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
-import type {
-  PinballGameConfig,
-  PinballPoint,
-  PinballSettings,
-} from '@/data/games/pinball/types'
+import type { PinballGameConfig, PinballPoint, PinballSettings } from '@/data/games/pinball/types'
 import {
   createPinballState,
   flipperTip,
@@ -41,6 +35,7 @@ import {
   PINBALL_HZ,
   PINBALL_TICK_MS,
   PINBALL_RADIUS,
+  PINBALL_BUBBLE_RADIUS,
   PINBALL_INPUT,
   type PinballRound,
   type PinballState,
@@ -59,12 +54,7 @@ const pathD = (points: PinballPoint[]) =>
   points.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')
 const formName = (id: string) => getPokemonForm(id)?.name ?? 'Pokémon'
 
-function BallMark({
-  x,
-  y,
-  r,
-  lit = false,
-}: PinballPoint & { r: number; lit?: boolean }) {
+function BallMark({ x, y, r, lit = false }: PinballPoint & { r: number; lit?: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle
@@ -74,21 +64,14 @@ function BallMark({
         strokeWidth="1.4"
       />
       <circle r={r} fill={lit ? '#f8f1c8' : '#d4d1bc'} />
-      <path
-        d={`M ${-r} 0 A ${r} ${r} 0 0 1 ${r} 0 Z`}
-        fill={lit ? '#ff715e' : '#8b514d'}
-      />
+      <path d={`M ${-r} 0 A ${r} ${r} 0 0 1 ${r} 0 Z`} fill={lit ? '#ff715e' : '#8b514d'} />
       <path d={`M ${-r} 0 H ${r}`} stroke="#263732" strokeWidth="2" />
       <circle r={r * 0.29} fill="#ecebd5" stroke="#263732" strokeWidth="1.4" />
     </g>
   )
 }
 
-const StaticTable = memo(function StaticTable({
-  cfg,
-}: {
-  cfg: PinballSettings
-}) {
+const StaticTable = memo(function StaticTable({ cfg }: { cfg: PinballSettings }) {
   const { palette: c } = cfg
   return (
     <g>
@@ -125,12 +108,7 @@ const StaticTable = memo(function StaticTable({
           <stop offset=".38" stopColor="#d6d9bc" />
           <stop offset="1" stopColor="#a4ad96" />
         </linearGradient>
-        <pattern
-          id="pinGrain"
-          width="18"
-          height="18"
-          patternUnits="userSpaceOnUse"
-        >
+        <pattern id="pinGrain" width="18" height="18" patternUnits="userSpaceOnUse">
           <path
             d="M0 0H18M0 18H18M0 0V18"
             fill="none"
@@ -159,10 +137,7 @@ const StaticTable = memo(function StaticTable({
         stroke={c.trim}
         strokeWidth="3"
       />
-      <path
-        d="M12 640V80L34 38 80 15H246L292 38 314 80V640Z"
-        fill="url(#pinGrain)"
-      />
+      <path d="M12 640V80L34 38 80 15H246L292 38 314 80V640Z" fill="url(#pinGrain)" />
       {/* Leaf inlay and the stylised Poké Ball at the centre of the playfield. */}
       <g opacity=".16" stroke={c.highlight} fill="none">
         {[
@@ -278,49 +253,22 @@ const StaticTable = memo(function StaticTable({
             strokeWidth={rail.radius}
             strokeLinecap="round"
           />
-          {rail.kind === 'post' && (
-            <circle cx={rail.a.x} cy={rail.a.y} r={3} fill="#e4efc9" />
-          )}
+          {rail.kind === 'post' && <circle cx={rail.a.x} cy={rail.a.y} r={3} fill="#e4efc9" />}
         </g>
       ))}
       <path d="M21 622H305" stroke="#0c1819" strokeWidth="18" />
-      <path
-        d="M21 617H305"
-        stroke="#69827a"
-        strokeWidth="1.5"
-        strokeDasharray="3 4"
-      />
-      <text
-        x="163"
-        y="624"
-        fill="#aabdb2"
-        textAnchor="middle"
-        fontSize="9"
-        fontWeight="700"
-        letterSpacing="2"
-      >
-        DRAIN
-      </text>
+      <path d="M21 617H305" stroke="#69827a" strokeWidth="1.5" strokeDasharray="3 4" />
       <path d="M327 599V621M341 599V621" stroke="#cbb787" strokeWidth="2" />
     </g>
   )
 })
 function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
   const current = state.captured.includes(state.encounter)
-    ? (cfg.evolutionPool.find((p) => p.base === state.encounter)?.evolved ??
-      state.encounter)
+    ? (cfg.evolutionPool.find((p) => p.base === state.encounter)?.evolved ?? state.encounter)
     : state.encounter
   const hot = (id: string) => state.pulses.some((p) => p.id === id)
   const activeNotice =
-    state.noticeUntil > state.tick
-      ? state.notice
-      : state.balls.some((b) => b.mode === 'ready')
-        ? 'HOLD TO LAUNCH'
-        : state.multiball
-          ? 'MULTIBALL'
-          : state.catchReady
-            ? 'CATCH READY'
-            : ''
+    state.noticeUntil > state.tick ? state.notice : state.combo > 1 ? `×${state.combo} COMBO` : ''
   return (
     <svg
       className={styles.table}
@@ -333,8 +281,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
       {cfg.lanes.map((l, i) => {
         const lit = state.lanes.includes(l.id)
         const skill =
-          state.skillLane === i &&
-          (state.skillShot || state.balls.some((b) => b.mode === 'ready'))
+          state.skillLane === i && (state.skillShot || state.balls.some((b) => b.mode === 'ready'))
         return (
           <g key={l.id} data-pinball-lane={i} data-lit={lit}>
             <rect
@@ -363,12 +310,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
             data-lit={flash}
             transform={`translate(${b.x} ${b.y})`}
           >
-            <circle
-              r={b.radius + 4}
-              fill="#0b2727"
-              stroke="#bdc89c"
-              strokeWidth="1"
-            />
+            <circle r={b.radius + 4} fill="#0b2727" stroke="#bdc89c" strokeWidth="1" />
             {flash && <circle r={b.radius + 9} fill={b.color} opacity=".34" />}
             <circle
               r={b.radius}
@@ -376,12 +318,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
               stroke="#263a33"
               strokeWidth="3"
             />
-            <circle
-              r={b.radius - 6}
-              fill="url(#pinBumperCap)"
-              stroke="#566150"
-              strokeWidth="1.5"
-            />
+            <circle r={b.radius - 6} fill="url(#pinBumperCap)" stroke="#566150" strokeWidth="1.5" />
             {[0, 120, 240].map((angle) => (
               <circle
                 key={angle}
@@ -412,17 +349,8 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
         )
       })}
       {cfg.targets.map((t) => (
-        <g
-          key={t.id}
-          data-pinball-target={t.id}
-          data-lit={state.targets.includes(t.id)}
-        >
-          <BallMark
-            x={t.x}
-            y={t.y}
-            r={t.radius}
-            lit={state.targets.includes(t.id)}
-          />
+        <g key={t.id} data-pinball-target={t.id} data-lit={state.targets.includes(t.id)}>
+          <BallMark x={t.x} y={t.y} r={t.radius} lit={state.targets.includes(t.id)} />
           {hot('target-' + t.id) && (
             <circle
               cx={t.x}
@@ -458,16 +386,6 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <text
-              x={p.x}
-              y={p.y + 20}
-              textAnchor="middle"
-              fontSize="8"
-              fill="#e3e8c5"
-              fontWeight="700"
-            >
-              LOOP
-            </text>
           </g>
         )
       })}
@@ -515,14 +433,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
           height="100"
           className={styles.pokemon}
         />
-        <text
-          x="0"
-          y="24"
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="800"
-          fill="#f4f0cc"
-        >
+        <text x="0" y="24" textAnchor="middle" fontSize="10" fontWeight="800" fill="#f4f0cc">
           {formName(current).toUpperCase()}
         </text>
         <text
@@ -534,9 +445,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
           letterSpacing=".7"
           fill={state.catchReady ? '#ddffac' : '#b2c2a9'}
         >
-          {state.catchReady
-            ? 'SHOOT A LOOP'
-            : `${state.targets.length}/${cfg.targets.length} TARGETS`}
+          {state.catchReady ? 'READY' : `${state.targets.length}/${cfg.targets.length}`}
         </text>
       </g>
       <g transform="translate(163 465)" opacity={state.multiball ? 1 : 0.94}>
@@ -562,42 +471,34 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
             strokeWidth="1"
           />
         ))}
-        <text
-          x="0"
-          y="23"
-          textAnchor="middle"
-          fontSize="10"
-          fontWeight="800"
-          fill="#f7ecc2"
-        >
+        <text x="0" y="23" textAnchor="middle" fontSize="10" fontWeight="800" fill="#f7ecc2">
           ×{state.multiplier} BONUS
         </text>
       </g>
-      <g transform="translate(163 516)">
-        <rect
-          x="-72"
-          y="-10"
-          width="144"
-          height="20"
-          rx="6"
-          fill="#0a2020"
-          stroke="#537469"
-          strokeWidth="1"
-        />
-        <text
-          x="0"
-          y="3"
-          textAnchor="middle"
-          fontSize="9"
-          fontWeight="800"
-          fill={state.multiball || state.catchReady ? '#d5ffad' : '#e5dcc2'}
-        >
-          {activeNotice ||
-            (state.combo > 1
-              ? `COMBO ×${state.combo}`
-              : cfg.name.toUpperCase())}
-        </text>
-      </g>
+      {activeNotice && (
+        <g transform="translate(163 516)">
+          <rect
+            x="-72"
+            y="-10"
+            width="144"
+            height="20"
+            rx="6"
+            fill="#0a2020"
+            stroke="#537469"
+            strokeWidth="1"
+          />
+          <text
+            x="0"
+            y="3"
+            textAnchor="middle"
+            fontSize="9"
+            fontWeight="800"
+            fill={state.multiball || state.catchReady ? '#d5ffad' : '#e5dcc2'}
+          >
+            {activeNotice}
+          </text>
+        </g>
+      )}
       {[cfg.flippers.left, cfg.flippers.right].map((f, i) => {
         const end = flipperTip(f, state.angles[i]!)
         const pressed = Boolean(state.input & (1 << i))
@@ -656,12 +557,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
           fill="#e4c78c"
           stroke="#3f4e41"
         />
-        <path
-          d="M-6 10L6 15L-6 20L6 25L-6 30"
-          fill="none"
-          stroke="#a6bab0"
-          strokeWidth="2"
-        />
+        <path d="M-6 10L6 15L-6 20L6 25L-6 30" fill="none" stroke="#a6bab0" strokeWidth="2" />
         {state.charge > 0 && (
           <rect
             x="-7"
@@ -689,6 +585,88 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
             strokeLinejoin="round"
           />
         ))}
+      {state.bubbles.map((b) => {
+        const rule = cfg.bubbles?.rewards[b.ruleIndex]
+        if (!rule) return null
+        const remaining = Math.max(0, (b.until - state.tick) / (b.until - b.spawnedAt))
+        const radius = PINBALL_BUBBLE_RADIUS
+        const filter =
+          getItemSpriteFilter(rule.iconItemId) ??
+          (getItemHueRotate(rule.iconItemId)
+            ? `hue-rotate(${getItemHueRotate(rule.iconItemId)}deg)`
+            : undefined)
+        return (
+          <g
+            key={b.id}
+            data-pinball-bubble={b.id}
+            data-remaining={b.until - state.tick}
+            transform={`translate(${b.x} ${b.y})`}
+            pointerEvents="none"
+          >
+            <circle r={radius + 3} fill="#b5eafa" opacity={remaining < 0.2 ? 0.13 : 0.23} />
+            <circle
+              r={radius}
+              fill="#e9f9ff"
+              fillOpacity=".73"
+              stroke="#e2faff"
+              strokeWidth="1.5"
+            />
+            <circle
+              r={radius + 1.5}
+              fill="none"
+              stroke="#8cddf0"
+              strokeWidth="2.4"
+              strokeDasharray={`${2 * Math.PI * (radius + 1.5) * remaining} ${2 * Math.PI * (radius + 1.5)}`}
+              transform="rotate(-90)"
+            />
+            <image
+              href={getItemSpriteUrl(rule.iconItemId)}
+              x="-13"
+              y="-13"
+              width="26"
+              height="26"
+              style={{ filter }}
+            />
+            <path
+              d="M-11 -5Q-11 -12 -4 -12"
+              stroke="white"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              fill="none"
+              opacity=".9"
+            />
+          </g>
+        )
+      })}
+      {state.pulses
+        .filter((p) => p.id.startsWith('bubble-'))
+        .map((p) => {
+          const age = 1 - (p.until - state.tick) / 38
+          return (
+            <g
+              key={p.id}
+              transform={`translate(${p.x} ${p.y})`}
+              opacity={1 - age}
+              pointerEvents="none"
+            >
+              <circle
+                r={PINBALL_BUBBLE_RADIUS + age * 20}
+                fill="none"
+                stroke="#e4fcff"
+                strokeWidth="2"
+              />
+              {Array.from({ length: 6 }, (_, i) => (
+                <circle
+                  key={i}
+                  cx={Math.cos((i * Math.PI) / 3) * (12 + age * 25)}
+                  cy={Math.sin((i * Math.PI) / 3) * (12 + age * 25)}
+                  r={2.5 * (1 - age) + 0.5}
+                  fill="#dcf8ff"
+                />
+              ))}
+            </g>
+          )
+        })}
       {state.balls.map((ball) => (
         <g
           key={ball.id}
@@ -721,13 +699,7 @@ function Table({ cfg, state }: { cfg: PinballSettings; state: PinballState }) {
             stroke="#273f44"
             strokeWidth=".75"
           />
-          <circle
-            cx={ball.x - 2}
-            cy={ball.y - 2}
-            r="1.8"
-            fill="#fff"
-            opacity=".9"
-          />
+          <circle cx={ball.x - 2} cy={ball.y - 2} r="1.8" fill="#fff" opacity=".9" />
         </g>
       ))}
       {state.pulses
@@ -779,6 +751,8 @@ const snapshot = (s: PinballState): PinballState => ({
   angles: [...s.angles],
   balls: s.balls.map((b) => ({ ...b })),
   pulses: [...s.pulses],
+  bubbles: [...s.bubbles],
+  bubbleCollections: { ...s.bubbleCollections },
   lanes: [...s.lanes],
   targets: [...s.targets],
   captured: [...s.captured],
@@ -815,8 +789,7 @@ export function PinballGame({
   const storageKey = `pinball:${user?.id ?? 'guest'}:${encounter.id}`
   const best = Math.max(
     localBest,
-    gameData?.gameResults?.find((g) => g.gameId === encounter.id)?.highScore ??
-      0,
+    gameData?.gameResults?.find((g) => g.gameId === encounter.id)?.highScore ?? 0,
   )
   const cfg = round?.rules ?? encounter.settings.pinball,
     timeLimit = round?.timeLimit ?? encounter.settings.timeLimit
@@ -933,7 +906,7 @@ export function PinballGame({
       setLocalBest((b) => Math.max(b, finalScore))
       setResult({
         success: s.status === 'won' && response.activitySuccess !== false,
-        message: `${finalScore > best ? 'New personal best! · ' : ''}Score: ${finalScore.toLocaleString()} · ${s.captured.length} caught · ${s.evolved.length} evolved`,
+        message: `${finalScore > best ? 'New personal best! · ' : ''}Score: ${finalScore.toLocaleString()} · ${s.captured.length} caught · ${s.evolved.length} evolved${r.round.rules.bubbles ? ` · ${Object.values(s.bubbleCollections).reduce((a, b) => a + b, 0)} bubbles popped` : ''}`,
         rewards: response.summary,
         expeditionProgress: response.expeditionProgress,
       })
@@ -949,8 +922,7 @@ export function PinballGame({
     }
   }, [finish, encounter.id, clearControls, save, playSfx, best, storageKey])
   useEffect(() => {
-    if (state && state.status !== 'playing' && !result && !busy && !error)
-      void settle()
+    if (state && state.status !== 'playing' && !result && !busy && !error) void settle()
   }, [state, result, busy, error, settle])
   const press = useCallback(
     (key: string, mask: number) => {
@@ -1046,16 +1018,11 @@ export function PinballGame({
       }
       if (s.tick !== oldTick) {
         setState(snapshot(s))
-        if (
-          s.score > oldScore &&
-          (s.hits !== oldHits || s.rampShots !== oldRamp)
-        )
-          playSfx('good')
+        if (s.score > oldScore && (s.hits !== oldHits || s.rampShots !== oldRamp)) playSfx('good')
         if (s.ballsLeft < oldBalls) playSfx('bad')
         if (
           oldInput !== s.input ||
-          Math.floor(oldTick / PINBALL_HZ) !==
-            Math.floor(s.tick / PINBALL_HZ) ||
+          Math.floor(oldTick / PINBALL_HZ) !== Math.floor(s.tick / PINBALL_HZ) ||
           s.status !== 'playing'
         )
           save(s)
@@ -1069,25 +1036,18 @@ export function PinballGame({
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
   }, [running, busy, error, round, save, settle, playSfx])
-  const startPointer = (
-    e: ReactPointerEvent<HTMLButtonElement>,
-    mask: number,
-  ) => {
+  const startPointer = (e: ReactPointerEvent<HTMLButtonElement>, mask: number) => {
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     press('pointer-' + e.pointerId, mask)
   }
-  const endPointer = (e: ReactPointerEvent<HTMLButtonElement>) =>
-    release('pointer-' + e.pointerId)
+  const endPointer = (e: ReactPointerEvent<HTMLButtonElement>) => release('pointer-' + e.pointerId)
   const close = () => {
     void refreshUser(true, invalidates.current)
     router.push('/game/explore')
   }
   const ready = Boolean(state?.balls.some((b) => b.mode === 'ready'))
-  const caught = useMemo(
-    () => (state ? [...state.captured, ...state.evolved] : []),
-    [state],
-  )
+  const caught = useMemo(() => (state ? [...state.captured, ...state.evolved] : []), [state])
   if (!state && busy) return <GameLoadingState fullscreen />
   return (
     <main className={styles.main}>
@@ -1108,10 +1068,7 @@ export function PinballGame({
         </div>
         <GameTimer
           size="md"
-          timeLeft={Math.max(
-            0,
-            timeLimit - Math.floor((state?.tick ?? 0) / PINBALL_HZ),
-          )}
+          timeLeft={Math.max(0, timeLimit - Math.floor((state?.tick ?? 0) / PINBALL_HZ))}
           totalTime={timeLimit}
         />
       </header>
@@ -1122,6 +1079,10 @@ export function PinballGame({
           data-pinball-status={state?.status ?? 'loading'}
           data-pinball-score={state?.score ?? 0}
           data-pinball-multiball={Boolean(state?.multiball)}
+          data-pinball-bubbles-popped={Object.values(state?.bubbleCollections ?? {}).reduce(
+            (a, b) => a + b,
+            0,
+          )}
         >
           {state && <Table cfg={cfg} state={state} />}
         </div>
@@ -1148,12 +1109,7 @@ export function PinballGame({
           disabled={busy || Boolean(error) || state?.status !== 'playing'}
         >
           <svg viewBox="0 0 64 26" aria-hidden="true">
-            <path
-              d="M10 9L51 19"
-              stroke="currentColor"
-              strokeWidth="11"
-              strokeLinecap="round"
-            />
+            <path d="M10 9L51 19" stroke="currentColor" strokeWidth="11" strokeLinecap="round" />
             <circle cx="10" cy="9" r="3" fill="#c9ddcb" />
           </svg>
         </button>
@@ -1195,16 +1151,10 @@ export function PinballGame({
               onClick={() => (running ? pause() : setRunning(true))}
               disabled={busy || Boolean(error) || state?.status !== 'playing'}
             >
-              {running ? (
-                <Pause size={19} />
-              ) : (
-                <Play size={19} fill="currentColor" />
-              )}
+              {running ? <Pause size={19} /> : <Play size={19} fill="currentColor" />}
             </button>
           )}
-          <div className={styles.keyHint}>
-            {ready ? 'Hold & release' : running ? '' : 'Resume'}
-          </div>
+          <div className={styles.keyHint}>{ready ? 'Hold & release' : running ? '' : 'Resume'}</div>
         </div>
         <button
           type="button"
@@ -1227,20 +1177,14 @@ export function PinballGame({
           disabled={busy || Boolean(error) || state?.status !== 'playing'}
         >
           <svg viewBox="0 0 64 26" aria-hidden="true">
-            <path
-              d="M54 9L13 19"
-              stroke="currentColor"
-              strokeWidth="11"
-              strokeLinecap="round"
-            />
+            <path d="M54 9L13 19" stroke="currentColor" strokeWidth="11" strokeLinecap="round" />
             <circle cx="54" cy="9" r="3" fill="#c9ddcb" />
           </svg>
         </button>
       </div>
       <span className="sr-only">
-        Use left and right flippers, or Z and X. Hold and release Space to
-        launch. Shoot all three targets and a loop to catch Pokémon; two ramp
-        shots start multiball.
+        Use left and right flippers, or Z and X. Hold and release Space to launch. Shoot all three
+        targets and a loop to catch Pokémon; two ramp shots start multiball.
       </span>
       {error && (
         <div className={styles.error} role="alert">
@@ -1269,17 +1213,10 @@ export function PinballGame({
           onClose={close}
           additionalContent={
             caught.length > 0 ? (
-              <section
-                className={styles.collection}
-                aria-label="Table collection"
-              >
+              <section className={styles.collection} aria-label="Table collection">
                 {caught.map((id) => (
                   <div key={id}>
-                    <svg
-                      viewBox="0 0 100 100"
-                      role="img"
-                      aria-label={formName(id)}
-                    >
+                    <svg viewBox="0 0 100 100" role="img" aria-label={formName(id)}>
                       <image href={SPRITE(id)} width="100" height="100" />
                     </svg>
                   </div>
@@ -1289,11 +1226,7 @@ export function PinballGame({
           }
           secondaryAction={
             encounter.isEligibleForReplay ? (
-              <Button
-                className="w-full"
-                size="lg"
-                onClick={() => void initialize(true)}
-              >
+              <Button className="w-full" size="lg" onClick={() => void initialize(true)}>
                 Play Again
               </Button>
             ) : undefined

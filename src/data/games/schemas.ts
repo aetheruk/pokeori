@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getItemById } from '@/data/items'
 import { validatePinballSettings } from '@/utilities/research/pinball'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { validateSurvivalSettings } from '@/utilities/research/survival'
@@ -1765,6 +1766,18 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       gravity:z.number().min(300).max(900),rampLocks:z.number().int().min(1).max(5),multiballSaveSeconds:z.number().int().min(0).max(12),
       catchBonus:z.number().int().positive().max(100000),evolutionBonus:z.number().int().positive().max(100000),jackpot:z.number().int().positive().max(100000),
       targetScore:z.number().int().positive().max(100000000).optional(),
+      bubbles:z.object({
+        slots:z.array(pinballPoint).min(1).max(12),
+        rewards:z.array(z.object({
+          id:z.string().min(1).max(64),
+          score:z.number().int().positive().max(100000000),
+          dropRule:z.enum(['target','every']),
+          dropChance:z.number().min(0).max(100),
+          timeLimit:z.number().min(0.5).max(60),
+          iconItemId:z.string().refine(id=>Boolean(getItemById(id)),'Unknown bubble item sprite'),
+          reward:rewardSchema.refine(r=>r.type!=='item'||Boolean(r.targetId&&getItemById(String(r.targetId))),'Unknown bubble item reward'),
+        }).strict()).min(1).max(12),
+      }).strict().optional(),
     }).strict(),
   }).strict().refine(s=>validatePinballSettings(s.pinball,s.timeLimit),'Invalid pinball playfield or rules'),
 

@@ -32,6 +32,27 @@ Pokémon Pinball is a deterministic portrait-table arcade activity. The first au
 
 The engine uses fixed 120Hz ticks, bounded ball speed, moving capsule collisions with relative surface velocity, circle collisions, solid walls, rubber sling impulses, elevated ramp/shooter transit and equal-mass multiball contacts. Physics and render coordinates share the same authored layout. Dynamic ball trails, limited score pulses and illuminated targets do not change the simulation. No background audio or new music assets are bundled.
 
+## Reward bubbles
+
+Optional `pinball.bubbles` defines safe, non-overlapping playfield `slots` and independent `rewards` rules. For example:
+
+```ts
+{
+  id: 'rare-ball',
+  score: 1000,
+  dropRule: 'every',
+  dropChance: 1,
+  timeLimit: 5,
+  iconItemId: 'great-ball',
+  reward: { type: 'item', targetId: 'great-ball', quantity: 1 },
+}
+```
+
+- `target`: roll once when reaching or passing the score; `every`: once at each crossed multiple (1000, 2000, 3000…), including several thresholds crossed in a single jackpot. The chance is a percentage, seeded by the server round, independent per rule/threshold. Repeating thresholds must be at least 100 points; up to 12 rules and 12 slots per table.
+- A successful roll appears in an empty authored slot; occupied slots are never stacked and a crossing with no available slot is spent, not queued. A bubble is a non-solid target on the lower playfield, popped by any free ball (including multiball), never by tapping, and does not alter ball physics. The countdown ring shows the remaining active-play seconds; pause freezes it. Expired or unpopped bubbles give nothing.
+- Popped rewards bank at the normal verified results settlement, even if the score objective is missed. The bubble rule is the chance roll; settlement is guaranteed for a collected bubble, without rolling its drop chance again. Standard reward eligibility rules still apply. A bubble does not change score, so it cannot trigger itself. Target-score automatic completion ends the table immediately (including any remaining bubbles).
+- Viridian Garden Test demonstrates the mechanic with practice-only Oran Berry/Poké Ball/Great Ball bubbles; no persistent loot or XP is granted there. Real tables can use the same rules for actual inventory or other authored rewards. Omit `bubbles` entirely for tables without bonus loot.
+
 ## Integrity and recovery
 
 Start freezes the authored table/time cap and seed in the server-owned round. The client records only timestamped mask changes (left/right/plunger) and terminal tick, not its claimed score. Server replay checks session start time, input order, maximum simulation tick, real elapsed time, terminal state and outcome before any score, win, reward or milestone settlement. The existing activity completion locks/idempotency and verified score reward helper handle reward settlement. Sessions can resume from saved input histories, paused; proof replay is identical to play, not a trusted cached score. The Test table has no authored rewards, generated skill XP or daily game win credit. No Pokémon are added to, consumed from or evolved in the player's Box.

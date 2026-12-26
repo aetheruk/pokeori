@@ -4193,16 +4193,17 @@ export async function completeGameActivity(
       })
 
       // Handle rewards
-      if (verifiedScoreRewardConfig && normalizedFinalScore !== null) {
-        // Maze/Survival are terminal-proof games, not client-score claims.
+      if ((verifiedScoreRewardConfig || isPinball) && normalizedFinalScore !== null) {
+        // Maze, Survival and Pinball are terminal-proof games, not client-score claims.
         // Score rewards bank even on a loss; completion rewards remain win-only.
         const rewardsToGrant = getVerifiedScoreRewards(
-          verifiedScoreRewardConfig,
+          verifiedScoreRewardConfig ?? {},
           normalizedFinalScore,
           actualSuccess,
           encounter.rewards || [],
         )
-        if (actualSuccess) {
+        if (isPinball && encounter.subCategory !== 'Test') rewardsToGrant.push(...(pinballResult?.bubbleRewards ?? []))
+        if (actualSuccess && (!isPinball || encounter.subCategory !== 'Test')) {
           rewardsToGrant.push(...abilityCompletionRewards)
           const skillReward = buildGeneratedResearchSkillXpReward(
             encounter, encounter.skillXp?.level || 1, 1, 1, researchSkillXpMultiplier)
