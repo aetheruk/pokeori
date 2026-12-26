@@ -40,10 +40,13 @@ import {
   type GenericResult,
 } from '@/components/game/shared/RewardResultOverlay'
 import { Button } from '@/components/ui/button'
+import { ItemSprite } from '@/components/ui/item-sprite'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
 import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
+import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
+import { AlphaParticles } from '@/components/game/shared/alpha-particles'
 import type { SurvivalGameConfig, SurvivalSettings } from '@/data/games/survival/types'
 import {
   meadowSurvivalSettings,
@@ -553,10 +556,11 @@ function RiftArt({ objective, player, settings }: {
   )
 }
 
-function BuildRecap({ summary, level, baseMove }: {
+function BuildRecap({ summary, level, baseMove, player }: {
   summary: ReturnType<typeof getSurvivalBuildSummary>
   level: number
   baseMove: string
+  player: SurvivalRound['player']
 }) {
   const synergies = summary.other.filter(perk => {
     const def = V3_UPGRADES[perk.id as keyof typeof V3_UPGRADES]
@@ -565,19 +569,38 @@ function BuildRecap({ summary, level, baseMove }: {
   const regular = summary.other.filter(perk => !synergies.some(synergy => synergy.id === perk.id))
   return (
     <section className={styles.buildRecap} aria-label="Final Survival build" data-survival-build-summary>
-      <div className={styles.recapHeading}><Sparkles size={17} /><h2>Your build</h2><b>Lv. {level}</b></div>
+      <div className={styles.recapHeading} data-survival-recap-heading>
+        <div className={styles.recapPortrait} data-survival-recap-player={player.formId}>
+          {player.isAlpha && <AlphaParticles className="inset-0" />}
+          <PokemonRaritySprite
+            formId={player.formId}
+            view="front"
+            shiny={player.shiny}
+            female={player.female}
+            rarity={player.rarity}
+            alt={player.name}
+            className="h-full w-full"
+            normalizeVisibleBounds
+            sizes="128px"
+          />
+        </div>
+        <b>Lv. {level}</b>
+      </div>
       <div className={styles.recapMoves}>
-        <div className={styles.recapAttack}><Swords size={17} /><span>{summary.primary.length ? summary.primary.map(path => path.name).join(' + ') : baseMove}</span></div>
+        <div className={styles.recapAttack} data-survival-recap-primary>
+          <ItemSprite itemId={`tm-${player.types[0]}`} alt="" width={22} height={22} className={styles.recapTm} />
+          <span>{summary.primary.length ? summary.primary.map(path => path.name).join(' + ') : baseMove}</span>
+        </div>
         {summary.auxiliary.map(move => (
-          <div className={styles.recapMove} key={move.id}>
-            <EvolutionIcon type={move.type} pattern={move.pattern} />
+          <div className={styles.recapMove} key={move.id} data-survival-recap-auxiliary={move.type}>
+            <ItemSprite itemId={`tm-${move.type}`} alt="" width={22} height={22} className={styles.recapTm} />
             <span>{move.name}</span><b>{move.rank}/{move.maxRank}</b>
           </div>
         ))}
       </div>
       {(summary.transformations.length > 0 || synergies.length > 0) && (
         <div className={styles.recapTransformations}>{[...summary.transformations, ...synergies.map(perk => ({ ...perk, description: V3_UPGRADES[perk.id as keyof typeof V3_UPGRADES].description }))].map(perk => (
-          <div key={perk.id}><Sparkles size={13}/><span><b>{perk.name}</b><small>{perk.description}</small></span></div>
+          <div key={perk.id}><span><b>{perk.name}</b><small>{perk.description}</small></span></div>
         ))}</div>
       )}
       {regular.length > 0 && (
@@ -1758,7 +1781,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
           onClose={close}
           icon={encounter.icon}
           iconAlt={encounter.name}
-          additionalContent={buildSummary && <BuildRecap summary={buildSummary} level={state.level} baseMove={SURVIVAL_SKILLS[activeType]} />}
+          additionalContent={buildSummary && <BuildRecap summary={buildSummary} level={state.level} baseMove={SURVIVAL_SKILLS[activeType]} player={round.player} />}
           secondaryAction={
             encounter.isEligibleForReplay ? (
               <Button
