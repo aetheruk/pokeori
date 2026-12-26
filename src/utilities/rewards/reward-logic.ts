@@ -48,6 +48,7 @@ import {
 import type { RequirementEvaluationContext } from '@/utilities/requirements'
 import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { calculateStats } from '@/utilities/pokemon/pokemon-mechanics'
+import { addPokemonEvs, isPokemonEvStat, type PokemonEvStat } from '@/utilities/pokemon/evs'
 import {
   getOwnedPokemonGender,
   rollPokemonGender,
@@ -152,6 +153,8 @@ export interface RewardSummary {
   guildExperience?: GuildExperienceReward[]
   guildRankUps?: GuildRankUpReward[]
   pokemonExperience?: PokemonExperienceReward[]
+  companionEvs?: { pokemonId:string; pokemonName:string; formId:string; rarity?:string;
+    female:boolean; stat:PokemonEvStat; amount:number }[]
   eggs?: { id: string; hatchAt: string; rarity: PokemonRarityId }[]
   levelUp?: {
     newLevel: number
@@ -299,6 +302,8 @@ export async function grantRewards(
     payload?: Payload
     req?: PayloadRequest
     idempotencyKey?: string
+    /** Snapshot the real participant at game entry. Explicit null means no companion. */
+    activeCompanionId?: string | null
   } = {},
 ): Promise<{ success: boolean; summary: RewardSummary }> {
   if (!options.req) {
@@ -564,6 +569,7 @@ export async function grantRewards(
     guildExperience: [],
     guildRankUps: [],
     pokemonExperience: [],
+    companionEvs: [],
     eggs: [],
   }
 
@@ -864,6 +870,41 @@ export async function grantRewards(
         pokedexChanged = true
         snapshotDirty = true
       }
+    } else if (reward.type === 'active_companion_ev' && isPokemonEvStat(reward.targetId)) {
+      const stat = reward.targetId
+      if (options.activeCompanionId === null || !Number.isFinite(quantity) || quantity <= 0) return
+      const result = await payload.find({
+        collection: 'pokemon', limit: 1, depth: 0,
+        where: { and: [
+          { user: { equals: userId } },
+          options.activeCompanionId
+            ? { id: { equals: options.activeCompanionId } }
+            : { isCompanion: { equals: true } },
+        ] },
+        ...requestOptions,
+      })
+      const companion = result.docs[0]
+      if (!companion) return
+      const { evs, awarded } = addPokemonEvs(companion.evs, { [stat]: Math.floor(quantity) })
+      if (!awarded[stat]) return
+      const updated = calculateStats({ ...companion, evs })
+      await payload.update({
+        collection: 'pokemon', id:companion.id,
+        data:{evs,stats:updated.stats},
+        ...requestOptions,
+      })
+      if(pokemonLoaded){
+        const index=pokemonList.findIndex(p=>p.id===companion.id)
+        if(index>=0)pokemonList[index]={...pokemonList[index],evs,stats:updated.stats}
+        snapshotDirty=true
+      }
+      const existing=summary.companionEvs?.find(e=>e.pokemonId===companion.id&&e.stat===stat)
+      if(existing)existing.amount+=awarded[stat]
+      else summary.companionEvs?.push({
+        pokemonId:companion.id,pokemonName:companion.name||'Pokémon',
+        formId:companion.formId||String(companion.speciesId),rarity:resolvePokemonRarity(companion),
+        female:getOwnedPokemonGender(companion)==='female',stat,amount:awarded[stat],
+      })
     } else if (reward.type === 'pokemon_experience' && reward.targetId) {
       const pokemonId = reward.targetId.toString()
       const currentPokemonList = await ensurePokemon()

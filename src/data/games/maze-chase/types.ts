@@ -1,19 +1,17 @@
-import type { BaseGameConfig } from '../shared'
+import type { BaseGameConfig, VerifiedScoreRewards } from '../shared'
+import type { GridPokemonAppearance } from '../overworld-appearance'
 
 export type MazeDirection = 'up' | 'down' | 'left' | 'right'
 export interface MazePoint {
   x: number
   y: number
 }
-export interface MazeEnemy {
-  formId: string
+export interface MazeEnemy extends GridPokemonAppearance {
   spawn: MazePoint
   /** Ticks to cross one tile (100 ms per tick). Lower is faster. */
   moveTicks: number
   behavior: 'chase' | 'ambush' | 'patrol' | 'wander'
   patrol?: MazePoint[]
-  shiny?: boolean
-  female?: boolean
   spriteId?: string
 }
 export interface MazeCollectible extends MazePoint {
@@ -52,5 +50,5 @@ export interface MazeChaseSettings {
 }
 export interface MazeChaseGameConfig extends BaseGameConfig {
   gameType: 'maze-chase'
-  settings: { timeLimit: number; mazeChase: MazeChaseSettings }
+  settings: { timeLimit: number; mazeChase: MazeChaseSettings; scoreRewards?: VerifiedScoreRewards }
 }

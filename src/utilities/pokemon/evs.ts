@@ -13,6 +13,13 @@ export const POKEMON_EV_STATS = [
 ] as const
 
 export type PokemonEvStat = (typeof POKEMON_EV_STATS)[number]
+export const POKEMON_EV_LABELS: Record<PokemonEvStat, string> = {
+  hp: 'HP', attack: 'Attack', defense: 'Defense',
+  specialAttack: 'Sp. Atk', specialDefense: 'Sp. Def', speed: 'Speed',
+}
+export function isPokemonEvStat(value: unknown): value is PokemonEvStat {
+  return typeof value === 'string' && POKEMON_EV_STATS.includes(value as PokemonEvStat)
+}
 export type PokemonEvBlock = Record<PokemonEvStat, number>
 type PokemonEvInput = Partial<Record<PokemonEvStat, number | null>>
 

@@ -273,7 +273,9 @@ function getAuthoredFishingItemRewards(rodConfig: any): FishingItemEntry[] {
 }
 
 function getSortedEndlessMilestones(settings: any) {
-  const milestones = settings?.endless?.enabled
+  const milestones = settings?.scoreRewards
+    ? settings.scoreRewards.milestones || []
+    : settings?.endless?.enabled
     ? settings.endless.milestones || []
     : []
   return [...milestones].sort(
@@ -282,7 +284,9 @@ function getSortedEndlessMilestones(settings: any) {
 }
 
 function getSortedEndlessRepeatingRewards(settings: any) {
-  const repeatingRewards = settings?.endless?.enabled
+  const repeatingRewards = settings?.scoreRewards
+    ? settings.scoreRewards.repeatingRewards || []
+    : settings?.endless?.enabled
     ? settings.endless.repeatingRewards || []
     : []
   return [...repeatingRewards].sort(
@@ -363,7 +367,8 @@ function formatRepeatingRewardSubLabel(everyScore: unknown, subLabel?: string) {
 
 function formatEndlessRepeatingRewardSubLabel(entry: any, subLabel?: string) {
   if (entry?.random) return undefined
-  return formatRepeatingRewardSubLabel(entry?.everyScore, subLabel)
+  const label = formatRepeatingRewardSubLabel(entry?.everyScore, subLabel)
+  return entry?.maxOccurrences ? `${label} · Max ${entry.maxOccurrences} per run` : label
 }
 
 function getRewardTargetId(reward: any): string {
@@ -545,7 +550,8 @@ export function getFormattedProperties(selectedItem: any) {
       repeatingRewards.filter((reward: any) => !reward.random || reward.randomPool === 'research-forage'),
     )
 
-    const timeLimit = formatSeconds(res.settings?.timeLimit)
+    const timeLimit = res.settings?.survival?.endless || res.settings?.mazeChase?.objective === 'endless'
+      ? null : formatSeconds(res.settings?.timeLimit)
     if (timeLimit) {
       props.push({
         icon: <Timer className="w-4 h-4" />,
@@ -857,6 +863,10 @@ export function getFormattedRewards(
       )
       .filter((r: any) => r !== null) || []
 
+  if ((selectedItem.originalData as any).settings?.scoreRewards)
+    for (const reward of rewardItems)
+      reward.subLabel = [reward.subLabel, 'On completion'].filter(Boolean).join(' · ')
+
   if (selectedItem.type === 'game' && selectedItem.originalData.gameType === 'underground-mining') {
     const settings = selectedItem.originalData.settings as UndergroundMiningSettings
     for (const reward of rewardItems)
@@ -964,7 +974,7 @@ export function getFormattedRewards(
     if (generatedSkillXpReward) {
       rewardItems.push({
         ...generatedSkillXpReward,
-        subLabel: isEndlessMode
+        subLabel: isEndlessMode && !(selectedItem.originalData as any).settings?.scoreRewards
           ? 'Score milestone reached'
           : 'Completion reward',
       })

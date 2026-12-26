@@ -1,4 +1,5 @@
 import type { TaskCondition } from '@/data/tasks/types'
+import type { GridPokemonAppearance } from '../overworld-appearance'
 
 export const GRID_LOGICAL_TILE_SIZE = 16 as const
 
@@ -173,6 +174,8 @@ export interface GridObjectPlacement extends GridPosition {
   objectId: string
   /** Optional per-placement character sheet or trainer class marker override. */
   overworldSpriteId?: string
+  /** Optional fixed Pokémon identity for a character-sheet placement. */
+  pokemonAppearance?: GridPokemonAppearance
   /** Visual scale around the feet, without changing grid position or collision. */
   overworldSpriteScale?: number
   trainerClassId?: string

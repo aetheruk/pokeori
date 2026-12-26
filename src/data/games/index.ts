@@ -265,6 +265,7 @@ export type MiniGameType = Exclude<GameType, FieldResearchGameType>
 
 // Unified settings type that covers all game settings
 export interface GameSettings {
+  scoreRewards?: import('./shared').VerifiedScoreRewards
   survival?: import('./survival/types').SurvivalSettings
   mazeChase?: import('./maze-chase/types').MazeChaseSettings
   towerDefence?: import('./tower-defence/types').TowerDefenceSettings

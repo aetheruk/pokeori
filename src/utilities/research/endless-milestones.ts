@@ -1,5 +1,5 @@
 import type { Reward } from '@/utilities/rewards/reward-logic'
-import type { EndlessScoreInterval } from '@/data/games/shared'
+import type { EndlessScoreInterval, VerifiedScoreRewards } from '@/data/games/shared'
 import { getResearchForageItemIds } from './berry-drops'
 
 export interface EndlessMilestone {
@@ -107,6 +107,25 @@ export function getAchievedUnclaimedMilestones(
         normalizedScore >= milestone.score && !claimed.has(milestone.score),
     )
     .sort((a, b) => a.score - b.score)
+}
+
+/** The caller supplies only the score produced by terminal server replay.
+ * Fixed milestones and repetitions are independent of normal completion. */
+export function getVerifiedScoreRewards(
+  settings: VerifiedScoreRewards,
+  score: number,
+  completed: boolean,
+  completionRewards: Reward[] = [],
+): Reward[] {
+  const milestones = getAchievedUnclaimedMilestones(settings.milestones ?? [], score)
+  const repeating = (settings.repeatingRewards ?? []).flatMap(entry =>
+    getEarnedRepeatingRewards([entry], Math.min(score, entry.everyScore * (entry.maxOccurrences ?? 1000))),
+  )
+  return [
+    ...(completed ? completionRewards : []),
+    ...milestones.flatMap(milestone => milestone.rewards ?? []),
+    ...repeating,
+  ]
 }
 
 function multiplyRewardQuantity(

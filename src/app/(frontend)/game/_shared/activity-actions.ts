@@ -11,6 +11,7 @@ import 'server-only'
 
 import { allGames, GameType, getGameById } from '@/data/games'
 import { getBattleById } from '@/data/battles'
+import { getFixedGridBattleAppearance } from '@/data/games/overworld-appearance'
 import { getLocationById } from '@/data/locations'
 import { getRoamingIds, isRoamingLegendaryActivity, type RoamingRegion } from '@/data/roaming-legendaries'
 import { getEffectiveContent } from '@/utilities/events/server'
@@ -55,6 +56,7 @@ import {
   getAchievedUnclaimedMilestones,
   getEarnedRepeatingRewards,
   getEarnedRandomRepeatingRewards,
+  getVerifiedScoreRewards,
   getLowestEndlessRewardScore,
   getMaxAllowedEndlessScore,
   normalizeFinalScore,
@@ -177,7 +179,7 @@ import {
 import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
-import { createSurvivalRound, getVerifiedSurvivalResult } from '@/utilities/research/survival'
+import { createSurvivalRound, getSurvivalPlayer, getVerifiedSurvivalResult } from '@/utilities/research/survival'
 import { getVerifiedMazeResult } from '@/utilities/research/maze-chase'
 import { verifyCircuitProof, verifyEchoMapProof, verifyVoltorbProof } from '@/utilities/research/puzzle-verification'
 import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
@@ -237,6 +239,8 @@ export async function getUser(): Promise<User | null> {
   return user as User
 }
 export interface GameActivityState {
+  /** The owned companion at activity entry, never selected from client proof. */
+  activeCompanionId?: string | null
   /** Server-only generated opponents, fixed for the duration of the tournament run. */
   newRootsOpponents?: Record<string, BattleConfig>
   eventConfigSnapshot?: (typeof allGames)[number]
@@ -1142,12 +1146,14 @@ function sanitizeResearchState(
     artAcademyPrivate,
     undergroundMiningPrivate,
     eventConfigSnapshot,
+    activeCompanionId,
     newRootsOpponents,
     gridAdventureContext,
     gridAdventureRollSnapshot,
     ...safeState
   } = state
   void eventConfigSnapshot
+  void activeCompanionId
   void newRootsOpponents
   void gridAdventureContext
   void gridAdventureRollSnapshot
@@ -1160,7 +1166,7 @@ function sanitizeResearchState(
   return safeState
 }
 
-function hideGridAdventureSlotWinRates(
+function getPublicGridAdventureEncounter(
   encounter: (typeof allGames)[number],
 ): (typeof allGames)[number] {
   if (
@@ -1169,15 +1175,25 @@ function hideGridAdventureSlotWinRates(
   ) {
     return encounter
   }
-  const stripRates = (objects: GridObjectPlacement[] = []) =>
+  const publicObjects = (objects: GridObjectPlacement[] = []) =>
     objects.map((object) => {
-      if (typeof object.properties?.gridAdventureWinRate !== 'number') {
-        return object
+      const appearance = object.pokemonAppearance ??
+        (object.objectId === 'pokemon-battle-trigger' && object.interaction?.type === 'battle'
+          ? getFixedGridBattleAppearance(getBattleById(object.interaction.targetId))
+          : undefined)
+      const visualObject = appearance ? {
+        ...object,
+        pokemonAppearance: appearance,
+        ...(!object.pokemonAppearance && !object.overworldSpriteId?.startsWith('pokemon-follower-')
+          ? { overworldSpriteId: appearance.formId } : {}),
+      } : object
+      if (typeof visualObject.properties?.gridAdventureWinRate !== 'number') {
+        return visualObject
       }
-      const properties = { ...object.properties }
+      const properties = { ...visualObject.properties }
       delete properties.gridAdventureWinRate
       return {
-        ...object,
+        ...visualObject,
         properties: Object.keys(properties).length ? properties : undefined,
       }
     })
@@ -1187,12 +1203,12 @@ function hideGridAdventureSlotWinRates(
         ...encounter.settings,
         screens: settings.screens.map((screen) => ({
           ...screen,
-          objects: stripRates(screen.objects),
+          objects: publicObjects(screen.objects),
         })),
       }
     : {
         ...encounter.settings,
-        objects: stripRates(settings.objects),
+        objects: publicObjects(settings.objects),
       }
   return { ...encounter, settings: safeSettings } as (typeof allGames)[number]
 }
@@ -2592,12 +2608,17 @@ export async function startGameActivity(
       const state: GameActivityState = {
         userId: user.id,
         encounterId: validatedEncounterId,
+        activeCompanionId:
+          encounter.gameType === 'survival' &&
+          (!encounter.settings.survival?.useCompanion || !activeCompanion || !getSurvivalPlayer(activeCompanion))
+            ? null : activeCompanion?.id ?? null,
         gridAdventureContext,
         newRootsOpponents,
         gridAdventureRollSnapshot:
           domain === 'grid-adventure' ? gridAdventureRollSnapshot : undefined,
         eventConfigSnapshot:
           domain === 'field-research' || domain === 'grid-adventure' ||
+          encounter.gameType === 'survival' || encounter.gameType === 'maze-chase' ||
           (encounter.gameType === 'grid-puzzle' &&
             Boolean(encounter.settings.playerIconId)) ||
           (encounter.gameType === 'coin-pusher' && encounter.gridAdventureOnly)
@@ -3940,7 +3961,7 @@ export async function completeGameActivity(
       // For endless mode, validate the score with anti-cheat
       // Skip for match3 games - their score comes from matching crystals, not time-based
       const normalizedFinalScore = normalizeFinalScore(
-        isSurvival ? survivalResult?.score : isMazeEndless ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
+        isSurvival ? survivalResult?.score : isMaze ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
           ? state.roundData?.kind === 'match3' ? state.roundData.score : 0
           : encounter.gameType === 'tcg-inspection'
             ? state.roundData?.kind === 'tcg-inspection' ? state.roundData.score : 0
@@ -3972,6 +3993,7 @@ export async function completeGameActivity(
           return { success: false, error: 'Invalid score detected' }
         }
       }
+      const verifiedScoreRewardConfig = (isSurvival || isMaze) ? encounter.settings.scoreRewards : undefined
 
       const isGamblingGame =
         encounter.gameType === 'slots' ||
@@ -4075,7 +4097,7 @@ export async function completeGameActivity(
           validatedEncounterId,
           {
             [actualSuccess || isEndlessWin ? 'wins' : 'losses']: 1,
-            ...((isEndlessMode || isMazeEndless || isSurvival) && normalizedFinalScore !== null
+            ...((isEndlessMode || isMazeEndless || isSurvival || verifiedScoreRewardConfig) && normalizedFinalScore !== null
               ? { highScore: normalizedFinalScore }
               : {}),
           },
@@ -4151,7 +4173,31 @@ export async function completeGameActivity(
       })
 
       // Handle rewards
-      if (isEndlessMode && normalizedFinalScore !== null) {
+      if (verifiedScoreRewardConfig && normalizedFinalScore !== null) {
+        // Maze/Survival are terminal-proof games, not client-score claims.
+        // Score rewards bank even on a loss; completion rewards remain win-only.
+        const rewardsToGrant = getVerifiedScoreRewards(
+          verifiedScoreRewardConfig,
+          normalizedFinalScore,
+          actualSuccess,
+          encounter.rewards || [],
+        )
+        if (actualSuccess) {
+          rewardsToGrant.push(...abilityCompletionRewards)
+          const skillReward = buildGeneratedResearchSkillXpReward(
+            encounter, encounter.skillXp?.level || 1, 1, 1, researchSkillXpMultiplier)
+          if (skillReward) rewardsToGrant.push(skillReward)
+        }
+        if (rewardsToGrant.length) {
+          const { summary } = await grantRewards(user.id, rewardsToGrant, {
+            requirementContext: rewardRequirementContext,
+            activeCompanionId: state.activeCompanionId ?? null,
+            payload,
+            req,
+          })
+          rewardSummary = summary
+        }
+      } else if (isEndlessMode && normalizedFinalScore !== null) {
         // Calculate milestone rewards based on final score
         const endlessSettings = (encounter as any).settings.endless || {}
         const milestones = endlessSettings.milestones || []
@@ -4209,6 +4255,7 @@ export async function completeGameActivity(
           if (allRewards.length > 0) {
             const { summary } = await grantRewards(user.id, allRewards, {
               requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
             })
@@ -4331,6 +4378,7 @@ export async function completeGameActivity(
 
           const { summary } = await grantRewards(user.id, rewardsToGrant, {
             requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
           })
@@ -4360,6 +4408,7 @@ export async function completeGameActivity(
           if (skillXpReward) rewardsToGrant.push(skillXpReward)
           const { summary } = await grantRewards(user.id, rewardsToGrant, {
             requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
           })
@@ -4376,6 +4425,7 @@ export async function completeGameActivity(
             rewardsToGrant,
             {
               requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
             },
@@ -4413,6 +4463,7 @@ export async function completeGameActivity(
           if (rewardsToGrant.length > 0) {
             const { summary } = await grantRewards(user.id, rewardsToGrant, {
               requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
             })
@@ -4429,6 +4480,7 @@ export async function completeGameActivity(
           if (skillXpReward) {
             const { summary } = await grantRewards(user.id, [skillXpReward], {
               requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
             })
@@ -4445,6 +4497,7 @@ export async function completeGameActivity(
           collectedFieldObservationRewards,
           {
             requirementContext: rewardRequirementContext,
+              activeCompanionId: state.activeCompanionId,
               payload,
               req,
           },
@@ -4512,7 +4565,7 @@ export async function completeGameActivity(
         }),
         invalidates: getGameCompletionInvalidations(summaryWithExpedition, domain === 'field-research' ? 'research' : 'game', Boolean(expeditionResult.expedition)),
         finalScore:
-          isMazeEndless || isSurvival
+          isMazeEndless || isSurvival || verifiedScoreRewardConfig
             ? normalizedFinalScore ?? undefined
             : encounter.gameType === 'art-academy'
             ? normalizedFinalScore || undefined
@@ -4574,7 +4627,7 @@ export async function getGameActivityState(domain: GameActivityDomain) {
       getExpeditionActivityDomain(domain),
     ) : false
     const publicEncounter = domain === 'grid-adventure'
-      ? hideGridAdventureSlotWinRates(encounter)
+      ? getPublicGridAdventureEncounter(encounter)
       : encounter
     const gridAdventureObjectEligibility = domain === 'grid-adventure'
       ? await getGridAdventureObjectEligibility(
@@ -4742,6 +4795,7 @@ export async function claimGameActivityEndlessMilestone(
           requestId: createEconomyRequestId(idempotentResultKey),
         },
         ({ payload, req }) => grantRewards(user.id, milestone.rewards, {
+          activeCompanionId: lockedState.activeCompanionId,
           payload,
           req,
           requirementContext: {

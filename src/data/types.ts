@@ -43,6 +43,7 @@ export interface Reward {
     | 'pokemon_experience'
     | 'active_companion_friendship'
     | 'active_companion_research_xp'
+    | 'active_companion_ev'
     | 'expedition_safari_balls'
     | 'expedition_lives'
     | 'guild_membership'

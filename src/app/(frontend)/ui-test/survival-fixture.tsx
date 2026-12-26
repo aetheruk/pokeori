@@ -14,23 +14,28 @@ import type { RequirementData } from '@/utilities/requirements'
 export function SurvivalFixture({
   quick = false,
   evolution = false,
+  endless = false,
+  rarity = false,
 }: {
   quick?: boolean
   evolution?: boolean
+  endless?: boolean
+  rarity?: boolean
 }) {
   const encounter = useMemo(
     () =>
-      quick || evolution
+      endless ? survivalGames[1] : quick || evolution || rarity
         ? {
             ...survivalGames[0],
-            id: evolution
+            id: rarity ? 'survival-rarity-fixture' : evolution
               ? 'survival-evolution-fixture'
               : 'survival-quick-fixture',
             settings: {
               timeLimit: 12,
               survival: {
                 ...survivalGames[0].settings.survival,
-                startingEnergy: evolution ? 10 : 4,
+                startingEnergy: rarity ? 0 : evolution ? 10 : 4,
+                ...(rarity ? {fallbackAppearance:{rarity:'gold' as const,isAlpha:true}} : {}),
                 evolutionLevels: evolution
                   ? { branch: 2, mastery: 3 }
                   : undefined,
@@ -42,6 +47,7 @@ export function SurvivalFixture({
                 enemyGroups: [
                   {
                     formId: '19',
+                    ...(rarity ? {rarity:'shadow' as const} : {}),
                     start: 0,
                     count: 5,
                     gapTicks: 15,
@@ -56,17 +62,18 @@ export function SurvivalFixture({
             },
           }
         : survivalGames[0],
-    [quick, evolution],
+    [quick, evolution, endless, rarity],
   )
   const [result, setResult] = useState('')
   const actions = useMemo(() => {
     let startTime = Date.now()
-    let round = createSurvivalRound(encounter.settings.survival, 42)
+    const companion = endless ? { speciesId: 212, formId: '212' } : undefined
+    let round = createSurvivalRound(encounter.settings.survival, 42, companion)
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
           startTime = Date.now()
-          round = createSurvivalRound(encounter.settings.survival, 123)
+          round = createSurvivalRound(encounter.settings.survival, 123, companion)
         }
         return {
           success: true,
@@ -110,7 +117,7 @@ export function SurvivalFixture({
         }
       },
     }
-  }, [encounter])
+  }, [encounter, endless])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider

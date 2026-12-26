@@ -86,7 +86,7 @@ test('the authored 90 second arena can be completed with real keyboard inputs an
   const {meadowSurvivalSettings:settings}=await import('../src/data/games/survival')
   const {createSurvivalRound}=await import('../src/utilities/research/survival')
   const {runSurvivalBot}=await import('../tests/helpers/survival-bot')
-  const bot=runSurvivalBot(createSurvivalRound(settings,42),true,6,true)
+  const bot=runSurvivalBot(createSurvivalRound(settings,42),true,5,true)
   expect(bot.s.status).toBe('won')
   const board=await open(page)
   await page.getByRole('button',{name:'Start',exact:true}).click()
@@ -186,4 +186,39 @@ test('compact evolution choices and orbiting attacks are playable and mastery en
   await expect(joystick).toBeEnabled()
   expect((await joystick.boundingBox())!.y+(await joystick.boundingBox())!.height).toBeLessThanOrEqual(568)
   await expect(page.locator('[data-survival-evolution]')).toHaveText('Razor Leaf Orbit')
+})
+
+test('Endless uses elapsed time and waves, then settles the verified personal best without a failure title', async ({page})=>{
+  test.setTimeout(120000)
+  await page.setViewportSize({width:320,height:568})
+  await page.route(/\.(mp3|wav|ogg|m4a)(\?|$)/,r=>r.abort())
+  await page.goto('/ui-test')
+  await page.addStyleTag({content:'nextjs-portal{display:none!important}'})
+  await page.clock.install()
+  await page.getByRole('button',{name:'Test Pokémon Survival Endless',exact:true}).click()
+  const board=page.locator('[data-survival-tick]')
+  await expect(board).toBeVisible()
+  await page.clock.pauseAt(new Date((await page.evaluate(()=>Date.now()))+100))
+  const elapsed=page.getByLabel('Elapsed time and wave')
+  await expect(elapsed).toHaveText('0:00·Wave 1')
+  await expect(page.getByRole('timer')).toHaveCount(0)
+  await page.getByRole('button',{name:'Start',exact:true}).click()
+  let wave2=false
+  for(let i=0;i<60;i++){
+    await page.clock.runFor(1500)
+    const choice=page.getByRole('dialog',{name:'Choose upgrade'})
+    if(await choice.isVisible())await choice.locator('button').first().click()
+    if(await page.getByLabel('Survival result').textContent())break
+    if((await elapsed.textContent())?.includes('Wave 2')){
+      wave2=true
+      if(process.env.SURVIVAL_ENDLESS_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_ENDLESS_SCREENSHOT,animations:'disabled'})
+    }
+  }
+  expect(wave2).toBe(true)
+  await expect(page.getByLabel('Survival result')).toHaveText('Verified loss')
+  await page.clock.runFor(400)
+  await expect(page.getByRole('heading',{name:'Run complete',exact:false})).toBeVisible()
+  await page.getByRole('button',{name:'Play Again',exact:true}).click()
+  await expect(elapsed).toHaveText('0:00·Wave 1')
+  expect(await page.getByLabel('Score and best score').textContent()).not.toBe('00')
 })

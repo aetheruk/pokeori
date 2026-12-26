@@ -4,6 +4,7 @@ export interface RewardSummaryInvalidationShape {
   items?: readonly unknown[]
   pokemon?: readonly unknown[]
   pokemonExperience?: readonly unknown[]
+  companionEvs?: readonly unknown[]
   sketchedMoves?: readonly unknown[]
   cards?: readonly unknown[]
   tasksCompleted?: readonly unknown[]
@@ -69,7 +70,7 @@ export function deriveInvalidatedDomainsFromRewardSummary(
       domains.add('pokedex')
       domains.add('abilityDex')
     }
-    if (summary.pokemonExperience && summary.pokemonExperience.length > 0) {
+    if (summary.pokemonExperience?.length || summary.companionEvs?.length) {
       domains.add('pokemon')
     }
     if (summary.sketchedMoves && summary.sketchedMoves.length > 0) {

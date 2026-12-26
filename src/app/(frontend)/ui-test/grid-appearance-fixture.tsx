@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { SWRConfig } from 'swr'
 import { GridPuzzleGame } from '@/app/(frontend)/game/research/encounter/grid-puzzle'
+import { RockPushGame } from '@/app/(frontend)/game/research/encounter/rock-push'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
 import {
   gridPuzzleGames,
   type GridPuzzleVariant,
 } from '@/data/games/grid-puzzle'
+import { POKEMON_RARITY_IDS } from '@/utilities/pokemon/rarity-effects'
 import { GRID_TILE_PALETTE_IDS, type GridTilePaletteId } from '@/data/games/grid-tiles'
 import type { RequirementData } from '@/utilities/requirements'
 import {
@@ -18,10 +20,10 @@ import {
 
 export function GridAppearanceFixture() {
   const [gender, setGender] = useState<TrainerGender>('neither')
-  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits'>('rock-push')
+  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity'>('rock-push')
   const [palette, setPalette] = useState<GridTilePaletteId | ''>('')
   const source = gridPuzzleGames.find(
-    (entry) => entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' ? 'rock-push' : variant),
+    (entry) => entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' || variant === 'rarity' ? 'rock-push' : variant),
   )!
   const encounter = {
     ...source,
@@ -49,6 +51,14 @@ export function GridAppearanceFixture() {
           }] },
           { id: 'right-room', sideWallEdges: ['right' as const], tilePaletteId: palette || 'basic-cave', winTiles: [{ x: 6, y: 3, wallSide: 'right' as const }] },
         ],
+      }),
+      ...(variant === 'rarity' && {
+        variant:'rock-push' as const, tilePaletteId:'grass' as const,
+        playerStart:{x:3,y:5},startScreen:'rarity',grid_size:7,boulders:[],holes:[],barriers:[],
+        screens:[{id:'rarity',grid_size:7,winTiles:[{x:3,y:0}],objects:POKEMON_RARITY_IDS.map((rarity,i)=>({
+          id:`rarity-${rarity}`,objectId:'pokemon-battle-trigger',x:i%7,y:1+Math.floor(i/7),
+          overworldSpriteId:'25',pokemonAppearance:{formId:'25',rarity,isAlpha:rarity==='gold'},
+        }))}],
       }),
       ...(variant === 'adventure' && {
         // Keep the integration fixture independent of retired Test encounters.
@@ -95,11 +105,12 @@ export function GridAppearanceFixture() {
           aria-label="Grid variant"
           value={variant}
           onChange={(event) =>
-            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits')
+            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity')
           }
         >
           <option>rock-push</option>
           <option>adventure</option>
+          <option>rarity</option>
           <option>side-exits</option>
           <option>voltorb</option>
           <option>echo-map</option>
@@ -129,11 +140,18 @@ export function GridAppearanceFixture() {
         >
           <AudioProvider>
             <div className="h-[780px]">
-              <GridPuzzleGame encounter={encounter} />
+              {variant === 'rarity'
+                ? <RockPushGame encounter={encounter as import('@/data/games/grid-puzzle').GridPuzzleRockPushGameConfig}
+                    actions={rarityActions} />
+                : <GridPuzzleGame encounter={encounter} />}
             </div>
           </AudioProvider>
         </UserProvider>
       </SWRConfig>
     </section>
   )
+}
+
+const rarityActions = {
+  start: async () => ({success:true}),
 }

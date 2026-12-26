@@ -462,6 +462,8 @@ export function getGridOverworldSpriteAppearance(
   const row = sheet.directionRows[direction]
   return {
     ...sheet,
+    frame,
+    row,
     frameAspect: sheet.frameWidth / sheet.frameHeight,
     backgroundSize: `${sheet.columns * 100}% ${sheet.rows * 100}%`,
     backgroundPosition: `${(frame * 100) / (sheet.columns - 1)}% ${(row * 100) / (sheet.rows - 1)}%`,

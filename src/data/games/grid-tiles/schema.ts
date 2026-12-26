@@ -2,6 +2,17 @@ import { z } from 'zod'
 import { getGridObjectDefinition } from './objects'
 import type { GridObjectLibrary } from './types'
 import { taskConditionSchema } from '@/data/tasks/condition-schema'
+import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
+
+export const gridPokemonAppearanceSchema = z.object({
+  formId: z.string().min(1),
+  rarity: z.string().refine(isPokemonRarityId).optional(),
+  shiny: z.boolean().optional(),
+  isShadow: z.boolean().optional(),
+  isRadiant: z.boolean().optional(),
+  female: z.boolean().optional(),
+  isAlpha: z.boolean().optional(),
+}).strict()
 
 const gridPositionSchema = z
   .object({ x: z.number().int().nonnegative(), y: z.number().int().nonnegative() })
@@ -98,6 +109,7 @@ export const gridObjectPlacementSchema = gridPositionSchema
     id: z.string().min(1).max(80).optional(),
     objectId: z.string().min(1).max(80),
     overworldSpriteId: z.string().min(1).max(120).optional(),
+    pokemonAppearance: gridPokemonAppearanceSchema.optional(),
     overworldSpriteScale: z.number().min(0.5).max(2).optional(),
     trainerClassId: z.string().min(1).max(80).optional(),
     removeOnSuccess: z.boolean().optional(),

@@ -84,6 +84,7 @@ import { startFieldResearch } from '@/app/(frontend)/game/field-research/actions
 import { prepareGridAdventureInteraction } from '@/app/(frontend)/game/games/grid-adventure-actions'
 import { getGridActivityRouteForId } from '@/utilities/games/activity-domain'
 import { EndlessCollectibleSprite } from './endless-collectibles'
+import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
 import {
   getGridOverworldSpriteAppearance,
   getTrainerOverworldSpriteId,
@@ -92,6 +93,7 @@ import {
 interface RockPushGameProps {
   encounter: GridPuzzleRockPushGameConfig
   initialState?: any
+  actions?: { start: typeof startGame }
 }
 
 type CellType = 'empty' | 'wall' | 'hole' | 'ice'
@@ -311,13 +313,14 @@ const buildScreenRuntimeState = (
   }
 }
 
-export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
+export function RockPushGame({ encounter, initialState, actions }: RockPushGameProps) {
   useGameMusic(encounter)
   const { confirmPermanentLoss, rarePokemonLossWarning } = useRarePokemonLossConfirmation()
   const { user, refreshUser } = useUser()
   const completionInvalidatesRef = useRef<import('@/utilities/requirements/analysis').GameDataKeys[] | undefined>(undefined)
   const { playSfx } = useAudioActions()
   const router = useRouter()
+  const start = actions?.start ?? startGame
   const screenConfigs = useMemo(
     () => getRockPushScreens(encounter.settings),
     [encounter.settings],
@@ -556,7 +559,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     initializingRef.current = true
     setInitializationError(null)
     try {
-      const res = await startGame(encounter.id)
+      const res = await start(encounter.id)
       if (!res.success) {
         console.error('Failed to start:', res.error)
         setInitializationError(res.error || 'Unable to start this adventure.')
@@ -743,7 +746,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     } finally {
       initializingRef.current = false
     }
-  }, [encounter, initialLives, screenConfigs])
+  }, [encounter, initialLives, screenConfigs, start])
 
   useEffect(() => {
     if (!gameStarted) initGame()
@@ -2108,7 +2111,20 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
                     }}
                   >
                     <div className="relative flex h-full w-full items-center justify-center">
-                      {sprite ? (
+                      {placement.pokemonAppearance ? (
+                        <GridPokemonSprite
+                          {...placement.pokemonAppearance}
+                          spriteId={placement.overworldSpriteId}
+                          alt={definition.name}
+                          className="h-full origin-bottom drop-shadow-lg [image-rendering:pixelated]"
+                          style={{
+                            width: `${Math.min(100, (sprite?.frameAspect ?? 1) * 100)}%`,
+                            transform: placement.overworldSpriteScale
+                              ? `scale(${placement.overworldSpriteScale})`
+                              : undefined,
+                          }}
+                        />
+                      ) : sprite ? (
                         <div
                           role="img"
                           aria-label={definition.name}

@@ -58,6 +58,7 @@ const eventRewardSchema = rewardSchema.extend({
     'pokemon_experience',
     'active_companion_friendship',
     'active_companion_research_xp',
+    'active_companion_ev',
     'egg',
   ]),
   quantity: z

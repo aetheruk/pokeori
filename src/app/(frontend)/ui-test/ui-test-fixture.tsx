@@ -53,8 +53,8 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
-  const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution'>(false)
-  const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target'>(false)
+  const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity'>(false)
+  const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
   const [defenceEntry, setDefenceEntry] = useState(false)
@@ -106,7 +106,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
-  if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'}/>
+  if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
@@ -125,11 +125,14 @@ export function UiTestFixture() {
       <Button onClick={() => setSnake(true)}>Test Onix joystick</Button>
       <Button onClick={()=>setDefence(true)}>Test Pokémon Defence</Button>
       <Button onClick={() => setSurvival('full')}>Test Pokémon Survival</Button>
+      <Button onClick={() => setSurvival('endless')}>Test Pokémon Survival Endless</Button>
+      <Button onClick={() => setSurvival('rarity')}>Test Survival Rarity</Button>
       <Button onClick={() => setSurvival('quick')}>Test Survival Quick</Button>
       <Button onClick={() => setSurvival('evolution')}>Test Survival Evolution</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>
+      <Button onClick={() => setMaze('rarity')}>Test Maze Rarity</Button>
       <Button onClick={() => setCircuit(true)}>Test Magnemite Circuit</Button>
       <Button onClick={() => setDefenceEffects(true)}>Test Defence effects</Button>
       <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>

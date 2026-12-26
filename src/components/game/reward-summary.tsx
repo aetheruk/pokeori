@@ -21,6 +21,7 @@ import { getSkill } from '@/data/skills'
 import { getIcon } from '@/data/user'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 import { getPokemonRarityEffect } from '@/utilities/pokemon/rarity-effects'
+import { POKEMON_EV_LABELS } from '@/utilities/pokemon/evs'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
 import { cn } from '@/lib/utils'
 import { ItemSprite } from '../ui/item-sprite'
@@ -101,7 +102,8 @@ export function RewardSummaryDisplay({
     hasMainRewards ||
     hasAdditionalRewards ||
     Boolean(summary.researchRequestNote) ||
-    (summary.pokemonExperience || []).length > 0
+    (summary.pokemonExperience || []).length > 0 ||
+    (summary.companionEvs || []).length > 0
 
   if (!hasRewards) return null
 
@@ -399,6 +401,18 @@ export function RewardSummaryDisplay({
         </>
       )}
 
+      {!!summary.companionEvs?.length && (
+        <>
+          <SectionDivider>Companion EVs</SectionDivider>
+          {summary.companionEvs.map(entry=>(
+            <RewardLedgerRow key={`${entry.pokemonId}:${entry.stat}`}>
+              <PokemonRaritySprite formId={entry.formId} rarity={entry.rarity} female={entry.female} view="front" alt="" className="h-8 w-8 shrink-0" sizes="32px"/>
+              <span className="flex-1 text-sm font-medium text-game-ink">{entry.pokemonName} · {POKEMON_EV_LABELS[entry.stat]}</span>
+              <span className={REWARD_VALUE_CLASS}>+{entry.amount} EV</span>
+            </RewardLedgerRow>
+          ))}
+        </>
+      )}
       {(summary.pokemonExperience || []).length > 0 && (
         <>
           <SectionDivider>EXP</SectionDivider>

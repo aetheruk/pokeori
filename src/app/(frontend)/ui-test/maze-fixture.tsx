@@ -7,8 +7,15 @@ import { UserProvider } from '@/context/UserContext'
 import { mazeChaseGames } from '@/data/games/maze-chase'
 import { getVerifiedMazeResult, type MazeRound } from '@/utilities/research/maze-chase'
 import type { RequirementData } from '@/utilities/requirements'
-export function MazeFixture({ mode = 'finite' }: { mode?: 'finite' | 'endless' | 'target' }) {
-  const encounter = useMemo(() => mode === 'target'
+export function MazeFixture({ mode = 'finite' }: { mode?: 'finite' | 'endless' | 'target' | 'rarity' }) {
+  const encounter = useMemo(() => mode === 'rarity' ? {
+    ...mazeChaseGames[0],id:'maze-rarity-fixture',settings:{
+      ...mazeChaseGames[0].settings,mazeChase:{
+        ...mazeChaseGames[0].settings.mazeChase,
+        enemies:mazeChaseGames[0].settings.mazeChase.enemies.map((e,i)=>({...e,rarity:i===0?'radiant' as const:'pixelated' as const}))
+      }
+    }
+  } : mode === 'target'
     ? { ...mazeChaseGames[1], id: 'maze-endless-target-fixture', settings: {
         ...mazeChaseGames[1].settings,
         mazeChase: { ...mazeChaseGames[1].settings.mazeChase, endless: { respawnTicks: 5, targetScore: 3 } },
