@@ -177,7 +177,7 @@ import {
 import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
-import { verifyMazeResult } from '@/utilities/research/maze-chase'
+import { getVerifiedMazeResult } from '@/utilities/research/maze-chase'
 import { verifyCircuitProof, verifyEchoMapProof, verifyVoltorbProof } from '@/utilities/research/puzzle-verification'
 import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
 import type { RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map/types'
@@ -3834,9 +3834,12 @@ export async function completeGameActivity(
         }
       }
       const isMaze = encounter.gameType === 'maze-chase'
-      const mazeVerified = isMaze && Boolean(encounter.settings.mazeChase) && state.expiry >= Date.now() &&
-        verifyMazeResult(encounter.settings.mazeChase!, encounter.settings.timeLimit!, state.roundData,
+      const mazeResult = isMaze && encounter.settings.mazeChase && state.expiry >= Date.now()
+        ? getVerifiedMazeResult(encounter.settings.mazeChase, encounter.settings.timeLimit!, state.roundData,
           state.startTime, Date.now(), gameplayProof, validatedSuccess)
+        : null
+      const mazeVerified = Boolean(mazeResult)
+      const isMazeEndless = isMaze && encounter.settings.mazeChase?.objective === 'endless'
       if (isMaze && (!mazeVerified || validatedFinalScore !== undefined || validatedCollectedEndlessRewards !== undefined || validatedCollectedRockPushRewardIds !== undefined || validatedArtAcademyDrawing !== undefined)) {
         return {success:false,error:'The maze run could not be verified.'}
       }
@@ -3925,7 +3928,7 @@ export async function completeGameActivity(
       // For endless mode, validate the score with anti-cheat
       // Skip for match3 games - their score comes from matching crystals, not time-based
       const normalizedFinalScore = normalizeFinalScore(
-        arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
+        isMazeEndless ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
           ? state.roundData?.kind === 'match3' ? state.roundData.score : 0
           : encounter.gameType === 'tcg-inspection'
             ? state.roundData?.kind === 'tcg-inspection' ? state.roundData.score : 0
@@ -4059,7 +4062,7 @@ export async function completeGameActivity(
           validatedEncounterId,
           {
             [actualSuccess || isEndlessWin ? 'wins' : 'losses']: 1,
-            ...(isEndlessMode && normalizedFinalScore !== null
+            ...((isEndlessMode || isMazeEndless) && normalizedFinalScore !== null
               ? { highScore: normalizedFinalScore }
               : {}),
           },
@@ -4495,7 +4498,9 @@ export async function completeGameActivity(
         }),
         invalidates: getGameCompletionInvalidations(summaryWithExpedition, domain === 'field-research' ? 'research' : 'game', Boolean(expeditionResult.expedition)),
         finalScore:
-          encounter.gameType === 'art-academy'
+          isMazeEndless
+            ? normalizedFinalScore ?? undefined
+            : encounter.gameType === 'art-academy'
             ? normalizedFinalScore || undefined
             : undefined,
       }

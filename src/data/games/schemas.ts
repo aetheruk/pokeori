@@ -1719,7 +1719,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
   'maze-chase': z.object({
-    timeLimit:z.number().int().min(5).max(180),
+    timeLimit:z.number().int().min(5).max(1800),
     mazeChase:z.object({
       map:z.array(z.string().min(5).max(15)).min(5).max(15),
       tilePaletteId:gridTilePaletteIdSchema,
@@ -1732,11 +1732,21 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       powerUps:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/'),effect:z.enum(['repel','freeze','speed']),durationTicks:z.number().int().min(5).max(150)}).strict()).max(16),
       tunnels:z.array(z.object({a:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),b:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()}).strict()).max(4).optional(),
       enemies:z.array(z.object({formId:z.string().min(1),spawn:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),moveTicks:z.number().int().min(3).max(20),behavior:z.enum(['chase','ambush','patrol','wander']),patrol:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).max(32).optional(),shiny:z.boolean().optional(),female:z.boolean().optional(),spriteId:z.string().min(1).optional()}).strict()).max(8),
-      objective:z.enum(['collect','exit','survive']),requiredCollectibles:z.number().int().nonnegative().max(120),
+      objective:z.enum(['collect','exit','survive','endless']),
+      endless:z.object({respawnTicks:z.number().int().min(1).max(150),targetScore:z.number().int().min(1).max(10000).optional(),spawnSprites:z.array(z.string().startsWith('/')).min(1).max(24).optional()}).strict().optional(),
+      requiredCollectibles:z.number().int().nonnegative().max(120),
       exit:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict().optional(),
       hudSprite:z.string().startsWith('/'),
     }).strict().refine(s=>validateMazeSettings(s),'Invalid maze geometry, spawn or objective'),
-  }).strict(),
+  }).strict().superRefine((settings, ctx) => {
+    if (settings.mazeChase.objective !== 'endless' && settings.timeLimit > 180) {
+      ctx.addIssue({code:'custom',path:['timeLimit'],message:'Finite maze modes allow up to 180 seconds'})
+    }
+    const target = settings.mazeChase.endless?.targetScore
+    if (target !== undefined && target > Math.floor(settings.timeLimit * 10 / Math.max(2, settings.mazeChase.playerMoveTicks - 1))) {
+      ctx.addIssue({code:'custom',path:['mazeChase','endless','targetScore'],message:'Target exceeds the maximum possible score'})
+    }
+  }),
   'tower-defence': z.object({
     timeLimit:z.literal(7200),
     towerDefence:z.object({

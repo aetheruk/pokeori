@@ -3961,3 +3961,7 @@ Rocket Slots is eligible for daily game-win challenges. A winning spin records p
 ### v0.69.207 — Connected grid walls
 
 All nine grid tile palettes now include coordinated side and corner sprites, with automatic cardinal-neighbour joins in Maze Chase and decorative side walls outside legacy Grid Adventure boards. Existing collision maps, exits, movement proofs and progression are unchanged. New authored side-wall exits and room connections use the adjacent edge cell plus an outward move, verified by the server; no existing routes are moved.
+
+### Gem Chase Endless (v0.69.207)
+
+Kanto → Test adds Gem Chase (Endless): eight initial gems, deterministic replacements every 0.5 seconds after pickup, two lives, no ladder or countdown, verified personal high scores. Optional target-score variants auto-complete at the target; existing Gem Chase remains the 14-gem exit challenge.

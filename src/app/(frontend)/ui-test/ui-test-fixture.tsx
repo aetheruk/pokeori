@@ -52,7 +52,7 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
-  const [maze, setMaze] = useState(false)
+  const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
   const [defenceEntry, setDefenceEntry] = useState(false)
@@ -104,7 +104,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
-  if (maze) return <MazeFixture />
+  if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
   if (carddexDuplicates) return <CarddexDuplicateFixture />
@@ -121,7 +121,9 @@ export function UiTestFixture() {
       <Button onClick={() => setSync(true)}>Test scoped sync</Button>
       <Button onClick={() => setSnake(true)}>Test Onix joystick</Button>
       <Button onClick={()=>setDefence(true)}>Test Pokémon Defence</Button>
-      <Button onClick={() => setMaze(true)}>Test Gem Chase</Button>
+      <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
+      <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
+      <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>
       <Button onClick={() => setCircuit(true)}>Test Magnemite Circuit</Button>
       <Button onClick={() => setDefenceEffects(true)}>Test Defence effects</Button>
       <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>

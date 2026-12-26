@@ -7,6 +7,7 @@ const gem = (x: number, y: number, type: string) => ({
   sprite: `/sprites/items/materials/${type}-gem.avif`,
 })
 export const GEM_CHASE_TEST_ID = 'gem-chase-test'
+export const GEM_CHASE_ENDLESS_ID = 'gem-chase-endless-test'
 export const gemChaseSettings: MazeChaseSettings = {
   map: [
     '###########',
@@ -56,6 +57,15 @@ export const gemChaseSettings: MazeChaseSettings = {
   hudSprite: '/sprites/items/materials/ice-gem.avif',
 }
 
+export const gemChaseEndlessSettings: MazeChaseSettings = {
+  ...gemChaseSettings,
+  objective: 'endless',
+  requiredCollectibles: 0,
+  exit: undefined,
+  collectibles: gemChaseSettings.collectibles.filter((_, index) => [0, 1, 2, 4, 5, 7, 9, 13].includes(index)),
+  endless: { respawnTicks: 5 },
+}
+
 export const mazeChaseGames: MazeChaseGameConfig[] = [
   {
     id: GEM_CHASE_TEST_ID,
@@ -71,5 +81,19 @@ export const mazeChaseGames: MazeChaseGameConfig[] = [
     rewards: [],
     isEligibleForReplay: true,
     settings: { timeLimit: 45, mazeChase: gemChaseSettings },
+  },
+  {
+    id: GEM_CHASE_ENDLESS_ID,
+    gameType: 'maze-chase',
+    category: 'Kanto',
+    subCategory: 'Test',
+    name: 'Gem Chase (Endless)',
+    description: 'Keep collecting as new gems appear. Avoid the wild Pokémon and beat your personal best before you run out of lives.',
+    icon: { type: 'pokemon', id: '302' },
+    background: '/backgrounds/cave.avif',
+    requirements: [],
+    rewards: [],
+    isEligibleForReplay: true,
+    settings: { timeLimit: 1800, mazeChase: gemChaseEndlessSettings },
   },
 ]

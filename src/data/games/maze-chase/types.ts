@@ -23,6 +23,14 @@ export interface MazePowerUp extends MazeCollectible {
   effect: 'repel' | 'freeze' | 'speed'
   durationTicks: number
 }
+export interface MazeEndlessSettings {
+  /** Wait this many fixed ticks before replacing each collected gem. */
+  respawnTicks: number
+  /** Optional score which immediately clears the challenge. */
+  targetScore?: number
+  /** If omitted, replacements use the initial collectible sprite pool. */
+  spawnSprites?: string[]
+}
 export interface MazeChaseSettings {
   /** Rectangular grid, # = blocked, . = floor. */
   map: string[]
@@ -36,7 +44,8 @@ export interface MazeChaseSettings {
   powerUps: MazePowerUp[]
   tunnels?: { a: MazePoint; b: MazePoint }[]
   enemies: MazeEnemy[]
-  objective: 'collect' | 'exit' | 'survive'
+  objective: 'collect' | 'exit' | 'survive' | 'endless'
+  endless?: MazeEndlessSettings
   requiredCollectibles: number
   exit?: MazePoint
   hudSprite: string
