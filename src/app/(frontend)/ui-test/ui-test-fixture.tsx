@@ -53,7 +53,7 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
-  const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity'>(false)
+  const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity' | 'v3' | 'v3-quick' | 'v3-geometry' | 'v3-endless' | 'v3-build'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
@@ -106,7 +106,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
-  if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'}/>
+  if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'} v3={survival === 'v3' ? 'full' : survival === 'v3-quick' ? 'quick' : survival === 'v3-geometry' ? 'geometry' : survival === 'v3-endless' ? 'endless' : survival === 'v3-build' ? 'build' : false}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
@@ -129,6 +129,11 @@ export function UiTestFixture() {
       <Button onClick={() => setSurvival('rarity')}>Test Survival Rarity</Button>
       <Button onClick={() => setSurvival('quick')}>Test Survival Quick</Button>
       <Button onClick={() => setSurvival('evolution')}>Test Survival Evolution</Button>
+      <Button onClick={() => setSurvival('v3')}>Test Pokémon Survival V3</Button>
+      <Button onClick={() => setSurvival('v3-quick')}>Test Survival V3 Quick</Button>
+      <Button onClick={() => setSurvival('v3-geometry')}>Test Survival V3 Boss Geometry</Button>
+      <Button onClick={() => setSurvival('v3-endless')}>Test Pokémon Survival V3 Endless</Button>
+      <Button onClick={() => setSurvival('v3-build')}>Test Survival V3 Build</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>

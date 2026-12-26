@@ -2,6 +2,9 @@
 
 import {
   ArrowUp,
+  CirclePlus,
+  Dice5,
+  Gift,
   Sparkles,
   GitMerge,
   Bolt,
@@ -38,7 +41,13 @@ import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
 import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
-import type { SurvivalGameConfig } from '@/data/games/survival/types'
+import type { SurvivalGameConfig, SurvivalSettings } from '@/data/games/survival/types'
+import {
+  meadowSurvivalSettings,
+  meadowEndlessSurvivalSettings,
+  SURVIVAL_TEST_ID,
+  SURVIVAL_ENDLESS_TEST_ID,
+} from '@/data/games/survival'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { TCG_ENERGY_SYMBOLS } from '@/utilities/tcg/energy-symbols'
 import {
@@ -51,6 +60,8 @@ import {
   getSurvivalEvolutionPaths,
   getSurvivalOrbitPositions,
   getSurvivalWave,
+  getSurvivalWaveStyle,
+  previewSurvivalRerolls,
   replaySurvival,
   stepSurvival,
   SURVIVAL_MOVES,
@@ -63,6 +74,7 @@ import {
   type SurvivalPoint,
   type SurvivalProof,
   type SurvivalRound,
+  type SurvivalArenaMarker,
   type SurvivalState,
   type SurvivalUpgrade,
 } from '@/utilities/research/survival'
@@ -70,6 +82,7 @@ import {
   SURVIVAL_EVOLUTIONS,
   type EvolutionPattern,
 } from '@/utilities/research/survival-evolution'
+import { V3_UPGRADES } from '@/utilities/research/survival-upgrades'
 import type { DefenceType } from '@/utilities/research/tower-defence'
 import {
   DefenceAttackEffects,
@@ -84,7 +97,7 @@ import styles from './survival.module.css'
 import { cn } from '@/lib/utils'
 
 type VisualFeedback = SurvivalFeedback & { key: string; tick: number }
-const upgradeIcons = {
+const upgradeIcons: Partial<Record<SurvivalUpgrade, typeof Swords>> = {
   power: Swords,
   haste: Zap,
   reach: Crosshair,
@@ -101,6 +114,103 @@ const upgradeIcons = {
   'evolve-b': Sparkles,
   'mastery-focus': Sparkles,
   'mastery-hybrid': GitMerge,
+  critical: Crosshair,
+  ricochet: Bolt,
+  persistence: Wind,
+  expansion: Crosshair,
+  momentum: Wind,
+  shell: Shield,
+  regrowth: Heart,
+  scavenger: Magnet,
+  duelist: Swords,
+  affliction: Sparkles,
+}
+
+/** Haptics are a small enhancement, not a gameplay input. Never block a tick
+ * or assume support (notably absent in most iOS browser configurations). */
+function survivalHaptic(duration: number) {
+  if (
+    typeof navigator === 'undefined' ||
+    typeof navigator.vibrate !== 'function' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) return
+  try {
+    navigator.vibrate(duration)
+  } catch {}
+}
+
+/** Draw the exact collision area. Ring centers remain safe, and line hazards
+ * use a capsule (rounded ends) matching the distance-to-segment hit test. */
+function HazardArt({ marker }: { marker: SurvivalArenaMarker }) {
+  const radius = marker.radius
+  const ring = marker.shape === 'ring' && marker.innerRadius !== undefined
+  const line = marker.shape === 'line' && marker.end !== undefined
+  const inner = ring ? Math.min(radius, Math.max(0, marker.innerRadius!)) : 0
+  const endX = line ? marker.end!.x - marker.x : 0
+  const endY = line ? marker.end!.y - marker.y : 0
+  const length = Math.hypot(endX, endY)
+  const nx = length ? -endY / length * radius : radius
+  const ny = length ? endX / length * radius : 0
+  const capsuleOutline = `M${nx} ${ny} L${endX+nx} ${endY+ny} A${radius} ${radius} 0 0 0 ${endX-nx} ${endY-ny} L${-nx} ${-ny} A${radius} ${radius} 0 0 0 ${nx} ${ny}Z`
+  const color = marker.impacted ? ELEMENT_COLOURS[marker.type] : '#f17439'
+  const ringPath = `M-${radius} 0 a${radius} ${radius} 0 1 0 ${2 * radius} 0 a${radius} ${radius} 0 1 0 -${2 * radius} 0 M-${inner} 0 a${inner} ${inner} 0 1 0 ${2 * inner} 0 a${inner} ${inner} 0 1 0 -${2 * inner} 0`
+  const artPoints = line
+    ? [.18, .5, .82].map((n) => ({ x: endX * n, y: endY * n }))
+    : ring
+      ? Array.from({ length: 4 }, (_, i) => ({
+          x: Math.cos(i * Math.PI / 2) * (inner + radius) / 2,
+          y: Math.sin(i * Math.PI / 2) * (inner + radius) / 2,
+        }))
+      : [{ x: 0, y: 0 }]
+  return (
+    <g
+      data-survival-hazard={marker.impacted ? 'impact' : 'warning'}
+      data-survival-hazard-shape={marker.shape ?? 'circle'}
+      data-survival-hazard-label={marker.label}
+      transform={`translate(${marker.x} ${marker.y})`}
+      className={marker.impacted ? styles.hazardImpact : styles.hazardWarning}
+    >
+      {line ? (
+        <>
+          <line x1="0" y1="0" x2={endX} y2={endY} stroke={color}
+            strokeWidth={radius * 2} strokeLinecap="round" opacity={marker.impacted ? .56 : .38} />
+          {!marker.impacted && (
+            <>
+              {length > 0 && <path d={capsuleOutline} stroke="#d34c26" fill="none"
+                strokeWidth="5" strokeDasharray="14 10" />}
+              <line x1="0" y1="0" x2={endX} y2={endY} stroke="#fff1c4"
+                strokeWidth="5" strokeDasharray="14 12" strokeLinecap="round" />
+            </>
+          )}
+        </>
+      ) : ring ? (
+        <>
+          <path d={ringPath} fill={color} fillRule="evenodd" opacity={marker.impacted ? .52 : .38} />
+          {!marker.impacted && [inner, radius].map((r, i) => (
+            <circle key={i} r={r} stroke={i ? '#d34c26' : '#ffe9ac'}
+              strokeWidth="5" strokeDasharray="14 10" fill="none" />
+          ))}
+        </>
+      ) : (
+        <>
+          <circle r={radius} fill={color} opacity={marker.impacted ? .52 : .38} />
+          {!marker.impacted && (
+            <>
+              <circle r={Math.max(0, radius - 3.5)} stroke="#d34c26" strokeWidth="7"
+                strokeDasharray="14 10" fill="none" />
+              <circle r={radius * .75} stroke="#ffe9ac" strokeWidth="3" fill="none" opacity=".9" />
+              <path d="M-13 0 H13 M0 -13 V13" stroke="#fff1c4" strokeWidth="5" strokeLinecap="round" />
+            </>
+          )}
+        </>
+      )}
+      {marker.impacted && artPoints.map((p, i) => (
+        <g key={i} transform={`translate(${p.x} ${p.y}) scale(${line || ring ? 1.2 : 2.1})`}>
+          <ElementArt type={marker.type} />
+        </g>
+      ))}
+    </g>
+  )
 }
 const keys: Record<string, 'up' | 'down' | 'left' | 'right'> = {
   ArrowUp: 'up',
@@ -272,8 +382,25 @@ interface Props {
   actions?: Actions
 }
 
+function rulesFor(
+  encounterId: string,
+  authored: SurvivalSettings,
+  round?: SurvivalRound | null,
+): SurvivalSettings {
+  if (round?.rules) return round.rules
+  // In-flight v2 sessions have no rules snapshot on their round. Keep the
+  // original timing/stat/spawn rules rather than replaying against V3.
+  if (round && authored.v3) {
+    if (encounterId === SURVIVAL_TEST_ID) return meadowSurvivalSettings
+    if (encounterId === SURVIVAL_ENDLESS_TEST_ID) return meadowEndlessSurvivalSettings
+  }
+  return authored
+}
+
 export function SurvivalGame({ encounter, actions }: Props) {
-  const { survival: settings, timeLimit } = encounter.settings
+  const { survival: authoredSettings, timeLimit } = encounter.settings
+  const [round, setRound] = useState<SurvivalRound | null>(null)
+  const settings = rulesFor(encounter.id, authoredSettings, round)
   const terrainMap = useMemo(
     () =>
       Array.from({ length: settings.rows }, () => '.'.repeat(settings.cols)),
@@ -284,7 +411,6 @@ export function SurvivalGame({ encounter, actions }: Props) {
   const { playSfx } = useAudioActions()
   const start = actions?.start ?? startGame,
     finish = actions?.complete ?? completeGame
-  const [round, setRound] = useState<SurvivalRound | null>(null)
   const [state, setState] = useState<SurvivalState | null>(null)
   const stateRef = useRef<SurvivalState | null>(null)
   const session = useRef<{ round: SurvivalRound; startTime: number } | null>(
@@ -292,6 +418,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
   )
   const desired = useRef<SurvivalMove>('idle')
   const pendingUpgrade = useRef<SurvivalUpgrade | undefined>(undefined)
+  const rerollCountRef = useRef(0)
+  const [rerollCount, setRerollCount] = useState(0)
   const inputs = useRef<SurvivalInput[]>([])
   const [running, setRunning] = useState(false)
   const [busy, setBusy] = useState(true)
@@ -321,7 +449,10 @@ export function SurvivalGame({ encounter, actions }: Props) {
             startTime: session.current.startTime,
             tick: snapshot.tick,
             inputs: inputs.current,
-          } satisfies SurvivalProof),
+            // Local presentation only. The submitted proof contains rerolls
+            // solely on the input tick which accepts a card.
+            draftRerolls: snapshot.status === 'upgrade' ? rerollCountRef.current : 0,
+          } satisfies SurvivalProof & { draftRerolls: number }),
         )
       } catch {}
     },
@@ -335,6 +466,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
       setResult(null)
       setVisualHits([])
       setVisualFeedback([])
+      rerollCountRef.current = 0
+      setRerollCount(0)
       try {
         if (force) startPromise.current = start(encounter.id, true)
         else startPromise.current ??= start(encounter.id)
@@ -351,29 +484,37 @@ export function SurvivalGame({ encounter, actions }: Props) {
           return
         }
         session.current = { round: r, startTime: response.startTime }
+        const activeRules = rulesFor(encounter.id, authoredSettings, r)
         inputs.current = []
         let restored: SurvivalState | null = null
         if (!force) {
           try {
             const proof = JSON.parse(
               sessionStorage.getItem(storageKey) || 'null',
-            ) as SurvivalProof | null
+            ) as (SurvivalProof & { draftRerolls?: number }) | null
             if (proof) {
               restored = replaySurvival(
-                settings,
+                activeRules,
                 timeLimit,
                 r,
                 response.startTime,
                 proof,
               )
-              if (restored) inputs.current = proof.inputs
+              if (restored) {
+                inputs.current = proof.inputs
+                const count = proof.draftRerolls ?? 0
+                if (count > 0 && previewSurvivalRerolls(activeRules, r, restored, count)) {
+                  rerollCountRef.current = count
+                  setRerollCount(count)
+                }
+              }
             }
           } catch {}
         }
         completing.current = false
         desired.current = 'idle'
         pendingUpgrade.current = undefined
-        const snapshot = restored ?? createSurvivalState(settings, r)
+        const snapshot = restored ?? createSurvivalState(activeRules, r)
         stateRef.current = snapshot
         setRound(r)
         setState(snapshot)
@@ -385,7 +526,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
         setBusy(false)
       }
     },
-    [encounter.id, start, storageKey, settings, timeLimit, save],
+    [encounter.id, start, storageKey, authoredSettings, timeLimit, save],
   )
   useEffect(() => {
     void initialize()
@@ -467,6 +608,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
         tick: current.tick + 1,
         ...(move !== current.move ? { move } : {}),
         ...(upgrade ? { upgrade } : {}),
+        ...(upgrade && rerollCountRef.current ? { rerolls: rerollCountRef.current } : {}),
       }
       const updated = stepSurvival(
         settings,
@@ -475,9 +617,23 @@ export function SurvivalGame({ encounter, actions }: Props) {
         current,
         event,
       )
-      if (!updated) return
+      if (!updated) {
+        // A stale or invalid preview must not leave the game stuck in a
+        // running state with no pending input. Return to the original draft.
+        if (upgrade) {
+          rerollCountRef.current = 0
+          setRerollCount(0)
+          setRunning(false)
+          save(current)
+        }
+        return
+      }
       if (event.move !== undefined || event.upgrade !== undefined)
         inputs.current.push(event)
+      if (upgrade) {
+        rerollCountRef.current = 0
+        setRerollCount(0)
+      }
       stateRef.current = updated
       setState(updated)
       setVisualHits((old) =>
@@ -504,12 +660,22 @@ export function SurvivalGame({ encounter, actions }: Props) {
           })),
         ].slice(-64),
       )
-      if (updated.hp < current.hp) playSfx('bad')
+      if (updated.hp < current.hp) {
+        playSfx('bad')
+        survivalHaptic(20)
+      } else if (updated.feedback.some((f) => f.kind === 'boss-warning')) {
+        survivalHaptic(30)
+      } else if (updated.feedback.some((f) => f.kind === 'evolve' || f.kind === 'synergy')) {
+        survivalHaptic(16)
+      }
       if (updated.energy > current.energy) playSfx('select')
       if (updated.kills > current.kills) playSfx('good')
       if (updated.status === 'upgrade') {
         setRunning(false)
-        if (current.status !== 'upgrade') playSfx('good')
+        if (current.status !== 'upgrade') {
+          playSfx('good')
+          survivalHaptic(12)
+        }
       }
       if (
         updated.status !== 'playing' ||
@@ -619,13 +785,30 @@ export function SurvivalGame({ encounter, actions }: Props) {
       document.removeEventListener('visibilitychange', visibility)
     }
   }, [steer, release, save])
+  const reroll = () => {
+    const original = stateRef.current
+    const active = session.current
+    if (pendingUpgrade.current || original?.status !== 'upgrade' || !active) return
+    const count = rerollCountRef.current + 1
+    if (!previewSurvivalRerolls(settings, active.round, original, count)) return
+    rerollCountRef.current = count
+    setRerollCount(count)
+    save(original)
+    playSfx('select')
+  }
   const choose = (choice: SurvivalUpgrade) => {
+    const original = stateRef.current
+    const active = session.current
     if (
       pendingUpgrade.current ||
-      stateRef.current?.status !== 'upgrade' ||
-      !stateRef.current.choices.includes(choice)
+      original?.status !== 'upgrade' ||
+      !active
     )
       return
+    const preview = rerollCountRef.current
+      ? previewSurvivalRerolls(settings, active.round, original, rerollCountRef.current)
+      : original
+    if (!preview?.choices.includes(choice)) return
     desired.current = 'idle'
     pendingUpgrade.current = choice
     setRunning(true)
@@ -661,8 +844,41 @@ export function SurvivalGame({ encounter, actions }: Props) {
   })
   const activeType = round.player.types[0]
   const paths = getSurvivalEvolutionPaths(state, activeType)
-  const evolving = state.choices.some((c) => c.startsWith('evolve-'))
-  const mastering = state.choices.some((c) => c.startsWith('mastery-'))
+  const draft = rerollCount
+    ? previewSurvivalRerolls(settings, round, state, rerollCount) ?? state
+    : state
+  const evolving = draft.choices.some((c) => c.startsWith('evolve-'))
+  const mastering = draft.choices.some((c) => c.startsWith('mastery-'))
+  const synergyNames = (Object.entries(SURVIVAL_UPGRADES) as [SurvivalUpgrade, (typeof SURVIVAL_UPGRADES)[SurvivalUpgrade]][])
+    .filter(([id, perk]) => state.ranks[id] > 0 && 'rarity' in perk && perk.rarity === 'synergy')
+    .map(([, perk]) => perk.name)
+  const synergyHint = (choice: SurvivalUpgrade) => {
+    if (!settings.v3) return undefined
+    return Object.entries(V3_UPGRADES)
+      .filter(([id, perk]) => {
+        if (!('prerequisites' in perk) || !Object.hasOwn(perk.prerequisites, choice) ||
+            state.ranks[id as SurvivalUpgrade] > 0) return false
+        const types = 'types' in perk ? perk.types as readonly string[] : undefined
+        const patterns = 'patterns' in perk ? perk.patterns as readonly string[] : undefined
+        return (!types && !patterns) || types?.includes(activeType) ||
+          patterns?.some((pattern) => paths.some((path) => path.pattern === pattern))
+      })
+      .flatMap(([, perk]) => {
+        if (!('prerequisites' in perk)) return []
+        const requirements = Object.entries(perk.prerequisites)
+        const needed = requirements.reduce((n, [, rank]) => n + rank, 0)
+        const invested = requirements.reduce((n, [id, rank]) =>
+          n + Math.min(rank, state.ranks[id as SurvivalUpgrade] + Number(id === choice)), 0)
+        return [{ name: perk.name, needed, invested }]
+      })
+      .sort((a, b) => (a.needed - a.invested) - (b.needed - b.invested))[0]
+  }
+  const wave = getSurvivalWave(settings, state.tick)
+  const waveStyle = getSurvivalWaveStyle(settings, wave)
+  const waveIntro = settings.endless && settings.v3 && wave > 1 && waveStyle !== 'balanced' &&
+    (state.tick - 1) % (settings.endless.waveSeconds * 10) < 24
+  const labelledHazard = state.arenaMarkers.find((marker) => marker.kind === 'hazard' && marker.label &&
+    !state.enemies.some((e) => e.boss && e.bossMove === marker.label))
   const secondaryType = state.ranks.affinity ? round.player.types[1] : undefined
   return (
     <main className={styles.main}>
@@ -686,7 +902,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
             <output aria-label="Elapsed time and wave" className={styles.chip}>
               <span>{Math.floor(state.tick / 600)}:{String(Math.floor(state.tick / 10) % 60).padStart(2, '0')}</span>
               <span>·</span>
-              <span>Wave {getSurvivalWave(settings, state.tick)}</span>
+              <span>Wave {wave}</span>
             </output>
           ) : <GameTimer
             timeLeft={Math.max(0, timeLimit - Math.floor(state.tick / 10))}
@@ -763,9 +979,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     boss.phase === 2 && styles.bossEnraged,
                   )}
                 >
-                  <span>
-                    Alpha {getPokemonForm(boss.formId)?.name ?? 'Pokémon'}
-                  </span>
+                  <div className={styles.bossTitle}>
+                    <span>
+                      Alpha {getPokemonForm(boss.formId)?.name ?? 'Pokémon'}
+                    </span>
+                    {boss.phase === 2 && <small>Enraged</small>}
+                  </div>
                   <div
                     className={styles.bossTrack}
                     role="progressbar"
@@ -781,6 +1000,9 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     />
                     <b />
                   </div>
+                  {boss.bossMove && (
+                    <span className={styles.bossMove} data-survival-boss-move>{boss.bossMove}</span>
+                  )}
                 </div>
               ))}
           </div>
@@ -881,49 +1103,14 @@ export function SurvivalGame({ encounter, actions }: Props) {
           {state.arenaMarkers
             .filter((marker) => marker.kind === 'hazard')
             .map((marker) => (
-              <g
-                key={marker.id}
-                data-survival-hazard={marker.impacted ? 'impact' : 'warning'}
-                transform={`translate(${marker.x} ${marker.y})`}
-              >
-                {marker.impacted ? (
-                  <g className={styles.hazardImpact}>
-                    <circle
-                      r={marker.radius}
-                      fill={ELEMENT_COLOURS[marker.type]}
-                      opacity=".52"
-                    />
-                    <g transform="scale(2.1)">
-                      <ElementArt type={marker.type} />
-                    </g>
-                  </g>
-                ) : (
-                  <g className={styles.hazardWarning}>
-                    <circle
-                      r={marker.radius}
-                      fill="#f1743948"
-                      stroke="#d34c26"
-                      strokeWidth="7"
-                      strokeDasharray="14 10"
-                    />
-                    <circle
-                      r={marker.radius * 0.75}
-                      stroke="#ffe9ac"
-                      strokeWidth="3"
-                      fill="none"
-                      opacity=".9"
-                    />
-                    <path
-                      d="M-13 0 H13 M0 -13 V13"
-                      stroke="#fff1c4"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                )}
-              </g>
+              <HazardArt key={marker.id} marker={marker} />
             ))}
         </svg>
+        {(waveIntro || labelledHazard?.label) && (
+          <div className={styles.eventLabel} data-survival-wave-style={waveStyle}>
+            {waveIntro ? `${waveStyle[0].toUpperCase()}${waveStyle.slice(1)} wave` : labelledHazard?.label}
+          </div>
+        )}
         {state.arenaMarkers
           .filter((marker) => marker.kind !== 'hazard')
           .map((marker) => {
@@ -1009,11 +1196,31 @@ export function SurvivalGame({ encounter, actions }: Props) {
               e.phase === 2 && styles.enraged,
               e.hitTick === state.tick && styles.hit,
               e.windupUntil > state.tick && styles.windup,
+              e.behavior === 'roll' && e.dashUntil >= state.tick && styles.rolling,
+              (e.phasedUntil ?? 0) > state.tick && styles.phased,
             )}
             style={at(e, e.boss ? 1.65 : 1.05)}
             data-survival-enemy={e.formId}
+            data-survival-behavior={e.behavior}
           >
-            {e.windupUntil > state.tick && <span className={styles.warning} />}
+            {e.windupUntil > state.tick && (
+              <span className={cn(styles.warning, e.behavior === 'explode' && styles.explosionWarning)} />
+            )}
+            {e.behavior === 'support' && (
+              <>
+                <span className={styles.supportAura}/>
+                <span className={cn(styles.enemyBadge, styles.supportBadge)}><CirclePlus size={10}/></span>
+              </>
+            )}
+            {e.behavior === 'flee' && (
+              <span className={cn(styles.enemyBadge, styles.bonusBadge)}
+                title={e.escapeTick && e.escapeTick > state.tick ? `Escapes in ${Math.ceil((e.escapeTick-state.tick)/10)}s` : 'Bonus Pokémon'}>
+                <Gift size={10}/>
+                {e.escapeTick && e.escapeTick > state.tick && e.escapeTick-state.tick <= 30 && (
+                  <b className={styles.bonusCountdown}>{Math.ceil((e.escapeTick-state.tick)/10)}</b>
+                )}
+              </span>
+            )}
             <GridPokemonSprite
               formId={e.formId}
               rarity={e.rarity}
@@ -1038,14 +1245,14 @@ export function SurvivalGame({ encounter, actions }: Props) {
           viewBox={`0 0 ${cols * 100} ${rows * 100}`}
         >
           {state.enemies
-            .filter((e) => e.windupUntil > state.tick)
+            .filter((e) => e.windupUntil > state.tick && ['charge', 'roll', 'ranged'].includes(e.behavior))
             .map((e) => (
               <line
                 key={e.id}
                 x1={e.x}
                 y1={e.y}
-                x2={e.behavior === 'charge' ? e.x + e.aim.x * 0.22 : e.aim.x}
-                y2={e.behavior === 'charge' ? e.y + e.aim.y * 0.22 : e.aim.y}
+                x2={e.behavior === 'charge' || e.behavior === 'roll' ? e.x + e.aim.x * 0.22 : e.aim.x}
+                y2={e.behavior === 'charge' || e.behavior === 'roll' ? e.y + e.aim.y * 0.22 : e.aim.y}
                 stroke="#f4a14f"
                 strokeWidth="5"
                 strokeDasharray="9 9"
@@ -1104,6 +1311,26 @@ export function SurvivalGame({ encounter, actions }: Props) {
         >
           {visualFeedback.map((f) => {
             const color = ELEMENT_COLOURS[f.type]
+            if (f.kind === 'critical' || f.kind === 'hurt' || f.kind === 'synergy' || f.kind === 'boss-warning')
+              return (
+                <g
+                  key={f.key}
+                  data-survival-feedback={f.kind}
+                  transform={`translate(${Math.max(54, Math.min(cols * 100 - 54, f.x))} ${Math.max(64, f.y) - 32})`}
+                >
+                  {f.kind !== 'hurt' && (
+                    <circle r={f.kind === 'boss-warning' ? 45 : 32}
+                      stroke={f.kind === 'critical' ? '#fff1aa' : color} strokeWidth="5"
+                      fill="none" className={styles.burstRing} />
+                  )}
+                  <text className={styles.combatPop}
+                    fill={f.kind === 'hurt' ? '#ff947e' : f.kind === 'critical' ? '#ffe477' : '#e4f9ff'}
+                    stroke="#273330" strokeWidth="3" fontSize="26" fontWeight="900" paintOrder="stroke" textAnchor="middle"
+                  >
+                    {f.kind === 'critical' ? `✦ ${f.amount}` : f.kind === 'hurt' ? `−${f.amount}` : f.kind === 'synergy' ? 'Synergy!' : '!'}
+                  </text>
+                </g>
+              )
             if (f.kind === 'defeat' || f.kind === 'evolve')
               return (
                 <g
@@ -1122,6 +1349,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
                       fill="none"
                       className={styles.burstRing}
                     />
+                    {f.kind === 'evolve' && (
+                      <>
+                        <circle r={42} stroke="#fffbe0" strokeWidth="3" fill="none" className={styles.evolutionBurst}/>
+                        <circle r={55} stroke={color} strokeWidth="3" fill="none" strokeDasharray="6 8" className={styles.burstRing}/>
+                      </>
+                    )}
                     {Array.from({ length: f.boss ? 9 : 6 }, (_, i) => (
                       <g
                         key={i}
@@ -1179,7 +1412,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     paintOrder="stroke"
                     textAnchor="middle"
                   >
-                    +${f.amount}
+                    +{f.amount}
                   </text>
                 </g>
               </g>
@@ -1220,9 +1453,11 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     ? 'Attack mastery'
                     : `Level ${state.level + 1}`}
               </div>
-              {state.choices.map((choice) => {
-                const Icon = upgradeIcons[choice],
+              {draft.choices.map((choice) => {
+                const Icon = upgradeIcons[choice] ?? Sparkles,
                   upgrade = SURVIVAL_UPGRADES[choice]
+                const rarity = 'rarity' in upgrade ? upgrade.rarity : undefined
+                const hint = rarity !== 'synergy' ? synergyHint(choice) : undefined
                 const special =
                   choice === 'evolve-a'
                     ? SURVIVAL_EVOLUTIONS[activeType][0]
@@ -1237,9 +1472,10 @@ export function SurvivalGame({ encounter, actions }: Props) {
                   <button
                     key={choice}
                     type="button"
-                    className={styles.upgrade}
+                    className={cn(styles.upgrade, rarity === 'rare' && styles.rareUpgrade, rarity === 'synergy' && styles.synergyUpgrade)}
                     onClick={() => choose(choice)}
                     data-upgrade={choice}
+                    data-upgrade-rarity={rarity ?? 'common'}
                   >
                     <span className={styles.upgradeIcon}>
                       {special ? (
@@ -1251,8 +1487,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
                         <Icon size={23} />
                       )}
                     </span>
-                    <span>
-                      <strong>{special?.name ?? upgrade.name}</strong>
+                    <span className={styles.upgradeDetails}>
+                      <strong>{special?.name ?? upgrade.name} {rarity && rarity !== 'common' && <span className={styles.rarityBadge}>{rarity === 'synergy' ? 'Synergy' : 'Rare'}</span>}</strong>
                       <small>
                         {choice === 'affinity' && round.player.types[1]
                           ? SURVIVAL_SKILLS[round.player.types[1]]
@@ -1263,8 +1499,9 @@ export function SurvivalGame({ encounter, actions }: Props) {
                                 ? `Strengthen ${paths[0]?.name ?? 'your attack'}`
                                 : upgrade.description))}
                       </small>
+                      {hint && <small className={styles.synergyHint}>↗ {hint.name} · {hint.invested}/{hint.needed}</small>}
                     </span>
-                    {!evolving && !mastering && (
+                    {!evolving && !mastering && upgrade.max > 1 && (
                       <span className={styles.rank}>
                         {state.ranks[choice] + 1}/{upgrade.max}
                       </span>
@@ -1272,6 +1509,20 @@ export function SurvivalGame({ encounter, actions }: Props) {
                   </button>
                 )
               })}
+              {!evolving && !mastering && ((state.rerollsRemaining ?? 0) > 0 || rerollCount > 0) && (
+                <button type="button" className={styles.reroll}
+                  onClick={reroll}
+                  disabled={(draft.rerollsRemaining ?? 0) <= 0}
+                  aria-label={`Reroll upgrades, ${draft.rerollsRemaining ?? 0} available`}
+                >
+                  <Dice5 size={17}/><span>Reroll</span><b>{draft.rerollsRemaining ?? 0}</b>
+                </button>
+              )}
+              {synergyNames.length > 0 && (
+                <div className={styles.ownedSynergy} title={`Active synergies: ${synergyNames.join(', ')}`}>
+                  <Sparkles size={12} aria-hidden/><span><span className="sr-only">Active synergies: </span>{synergyNames.join(' · ')}</span>
+                </div>
+              )}
             </div>
           </div>
         )}

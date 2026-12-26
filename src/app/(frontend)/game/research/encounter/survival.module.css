@@ -63,3 +63,61 @@
 .feedbackPlane{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}.burstRing{animation:burst-ring .38s ease-out both;transform-origin:center;transform-box:fill-box}.burstParticle{animation:burst-out .48s cubic-bezier(.15,.7,.2,1) both}.pickupTrail{animation:pickup-trail .2s linear both}.pickupFlight{animation:pickup-flight .22s ease-in both}.pickupText{animation:pickup-text .72s ease-out both}
 @keyframes burst-ring{from{transform:scale(.3);opacity:1}to{transform:scale(2);opacity:0}}@keyframes burst-out{0%{transform:translateX(0);opacity:1}100%{transform:translateX(42px) scale(.3);opacity:0}}@keyframes pickup-trail{from{opacity:.8}to{opacity:0}}@keyframes pickup-flight{from{transform:translateX(0);opacity:1}to{transform:translateX(var(--pickup-distance));opacity:0}}@keyframes pickup-text{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-38px)}}.damageFlash::after{position:absolute;inset:0;border-radius:inherit;content:'';z-index:9;pointer-events:none;box-shadow:inset 0 0 32px #d74732b3;animation:damage-fade .28s ease-out both}@keyframes damage-fade{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.burstRing,.burstParticle,.pickupTrail,.pickupFlight,.pickupText,.damageFlash::after{animation:none;opacity:.65}}
+
+/* V3 draft: cards still fit the short mobile arena, with rarity shown by
+ * border/icon treatment rather than adding another row of instructions. */
+.upgradePanel{gap:6px;max-width:330px}
+.upgrade{min-width:0;gap:8px;padding:9px 8px}
+.upgradeDetails{min-width:0;flex:1}
+.upgradeDetails strong{display:flex;flex-wrap:wrap;align-items:center;gap:4px;line-height:1.2}
+.rarityBadge{display:inline-block;border-radius:99px;white-space:nowrap;text-transform:uppercase;font-size:8px;font-weight:900;letter-spacing:.035em;color:#4f4794;background:#eae7fc;padding:2px 5px}
+.rareUpgrade{border-color:#aaa6e4;background:#faf9ff}
+.rareUpgrade .upgradeIcon{color:#6453b0;background:#e9e5fb}
+.synergyUpgrade{border-color:#e6b646;background:linear-gradient(100deg,#fff8de,#fffdf3);box-shadow:0 0 12px #f3d4845c}
+.synergyUpgrade .upgradeIcon{color:#90621b;background:#f9e4a8}
+.synergyUpgrade .rarityBadge{color:#825711;background:#f5e4a3}
+.rank{min-width:22px;text-align:right}
+.upgradeDetails .synergyHint{font-size:10px;color:#8b671f;font-weight:700;margin-top:3px}
+.reroll{justify-self:center;display:flex;gap:6px;align-items:center;border:1px solid #e2eece80;border-radius:99px;background:#223b30;color:#f6ffe3;padding:6px 12px;font-size:12px;font-weight:800;min-height:32px}
+.reroll b{background:#ffffff25;padding:1px 7px;border-radius:99px;min-width:16px}
+.reroll:active:not(:disabled){transform:scale(.96)}
+.reroll:disabled{opacity:.5}
+.ownedSynergy{display:flex;align-items:center;gap:5px;justify-self:center;max-width:100%;color:#ffdfa0;font-weight:700;font-size:10px}
+.ownedSynergy svg{flex:none}
+.ownedSynergy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Boss cues overlay the same battlefield; they do not move the board, HUD or
+ * controls when the phase/attack changes. */
+.bossTitle{display:flex;gap:6px;align-items:center;justify-content:space-between;line-height:1.1}
+.bossTitle small{font-size:9px;letter-spacing:.02em;color:#ffbb99;text-transform:uppercase}
+.bossMove{display:block;margin-top:3px;color:#ffe8b4;font-size:10px;line-height:1.2}
+.enemyBadge{position:absolute;z-index:3;top:-4%;right:-5%;display:grid;place-items:center;border:1px solid #fff8;border-radius:50%;width:16px;height:16px;box-shadow:0 1px 4px #0005;color:#fff}
+.supportBadge{background:#267b55}
+.supportAura{position:absolute;inset:4%;border:2px solid #93ffa6a0;border-radius:50%;background:#77ec6b16;animation:warn .65s ease-in-out infinite alternate}
+.bonusBadge{background:#aa791a;animation:warn .65s ease-in-out infinite alternate}
+.bonusCountdown{position:absolute;bottom:-8px;right:-6px;border-radius:50%;background:#392c0d;color:#ffe9a4;font-size:10px;min-width:13px;line-height:13px;text-align:center}
+.phased .sprite,.phased .fallbackSprite{opacity:.38;filter:drop-shadow(0 0 5px #ebcbff)}
+.rolling .sprite,.rolling .fallbackSprite{animation:rolling-sprite .36s linear infinite}
+@keyframes rolling-sprite{to{transform:scale(1.24) rotate(360deg)}}
+.explosionWarning{border-color:#ffcc73;background:#f7683270}
+.combatPop{animation:combat-pop .68s ease-out both}
+.evolutionBurst{animation:burst-ring .54s .07s ease-out both;transform-origin:center;transform-box:fill-box}
+@keyframes combat-pop{0%{opacity:1;transform:translateY(0)}20%{opacity:1;transform:translateY(-12px)}100%{opacity:0;transform:translateY(-45px)}}
+.eventLabel{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:7;background:#293329d9;border-radius:99px;padding:3px 9px;color:#ffe5bd;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none}
+
+@media(max-height:650px){
+  .upgradeOverlay{padding:8px}
+  .upgradePanel{gap:4px}
+  .upgradeTitle{margin-bottom:1px}
+  .upgrade{padding:5px 6px;min-height:48px;gap:6px}
+  .upgrade strong{font-size:13px}
+  .upgrade small{font-size:10px;margin-top:2px}
+  .upgradeDetails .synergyHint{font-size:9px;margin-top:1px}
+  .reroll{min-height:28px;padding:4px 10px;font-size:11px}
+  .bossHud{top:4px;left:10%;right:10%}.bossHudItem{padding:4px 7px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .bonusBadge,.supportAura,.rolling .sprite,.rolling .fallbackSprite,.combatPop,.evolutionBurst{animation:none}
+  .bossTrack i{transition:none}
+}

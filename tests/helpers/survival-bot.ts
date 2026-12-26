@@ -1,5 +1,6 @@
 import { meadowSurvivalSettings as defaultSettings } from '@/data/games/survival'
 import type { SurvivalSettings } from '@/data/games/survival/types'
+import { isInsideSurvivalHazard } from '@/utilities/research/survival-bosses'
 import {
   createSurvivalState,
   stepSurvival,
@@ -41,7 +42,10 @@ const vectors: Record<SurvivalMove, [number, number]> = {
   'down-right': [Math.SQRT1_2, Math.SQRT1_2],
   'down-left': [-Math.SQRT1_2, Math.SQRT1_2],
 }
-export function chooseMove(s: SurvivalState, settings = defaultSettings): SurvivalMove {
+export function chooseMove(
+  s: SurvivalState,
+  settings = defaultSettings,
+): SurvivalMove {
   let best: SurvivalMove = 'idle',
     bestValue = -Infinity
   for (const move of SURVIVAL_MOVES) {
@@ -91,7 +95,12 @@ export function chooseMove(s: SurvivalState, settings = defaultSettings): Surviv
       )
       .reduce(
         (sum, m) =>
-          sum + Math.max(0, m.radius + 60 - Math.hypot(x - m.x, y - m.y)) * 3,
+          sum +
+          (m.shape
+            ? isInsideSurvivalHazard(m, { x, y })
+              ? 400
+              : 0
+            : Math.max(0, m.radius + 60 - Math.hypot(x - m.x, y - m.y)) * 3),
         0,
       )
     const reward = targets.length
@@ -150,12 +159,12 @@ export function runSurvivalBot(
         ? 'idle'
         : active
           ? s.tick % moveEvery === 0
-            ? chooseMove(s,settings)
+            ? chooseMove(s, settings)
             : s.move
           : 'idle'
     const upgrade =
       s.status === 'upgrade'
-        ? priorities.find((i) => s.choices.includes(i))
+        ? (priorities.find((i) => s.choices.includes(i)) ?? s.choices[0])
         : undefined
     const input = {
       tick: s.tick + 1,

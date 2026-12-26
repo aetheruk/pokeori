@@ -1,8 +1,9 @@
 import type { BaseGameConfig, VerifiedScoreRewards } from '../shared'
 import type { GridTilePaletteId } from '../grid-tiles'
 import type { GridPokemonAppearance } from '../overworld-appearance'
+import type { SurvivalBossId } from '@/utilities/research/survival-bosses'
 
-export type SurvivalEnemyBehavior = 'chase' | 'charge' | 'ranged'
+export type SurvivalEnemyBehavior = 'chase' | 'charge' | 'ranged' | 'roll' | 'phase' | 'explode' | 'support' | 'flee'
 export interface SurvivalEnemyGroup extends GridPokemonAppearance {
   /** Seconds from the beginning of the run. */
   start: number
@@ -18,13 +19,26 @@ export interface SurvivalEnemyGroup extends GridPokemonAppearance {
   boss?: boolean
   /** Boss-only phase-changing attack pattern. */
   bossPattern?: 'rockfall' | 'shockwave'
+  /** Explicit V3 boss profile. Overrides the encounter's rotating pool. */
+  bossId?: SurvivalBossId
   heal?: number
 }
 
 export type SurvivalArenaEvent =
-  | { kind: 'berry'; start: number; durationTicks: number; heal: number }
+  | { kind: 'berry'; start: number; durationTicks: number; heal: number; count?: number }
   | { kind: 'cache'; start: number; durationTicks: number; energy: number; guard: GridPokemonAppearance & { count: number; hp: number; speed: number; damage: number } }
   | { kind: 'hazard'; start: number; warningTicks: number; radius: number; damage: number; type: 'rock' | 'ground' | 'fire' | 'electric' | 'ice' }
+  | { kind: 'weather'; start: number; durationTicks: number; intervalTicks: number; warningTicks: number; radius: number; damage: number; type: 'rock' | 'fire' | 'electric' | 'ice'; label: string }
+  | { kind: 'bonus'; start: number; durationTicks: number; chance?: number; pokemon: GridPokemonAppearance & { hp: number; speed: number; energy: number } }
+
+/** Opt-in preserves the deterministic V2 rules for already-started rounds. */
+export interface SurvivalV3Settings {
+  bossPool?: SurvivalBossId[]
+  startingRerolls?: number
+  rerollEveryLevels?: number
+  /** Cycle between balanced, assault, elite and recovery waves. */
+  waveDirector?: boolean
+}
 
 /** Reuse a wave-length spawn/event schedule, escalating it on each repetition. */
 export interface SurvivalEndlessSettings {
@@ -64,6 +78,7 @@ export interface SurvivalSettings {
   evolutionLevels?: { branch: number; mastery: number }
   /** Optional seeded, non-persistent arena pickups and hazards. */
   arenaEvents?: SurvivalArenaEvent[]
+  v3?: SurvivalV3Settings
 }
 
 export interface SurvivalGameConfig extends BaseGameConfig {

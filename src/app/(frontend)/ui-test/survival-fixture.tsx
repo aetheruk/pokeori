@@ -4,7 +4,8 @@ import { SWRConfig } from 'swr'
 import { SurvivalGame } from '@/app/(frontend)/game/research/encounter/survival'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
-import { survivalGames } from '@/data/games/survival'
+import { survivalGames, meadowSurvivalSettings, meadowEndlessSurvivalSettings } from '@/data/games/survival'
+import type { SurvivalGameConfig } from '@/data/games/survival/types'
 import {
   createSurvivalRound,
   getVerifiedSurvivalResult,
@@ -16,15 +17,53 @@ export function SurvivalFixture({
   evolution = false,
   endless = false,
   rarity = false,
+  v3 = false,
 }: {
   quick?: boolean
   evolution?: boolean
   endless?: boolean
   rarity?: boolean
+  v3?: false | 'full' | 'quick' | 'geometry' | 'endless' | 'build'
 }) {
-  const encounter = useMemo(
-    () =>
-      endless ? survivalGames[1] : quick || evolution || rarity
+  const encounter = useMemo<SurvivalGameConfig>(
+    () => {
+      if (v3 === 'full') return survivalGames[0]
+      if (v3 === 'endless') return survivalGames[1]
+      if (v3 === 'quick' || v3 === 'geometry' || v3 === 'build') {
+        const geometry = v3 === 'geometry'
+        const build = v3 === 'build'
+        return {
+          ...survivalGames[0],
+          id: `survival-v3-${v3}-fixture`,
+          settings: {
+            timeLimit: 12,
+            survival: {
+              ...meadowSurvivalSettings,
+              v3: { startingRerolls: build ? 5 : 2 },
+              startingEnergy: geometry ? 0 : build ? 40 : 4,
+              maxLevel: geometry ? 1 : build ? 6 : 12,
+              ...(build ? {energyPerLevel:1,energyLevelGrowth:0,energyLevelAcceleration:0} : {}),
+              requireBossDefeat: false,
+              evolutionLevels: undefined,
+              arenaEvents: [],
+              enemyGroups: geometry
+                ? [
+                    { formId:'130', boss:true, bossId:'gyarados', start:0, count:1,
+                      gapTicks:1, hp:2000, speed:16, damage:1, energy:0, behavior:'charge' },
+                    { formId:'113', start:0, count:1, gapTicks:1, hp:1000, speed:10,
+                      damage:1, energy:0, behavior:'support' },
+                    { formId:'92', start:0, count:1, gapTicks:1, hp:1000, speed:15,
+                      damage:1, energy:0, behavior:'phase' },
+                  ]
+                : [{formId:'19', start:0, count:5, gapTicks:15, hp:8, speed:10,
+                    damage:1, energy:2, behavior:'chase'}],
+            },
+          },
+        }
+      }
+      return endless
+        ? {...survivalGames[1], settings:{...survivalGames[1].settings,survival:meadowEndlessSurvivalSettings}}
+        : quick || evolution || rarity
         ? {
             ...survivalGames[0],
             id: rarity ? 'survival-rarity-fixture' : evolution
@@ -33,7 +72,7 @@ export function SurvivalFixture({
             settings: {
               timeLimit: 12,
               survival: {
-                ...survivalGames[0].settings.survival,
+                ...meadowSurvivalSettings,
                 startingEnergy: rarity ? 0 : evolution ? 10 : 4,
                 ...(rarity ? {fallbackAppearance:{rarity:'gold' as const,isAlpha:true}} : {}),
                 evolutionLevels: evolution
@@ -61,19 +100,34 @@ export function SurvivalFixture({
               },
             },
           }
-        : survivalGames[0],
-    [quick, evolution, endless, rarity],
+        : {...survivalGames[0], settings:{...survivalGames[0].settings,survival:meadowSurvivalSettings}}
+    },
+    [quick, evolution, endless, rarity, v3],
   )
   const [result, setResult] = useState('')
   const actions = useMemo(() => {
     let startTime = Date.now()
-    const companion = endless ? { speciesId: 212, formId: '212' } : undefined
-    let round = createSurvivalRound(encounter.settings.survival, 42, companion)
+    const fixtureSessionKey = v3 === 'quick' ? 'ui-test-survival-v3-start' : null
+    let seed = 42
+    if (fixtureSessionKey && typeof window !== 'undefined') {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(fixtureSessionKey) || 'null') as { startTime: number; seed: number } | null
+        if (saved && Number.isFinite(saved.startTime)) {
+          startTime = saved.startTime
+          seed = saved.seed
+        } else sessionStorage.setItem(fixtureSessionKey, JSON.stringify({startTime, seed}))
+      } catch {}
+    }
+    const companion = endless || v3 === 'endless' ? { speciesId: 212, formId: '212' } : undefined
+    let round = createSurvivalRound(encounter.settings.survival, seed, companion)
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
           startTime = Date.now()
           round = createSurvivalRound(encounter.settings.survival, 123, companion)
+          if (fixtureSessionKey) {
+            try { sessionStorage.setItem(fixtureSessionKey, JSON.stringify({startTime, seed:123})) } catch {}
+          }
         }
         return {
           success: true,
@@ -117,7 +171,7 @@ export function SurvivalFixture({
         }
       },
     }
-  }, [encounter, endless])
+  }, [encounter, endless, v3])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider
