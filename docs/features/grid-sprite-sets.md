@@ -35,6 +35,8 @@ public/games/grid-tiles/<set-id>/
       large.png                # 128x128 generic 2x2 blocker, optional
   walls/
     back.png                  # optional 64x64 repeated far/top wall
+    side.png                  # optional 64x64 left-side wall (inside on right)
+    corner.png                # optional 64x64 top-left join (east and south)
     0.png ... 15.png           # 64x64 connected wall variants
     frame.png                  # optional 192x192 3x3 border atlas
     markers/
@@ -290,3 +292,11 @@ state, while the shared definition remains terrain-independent.
 The current authored games use local themed sets: `basic-cave` for cave-oriented Echo/Voltorb boards, `grass` for outdoor Rock Push and rooftop boards, `wooden-interior` for Koga's Fuchsia Gym invisible mazes, `industrial-power` for Lt. Surge's substation, `laboratory` for Blaine's lab, `psychic-quiet-room` for Sabrina's Quiet Room Echo Map, and `pokemon-tower` for the post-story Ghost Trial. The Tower palette pairs plum stone floors with a stained-glass shrine wall and a centered violet-arch doorway marker. Each set supplies its own repeated back wall, 1×1/2×2 blockers, gameplay tiles, and floor/wall marker pair; rare floor variants are optional. The Quiet Room adds a calm indigo-violet floor and memory-void holes; the cave and grass sets retain their role-specific ladder/fairy-ring markers. There is no legacy `rock-cave` palette; unknown or retired ids resolve to the default palette. A solved Rock Push hole returns to the set's common floor after the drop animation, so sprite sets do not need a filled-hole asset. No external sprite pack is bundled. When an external set is selected, add its credit metadata to the manifest and `ATTRIBUTIONS.md` before assigning it to live content.
 
 Native field QA renders for the six sets live under `docs/previews/`: grass, basic cave, and psychic quiet-room showcases plus the authored Fuchsia Gym, Surge substation, and Blaine laboratory fields. They are kept at native 64px-per-logical-cell scale so floor seams, marker silhouettes, blocker footprints, and transparent object edges can be inspected directly.
+
+### Connected architectural walls
+
+All nine current palettes provide side and corner sprites derived at native resolution from their existing walls. The shared perimeter resolver uses cardinal neighbours (N=1, E=2, S=4, W=8): exactly two perpendicular connections choose the matching rotated corner; straight and isolated edges never use corner art. Interior blockers do not count as perimeter walls, and doorway markers remain separate. Maze Chase applies this directly to its authored outer wall cells, preserving openings. The legacy top-row Grid Adventure, Voltorb and Echo Map boards use decorative half-cell side strips outside the logical grid, with rotated corner joins only where a strip meets the rear wall; an open bottom remains open. These strips are never collision cells and do not change any authored paths, puzzle solutions, exits, or proof coordinates. Palettes with no side art retain the original top-only layout; Grid Adventure settings and individual rooms can specify a single side or neither through `sideWallEdges: ['left']`, `['right']` or `[]`; the default is both. A side doorway requires its corresponding enabled wall. Explicit connected mask variants and frame atlases retain precedence.
+
+Grid Adventure win tiles and teleporters may additionally specify `wallSide: 'left' | 'right'`. Author the adjacent logical cell (x=0 or x=grid_size-1, with y below the back wall) as the doorway anchor; its themed wall marker appears rotated into the decorative strip. Walk onto that cell, then press the outward direction to trigger the exit or cross-room transition. Moving along the edge or entering the anchor from another direction never triggers the door. The server replay validates the same outward step, destination passability, and rewards, without expanding the logical grid. Existing top-wall and floor exits keep their behaviour.
+
+Regenerate the matching native-resolution side and mitered corner art with `bun scripts/generate-grid-wall-joins.ts`.

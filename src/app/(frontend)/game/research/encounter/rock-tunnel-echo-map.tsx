@@ -400,6 +400,7 @@ export function RockTunnelEchoMapGame({
             cols={cols}
             rows={rows}
             denseFit={denseMap}
+            sideWallPaletteId={backWallSprite ? encounter.settings.tilePaletteId || 'basic-cave' : undefined}
             frameSrc={frameSprite}
             frameSlice={frameSprite ? resolveGridFrameSlice(encounter.settings.tilePaletteId) : undefined}
             ariaLabel={`${encounter.name}. Reach the gold doorway. Dark pits end the run.`}

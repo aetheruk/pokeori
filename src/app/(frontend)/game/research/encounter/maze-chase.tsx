@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Heart, LockKeyhole } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Heart, LockKeyhole, Trophy } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -17,13 +17,13 @@ import { useUser } from '@/context/UserContext'
 import {
   getGridTilePalette,
   resolveGridObstacleSources,
-  resolveGridWallSource,
-  getGridWallMask,
+  resolveGridPerimeterWallTile,
 } from '@/data/games/grid-tiles'
 import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
 import type { MazeChaseGameConfig, MazeDirection, MazePoint } from '@/data/games/maze-chase/types'
 import {
   createMazeState,
+  getMazeVisibleCollectibles,
   mazePosition,
   MAZE_TICK_MS,
   replayMaze,
@@ -64,7 +64,11 @@ interface Props {
 
 export function MazeChaseGame({ encounter, actions }: Props) {
   const { mazeChase: settings, timeLimit } = encounter.settings
-  const { user, refreshUser } = useUser()
+  const { user, gameData, refreshUser } = useUser()
+  const endless = settings.objective === 'endless'
+  const targetScore = settings.endless?.targetScore
+  const [localBest, setLocalBest] = useState(0)
+  const bestScore = Math.max(localBest, gameData?.gameResults?.find((r) => r.gameId === encounter.id)?.highScore ?? 0)
   const router = useRouter()
   const { playSfx } = useAudioActions()
   const start = actions?.start ?? startGame
@@ -188,9 +192,14 @@ export function MazeChaseGame({ encounter, actions }: Props) {
       }
       invalidates.current = completion.invalidates
       const won = success && completion.activitySuccess !== false
+      const finalScore = completion.finalScore ?? snapshot.score
+      const newRecord = endless && finalScore > bestScore
+      if (endless) setLocalBest((best) => Math.max(best, finalScore))
       setResult({
-        success: won,
-        message: won ? 'Maze cleared!' : 'The chase is over.',
+        success: won || (endless && targetScore === undefined && finalScore > 0),
+        message: endless
+          ? `${newRecord ? 'New personal best! ' : ''}Score: ${finalScore.toLocaleString()}`
+          : won ? 'Maze cleared!' : 'The chase is over.',
         rewards: completion.summary,
         expeditionProgress: completion.expeditionProgress,
       })
@@ -204,7 +213,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
       setBusy(false)
       completing.current = false
     }
-  }, [encounter.id, finish, playSfx, storageKey])
+  }, [encounter.id, finish, playSfx, storageKey, endless, targetScore, bestScore])
   useEffect(() => {
     if (state && state.status !== 'playing' && !result && !busy && !error) void settle()
   }, [state, result, busy, error, settle])
@@ -253,7 +262,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
         stateRef.current = updated
         setState(updated)
         save(updated)
-        if (updated.collected.length > previous.collected.length) playSfx('good')
+        if (updated.score > previous.score) playSfx('good')
         if (updated.lives < previous.lives) playSfx('bad')
         if (updated.usedPowerUps.length > previous.usedPowerUps.length) playSfx('select')
         if (updated.status !== 'playing') {
@@ -288,10 +297,10 @@ export function MazeChaseGame({ encounter, actions }: Props) {
     <main className={styles.main}>
       <header className={styles.hud}>
         <div className={styles.chips}>
-          <output className={styles.chip} aria-label="Gems collected">
+          <output className={styles.chip} aria-label={endless ? 'Score' : 'Gems collected'}>
             <Image unoptimized src={settings.hudSprite} alt="" width={22} height={22} />
             <span>
-              {state?.collected.length ?? 0} / {settings.requiredCollectibles}
+              {endless ? `${state?.score ?? 0}${targetScore === undefined ? '' : ` / ${targetScore}`}` : `${state?.collected.length ?? 0} / ${settings.requiredCollectibles}`}
             </span>
           </output>
           <output className={styles.chip} aria-label="Lives">
@@ -299,10 +308,17 @@ export function MazeChaseGame({ encounter, actions }: Props) {
             {state?.lives ?? settings.lives}
           </output>
         </div>
-        <GameTimer
-          timeLeft={Math.max(0, timeLimit - Math.floor(((state?.tick ?? 0) * MAZE_TICK_MS) / 1000))}
-          totalTime={timeLimit}
-        />
+        {endless ? (
+          <output className={styles.chip} aria-label="Best score">
+            <Trophy size={17} className="text-game-ochre" />
+            {bestScore.toLocaleString()}
+          </output>
+        ) : (
+          <GameTimer
+            timeLeft={Math.max(0, timeLimit - Math.floor(((state?.tick ?? 0) * MAZE_TICK_MS) / 1000))}
+            totalTime={timeLimit}
+          />
+        )}
       </header>
       <section
         aria-label="Maze board"
@@ -341,14 +357,22 @@ export function MazeChaseGame({ encounter, actions }: Props) {
         {settings.map.flatMap((row, y) =>
           [...row].map((cell, x) => {
             const edge = x === 0 || y === 0 || x === cols - 1 || y === rows - 1
+            const wall = resolveGridPerimeterWallTile(settings.tilePaletteId, x, y, cols, rows, blocked)
             return (
               <div
                 key={`${x},${y}`}
                 className={styles.tile}
                 style={{
-                  backgroundImage: `url('${cell === '#' && edge ? resolveGridWallSource(settings.tilePaletteId, getGridWallMask(x, y, blocked)) : palette.floor.common.src}')`,
+                  backgroundImage: `url('${palette.floor.common.src}')`,
                 }}
               >
+                {wall && (
+                  <div
+                    data-grid-wall-kind={wall.kind}
+                    className={styles.wall}
+                    style={{ backgroundImage: `url('${wall.src}')`, transform: `rotate(${wall.rotation}deg)` }}
+                  />
+                )}
                 {cell === '#' && !edge && (
                   <div
                     className={styles.rock}
@@ -392,14 +416,11 @@ export function MazeChaseGame({ encounter, actions }: Props) {
                   />
                 </div>
               ))}
-            {settings.collectibles.map(
-              (p, i) =>
-                !state.collected.includes(i) && (
-                  <div key={i} className={cn(styles.token, styles.gem)} style={at(p)}>
-                    <Image unoptimized width={64} height={64} src={p.sprite} alt="" />
-                  </div>
-                ),
-            )}
+            {getMazeVisibleCollectibles(settings, state).map((p) => (
+              <div key={p.id} data-maze-gem={`${p.x},${p.y}`} className={cn(styles.token, styles.gem)} style={at(p)}>
+                <Image unoptimized width={64} height={64} src={p.sprite} alt="" />
+              </div>
+            ))}
             {settings.powerUps.map(
               (p, i) =>
                 !state.usedPowerUps.includes(i) && (
@@ -515,7 +536,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
           onClose={close}
           icon={encounter.icon}
           iconAlt={encounter.name}
-          title={result.success ? 'Success' : 'Fail'}
+          title={endless && targetScore === undefined ? 'Run complete' : result.success ? 'Success' : 'Fail'}
           secondaryAction={
             encounter.isEligibleForReplay ? (
               <Button size="lg" className="w-full" onClick={() => void initialize(true)}>

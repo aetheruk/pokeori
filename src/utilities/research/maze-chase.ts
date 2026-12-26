@@ -1,5 +1,6 @@
 import type {
   MazeChaseSettings,
+  MazeCollectible,
   MazeDirection,
   MazeEnemy,
   MazePoint,
@@ -58,7 +59,8 @@ export function validateMazeSettings(s: MazeChaseSettings): boolean {
   if (
     (s.objective === 'collect' && s.requiredCollectibles === 0) ||
     (s.objective === 'exit' && !s.exit) ||
-    (s.objective === 'survive' && s.requiredCollectibles !== 0)
+    (s.objective === 'survive' && s.requiredCollectibles !== 0) ||
+    (s.objective === 'endless' ? !s.endless || s.requiredCollectibles !== 0 || Boolean(s.exit) || s.collectibles.length === 0 : Boolean(s.endless))
   )
     return false
   const occupied = [
@@ -76,6 +78,7 @@ export function validateMazeSettings(s: MazeChaseSettings): boolean {
     return false
   const reachable = distances(s, s.playerSpawn, true)
   if (occupied.some((p) => !reachable.has(key(p)))) return false
+  if (s.objective === 'endless' && reachable.size <= occupied.length) return false
   return s.enemies.every((e) => {
     const reachableEnemy = distances(s, e.spawn)
     return (
@@ -102,6 +105,9 @@ export interface MazeState {
   desired: MazeDirection
   lives: number
   collected: number[]
+  score: number
+  /** Fixed-size slots: collected gems wait for a deterministic replacement. */
+  endlessSlots?: { gem: MazeCollectible | null; respawnAt: number }[]
   usedPowerUps: number[]
   repelUntil: number
   freezeUntil: number
@@ -137,6 +143,8 @@ export function createMazeState(s: MazeChaseSettings, seed: number): MazeState {
     desired: s.initialDirection,
     lives: s.lives,
     collected: [],
+    score: 0,
+    ...(s.objective === 'endless' && { endlessSlots: s.collectibles.map((gem) => ({ gem, respawnAt: 0 })) }),
     usedPowerUps: [],
     repelUntil: 0,
     freezeUntil: 0,
@@ -165,6 +173,48 @@ function randomIndex(seed: number, tick: number, index: number, length: number) 
   h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
   return ((h ^ (h >>> 16)) >>> 0) % length
 }
+/** Respawn on reachable free cells only. Keep slots bounded, and derive both
+ * position and sprite from the server seed, tick and stable slot index. */
+function replenishEndlessGems(s: MazeChaseSettings, state: MazeState) {
+  if (!s.endless || !state.endlessSlots?.some((slot) => !slot.gem && slot.respawnAt <= state.tick)) return
+  const slots = [...state.endlessSlots]
+  const reserved = new Set([
+    s.playerSpawn,
+    state.player.from, state.player.to,
+    ...s.enemies.map((enemy) => enemy.spawn),
+    ...state.enemies.flatMap((enemy) => [enemy.from, enemy.to]),
+    ...s.powerUps,
+    ...(s.tunnels ?? []).flatMap((tunnel) => [tunnel.a, tunnel.b]),
+    ...slots.flatMap((slot) => slot.gem ? [slot.gem] : []),
+  ].map(key))
+  const reachable = distances(s, state.player.to, true)
+  const sprites = s.endless.spawnSprites?.length
+    ? s.endless.spawnSprites
+    : [...new Set(s.collectibles.map((gem) => gem.sprite))]
+  for (const [index, slot] of slots.entries()) {
+    if (slot.gem || slot.respawnAt > state.tick) continue
+    const available = [...reachable.entries()].flatMap(([position, distance]) => {
+      if (reserved.has(position)) return []
+      const [x, y] = position.split(',').map(Number)
+      return [{ x, y, distance }]
+    })
+    const distant = available.filter((p) => p.distance >= 2)
+    const candidates = distant.length ? distant : available
+    if (!candidates.length) continue // Retry next tick; never overlap an actor.
+    const { x, y } = candidates[randomIndex(state.seed, state.tick, index, candidates.length)]
+    const sprite = sprites[randomIndex(state.seed, state.tick, index + slots.length, sprites.length)]
+    slots[index] = { gem: { x, y, sprite }, respawnAt: 0 }
+    reserved.add(key({ x, y }))
+  }
+  state.endlessSlots = slots
+}
+
+export function getMazeVisibleCollectibles(s: MazeChaseSettings, state: MazeState) {
+  return state.endlessSlots
+    ? state.endlessSlots.flatMap((slot, index) => slot.gem ? [{ ...slot.gem, id: index }] : [])
+    : s.collectibles.flatMap((gem, index) => state.collected.includes(index) ? [] : [{ ...gem, id: index }])
+}
+
 function steerEnemy(
   s: MazeChaseSettings,
   state: MazeState,
@@ -248,10 +298,28 @@ export function stepMaze(
   }
   state.player = player
   if (stationary(player)) {
-    const collect = s.collectibles.findIndex(
-      (p, i) => same(p, player.to) && !state.collected.includes(i),
-    )
-    if (collect >= 0) state.collected = [...state.collected, collect]
+    if (state.endlessSlots && s.endless) {
+      const collect = state.endlessSlots.findIndex((slot) => slot.gem && same(slot.gem, player.to))
+      if (collect >= 0) {
+        state.endlessSlots = [...state.endlessSlots]
+        state.endlessSlots[collect] = { gem: null, respawnAt: state.tick + s.endless.respawnTicks }
+        state.score += 1
+        // The target is reached the moment the gem is collected, even if a
+        // pursuer would otherwise catch the player in the same simulation tick.
+        if (s.endless.targetScore !== undefined && state.score >= s.endless.targetScore) {
+          state.status = 'won'
+          return state
+        }
+      }
+    } else {
+      const collect = s.collectibles.findIndex(
+        (p, i) => same(p, player.to) && !state.collected.includes(i),
+      )
+      if (collect >= 0) {
+        state.collected = [...state.collected, collect]
+        state.score += 1
+      }
+    }
     const power = s.powerUps.findIndex(
       (p, i) => same(p, player.to) && !state.usedPowerUps.includes(i),
     )
@@ -283,6 +351,7 @@ export function stepMaze(
     state.enemies = s.enemies.map((e) => actor(e.spawn, 'down'))
     state.graceUntil = state.tick + 12
   }
+  replenishEndlessGems(s, state)
   const enough = state.collected.length >= s.requiredCollectibles
   if (
     (s.objective === 'collect' && enough) ||
@@ -343,7 +412,7 @@ export function replayMaze(
   }
   return state
 }
-export function verifyMazeResult(
+export function getVerifiedMazeResult(
   s: MazeChaseSettings,
   timeLimit: number,
   round: MazeRound | undefined,
@@ -351,13 +420,16 @@ export function verifyMazeResult(
   now: number,
   proof: unknown,
   success: boolean,
-): boolean {
+): MazeState | null {
   if (round?.kind !== 'maze-chase' || round.version !== 1 || !Number.isInteger(round.seed))
-    return false
+    return null
   const state = replayMaze(s, timeLimit, round, startTime, proof)
-  return Boolean(
-    state &&
-    state.tick * MAZE_TICK_MS <= now - startTime + MAZE_TICK_MS &&
-    state.status === (success ? 'won' : 'lost'),
-  )
+  return state && state.tick * MAZE_TICK_MS <= now - startTime + MAZE_TICK_MS && state.status === (success ? 'won' : 'lost') ? state : null
+}
+
+
+export function verifyMazeResult(
+  ...args: Parameters<typeof getVerifiedMazeResult>
+): boolean {
+  return Boolean(getVerifiedMazeResult(...args))
 }

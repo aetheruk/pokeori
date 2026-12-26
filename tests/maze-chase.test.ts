@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { gemChaseSettings, mazeChaseGames } from '@/data/games/maze-chase'
+import { gemChaseSettings, gemChaseEndlessSettings, mazeChaseGames } from '@/data/games/maze-chase'
 import { validateGameItem } from '@/data/games/schemas'
 import type { MazeChaseSettings, MazeDirection } from '@/data/games/maze-chase/types'
 import {
   createMazeState,
+  getMazeVisibleCollectibles,
+  getVerifiedMazeResult,
   mazePosition,
   replayMaze,
   stepMaze,
@@ -68,6 +70,81 @@ describe('maze chase', () => {
     expect(validateMazeSettings(gemChaseSettings)).toBe(true)
     expect(getRequiredResearchWins(getGameById('gem-chase-test')!)).toBe(1)
   })
+  test('endless entries respawn gems on reachable empty cells and clear at a verified target above the initial gem count', () => {
+    expect(validateGameItem(mazeChaseGames[1]).success).toBe(true)
+    expect(validateMazeSettings(gemChaseEndlessSettings)).toBe(true)
+    const settings: MazeChaseSettings = {
+      ...simple,
+      objective: 'endless',
+      requiredCollectibles: 0,
+      collectibles: [{ x: 2, y: 1, sprite: '/initial.png' }],
+      endless: { respawnTicks: 3, targetScore: 6, spawnSprites: ['/replacement.png'] },
+    }
+    const simulate = (s: MazeChaseSettings, time: number) => {
+      let state = createMazeState(s, round.seed)
+      const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: 0, inputs: [] }
+      while (state.status === 'playing') {
+        let direction: MazeDirection | undefined
+        if (!state.player.duration) {
+          const gem = getMazeVisibleCollectibles(s, state)[0]
+          if (gem) {
+            const dx = gem.x - state.player.to.x
+            const dy = gem.y - state.player.to.y
+            direction = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'
+          } else {
+            direction = state.player.to.x === 1 ? 'right' : 'left'
+          }
+        }
+        if (direction && direction !== state.desired) proof.inputs.push({ tick: state.tick + 1, direction })
+        state = stepMaze(s, time, state, direction)
+        const visible = getMazeVisibleCollectibles(s, state)
+        expect(visible.length).toBeLessThanOrEqual(s.collectibles.length)
+        for (const gem of visible) {
+          expect(s.map[gem.y][gem.x]).toBe('.')
+          expect(gem.x === s.playerSpawn.x && gem.y === s.playerSpawn.y).toBe(false)
+        }
+        expect(new Set(visible.map((gem) => `${gem.x},${gem.y}`)).size).toBe(visible.length)
+      }
+      proof.tick = state.tick
+      return { state, proof }
+    }
+    const { state, proof } = simulate(settings, 60)
+    expect(state.status).toBe('won')
+    expect(state.score).toBe(6)
+    expect(state.collected).toHaveLength(0)
+    expect(state.endlessSlots).toHaveLength(1)
+    expect(replayMaze(settings, 60, round, startTime, proof)).toEqual(state)
+    expect(getVerifiedMazeResult(settings, 60, round, startTime, startTime + 60000, { ...proof, score: 999 }, true)?.score).toBe(6)
+    expect(getVerifiedMazeResult(settings, 60, round, startTime, startTime + 100, proof, true)).toBeNull()
+    expect(replayMaze(settings, 60, round, startTime, { ...proof, tick: proof.tick + 1 })).toBeNull()
+    const untargeted = { ...settings, endless: { ...settings.endless!, targetScore: undefined } }
+    const finished = simulate(untargeted, 15)
+    expect(finished.state.status).toBe('lost')
+    expect(finished.state.score).toBeGreaterThan(6)
+    expect(getVerifiedMazeResult(untargeted, 15, round, startTime, startTime + 15000, finished.proof, false)?.score).toBe(finished.state.score)
+    expect(validateMazeSettings({ ...untargeted, collectibles: [] })).toBe(false)
+    expect(validateMazeSettings({ ...untargeted, exit: { x: 3, y: 3 } })).toBe(false)
+  })
+
+  test('a final life loss preserves the endless score and validates a terminal run', () => {
+    const settings: MazeChaseSettings = {
+      ...simple,
+      collision: 'instant',
+      objective: 'endless',
+      requiredCollectibles: 0,
+      collectibles: [{ x: 2, y: 1, sprite: '/gem.png' }],
+      endless: { respawnTicks: 3 },
+      enemies: [{ formId: '19', spawn: { x: 3, y: 1 }, moveTicks: 8, behavior: 'chase' }],
+    }
+    let state = createMazeState(settings, round.seed)
+    while (state.status === 'playing') state = stepMaze(settings, 60, state)
+    expect(state.status).toBe('lost')
+    expect(state.score).toBe(1)
+    const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: state.tick, inputs: [] }
+    expect(getVerifiedMazeResult(settings, 60, round, startTime, startTime + 60000, proof, false)?.score).toBe(1)
+    expect(getVerifiedMazeResult(settings, 60, round, startTime, startTime + 60000, proof, true)).toBeNull()
+  })
+
   test('the authored chase is winnable with a near miss, repel and both lives intact', () => {
     const { state, proof } = run(gemChaseSettings, gemChaseRoute)
     expect(state.status).toBe('won')

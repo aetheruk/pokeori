@@ -5,10 +5,15 @@ import { MazeChaseGame } from '@/app/(frontend)/game/research/encounter/maze-cha
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
 import { mazeChaseGames } from '@/data/games/maze-chase'
-import { verifyMazeResult, type MazeRound } from '@/utilities/research/maze-chase'
+import { getVerifiedMazeResult, type MazeRound } from '@/utilities/research/maze-chase'
 import type { RequirementData } from '@/utilities/requirements'
-export function MazeFixture() {
-  const encounter = mazeChaseGames[0]
+export function MazeFixture({ mode = 'finite' }: { mode?: 'finite' | 'endless' | 'target' }) {
+  const encounter = useMemo(() => mode === 'target'
+    ? { ...mazeChaseGames[1], id: 'maze-endless-target-fixture', settings: {
+        ...mazeChaseGames[1].settings,
+        mazeChase: { ...mazeChaseGames[1].settings.mazeChase, endless: { respawnTicks: 5, targetScore: 3 } },
+      } }
+    : mazeChaseGames[mode === 'endless' ? 1 : 0], [mode])
   const [result, setResult] = useState('')
   const actions = useMemo(() => {
     let startTime = Date.now()
@@ -28,7 +33,7 @@ export function MazeFixture() {
         _drawing?: string,
         proof?: unknown,
       ) => {
-        const verified = verifyMazeResult(
+        const verified = getVerifiedMazeResult(
           encounter.settings.mazeChase,
           encounter.settings.timeLimit,
           round,
@@ -39,14 +44,15 @@ export function MazeFixture() {
         )
         setResult(verified ? (success ? 'Verified win' : 'Verified loss') : 'Invalid result')
         return {
-          success: verified,
-          activitySuccess: verified && success,
+          success: Boolean(verified),
+          activitySuccess: Boolean(verified) && success,
+          finalScore: mode === 'finite' ? undefined : verified?.score,
           summary: {},
           ...(!verified ? { error: 'Invalid replay' } : {}),
         }
       },
     }
-  }, [encounter])
+  }, [encounter, mode])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider

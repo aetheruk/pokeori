@@ -3957,3 +3957,11 @@ Rocket Slots is eligible for daily game-win challenges. A winning spin records p
 
 ### Maze Chase
 - Release `0.69.206` adds the reusable real-time Maze Chase engine and reward-free replayable Kanto / Test Gem Chase. Collect 14 gems, use Repel to reverse the Rattata and Zubat pursuit, and reach the unlocked exit with two lives and a 45-second timer. Existing cave tiles, profile trainer and Pokémon overworld sprites, compact game HUD and directional/swipe controls. Data-driven maps, enemy behaviours, power-ups, tunnels, objectives and collision rules; server verifies the fixed-tick direction replay before settlement. See [Maze Chase](features/maze-chase.md).
+
+### v0.69.207 — Connected grid walls
+
+All nine grid tile palettes now include coordinated side and corner sprites, with automatic cardinal-neighbour joins in Maze Chase and decorative side walls outside legacy Grid Adventure boards. Existing collision maps, exits, movement proofs and progression are unchanged. New authored side-wall exits and room connections use the adjacent edge cell plus an outward move, verified by the server; no existing routes are moved.
+
+### Gem Chase Endless (v0.69.207)
+
+Kanto → Test adds Gem Chase (Endless): eight initial gems, deterministic replacements every 0.5 seconds after pickup, two lives, no ladder or countdown, verified personal high scores. Optional target-score variants auto-complete at the target; existing Gem Chase remains the 14-gem exit challenge.

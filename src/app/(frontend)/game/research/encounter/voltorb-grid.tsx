@@ -727,6 +727,7 @@ export function VoltorbGridGame({
           <PixelGridBoard
             cols={cols}
             rows={rows}
+            sideWallPaletteId={backWallSprite ? encounter.settings.tilePaletteId || 'basic-cave' : undefined}
             frameSrc={frameSprite}
             frameSlice={frameSprite ? resolveGridFrameSlice(encounter.settings.tilePaletteId) : undefined}
             ariaLabel="Voltorb Grid board"

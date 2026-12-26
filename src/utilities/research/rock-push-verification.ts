@@ -1,6 +1,6 @@
 import type { RockPushGameConfig, RockPushScreenConfig } from '@/data/games/rock-push/types'
 import { getGridObjectDefinition, gridObjects, isGridBoundaryWall } from '@/data/games/grid-tiles'
-import { getRockPushPrizeId, getRockPushScopedPrizeId } from './rock-push'
+import { getRockPushPrizeId, getRockPushScopedPrizeId, getRockPushSidePassage } from './rock-push'
 import { readPuzzleTranscript } from './puzzle-verification'
 
 type Settings = RockPushGameConfig['settings']
@@ -100,11 +100,11 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
   const hasExplicitInteractions = moves.some((move) =>
     move.startsWith('interact:'),
   )
-  const winTile = (screen: Screen, position: Position) => (screen.config.winTiles || []).some((tile) => equal(tile, position))
+  const winTile = (screen: Screen, position: Position) => (screen.config.winTiles || []).some((tile) => !tile.wallSide && equal(tile, position))
   const wallPassage = (screen: Screen, position: Position) =>
     position.y === 0 && (
       winTile(screen, position) ||
-      (screen.config.teleporters || []).some((entry) => equal(entry, position))
+      (screen.config.teleporters || []).some((entry) => !entry.wallSide && equal(entry, position))
     )
   const gridObjectBlocks = (screen: Screen, position: Position) => {
     for (const [index, object] of (screen.config.objects || []).entries()) {
@@ -190,6 +190,25 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
     }
     const delta = deltas[move]
     if (!delta) return fail
+    const side = getRockPushSidePassage(active.config, player, delta.x, delta.y, active.grid.length)
+    if (side) {
+      if (side.kind === 'goal') { solved = true; continue }
+      const destination = screens.get(side.exit.target.screen || active.config.id)
+      const target = { x: side.exit.target.x, y: side.exit.target.y }
+      const cell = destination?.grid[target.y]?.[target.x]
+      if (!destination || !cell || cell === 'wall' || cell === 'hole' ||
+          gridObjectBlocks(destination, target) || destination.rocks.some((rock) => equal(rock, target))) return fail
+      active = destination
+      player = target
+      collect(active, [player])
+      if (winTile(active, player)) solved = true
+      if (!hasExplicitInteractions && !solved) {
+        const targetObject = interaction(active, player)
+        if (targetObject === 'unverified') return fail
+        if (targetObject !== 'none' && recordSuccessfulActivity(targetObject)) solved = true
+      }
+      continue
+    }
     const next = { x: player.x + delta.x, y: player.y + delta.y }
     const nextCell = active.grid[next.y]?.[next.x]
     if (
@@ -238,7 +257,7 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
       solved = totalHoles > 0 && [...screens.values()].reduce((sum, screen) => sum + screen.solved, 0) >= totalHoles
       continue
     }
-    const teleporter = (active.config.teleporters || []).find((entry) => equal(entry, player))
+    const teleporter = (active.config.teleporters || []).find((entry) => !entry.wallSide && equal(entry, player))
     if (!teleporter) continue
     const destination = screens.get(teleporter.target.screen || active.config.id)
     if (!destination) continue

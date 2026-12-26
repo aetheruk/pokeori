@@ -28,6 +28,8 @@ import {
   resolveGridGoalSource,
   resolveGridTileSources,
   resolveGridWallMarkerSource,
+  resolveGridWallTile,
+  resolveGridPerimeterWallTile,
 } from '@/data/games/grid-tiles'
 import type { GridTileAsset, GridTilePalette } from '@/data/games/grid-tiles'
 import type { GridPuzzleRockPushGameConfig } from '@/data/games/grid-puzzle/types'
@@ -56,6 +58,8 @@ describe('shared grid sprite sets', () => {
         expectAssetExists(palette.floor.markers.teleporter)
       Object.values(palette.gameplay).forEach(expectAssetExists)
       if (palette.walls?.back) expectAssetExists(palette.walls.back)
+      expectAssetExists(palette.walls!.side!)
+      expectAssetExists(palette.walls!.corner!)
       Object.values(palette.walls?.variants || {}).forEach(expectAssetExists)
       if (palette.walls?.frame) expectAssetExists(palette.walls.frame)
       if (palette.walls?.markers?.goal)
@@ -129,6 +133,8 @@ describe('shared grid sprite sets', () => {
               ],
             ]
           : []),
+        ...(palette.walls?.side ? [[palette.walls.side, palette.nativeTileSize] as [GridTileAsset, number]] : []),
+        ...(palette.walls?.corner ? [[palette.walls.corner, palette.nativeTileSize] as [GridTileAsset, number]] : []),
         ...(palette.walls?.markers?.goal
           ? [
               [palette.walls.markers.goal, palette.nativeTileSize] as [
@@ -302,6 +308,35 @@ describe('shared grid sprite sets', () => {
     expect(getGridWallMask(1, 1, (x, y) => walls.has(`${x},${y}`))).toBe(15)
     expect(getGridWallMask(0, 0, () => false)).toBe(0)
     expect(GRID_WALL_MASKS).toHaveLength(16)
+  })
+
+  test('wall art selects four true corner joins, side rotations and straight end caps', () => {
+    for (const paletteId of GRID_TILE_PALETTE_IDS) {
+      const base = `/games/grid-tiles/${paletteId}/walls`
+      for (const [mask, rotation] of [[6, 0], [12, 90], [9, 180], [3, 270]] as const) {
+        expect(resolveGridWallTile(paletteId, mask)).toEqual({ src: `${base}/corner.png`, rotation, kind: 'corner' })
+      }
+      expect(resolveGridWallTile(paletteId, 5, 'left')).toEqual({ src: `${base}/side.png`, rotation: 0, kind: 'side' })
+      expect(resolveGridWallTile(paletteId, 5, 'right')).toEqual({ src: `${base}/side.png`, rotation: 180, kind: 'side' })
+      expect(resolveGridWallTile(paletteId, 10, 'bottom')).toEqual({ src: `${base}/back.png`, rotation: 180, kind: 'back' })
+      for (const mask of [0, 1, 2, 4, 8, 5, 10, 7, 11, 13, 14, 15] as const) {
+        expect(resolveGridWallTile(paletteId, mask).kind).not.toBe('corner')
+      }
+    }
+  })
+
+  test('perimeter topology ignores interior rocks and open edges', () => {
+    const map = ['###', '..#', '###']
+    const wall = (x: number, y: number) => map[y]?.[x] === '#'
+    const tile = (x: number, y: number) => resolveGridPerimeterWallTile('basic-cave', x, y, 3, 3, wall)
+    expect(tile(0, 0)?.kind).toBe('back')
+    expect(tile(2, 0)).toMatchObject({ kind: 'corner', rotation: 90 })
+    expect(tile(2, 2)).toMatchObject({ kind: 'corner', rotation: 180 })
+    expect(tile(0, 2)).toMatchObject({ kind: 'back', rotation: 180 })
+    expect(tile(0, 1)).toBeUndefined()
+    const internalRock = (x: number, y: number) => y === 0 || (x === 1 && y === 1)
+    expect(resolveGridPerimeterWallTile('basic-cave', 1, 0, 3, 3, internalRock)?.kind).toBe('back')
+    expect(resolveGridPerimeterWallTile('basic-cave', 1, 1, 3, 3, internalRock)).toBeUndefined()
   })
 
   test('simple palettes reserve only the top row as an automatic wall', () => {

@@ -289,13 +289,14 @@ export interface GameSettings {
   death?: boolean
   lose_points?: number
   // Rock Push specific
+  sideWallEdges?: ('left' | 'right')[]
   playerStart?: import('./rock-push/types').RockPushPosition
   startScreen?: string
   boulders?: import('./rock-push/types').RockPushPosition[]
   holes?: import('./rock-push/types').RockPushPosition[]
   barriers?: import('./rock-push/types').RockPushPosition[]
   ice?: import('./rock-push/types').RockPushPosition[]
-  winTiles?: import('./rock-push/types').RockPushPosition[]
+  winTiles?: import('./rock-push/types').RockPushExit[]
   teleporters?: import('./rock-push/types').RockPushTeleporter[]
   screens?: import('./rock-push/types').RockPushScreenConfig[]
   prizes?: import('./rock-push/types').RockPushPrizeSquare[]

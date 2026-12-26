@@ -68,6 +68,7 @@ import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import {
   getRockPushPositionKey,
+  getRockPushSidePassage,
   getRockPushPrizeId,
   getRockPushPrizeReward,
   getRockPushPrizeRewards,
@@ -1295,7 +1296,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
   const isWinTile = (position: Position, screenId = activeScreenId) => {
     const screen = screenConfigs.find((entry) => entry.id === screenId)
     return (screen?.winTiles || []).some((tile) =>
-      isSamePosition(tile, position),
+      !tile.wallSide && isSamePosition(tile, position),
     )
   }
 
@@ -1321,10 +1322,11 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     rockList = rocks,
     originGrid = grid,
     originScreenId = activeScreenId,
+    wallSide?: 'left' | 'right',
   ) => {
     const screen = screenConfigs.find((entry) => entry.id === originScreenId)
     const teleporter = (screen?.teleporters || []).find((entry) =>
-      isSamePosition(entry, position),
+      entry.wallSide === wallSide && isSamePosition(entry, position),
     )
     if (!teleporter) return null
 
@@ -1445,6 +1447,27 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
     else if (dx > 0) setFacing('right')
 
     const nextPlayerPos = { x: playerPos.x + dx, y: playerPos.y + dy }
+
+    const sidePassage = activeScreenConfig && getRockPushSidePassage(activeScreenConfig, playerPos, dx, dy, gridSize.w)
+    if (sidePassage) {
+      const target = sidePassage.kind === 'teleporter'
+        ? getTeleportTarget(playerPos, rocks, grid, activeScreenId, sidePassage.exit.wallSide)
+        : null
+      if (sidePassage.kind === 'teleporter' && !target) {
+        signalBlocked(dx, dy)
+        return
+      }
+      saveSnapshot(dx, dy)
+      setMoves(moves + 1)
+      setBlockedOffset(null)
+      lockSlidingInput(defaultMoveDurationMs)
+      if (sidePassage.kind === 'goal') {
+        void handleWin()
+      } else if (target) {
+        applyTeleport(target, { id: activeScreenId, grid, rocks, rocksSolved, gridSize }, collectedPrizeIds)
+      }
+      return
+    }
 
     if (isBlockedCellForPlayer(nextPlayerPos)) {
       revealAuthoredBarrier(nextPlayerPos)
@@ -1894,6 +1917,12 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
           <PixelGridBoard
             cols={gridSize.w}
             rows={gridSize.h}
+            sideWallPaletteId={backWallOnly ? activeTilePaletteId || 'basic-cave' : undefined}
+            sideWallEdges={activeScreenConfig?.sideWallEdges ?? encounter.settings.sideWallEdges}
+            sideWallPassages={[
+              ...winTiles.flatMap((tile) => tile.wallSide && wallGoalSprite ? [{ edge: tile.wallSide, row: tile.y, src: wallGoalSprite, scale: wallMarkerScale }] : []),
+              ...teleporters.flatMap((tile) => tile.wallSide && wallTeleporterSprite ? [{ edge: tile.wallSide, row: tile.y, src: wallTeleporterSprite, scale: wallMarkerScale }] : []),
+            ]}
             ariaLabel="Rock Push puzzle board"
             className="relative isolate overflow-hidden rounded-md bg-game-night-surface shadow-2xl ring-4 ring-[#081014]/35"
           >
@@ -1983,6 +2012,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
 
             <div className="pointer-events-none absolute inset-0 z-20">
               {winTiles.map((tile, index) => {
+                if (tile.wallSide) return null
                 const goalSprite = tile.y === 0 ? wallGoalSprite : winTileSprite
                 if (!goalSprite) return null
                 return (
@@ -2008,7 +2038,7 @@ export function RockPushGame({ encounter, initialState }: RockPushGameProps) {
                 )
               })}
 
-              {teleporters.map((teleporter) => (
+              {teleporters.filter((teleporter) => !teleporter.wallSide).map((teleporter) => (
                 <div
                   key={`teleporter:${activeScreenId}:${teleporter.id}`}
                   className="absolute z-0 p-[0.12rem]"

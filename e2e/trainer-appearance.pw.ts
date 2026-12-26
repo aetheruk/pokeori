@@ -25,7 +25,7 @@ for (const width of [390, 1280]) {
     })
     for (const variant of ['rock-push', 'voltorb', 'echo-map']) {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await fixture.getByRole('combobox', { name: 'Grid variant' }).selectOption(variant)
+      await fixture.getByRole('combobox', { name: 'Grid variant' }).selectOption(variant === 'rock-push' ? 'adventure' : variant)
       const sprite = fixture.locator('[data-grid-player-sprite]')
       const token = sprite.locator('../..')
       if (variant === 'voltorb') {

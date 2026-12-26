@@ -11,6 +11,7 @@ test('Grid Adventure trainer objects block movement and A starts their battle', 
 
   await page.goto('/ui-test')
   await page.getByRole('button', { name: 'Test grid appearance', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Grid variant' }).selectOption('adventure')
   await expect(page.getByRole('button', { name: 'Move right', exact: true })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'No object in front to interact with' })).toBeDisabled()
 

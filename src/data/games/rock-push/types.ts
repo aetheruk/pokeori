@@ -16,7 +16,14 @@ export interface RockPushTeleporterTarget extends RockPushPosition {
   screen?: string
 }
 
-export interface RockPushTeleporter extends RockPushPosition {
+/** A side passage is anchored to the adjacent walkable edge cell.
+ * Walking outward from that cell crosses the decorative wall opening.
+ */
+export interface RockPushExit extends RockPushPosition {
+  wallSide?: 'left' | 'right'
+}
+
+export interface RockPushTeleporter extends RockPushExit {
   id: string
   target: RockPushTeleporterTarget
   oneWay?: boolean
@@ -37,13 +44,15 @@ export interface RockPushScreenConfig {
   id: string
   tilePaletteId?: GridTilePaletteId
   floorVariation?: GridFloorRenderConfig
+  /** Decorative walls; an empty list leaves both sides open. Defaults to both. */
+  sideWallEdges?: ('left' | 'right')[]
   grid_size?: number
   boulders?: RockPushPosition[]
   holes?: RockPushPosition[]
   barriers?: RockPushPosition[]
   ice?: RockPushPosition[]
   wallGoalSprite?: string
-  winTiles?: RockPushPosition[]
+  winTiles?: RockPushExit[]
   teleporters?: RockPushTeleporter[]
   prizes?: RockPushPrizeSquare[]
   objects?: GridObjectPlacement[]
@@ -62,13 +71,15 @@ export interface RockPushGameConfig extends BaseGameConfig {
     /** Semantic 16x16 tile palette. Legacy sprite fields override individual roles. */
     tilePaletteId?: GridTilePaletteId
     floorVariation?: GridFloorRenderConfig
+    /** Default side-wall layout, overridable per room. */
+    sideWallEdges?: ('left' | 'right')[]
     playerStart: RockPushPosition
     startScreen?: string
     boulders?: RockPushPosition[]
     holes?: RockPushPosition[]
     barriers?: RockPushPosition[]
     ice?: RockPushPosition[]
-    winTiles?: RockPushPosition[]
+    winTiles?: RockPushExit[]
     teleporters?: RockPushTeleporter[]
     screens?: RockPushScreenConfig[]
     prizes?: RockPushPrizeSquare[]
