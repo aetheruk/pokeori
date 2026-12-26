@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { validatePinballSettings } from '@/utilities/research/pinball'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { validateSurvivalSettings } from '@/utilities/research/survival'
 import { SURVIVAL_V4_BOSS_IDS } from '@/utilities/research/survival-bosses'
 import { validateMazeSettings } from '@/utilities/research/maze-chase'
@@ -1220,6 +1222,9 @@ const snakeSettingsSchema = z
     }
   })
 
+const pinballPoint = z.object({x:z.number().min(0).max(360),y:z.number().min(0).max(640)}).strict()
+const pinballFlipper = pinballPoint.extend({length:z.number().min(40).max(75),radius:z.number().min(6).max(12)}).strict()
+
 export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   silhouette: commonKnowledgeSettings,
   identify: commonKnowledgeSettings,
@@ -1741,6 +1746,28 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
+  pinball: z.object({
+    timeLimit: z.number().int().min(10).max(300),
+    scoreRewards: verifiedScoreRewardsSchema.optional(),
+    pinball: z.object({
+      name: z.string().min(1).max(48), subtitle: z.string().max(80),
+      palette:z.object({felt:z.string().regex(/^#[a-f0-9]{6}$/i),inlay:z.string().regex(/^#[a-f0-9]{6}$/i),trim:z.string().regex(/^#[a-f0-9]{6}$/i),highlight:z.string().regex(/^#[a-f0-9]{6}$/i)}).strict(),
+      rails:z.array(z.object({a:pinballPoint,b:pinballPoint,radius:z.number().min(2).max(12),kind:z.enum(['wall','sling','post'])}).strict()).min(4).max(40),
+      bumpers:z.array(pinballPoint.extend({id:z.string().min(1),radius:z.number().min(15).max(40),formId:z.string().refine(id=>Boolean(getPokemonForm(id))),points:z.number().int().positive().max(10000),color:z.string().regex(/^#[a-f0-9]{6}$/i)}).strict()).min(1).max(8),
+      targets:z.array(pinballPoint.extend({id:z.string().min(1),radius:z.number().min(7).max(16),points:z.number().int().positive().max(10000)}).strict()).min(1).max(6),
+      lanes:z.array(pinballPoint.extend({id:z.string().min(1),radius:z.number().min(10).max(24),points:z.number().int().positive().max(10000)}).strict()).min(1).max(6),
+      ramps:z.array(z.object({id:z.string().min(1),label:z.string().min(1).max(30),points:z.number().int().positive().max(10000),path:z.array(pinballPoint).min(2).max(12),entranceRadius:z.number().min(12).max(30),minSpeed:z.number().min(100).max(500)}).strict()).min(1).max(4),
+      flippers:z.object({left:pinballFlipper,right:pinballFlipper}).strict(),
+      shooterPath:z.array(pinballPoint).min(2).max(12),
+      capturePool:z.array(z.string().refine(id=>Boolean(getPokemonForm(id)))).min(1).max(24),
+      evolutionPool:z.array(z.object({base:z.string().refine(id=>Boolean(getPokemonForm(id))),evolved:z.string().refine(id=>Boolean(getPokemonForm(id)))}).strict()).max(24),
+      balls:z.number().int().min(1).max(5),ballSaveSeconds:z.number().int().min(0).max(15),
+      gravity:z.number().min(300).max(900),rampLocks:z.number().int().min(1).max(5),multiballSaveSeconds:z.number().int().min(0).max(12),
+      catchBonus:z.number().int().positive().max(100000),evolutionBonus:z.number().int().positive().max(100000),jackpot:z.number().int().positive().max(100000),
+      targetScore:z.number().int().positive().max(100000000).optional(),
+    }).strict(),
+  }).strict().refine(s=>validatePinballSettings(s.pinball,s.timeLimit),'Invalid pinball playfield or rules'),
+
   survival: z.object({
     timeLimit: z.number().int().min(10).max(1800),
     scoreRewards: verifiedScoreRewardsSchema.optional(),
