@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import {
   getGridTilePalette,
   resolveGridObstacleSources,
+  resolveGridFloorSource,
   resolveGridPerimeterWallTile,
 } from '@/data/games/grid-tiles'
 import styles from './maze-chase.module.css'
@@ -17,9 +18,11 @@ import styles from './maze-chase.module.css'
 export const MazeTerrain = memo(function MazeTerrain({
   map,
   paletteId,
+  floorSeed,
 }: {
   map: readonly string[]
   paletteId: string
+  floorSeed?: string
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
@@ -35,6 +38,9 @@ export const MazeTerrain = memo(function MazeTerrain({
         [...row].map((cell, x) => ({
           x,
           y,
+          floor: floorSeed
+            ? resolveGridFloorSource(paletteId, x, y, { seed: floorSeed })
+            : floor,
           wall: resolveGridPerimeterWallTile(
             paletteId,
             x,
@@ -46,7 +52,7 @@ export const MazeTerrain = memo(function MazeTerrain({
           rock: cell === '#' && x > 0 && y > 0 && x < cols - 1 && y < rows - 1,
         })),
       ),
-    [map, paletteId, cols, rows],
+    [map, paletteId, cols, rows, floorSeed, floor],
   )
 
   useEffect(() => {
@@ -55,6 +61,7 @@ export const MazeTerrain = memo(function MazeTerrain({
     if (!ctx) return
     const sources = new Set([floor])
     for (const tile of tiles) {
+      sources.add(tile.floor)
       if (tile.wall) sources.add(tile.wall.src)
       if (tile.rock) sources.add(rock)
     }
@@ -75,7 +82,7 @@ export const MazeTerrain = memo(function MazeTerrain({
       for (const tile of tiles) {
         const x = tile.x * size
         const y = tile.y * size
-        ctx.drawImage(assets.get(floor)!, x, y, size, size)
+        ctx.drawImage(assets.get(tile.floor)!, x, y, size, size)
         if (tile.wall) {
           ctx.save()
           ctx.translate(x + size / 2, y + size / 2)
@@ -110,7 +117,7 @@ export const MazeTerrain = memo(function MazeTerrain({
           <div
             key={`${tile.x},${tile.y}`}
             className={styles.tile}
-            style={{ backgroundImage: `url('${floor}')` }}
+            style={{ backgroundImage: `url('${tile.floor}')` }}
           >
             {tile.wall && (
               <div

@@ -24,6 +24,7 @@ import { SyncFixture } from './sync-fixture'
 import { SnakeFixture } from './snake-fixture'
 import { DefenceFixture, DefenceEffectsFixture } from './defence-fixture'
 import { MazeFixture } from './maze-fixture'
+import { SurvivalFixture } from './survival-fixture'
 import { CircuitFixture } from './circuit-fixture'
 import { DefenceEntryFixture } from './defence-entry-fixture'
 import { SideScrollerGameFixture } from './side-scroller-game-fixture'
@@ -52,6 +53,7 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
+  const [survival, setSurvival] = useState<false | 'full' | 'quick'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
@@ -104,6 +106,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
+  if (survival) return <SurvivalFixture quick={survival === 'quick'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
@@ -121,6 +124,8 @@ export function UiTestFixture() {
       <Button onClick={() => setSync(true)}>Test scoped sync</Button>
       <Button onClick={() => setSnake(true)}>Test Onix joystick</Button>
       <Button onClick={()=>setDefence(true)}>Test Pokémon Defence</Button>
+      <Button onClick={() => setSurvival('full')}>Test Pokémon Survival</Button>
+      <Button onClick={() => setSurvival('quick')}>Test Survival Quick</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>

@@ -46,7 +46,7 @@ const colours: Record<DefenceType, string> = {
 
 /** Small hand-authored effects in local coordinates, facing right. Each type
  * has its own silhouette as well as colour, rather than a recoloured beam. */
-function ElementArt({ type }: { type: DefenceType }) {
+export function ElementArt({ type }: { type: DefenceType }) {
   const color = colours[type]
   switch (type) {
     case 'normal':
@@ -336,15 +336,17 @@ function ElementArt({ type }: { type: DefenceType }) {
 export function DefenceAttackEffects({
   hits,
   size,
+  rows = size,
 }: {
   hits: DefenceVisualHit[]
   size: number
+  rows?: number
 }) {
   return (
     <svg
       aria-hidden
       className={styles.effects}
-      viewBox={`0 0 ${size * 100} ${size * 100}`}
+      viewBox={`0 0 ${size * 100} ${rows * 100}`}
     >
       {hits.map((hit) => {
         const sx = (hit.from.x + 0.5) * 100,

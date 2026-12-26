@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { validateSurvivalSettings } from '@/utilities/research/survival'
 import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
@@ -1718,6 +1719,30 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
+  survival: z.object({
+    timeLimit: z.number().int().min(10).max(300),
+    survival: z.object({
+      tilePaletteId: gridTilePaletteIdSchema,
+      cols: z.number().int().min(7).max(15),
+      rows: z.number().int().min(7).max(18),
+      useCompanion: z.boolean(),
+      fallbackFormId: z.string().min(1),
+      requireBossDefeat: z.boolean(),
+      startingEnergy: z.number().int().min(0).max(40),
+      maxLevel: z.number().int().min(1).max(25),
+      energyPerLevel: z.number().int().min(1).max(100),
+      energyLevelGrowth: z.number().int().min(0).max(50),
+      maxEnemies: z.number().int().min(5).max(80),
+      enemyGroups: z.array(z.object({
+        formId: z.string().min(1), start: z.number().int().min(0).max(299),
+        count: z.number().int().min(1).max(100), gapTicks: z.number().int().min(1).max(100),
+        hp: z.number().int().min(1).max(2000), speed: z.number().int().min(1).max(60),
+        damage: z.number().int().min(1).max(100), energy: z.number().int().min(0).max(30),
+        behavior: z.enum(['chase','charge','ranged']), boss: z.boolean().optional(),
+        heal: z.number().int().min(0).max(100).optional(),
+      }).strict()).min(1).max(30),
+    }).strict(),
+  }).strict().refine(s=>validateSurvivalSettings(s.survival as import('./survival/types').SurvivalSettings,s.timeLimit),'Invalid survival species, spawn schedule or boss objective'),
   'maze-chase': z.object({
     timeLimit:z.number().int().min(5).max(1800),
     mazeChase:z.object({
