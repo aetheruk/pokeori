@@ -23,10 +23,38 @@ export function SurvivalFixture({
   evolution?: boolean
   endless?: boolean
   rarity?: boolean
-  v3?: false | 'full' | 'quick' | 'geometry' | 'endless' | 'build'
+  v3?: false | 'full' | 'quick' | 'geometry' | 'endless' | 'build' | 'stress' | 'stress-pickups'
 }) {
   const encounter = useMemo<SurvivalGameConfig>(
     () => {
+      if (v3 === 'stress' || v3 === 'stress-pickups') return {
+        ...survivalGames[0],
+        id: `survival-v3-${v3}-fixture`,
+        settings: {
+          timeLimit: 24,
+          survival: {
+            ...meadowSurvivalSettings,
+            v3: { startingRerolls: 0 },
+            startingEnergy: 0, maxLevel: 1, maxEnemies: 60,
+            requireBossDefeat: false, evolutionLevels: undefined, arenaEvents: [],
+            enemyGroups: [
+              ...(v3 === 'stress-pickups' ? ['19','41','74','92','100','113'].map((formId,i) => ({
+                formId, start:0, count:10, gapTicks:1,
+                hp:1, speed:20, damage:1, energy:3, heal:i===0?3:0,
+                behavior:'chase' as const,
+              })) : []),
+              ...['19','41','74','92','100','113'].map((formId, i) => ({
+                formId, start: v3 === 'stress-pickups' ? 5 : 0, count: 10, gapTicks: 1,
+                ...(v3 === 'stress-pickups' && i === 0 ? {rarity:'shadow' as const}:{}),
+                hp: 500, speed: 11 + i, damage: 1, energy: 1,
+                behavior: (['chase','ranged','roll','phase','explode','support'] as const)[i],
+              })),
+              {formId:'130', boss:true, bossId:'gyarados', start:7, count:1, gapTicks:1,
+                hp: 2000, speed:12, damage:1, energy:0, behavior:'charge'},
+            ],
+          },
+        },
+      }
       if (v3 === 'full') return survivalGames[0]
       if (v3 === 'endless') return survivalGames[1]
       if (v3 === 'quick' || v3 === 'geometry' || v3 === 'build') {
