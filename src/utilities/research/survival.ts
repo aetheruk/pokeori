@@ -19,6 +19,19 @@ import {
   type EvolutionPattern,
   type EvolutionPath,
 } from './survival-evolution'
+import {
+  SURVIVAL_BOSSES,
+  planSurvivalBossAttack,
+  isInsideSurvivalHazard,
+  type SurvivalBossId,
+  type BossHazardPlan,
+} from './survival-bosses'
+import {
+  V3_UPGRADES,
+  getEligibleV3Upgrades,
+  draftSurvivalV3Upgrades,
+  getV3UpgradeStats,
+} from './survival-upgrades'
 
 export const SURVIVAL_TICK_MS = 100
 export const SURVIVAL_MAX_TICKS = 18000
@@ -110,8 +123,17 @@ export const SURVIVAL_UPGRADES = {
     max: 1,
   },
   might: { name: 'Might', description: 'Attack damage +7% of base', max: 99 },
-  fortitude: { name: 'Fortitude', description: 'Maximum HP +8; restore 12 HP', max: 99 },
-  recovery: { name: 'Recovery', description: 'Restore half your maximum HP', max: 99 },
+  fortitude: {
+    name: 'Fortitude',
+    description: 'Maximum HP +8; restore 12 HP',
+    max: 99,
+  },
+  recovery: {
+    name: 'Recovery',
+    description: 'Restore half your maximum HP',
+    max: 99,
+  },
+  ...V3_UPGRADES,
 } as const
 export type SurvivalUpgrade = keyof typeof SURVIVAL_UPGRADES
 type UpgradeRanks = Record<SurvivalUpgrade, number>
@@ -138,6 +160,8 @@ type Spawn = GridPokemonAppearance & {
   behavior: SurvivalEnemyBehavior
   boss: boolean
   bossPattern?: SurvivalEnemyGroup['bossPattern']
+  bossId?: SurvivalBossId
+  escapeDuration?: number
   heal: number
 }
 export interface SurvivalRound {
@@ -146,6 +170,8 @@ export interface SurvivalRound {
   seed: number
   player: SurvivalPlayer
   spawns: Spawn[]
+  /** Frozen V3 authored rules for resume after a content update. */
+  rules?: SurvivalSettings
 }
 export interface SurvivalEnemy extends SurvivalPoint, GridPokemonAppearance {
   id: number
@@ -159,6 +185,11 @@ export interface SurvivalEnemy extends SurvivalPoint, GridPokemonAppearance {
   behavior: SurvivalEnemyBehavior
   boss: boolean
   bossPattern?: SurvivalEnemyGroup['bossPattern']
+  bossId?: SurvivalBossId
+  bossMove?: string
+  phasedUntil?: number
+  escapeTick?: number
+  escaped?: boolean
   heal: number
   slowUntil: number
   burnUntil: number
@@ -222,9 +253,22 @@ export interface SurvivalArenaMarker extends SurvivalPoint {
   type: DefenceType
   impactTick: number
   impacted: boolean
+  shape?: BossHazardPlan['shape']
+  innerRadius?: number
+  end?: SurvivalPoint
+  label?: string
+  ownerId?: number
 }
 export interface SurvivalFeedback extends SurvivalPoint {
-  kind: 'defeat' | 'energy' | 'heal' | 'evolve'
+  kind:
+    | 'defeat'
+    | 'energy'
+    | 'heal'
+    | 'evolve'
+    | 'critical'
+    | 'synergy'
+    | 'hurt'
+    | 'boss-warning'
   type: DefenceType
   amount: number
   to?: SurvivalPoint
@@ -264,11 +308,23 @@ export interface SurvivalState {
   eventCursor: number
   arenaMarkers: SurvivalArenaMarker[]
   feedback: SurvivalFeedback[]
+  v3: boolean
+  rerollsRemaining: number
+  moving: boolean
+  shieldReadyTick: number
+  weather: Array<
+    Extract<SurvivalArenaEvent, { kind: 'weather' }> & {
+      until: number
+      nextPulse: number
+    }
+  >
 }
 export interface SurvivalInput {
   tick: number
   move?: SurvivalMove
   upgrade?: SurvivalUpgrade
+  /** Confirmed rerolls on the same paused draft; no simulated tick spent. */
+  rerolls?: number
 }
 export interface SurvivalProof {
   kind: 'survival'
@@ -375,8 +431,20 @@ export function validateSurvivalSettings(
       (s.requireBossDefeat ||
         scheduleDuration > timeLimit ||
         !s.enemyGroups.some((g) => !g.boss)))
-  ) return false
+  )
+    return false
   const events = s.arenaEvents ?? []
+  const pool = s.v3?.bossPool ?? []
+  if (
+    pool.some(
+      (id) =>
+        !Object.hasOwn(SURVIVAL_BOSSES, id) ||
+        !getPokemonForm(SURVIVAL_BOSSES[id].formId),
+    ) ||
+    new Set(pool).size !== pool.length ||
+    (pool.length > 0 && !s.enemyGroups.some((g) => g.boss))
+  )
+    return false
   if (
     events.length > 24 ||
     events.some(
@@ -387,13 +455,24 @@ export function validateSurvivalSettings(
           event.start * 10 + event.warningTicks >= scheduleDuration * 10) ||
         (event.kind === 'cache' &&
           (!getPokemonForm(event.guard.formId) ||
-            event.guard.count > s.maxEnemies)),
+            event.guard.count > s.maxEnemies)) ||
+        (event.kind === 'bonus' &&
+          (!s.v3 || !getPokemonForm(event.pokemon.formId))) ||
+        (event.kind === 'weather' &&
+          (!s.v3 ||
+            event.warningTicks >= event.durationTicks ||
+            event.start * 10 + event.warningTicks >= scheduleDuration * 10)) ||
+        (event.kind === 'berry' && (event.count ?? 1) > 1 && !s.v3),
     )
   )
     return false
   if (
     s.enemyGroups.reduce((n, g) => n + g.count, 0) +
-      events.reduce((n, e) => n + (e.kind === 'cache' ? e.guard.count : 0), 0) >
+      events.reduce(
+        (n, e) =>
+          n + (e.kind === 'cache' ? e.guard.count : e.kind === 'bonus' ? 1 : 0),
+        0,
+      ) >
     500
   )
     return false
@@ -403,16 +482,61 @@ export function validateSurvivalSettings(
       Boolean(getPokemonForm(g.formId)) &&
       g.start * 10 + (g.count - 1) * g.gapTicks < scheduleDuration * 10 &&
       (!g.boss || g.count === 1) &&
-      (!g.bossPattern || g.boss === true),
+      (!g.bossPattern || g.boss === true) &&
+      (!g.bossId ||
+        (Boolean(s.v3) &&
+          g.boss === true &&
+          Object.hasOwn(SURVIVAL_BOSSES, g.bossId) &&
+          !g.bossPattern &&
+          g.formId === SURVIVAL_BOSSES[g.bossId].formId)) &&
+      (Boolean(s.v3) || ['chase', 'charge', 'ranged'].includes(g.behavior)) &&
+      (!g.boss || !['explode', 'flee'].includes(g.behavior)),
   )
 }
 /** The cost of the next level, not the total cumulative experience. */
-export function getSurvivalLevelCost(settings: SurvivalSettings, level: number) {
+export function getSurvivalLevelCost(
+  settings: SurvivalSettings,
+  level: number,
+) {
   const n = level - 1
-  return settings.energyPerLevel + n * settings.energyLevelGrowth +
-    (settings.energyLevelAcceleration ?? 0) * n * (n - 1) / 2
+  return (
+    settings.energyPerLevel +
+    n * settings.energyLevelGrowth +
+    ((settings.energyLevelAcceleration ?? 0) * n * (n - 1)) / 2
+  )
 }
 const lateUpgrades: SurvivalUpgrade[] = ['might', 'fortitude', 'recovery']
+/** Independent seeded shuffle; no repeats inside a full catalogue cycle. */
+export function selectSurvivalBoss(
+  pool: readonly SurvivalBossId[],
+  seed: number,
+  index: number,
+) {
+  if (!pool.length) return undefined
+  const cycle = Math.floor(index / pool.length),
+    order = [...pool]
+  let rng = (seed ^ Math.imul(cycle + 1, 0x9e3779b9)) >>> 0
+  for (let i = order.length - 1; i > 0; i--) {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
+    const j = Math.floor((rng / 4294967296) * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return order[index % order.length]
+}
+function withBossProfile(g: Spawn, id: SurvivalBossId): Spawn {
+  const boss = SURVIVAL_BOSSES[id]
+  const types = getPokemonForm(boss.formId)!
+    .types.map((t) => t.toLowerCase())
+    .filter(isType)
+  return {
+    ...g,
+    formId: boss.formId,
+    types,
+    behavior: boss.behavior,
+    bossId: id,
+    bossPattern: undefined,
+  }
+}
 export function createSurvivalRound(
   settings: SurvivalSettings,
   seed: number,
@@ -429,7 +553,7 @@ export function createSurvivalRound(
       gender: settings.fallbackAppearance?.female ? 'female' : undefined,
     })
   if (!player) throw new Error('Invalid Survival player')
-  const spawns = settings.enemyGroups
+  let spawns: Spawn[] = settings.enemyGroups
     .flatMap((g) => {
       const types = getPokemonForm(g.formId)
         ?.types.map((t) => t.toLowerCase())
@@ -449,11 +573,29 @@ export function createSurvivalRound(
         behavior: g.behavior,
         boss: g.boss === true,
         bossPattern: g.bossPattern,
+        bossId: g.bossId,
         heal: g.heal || 0,
       }))
     })
     .sort((a, b) => a.at - b.at)
-  return { kind: 'survival', version: 1, seed: seed >>> 0, player, spawns }
+  let bossIndex = 0
+  spawns = spawns.map((g) => {
+    if (!settings.v3 || !g.boss) return g
+    const id =
+      g.bossId ??
+      (!settings.endless && settings.v3.bossPool
+        ? selectSurvivalBoss(settings.v3.bossPool, seed, bossIndex++)
+        : undefined)
+    return id ? withBossProfile(g, id) : g
+  })
+  return {
+    kind: 'survival',
+    version: 1,
+    seed: seed >>> 0,
+    player,
+    spawns,
+    ...(settings.v3 ? { rules: structuredClone(settings) } : {}),
+  }
 }
 function offer(
   s: SurvivalState,
@@ -485,13 +627,37 @@ function offer(
       !k.startsWith('evolve-') &&
       !k.startsWith('mastery-') &&
       !lateUpgrades.includes(k) &&
+      !Object.hasOwn(V3_UPGRADES, k) &&
       s.ranks[k] < SURVIVAL_UPGRADES[k].max &&
       (k !== 'affinity' || round.player.types.length > 1),
   )
+  if (settings.v3) {
+    const context = {
+      type: round.player.types[0],
+      patterns: getSurvivalEvolutionPaths(s, round.player.types[0]).map(
+        (p) => p.pattern,
+      ),
+      level: s.level,
+      hp: s.hp,
+      maxHp: s.maxHp,
+    }
+    available.push(...getEligibleV3Upgrades(s.ranks, context))
+    if (available.length < 3 || s.level >= 25)
+      available.push(
+        ...lateUpgrades.filter((k) => s.ranks[k] < SURVIVAL_UPGRADES[k].max),
+      )
+    s.choices = draftSurvivalV3Upgrades(available, s.ranks, context, () =>
+      nextRandom(s),
+    )
+    if (s.choices.length) s.status = 'upgrade'
+    return
+  }
   // Once the specialist perks are almost exhausted, every remaining level
   // still offers a meaningful decision, without unbounded cooldown or speed.
   if (available.length < 3)
-    available.push(...lateUpgrades.filter((k) => s.ranks[k] < SURVIVAL_UPGRADES[k].max))
+    available.push(
+      ...lateUpgrades.filter((k) => s.ranks[k] < SURVIVAL_UPGRADES[k].max),
+    )
   if (!available.length) return
   s.choices = []
   for (let i = 0; i < 3 && available.length; i++)
@@ -499,6 +665,38 @@ function offer(
       available.splice(Math.floor(nextRandom(s) * available.length), 1)[0],
     )
   s.status = 'upgrade'
+}
+/** Preview every reroll from the original paused state. The server replays the
+ * same RNG steps in the input that finally selects an upgrade. */
+export function previewSurvivalRerolls(
+  settings: SurvivalSettings,
+  round: SurvivalRound,
+  previous: SurvivalState,
+  count: number,
+): SurvivalState | null {
+  if (
+    !settings.v3 ||
+    previous.status !== 'upgrade' ||
+    !Number.isInteger(count) ||
+    count < 0 ||
+    count > previous.rerollsRemaining ||
+    previous.choices.some(
+      (c) => c.startsWith('evolve-') || c.startsWith('mastery-'),
+    )
+  )
+    return null
+  const s = structuredClone(previous)
+  for (let i = 0; i < count; i++) {
+    const old = [...s.choices].sort().join(',')
+    // A different order of the same cards is not a reroll.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      offer(s, round, settings)
+      if ([...s.choices].sort().join(',') !== old) break
+    }
+    if ([...s.choices].sort().join(',') === old) return null
+    s.rerollsRemaining--
+  }
+  return s
 }
 export function createSurvivalState(
   settings: SurvivalSettings,
@@ -518,24 +716,9 @@ export function createSurvivalState(
     level: 1,
     energy: settings.startingEnergy,
     nextEnergy: getSurvivalLevelCost(settings, 1),
-    ranks: {
-      power: 0,
-      haste: 0,
-      reach: 0,
-      speed: 0,
-      vitality: 0,
-      magnet: 0,
-      echo: 0,
-      guard: 0,
-      affinity: 0,
-      might: 0,
-      fortitude: 0,
-      recovery: 0,
-      'evolve-a': 0,
-      'evolve-b': 0,
-      'mastery-focus': 0,
-      'mastery-hybrid': 0,
-    },
+    ranks: Object.fromEntries(
+      Object.keys(SURVIVAL_UPGRADES).map((k) => [k, 0]),
+    ) as UpgradeRanks,
     choices: [],
     kills: 0,
     bossKills: 0,
@@ -555,6 +738,11 @@ export function createSurvivalState(
     eventCursor: 0,
     arenaMarkers: [],
     feedback: [],
+    v3: Boolean(settings.v3),
+    rerollsRemaining: settings.v3 ? (settings.v3.startingRerolls ?? 1) : 0,
+    moving: false,
+    shieldReadyTick: 0,
+    weather: [],
   }
   offer(state, round, settings)
   return state
@@ -569,6 +757,8 @@ function choose(
   s.level++
   s.nextEnergy = getSurvivalLevelCost(settings, s.level)
   s.ranks[choice]++
+  if (settings.v3 && s.level % (settings.v3.rerollEveryLevels ?? 5) === 0)
+    s.rerollsRemaining = Math.min(5, s.rerollsRemaining + 1)
   if (choice === 'vitality') {
     s.maxHp += 16
     s.hp = Math.min(s.maxHp, s.hp + 22)
@@ -584,35 +774,117 @@ function choose(
 }
 /** Scale only authored base stats; no cumulative floating-point drift. */
 export function getSurvivalWave(settings: SurvivalSettings, tick: number) {
-  return settings.endless ? Math.floor(Math.max(0, tick - 1) / (settings.endless.waveSeconds * 10)) + 1 : 1
+  return settings.endless
+    ? Math.floor(Math.max(0, tick - 1) / (settings.endless.waveSeconds * 10)) +
+        1
+    : 1
 }
-function endlessSpawn(s: SurvivalState, round: SurvivalRound, settings: SurvivalSettings) {
+export function getSurvivalWaveStyle(settings: SurvivalSettings, wave: number) {
+  if (!settings.v3?.waveDirector || !settings.endless || wave === 1)
+    return 'balanced' as const
+  if (wave % settings.endless.bossEveryWaves === 0) return 'elite' as const
+  return Math.floor((wave - 1) / settings.endless.bossEveryWaves) % 2 === 1
+    ? ('recovery' as const)
+    : ('swarm' as const)
+}
+function endlessSpawn(
+  s: SurvivalState,
+  round: SurvivalRound,
+  settings: SurvivalSettings,
+) {
   const endless = settings.endless!
   const length = round.spawns.length
   if (!length) return
   while (true) {
     const waveIndex = Math.floor(s.spawnCursor / length)
-    const g = round.spawns[s.spawnCursor % length]
+    let g = round.spawns[s.spawnCursor % length]
     const waveStart = waveIndex * endless.waveSeconds * 10
     if (waveStart + Math.max(1, g.at) > s.tick) break
     s.spawnCursor++
     if (g.boss && (waveIndex + 1) % endless.bossEveryWaves !== 0) continue
+    if (g.boss && settings.v3 && !g.bossId && settings.v3.bossPool?.length) {
+      const bossesPerWave = round.spawns.filter((spawn) => spawn.boss).length
+      const slot = round.spawns
+        .slice(0, (s.spawnCursor - 1) % length)
+        .filter((spawn) => spawn.boss).length
+      const id = selectSurvivalBoss(
+        settings.v3.bossPool,
+        round.seed,
+        (Math.floor((waveIndex + 1) / endless.bossEveryWaves) - 1) *
+          bossesPerWave +
+          slot,
+      )
+      if (id) g = withBossProfile(g, id)
+    }
+    const style = getSurvivalWaveStyle(settings, waveIndex + 1)
+    const hpFactor = g.boss
+      ? 1
+      : style === 'elite'
+        ? 1.15
+        : style === 'swarm'
+          ? 0.82
+          : style === 'recovery'
+            ? 0.85
+            : 1
+    const dmgFactor = g.boss
+      ? 1
+      : style === 'elite'
+        ? 1.08
+        : style === 'recovery'
+          ? 0.85
+          : 1
     const scaled = {
       ...g,
-      hp: Math.round(g.hp * (1 + waveIndex * endless.hpGrowthPercent / 100)),
-      damage: Math.round(g.damage * (1 + waveIndex * endless.damageGrowthPercent / 100)),
+      hp: Math.max(
+        1,
+        Math.round(
+          g.hp * hpFactor * (1 + (waveIndex * endless.hpGrowthPercent) / 100),
+        ),
+      ),
+      damage: Math.max(
+        1,
+        Math.round(
+          g.damage *
+            dmgFactor *
+            (1 + (waveIndex * endless.damageGrowthPercent) / 100),
+        ),
+      ),
       speed: Math.min(60, g.speed + waveIndex * endless.speedGrowth),
       energy: g.energy + waveIndex * endless.energyGrowth,
     }
-    const batch = g.boss ? 1 : Math.min(endless.maxSpawnBatch, 1 + Math.floor(waveIndex / endless.densityEveryWaves))
+    const modifier =
+      style === 'swarm' && ['chase', 'roll', 'explode'].includes(g.behavior)
+        ? 1
+        : style === 'elite' &&
+            ['phase', 'support', 'ranged'].includes(g.behavior)
+          ? 1
+          : style === 'recovery'
+            ? -1
+            : 0
+    const batch = g.boss
+      ? 1
+      : clamp(
+          1 + Math.floor(waveIndex / endless.densityEveryWaves) + modifier,
+          1,
+          endless.maxSpawnBatch,
+        )
+    if (
+      !g.boss &&
+      style === 'recovery' &&
+      g.at >= endless.waveSeconds * 7 &&
+      s.spawnCursor % 2 === 0
+    )
+      continue
     // Keep one slot available for an Alpha. Missed ordinary spawns cannot
     // accumulate into a huge catch-up burst when a player clears the board.
     const cap = settings.maxEnemies - (g.boss ? 0 : 1)
     // Prioritise the scheduled Alpha over an ordinary opponent at a full
     // cap, but don't remove a cache guard or grant unearned drops.
     if (g.boss && s.enemies.length >= cap) {
-      const ordinary = s.enemies.findIndex((e) => !e.boss &&
-        !s.arenaMarkers.some((m) => m.guardIds.includes(e.id)))
+      const ordinary = s.enemies.findIndex(
+        (e) =>
+          !e.boss && !s.arenaMarkers.some((m) => m.guardIds.includes(e.id)),
+      )
       if (ordinary >= 0) s.enemies.splice(ordinary, 1)
     }
     for (let i = 0; i < batch && s.enemies.length < cap; i++)
@@ -653,6 +925,9 @@ function spawn(s: SurvivalState, g: Spawn, settings: SurvivalSettings) {
     behavior: g.behavior,
     boss: g.boss,
     bossPattern: g.bossPattern,
+    bossId: g.bossId,
+    escapeTick:
+      g.behavior === 'flee' ? s.tick + (g.escapeDuration ?? 100) : undefined,
     heal: g.heal,
     slowUntil: 0,
     burnUntil: 0,
@@ -694,6 +969,10 @@ function addHazard(
   radius: number,
   damage: number,
   warningTicks: number,
+  geometry?: Pick<BossHazardPlan, 'shape' | 'innerRadius' | 'end'> & {
+    label?: string
+    ownerId?: number
+  },
 ) {
   if (s.arenaMarkers.filter((m) => m.kind === 'hazard').length >= 28) return
   s.arenaMarkers.push({
@@ -709,6 +988,7 @@ function addHazard(
     type,
     impactTick: s.tick + warningTicks,
     impacted: false,
+    ...geometry,
   })
 }
 function spawnArenaEvent(
@@ -716,6 +996,43 @@ function spawnArenaEvent(
   event: SurvivalArenaEvent,
   settings: SurvivalSettings,
 ) {
+  if (event.kind === 'weather') {
+    if (s.weather.length < 4)
+      s.weather.push({
+        ...event,
+        until: s.tick + event.durationTicks,
+        nextPulse: s.tick,
+      })
+    return
+  }
+  if (event.kind === 'bonus') {
+    if (
+      event.chance !== undefined &&
+      event.chance < 100 &&
+      nextRandom(s) * 100 >= event.chance
+    )
+      return
+    if (s.enemies.length >= settings.maxEnemies - (settings.endless ? 1 : 0))
+      return
+    const types = getPokemonForm(event.pokemon.formId)!
+      .types.map((t) => t.toLowerCase())
+      .filter(isType)
+    spawn(
+      s,
+      {
+        ...event.pokemon,
+        at: s.tick,
+        types,
+        damage: 0,
+        behavior: 'flee',
+        boss: false,
+        heal: 0,
+        escapeDuration: event.durationTicks,
+      },
+      settings,
+    )
+    return
+  }
   if (event.kind === 'hazard') {
     addHazard(
       s,
@@ -776,6 +1093,12 @@ function spawnArenaEvent(
     }
   }
   s.arenaMarkers.push(marker)
+  if (event.kind === 'berry' && (event.count ?? 1) > 1) {
+    for (let i = 1; i < event.count!; i++) {
+      const offset = arenaEventPoint(s, settings)
+      s.arenaMarkers.push({ ...marker, ...offset, id: s.nextId++ })
+    }
+  }
 }
 function stepArenaEvents(s: SurvivalState, settings: SurvivalSettings) {
   const events = settings.arenaEvents ?? []
@@ -784,24 +1107,60 @@ function stepArenaEvents(s: SurvivalState, settings: SurvivalSettings) {
   while (
     (settings.endless || s.eventCursor < events.length) &&
     Math.floor(s.eventCursor / events.length) * waveTicks +
-      Math.max(1, events[s.eventCursor % events.length].start * 10) <= s.tick
+      Math.max(1, events[s.eventCursor % events.length].start * 10) <=
+      s.tick
   ) {
     const base = events[s.eventCursor % events.length]
     const wave = Math.floor(s.eventCursor / events.length)
-    const event = settings.endless && base.kind === 'hazard'
-      ? { ...base, damage: Math.round(base.damage * (1 + wave * settings.endless.damageGrowthPercent / 100)) }
-      : settings.endless && base.kind === 'cache'
-        ? { ...base, energy: base.energy + wave * settings.endless.energyGrowth, guard: {
-            ...base.guard,
-            hp: Math.round(base.guard.hp * (1 + wave * settings.endless.hpGrowthPercent / 100)),
-            damage: Math.round(base.guard.damage * (1 + wave * settings.endless.damageGrowthPercent / 100)),
-            speed: Math.min(60, base.guard.speed + wave * settings.endless.speedGrowth),
-          } }
-        : base
+    const event =
+      settings.endless && (base.kind === 'hazard' || base.kind === 'weather')
+        ? {
+            ...base,
+            damage: Math.round(
+              base.damage *
+                (1 + (wave * settings.endless.damageGrowthPercent) / 100),
+            ),
+          }
+        : settings.endless && base.kind === 'cache'
+          ? {
+              ...base,
+              energy: base.energy + wave * settings.endless.energyGrowth,
+              guard: {
+                ...base.guard,
+                hp: Math.round(
+                  base.guard.hp *
+                    (1 + (wave * settings.endless.hpGrowthPercent) / 100),
+                ),
+                damage: Math.round(
+                  base.guard.damage *
+                    (1 + (wave * settings.endless.damageGrowthPercent) / 100),
+                ),
+                speed: Math.min(
+                  60,
+                  base.guard.speed + wave * settings.endless.speedGrowth,
+                ),
+              },
+            }
+          : settings.endless && base.kind === 'bonus'
+            ? {
+                ...base,
+                pokemon: {
+                  ...base.pokemon,
+                  hp: Math.round(
+                    base.pokemon.hp *
+                      (1 + (wave * settings.endless.hpGrowthPercent) / 100),
+                  ),
+                  energy:
+                    base.pokemon.energy + wave * settings.endless.energyGrowth,
+                  speed: Math.min(60, base.pokemon.speed + wave),
+                },
+              }
+            : base
     // Skip a cache that cannot fit before the end of its advertised window.
     if (
       event.kind === 'cache' &&
-      s.enemies.length + event.guard.count > settings.maxEnemies - (settings.endless ? 1 : 0)
+      s.enemies.length + event.guard.count >
+        settings.maxEnemies - (settings.endless ? 1 : 0)
     ) {
       if (s.tick > event.start * 10 + event.durationTicks) {
         s.eventCursor++
@@ -815,16 +1174,57 @@ function stepArenaEvents(s: SurvivalState, settings: SurvivalSettings) {
     spawnArenaEvent(s, event, settings)
     s.eventCursor++
   }
+  s.weather = s.weather.filter((weather) => {
+    if (s.tick >= weather.until) return false
+    if (s.tick >= weather.nextPulse) {
+      addHazard(
+        s,
+        s.player,
+        weather.type,
+        weather.radius,
+        weather.damage,
+        weather.warningTicks,
+        { label: weather.label },
+      )
+      const p = arenaEventPoint(s, settings)
+      addHazard(
+        s,
+        p,
+        weather.type,
+        Math.round(weather.radius * 0.85),
+        weather.damage,
+        weather.warningTicks + 3,
+        { label: weather.label },
+      )
+      weather.nextPulse = s.tick + weather.intervalTicks
+    }
+    return true
+  })
 }
 function resolveArenaMarkers(s: SurvivalState, round: SurvivalRound) {
   s.arenaMarkers = s.arenaMarkers.filter((marker) => {
     if (marker.until <= s.tick) return false
     if (marker.kind === 'hazard') {
+      // A Voltorb defeated during its warning never detonates.
+      const owner =
+        marker.ownerId === undefined
+          ? undefined
+          : s.enemies.find(
+              (e) => e.id === marker.ownerId && e.hp > 0 && !e.escaped,
+            )
+      if (marker.ownerId !== undefined && !marker.impacted && !owner)
+        return false
       if (!marker.impacted && s.tick >= marker.impactTick) {
         marker.impacted = true
-        addPulse(s, marker, marker.type, 'nova', marker.radius)
-        if (distance(marker, s.player) < marker.radius)
+        if (!marker.shape || marker.shape === 'circle')
+          addPulse(s, marker, marker.type, 'nova', marker.radius)
+        if (
+          marker.shape
+            ? isInsideSurvivalHazard(marker, s.player)
+            : distance(marker, s.player) < marker.radius
+        )
           playerDamage(s, round, marker.damage, marker.type)
+        if (owner) owner.escaped = true
       }
       return true
     }
@@ -869,16 +1269,28 @@ function playerDamage(
     0.5,
     1.6,
   )
-  s.hp = Math.max(
-    0,
-    s.hp -
-      Math.max(
-        1,
-        Math.round(
-          damage * mult * ward - round.player.armor - s.ranks.guard * 2,
-        ),
-      ),
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
+  let absorb = 0
+  if (perks && perks.shieldAbsorb > 0 && s.tick >= s.shieldReadyTick) {
+    absorb = perks.shieldAbsorb
+    s.shieldReadyTick = s.tick + perks.shieldCooldownTicks
+    addPulse(s, s.player, round.player.types[0], 'ward', 90)
+  }
+  const actual = Math.max(
+    1,
+    Math.round(
+      damage *
+        mult *
+        ward *
+        (1 - (s.moving ? (perks?.movingDamageReduction ?? 0) : 0)) -
+        round.player.armor -
+        s.ranks.guard * 2 -
+        absorb,
+    ),
   )
+  if (s.v3)
+    s.feedback.push({ kind: 'hurt', ...point(s.player), amount: actual, type })
+  s.hp = Math.max(0, s.hp - actual)
   s.invulnerableUntil = s.tick + 7
 }
 function hitEnemy(
@@ -892,9 +1304,21 @@ function hitEnemy(
   if (enemy.hp <= 0) return
   const role = DEFENCE_ROLES[type]
   const mult = clamp(getDualTypeEffectiveness(type, enemy.types), 0.4, 2)
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
+  const critical = Boolean(
+    perks?.criticalChance && nextRandom(s) < perks.criticalChance,
+  )
+  const scale =
+    (1 +
+      (enemy.boss
+        ? (perks?.bossDamageBonus ?? 0) +
+          (enemy.phase === 2 ? (perks?.bossPhase2DamageBonus ?? 0) : 0)
+        : 0)) *
+    (critical ? (perks?.criticalMultiplier ?? 1) : 1) *
+    (enemy.phasedUntil && enemy.phasedUntil >= s.tick ? 0.4 : 1)
   const d = Math.max(
     1,
-    Math.round(damage * mult * (enemy.markUntil >= s.tick ? 1.22 : 1)),
+    Math.round(damage * mult * scale * (enemy.markUntil >= s.tick ? 1.22 : 1)),
   )
   enemy.hp -= d
   enemy.hitTick = s.tick
@@ -903,14 +1327,17 @@ function hitEnemy(
     target: point(enemy),
     type,
     damage: d,
-    intensity,
+    intensity: critical ? intensity * 1.45 : intensity,
   })
-  if (role === 'slow') enemy.slowUntil = s.tick + 12
+  if (critical)
+    s.feedback.push({ kind: 'critical', ...point(enemy), amount: d, type })
+  const extraDuration = perks?.statusDuration ?? 0
+  if (role === 'slow') enemy.slowUntil = s.tick + 12 + extraDuration
   if (role === 'dot') {
-    enemy.burnUntil = s.tick + 10
+    enemy.burnUntil = s.tick + 10 + extraDuration
     enemy.burnDamage = Math.max(enemy.burnDamage, Math.ceil(d * 0.15))
   }
-  if (role === 'mark') enemy.markUntil = s.tick + 17
+  if (role === 'mark') enemy.markUntil = s.tick + 17 + extraDuration
   if (role === 'strike' && !enemy.boss) {
     const p = toward(from, enemy, 24)
     enemy.x += p.x
@@ -963,14 +1390,15 @@ function addZone(
   damage: number,
   duration: number,
 ) {
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
   s.zones.push({
     id: s.nextId++,
     ...point(p),
     type,
     pattern,
-    radius,
+    radius: radius + (perks?.zoneRadius ?? 0),
     damage,
-    until: s.tick + duration,
+    until: s.tick + duration + (perks?.zoneDuration ?? 0),
     nextPulse: s.tick + 2,
   })
   if (s.zones.length > 14) s.zones = s.zones.slice(-14)
@@ -984,6 +1412,7 @@ function evolvedAttack(
   damage: number,
 ) {
   const factor = evolutionStrength(s)
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
   for (const { pattern } of getSurvivalEvolutionPaths(s, type)) {
     const hit = (
       e: SurvivalEnemy,
@@ -1003,12 +1432,17 @@ function evolvedAttack(
       case 'volley': {
         const additional = living
           .filter(
-            (e) => !targets.includes(e) && distance(e, first) < 250 * factor,
+            (e) =>
+              !targets.includes(e) &&
+              distance(e, first) < 250 * factor + (perks?.chainReach ?? 0),
           )
           .sort(
             (a, b) => distance(a, first) - distance(b, first) || a.id - b.id,
           )
-          .slice(0, s.ranks['mastery-focus'] ? 5 : 3)
+          .slice(
+            0,
+            (s.ranks['mastery-focus'] ? 5 : 3) + (perks?.chainTargets ?? 0),
+          )
         for (const e of additional) hit(e, 0.7, first)
         break
       }
@@ -1048,7 +1482,7 @@ function evolvedAttack(
         )
         break
       case 'nova': {
-        const radius = 150 * factor
+        const radius = 150 * factor + (perks?.zoneRadius ?? 0)
         addPulse(s, s.player, type, pattern, radius)
         for (const e of living
           .filter(
@@ -1059,7 +1493,7 @@ function evolvedAttack(
         break
       }
       case 'pull': {
-        const radius = 145 * factor
+        const radius = 145 * factor + (perks?.zoneRadius ?? 0)
         addPulse(s, first, type, pattern, radius)
         for (const e of living
           .filter((e) => e.id !== first.id && distance(e, first) <= radius)
@@ -1107,7 +1541,13 @@ function stepEvolution(s: SurvivalState, round: SurvivalRound) {
   const type = round.player.types[0],
     paths = getSurvivalEvolutionPaths(s, type),
     factor = evolutionStrength(s)
-  const damage = round.player.damage * (1 + s.ranks.power * 0.22 + s.ranks.might * 0.07)
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
+  const damage =
+    round.player.damage *
+    (1 +
+      s.ranks.power * 0.22 +
+      s.ranks.might * 0.07 +
+      (s.moving ? (perks?.movingDamageBonus ?? 0) : 0))
   s.pulses = s.pulses.filter((p) => p.until > s.tick)
   if (
     paths.some((p) => p.pattern === 'trail') &&
@@ -1132,7 +1572,7 @@ function stepEvolution(s: SurvivalState, round: SurvivalRound) {
   s.zones = s.zones.filter((zone) => {
     if (zone.until <= s.tick) return false
     if (zone.nextPulse <= s.tick) {
-      zone.nextPulse = s.tick + 4
+      zone.nextPulse = s.tick + (perks?.zonePulseInterval ?? 4)
       for (const e of s.enemies
         .filter((e) => e.hp > 0 && distance(e, zone) < zone.radius)
         .slice(0, 8))
@@ -1148,6 +1588,7 @@ function attack(
   secondary = false,
 ) {
   const role = DEFENCE_ROLES[type]
+  const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
   const reach =
     round.player.range +
     s.ranks.reach * 45 +
@@ -1160,7 +1601,10 @@ function attack(
   if (!targets.length) return false
   const strength =
     round.player.damage *
-    (1 + s.ranks.power * 0.22 + s.ranks.might * 0.07) *
+    (1 +
+      s.ranks.power * 0.22 +
+      s.ranks.might * 0.07 +
+      (s.moving ? (perks?.movingDamageBonus ?? 0) : 0)) *
     (secondary ? 0.75 : 1) *
     (role === 'strike'
       ? 1.22
@@ -1186,10 +1630,11 @@ function attack(
         (e) =>
           e.hp > 0 &&
           !primaryTargets.includes(e) &&
-          distance(e, first) < (role === 'chain' ? 175 : 125),
+          distance(e, first) <
+            (role === 'chain' ? 175 + (perks?.chainReach ?? 0) : 125),
       )
       .sort((a, b) => distance(a, first) - distance(b, first) || a.id - b.id)
-      .slice(0, role === 'chain' ? 2 : 4)
+      .slice(0, role === 'chain' ? 2 + (perks?.chainTargets ?? 0) : 4)
     for (const e of nearby)
       hitEnemy(
         s,
@@ -1207,13 +1652,42 @@ function stepBoss(
   e: SurvivalEnemy,
   settings: SurvivalSettings,
 ) {
-  if (!e.boss || !e.bossPattern) return
+  if (!e.boss || (!e.bossPattern && !e.bossId)) return
   if (e.phase === 1 && e.hp <= e.maxHp / 2) {
     e.phase = 2
     e.nextBossAttack = Math.min(e.nextBossAttack, s.tick + 6)
     addPulse(s, e, e.types[0], 'nova', 175)
   }
   if (s.tick < e.nextBossAttack) return
+  if (e.bossId) {
+    const plan = planSurvivalBossAttack(e.bossId, {
+      boss: point(e),
+      player: point(s.player),
+      phase: e.phase,
+      attackIndex: e.bossAttackCount++,
+      width: settings.cols * 100,
+      height: settings.rows * 100,
+      damage: e.damage,
+      seed: s.seed,
+    })
+    e.bossMove = plan.name
+    s.feedback.push({
+      kind: 'boss-warning',
+      ...point(e),
+      amount: 0,
+      type: e.types[0],
+      boss: true,
+    })
+    for (const h of plan.hazards)
+      addHazard(s, h, h.type, h.radius, h.damage, h.warningTicks, {
+        shape: h.shape,
+        innerRadius: h.innerRadius,
+        end: h.end,
+        label: plan.name,
+      })
+    e.nextBossAttack = s.tick + plan.intervalTicks
+    return
+  }
   e.bossAttackCount++
   const phase2 = e.phase === 2
   const warning = phase2 ? 9 : 11
@@ -1255,19 +1729,98 @@ function moveEnemy(
   const speed =
     e.speed * (e.slowUntil >= s.tick ? 0.55 : 1) * (e.phase === 2 ? 1.12 : 1)
   let move = toward(e, s.player, speed)
-  if (e.behavior === 'charge') {
+  if (e.behavior === 'flee') {
+    if (s.tick >= (e.escapeTick ?? Infinity)) {
+      e.escaped = true
+      return
+    }
+    // Flee tangentially when pressed against the arena boundary.
+    const away = toward(s.player, e, speed)
+    const dirs = [away, { x: -away.y, y: away.x }, { x: away.y, y: -away.x }]
+    move = dirs
+      .map((v) => ({
+        v,
+        score:
+          distance(s.player, {
+            x: clamp(e.x + v.x, 24, settings.cols * 100 - 24),
+            y: clamp(e.y + v.y, 24, settings.rows * 100 - 24),
+          }) +
+          Math.hypot(
+            clamp(e.x + v.x, 24, settings.cols * 100 - 24) - e.x,
+            clamp(e.y + v.y, 24, settings.rows * 100 - 24) - e.y,
+          ) *
+            0.6,
+      }))
+      .sort((a, b) => b.score - a.score)[0].v
+  } else if (e.behavior === 'phase') {
+    if (e.phasedUntil && e.phasedUntil >= s.tick)
+      move = toward(e, s.player, speed * 1.65)
+    else if (s.tick >= e.nextSpecial && d < 360 && d > 100) {
+      e.phasedUntil = s.tick + 8
+      e.nextSpecial = s.tick + 32
+    }
+  } else if (e.behavior === 'explode') {
+    if (e.windupUntil) move = { x: 0, y: 0 }
+    else if (
+      d < 145 &&
+      s.arenaMarkers.filter((m) => m.kind === 'hazard').length < 28
+    ) {
+      e.windupUntil = s.tick + 12
+      addHazard(s, e, 'electric', 155, e.damage + 6, 12, {
+        label: 'Self-Destruct',
+        ownerId: e.id,
+      })
+      move = { x: 0, y: 0 }
+    }
+  } else if (e.behavior === 'support') {
+    if (d < 230) move = { x: -move.x, y: -move.y }
+    else if (d < 360) move = { x: 0, y: 0 }
+    if (s.tick >= e.nextSpecial) {
+      const allies = s.enemies
+        .filter(
+          (other) =>
+            other.id !== e.id &&
+            !other.boss &&
+            other.hp > 0 &&
+            other.hp < other.maxHp &&
+            distance(e, other) < 200,
+        )
+        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id)
+        .slice(0, 3)
+      if (allies.length) {
+        for (const ally of allies)
+          ally.hp = Math.min(
+            ally.maxHp,
+            ally.hp + Math.min(18, Math.ceil(ally.maxHp * 0.16)),
+          )
+        addPulse(s, e, 'grass', 'ward', 200)
+      }
+      e.nextSpecial = s.tick + 27
+    }
+  } else if (e.behavior === 'charge' || e.behavior === 'roll') {
+    const rolling = e.behavior === 'roll'
     if (e.windupUntil) {
       move = { x: 0, y: 0 }
       if (s.tick >= e.windupUntil) {
-        e.dashUntil = s.tick + 5
+        e.dashUntil = s.tick + (rolling ? 10 : 5)
         e.windupUntil = 0
         e.nextSpecial = s.tick + 30
       }
     }
     if (e.dashUntil >= s.tick) {
       move = {
-        x: Math.round((e.aim.x * speed * 2.8) / 1000),
-        y: Math.round((e.aim.y * speed * 2.8) / 1000),
+        x: Math.round((e.aim.x * speed * (rolling ? 2.3 : 2.8)) / 1000),
+        y: Math.round((e.aim.y * speed * (rolling ? 2.3 : 2.8)) / 1000),
+      }
+      if (rolling) {
+        if (e.x + move.x < 24 || e.x + move.x > settings.cols * 100 - 24) {
+          e.aim.x = -e.aim.x
+          move.x = -move.x
+        }
+        if (e.y + move.y < 24 || e.y + move.y > settings.rows * 100 - 24) {
+          e.aim.y = -e.aim.y
+          move.y = -move.y
+        }
       }
     } else if (!e.windupUntil && s.tick >= e.nextSpecial && d < 440 && d > 85) {
       e.aim = toward(e, s.player, 1000)
@@ -1277,7 +1830,7 @@ function moveEnemy(
         x: Math.round((e.aim.x * 1000) / len),
         y: Math.round((e.aim.y * 1000) / len),
       }
-      e.windupUntil = s.tick + 7
+      e.windupUntil = s.tick + (rolling ? 10 : 7)
       move = { x: 0, y: 0 }
     }
   } else if (e.behavior === 'ranged') {
@@ -1321,7 +1874,12 @@ function moveEnemy(
   }
   e.x = clamp(e.x + move.x + clamp(sx, -8, 8), 24, settings.cols * 100 - 24)
   e.y = clamp(e.y + move.y + clamp(sy, -8, 8), 24, settings.rows * 100 - 24)
-  if (distance(e, s.player) < (e.boss ? 62 : 45))
+  if (
+    e.behavior !== 'flee' &&
+    e.behavior !== 'explode' &&
+    !(e.phasedUntil && e.phasedUntil >= s.tick) &&
+    distance(e, s.player) < (e.boss ? 62 : 45)
+  )
     playerDamage(s, round, e.damage, e.types[0])
 }
 function recordPickup(
@@ -1331,9 +1889,15 @@ function recordPickup(
   heal: number,
 ) {
   const oldHp = s.hp
+  const previousEnergy = s.collectedEnergy
   s.energy += energy
   s.collectedEnergy += energy
-  s.hp = Math.min(s.maxHp, s.hp + heal)
+  const step = s.v3 ? getV3UpgradeStats(s.ranks).harvestHealEnergyStep : 0
+  const harvest = step
+    ? 3 *
+      (Math.floor(s.collectedEnergy / step) - Math.floor(previousEnergy / step))
+    : 0
+  s.hp = Math.min(s.maxHp, s.hp + heal + harvest)
   if (energy > 0)
     s.feedback.push({
       kind: 'energy',
@@ -1378,13 +1942,26 @@ export function stepSurvival(
   if (previous.status === 'won' || previous.status === 'lost') return null
   if (input?.move !== undefined && !SURVIVAL_MOVES.includes(input.move))
     return null
+  const rolls = input?.rerolls ?? 0
   if (
-    previous.status === 'upgrade'
-      ? !input?.upgrade || !previous.choices.includes(input.upgrade)
+    !Number.isInteger(rolls) ||
+    rolls < 0 ||
+    rolls > 5 ||
+    (rolls > 0 && !input?.upgrade)
+  )
+    return null
+  const draft =
+    rolls > 0
+      ? previewSurvivalRerolls(settings, round, previous, rolls)
+      : previous
+  if (!draft) return null
+  if (
+    draft.status === 'upgrade'
+      ? !input?.upgrade || !draft.choices.includes(input.upgrade)
       : input?.upgrade !== undefined
   )
     return null
-  const s = structuredClone(previous)
+  const s = structuredClone(draft)
   s.feedback = []
   if (s.status === 'upgrade') choose(s, round, settings, input!.upgrade!)
   s.tick++
@@ -1398,11 +1975,23 @@ export function stepSurvival(
       type: round.player.types[0],
       amount: 0,
     })
+  else if (
+    input?.upgrade &&
+    Object.hasOwn(V3_UPGRADES, input.upgrade) &&
+    V3_UPGRADES[input.upgrade as keyof typeof V3_UPGRADES].rarity === 'synergy'
+  )
+    s.feedback.push({
+      kind: 'synergy',
+      ...point(s.player),
+      type: round.player.types[0],
+      amount: 0,
+    })
   s.hits = []
   if (input?.move !== undefined) s.move = input.move
   s.facing = fourFacing(s.move, s.facing)
   const vector = vectors[s.move],
     speed = round.player.speed + s.ranks.speed * 4
+  const oldPosition = point(s.player)
   s.player.x = clamp(
     s.player.x + Math.round((vector.x * speed) / 1000),
     30,
@@ -1413,13 +2002,15 @@ export function stepSurvival(
     30,
     settings.rows * 100 - 30,
   )
+  s.moving = s.player.x !== oldPosition.x || s.player.y !== oldPosition.y
   if (settings.endless) endlessSpawn(s, round, settings)
-  else while (
-    s.spawnCursor < round.spawns.length &&
-    round.spawns[s.spawnCursor].at <= s.tick &&
-    s.enemies.length < settings.maxEnemies
-  )
-    spawn(s, round.spawns[s.spawnCursor++], settings)
+  else
+    while (
+      s.spawnCursor < round.spawns.length &&
+      round.spawns[s.spawnCursor].at <= s.tick &&
+      s.enemies.length < settings.maxEnemies
+    )
+      spawn(s, round.spawns[s.spawnCursor++], settings)
   stepArenaEvents(s, settings)
   for (const e of s.enemies) {
     if (e.burnUntil >= s.tick && s.tick % 4 === 0) {
@@ -1455,6 +2046,7 @@ export function stepSurvival(
     )
   })
   s.enemies = s.enemies.filter((e) => {
+    if (e.escaped) return false
     if (e.hp > 0) return true
     s.kills++
     s.feedback.push({
@@ -1466,19 +2058,42 @@ export function stepSurvival(
     })
     if (e.boss) {
       s.bossKills++
-      s.bossBonus += settings.endless ? getSurvivalWave(settings, s.tick) * 25 : Math.floor((timeLimit * 10 - s.tick) / 5)
+      s.bossBonus += settings.endless
+        ? getSurvivalWave(settings, s.tick) * 25
+        : Math.floor((timeLimit * 10 - s.tick) / 5)
     }
-    if (e.energy || e.heal) {
+    const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
+    if (perks?.killHeal && s.kills % 5 === 0) {
+      const oldHp = s.hp
+      if (s.hp > 0) s.hp = Math.min(s.maxHp, s.hp + perks.killHeal)
+      if (s.hp > oldHp)
+        s.feedback.push({
+          kind: 'heal',
+          ...point(s.player),
+          type: 'grass',
+          amount: s.hp - oldHp,
+        })
+    }
+    const bonus =
+      !e.boss &&
+      e.behavior !== 'flee' &&
+      perks?.energyBonusChance &&
+      nextRandom(s) < perks.energyBonusChance
+        ? 1
+        : 0
+    if (e.energy || e.heal || bonus) {
       const drop = {
         id: s.nextId++,
         x: e.x,
         y: e.y,
-        energy: e.energy,
+        energy: e.energy + bonus,
         heal: e.heal,
       }
       if (settings.endless && s.drops.length >= 256) {
         // Bound long-run memory and replay cost without deleting earned energy.
-        const nearest = s.drops.reduce((a,b) => distance(a,drop) <= distance(b,drop) ? a : b)
+        const nearest = s.drops.reduce((a, b) =>
+          distance(a, drop) <= distance(b, drop) ? a : b,
+        )
         nearest.energy += drop.energy
         nearest.heal += drop.heal
       } else s.drops.push(drop)
@@ -1486,6 +2101,7 @@ export function stepSurvival(
     return false
   })
   resolveArenaMarkers(s, round)
+  if (s.v3) s.enemies = s.enemies.filter((e) => !e.escaped)
   collect(s)
   s.score =
     s.kills * 10 +
@@ -1496,8 +2112,9 @@ export function stepSurvival(
   if (s.hp <= 0) s.status = 'lost'
   else if (s.tick >= timeLimit * 10)
     s.status =
-      !settings.endless && (!settings.requireBossDefeat ||
-      s.bossKills === round.spawns.filter((g) => g.boss).length)
+      !settings.endless &&
+      (!settings.requireBossDefeat ||
+        s.bossKills === round.spawns.filter((g) => g.boss).length)
         ? 'won'
         : 'lost'
   else offer(s, round, settings)
@@ -1539,7 +2156,12 @@ export function replaySurvival(
       i.tick > p.tick! ||
       (i.move === undefined && i.upgrade === undefined) ||
       (i.move !== undefined && !SURVIVAL_MOVES.includes(i.move)) ||
-      (i.upgrade !== undefined && !validUpgrade(i.upgrade))
+      (i.upgrade !== undefined && !validUpgrade(i.upgrade)) ||
+      (i.rerolls !== undefined &&
+        (!Number.isInteger(i.rerolls) ||
+          i.rerolls < 0 ||
+          i.rerolls > 5 ||
+          i.upgrade === undefined))
     )
       return null
     prev = i.tick
@@ -1570,9 +2192,13 @@ export function getVerifiedSurvivalResult(
 ): SurvivalState | null {
   if (!round) return null
   // Reject impossible elapsed times before running a potentially long replay.
-  if (!proof || typeof proof !== 'object' ||
-      !Number.isInteger((proof as Partial<SurvivalProof>).tick) ||
-      (proof as SurvivalProof).tick * SURVIVAL_TICK_MS > now - startTime + SURVIVAL_TICK_MS)
+  if (
+    !proof ||
+    typeof proof !== 'object' ||
+    !Number.isInteger((proof as Partial<SurvivalProof>).tick) ||
+    (proof as SurvivalProof).tick * SURVIVAL_TICK_MS >
+      now - startTime + SURVIVAL_TICK_MS
+  )
     return null
   const result = replaySurvival(settings, timeLimit, round, startTime, proof)
   return result &&

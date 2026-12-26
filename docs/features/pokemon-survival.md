@@ -147,3 +147,56 @@ scoreRewards: {
 ```
 
 The reusable `active_companion_ev` reward targets one of hp, attack, defense, specialAttack, specialDefense, speed. The recipient is the actual owned companion snapshotted on game entry; a replaced/released companion cannot redirect the rewards to a different Pokémon. A loaned Pokémon cannot receive EVs. Normal rewards outside games use the current active companion. Awarded EVs respect the matching 252/stat and 510/total cap, recalculate stats, and display the actual amount granted. Repeating score payouts may configure an occurrence limit (default 1000). Both Survival Test encounters and both Gem Chase tests remain reward-free, ready for future authored rewards.
+
+## Survival V3: replayable builds and Alpha encounters (0.69.210)
+
+Opt in with the authored `v3` settings. The two Kanto → Test encounters now use V3; existing in-progress V2 rounds still replay against their old settings. New V3 rounds carry a frozen rules snapshot so an authored encounter update does not alter the current run. No changes to persistent Pokémon moves, stats, consumption, EV rules or score settlement.
+
+### Upgrade decisions
+
+Level 4/8 evolution/mastery remain, as do the classic upgrades and the level-100 engine cap. Both Test arenas start with two rerolls and award another on every fifth attained level (bank up to five). Rerolls only work on ordinary paused drafts, not mandatory branch/mastery cards, and must replace at least one card rather than merely change display order. A reroll and the ultimately selected card are recorded in the same verified input tick. The server independently repeats the seeded offer sequence; no unearned ranks, client-selected stats or mid-round score claims. A resumed draft restores its local preview; the authoritative input is only confirmed on selection.
+
+Ten additional ranked specialists and eight permanent-in-run synergy capstones deepen attack, elemental control, mobility, sustain and collection builds. Cards use family-diverse weighted sampling, bias toward invested ranks and sustain if wounded, guarantee an earned unowned synergy on ordinary drafts, and reserve one prerequisite on a compatible partially invested route where possible. A build can pivot at any time; late Might/Fortitude/Recovery remain available. See [the full upgrade table](survival-upgrade-builds.md).
+
+### Threats and events
+
+* Rollers wind up, roll rapidly along a fixed direction and bounce at arena boundaries. They can be anticipated and avoided.
+* Phasing Pokémon periodically become translucent, move faster, take 40% of ordinary hit damage and cannot deal contact damage until materialising.
+* Voltorb-like explosive foes stop and telegraph their blast for 1.2 seconds. Defeat them during the warning to cancel the blast and earn normal rewards; a self-destruct gives neither a kill nor energy.
+* Support foes back away from the companion and periodically heal up to three nearby wounded non-boss allies; targeting healers first matters.
+* Fleeing bonus Pokémon spawn only on their seeded event chance, run away, and escape without rewards if not defeated by their advertised deadline. Defeated bonuses drop their configured energy normally. They deal no contact damage.
+* Berry patches contain several independent pickups. Guarded caches retain their existing actual guard checks. Weather creates staggered, individually telegraphed impact zones and ends after its duration; the centre of any ring is genuinely safe. Dynamic events and ordinary foes respect the enemy/hazard cap.
+
+Twenty-five Alpha profiles each have their own two-phase named attack script, using 12 reusable pattern planners that produce actual circle, finite rounded-line or ring collision shapes. The second phase begins at half HP and has its own sequence/tempo. The seeded rotating pool does not repeat a profile within one catalogue cycle; a fixed boss can instead use `bossId` on an explicit single-spawn group. See [all 25 boss scripts](survival-boss-catalogue.md).
+
+Endless keeps the 30-second wave cadence and scalable HP/damage/energy but now mixes balanced opening, elite Alpha, recovery and swarm waves. Elite waves favour phasers/healers/ranged enemies; swarm waves favour chase/roll/explode enemies at lower base HP; recovery waves lower pressure and omit some late ordinary spawns. Boss cadence, cap and boss rotation remain configurable. All attacks, special markers, drops, RNG, critical hits and rerolls are deterministic and included in server replay.
+
+### V3 authoring
+
+```ts
+v3: {
+  bossPool: ['onix', 'gyarados', 'machamp'], // up to 25 unique profile IDs
+  startingRerolls: 2, // 0–5
+  rerollEveryLevels: 5, // 3–20
+  waveDirector: true, // meaningful only in Endless
+},
+arenaEvents: [
+  {kind:'berry', start:8, durationTicks:70, heal:15, count:2},
+  {kind:'bonus', start:12, durationTicks:100, chance:65,
+   pokemon:{formId:'52',hp:32,speed:20,energy:6}},
+  {kind:'weather', start:17, durationTicks:52, intervalTicks:28,
+   warningTicks:13,radius:95,damage:13,type:'ice',label:'Hailstorm'},
+],
+// Fixed-profile alternative to the rotating pool:
+enemyGroups: [
+  {formId:'74',start:0,count:5,gapTicks:14,hp:30,speed:14,damage:9,energy:2,behavior:'roll'},
+  {formId:'130',start:60,count:1,gapTicks:1,hp:370,speed:17,damage:20,
+   energy:13,behavior:'charge',boss:true,bossId:'gyarados',heal:24},
+]
+```
+
+The ordinary behaviour values are `chase`, `charge`, `ranged`, `roll`, `phase`, `explode`, `support`, `flee`; the last five require V3. Boss profiles supply their canonical form and contact type; explicit profiles must match the authored form. The rotating pool substitutes the profile for scheduled boss template groups while preserving the template's HP, speed, damage, reward and rarity. Timed Survival keeps 90 seconds and mandatory Alpha defeat, with V3 roster and up to level 16; Endless remains rewardless test gameplay with 100 available levels. Neither requires a Box sacrifice.
+
+### Verification
+
+Run `bun test tests/survival.test.ts tests/survival-v3.test.ts tests/survival-upgrades.test.ts tests/survival-bosses.test.ts`. Tests cover legacy replays, geometry, catalog selection and phase transitions, deterministic reroll transcripts, actual upgrade effects, escaping/detonating enemies, support and rolling behavior, patch/weather timing and terminal score replay. The boss module's 13,664 synthetic position/seed/attack cases verify an escape at minimum companion movement speed. Browser fixtures under /ui-test include V3 timed, V3 endless, quick reroll/resume and an explicit Gyarados geometry encounter besides the original V2 regression fixtures. Real player controls, settlement via the same verifier, reduced motion, compact 320px mobile and ring/line rendering are exercised by Playwright.

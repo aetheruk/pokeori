@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { validateSurvivalSettings } from '@/utilities/research/survival'
+import { SURVIVAL_BOSS_IDS } from '@/utilities/research/survival-bosses'
 import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
@@ -1768,19 +1769,28 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
         maxSpawnBatch:z.number().int().min(1).max(5),
       }).strict().optional(),
       evolutionLevels: z.object({branch:z.number().int().min(2).max(99),mastery:z.number().int().min(3).max(100)}).strict().optional(),
+      v3: z.object({
+        bossPool:z.array(z.enum(SURVIVAL_BOSS_IDS)).min(1).max(25).optional(),
+        startingRerolls:z.number().int().min(0).max(5).optional(),
+        rerollEveryLevels:z.number().int().min(3).max(20).optional(),
+        waveDirector:z.boolean().optional(),
+      }).strict().optional(),
       arenaEvents: z.array(z.discriminatedUnion('kind',[
-        z.object({kind:z.literal('berry'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),heal:z.number().int().min(1).max(100)}).strict(),
+        z.object({kind:z.literal('berry'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),heal:z.number().int().min(1).max(100),count:z.number().int().min(1).max(4).optional()}).strict(),
         z.object({kind:z.literal('cache'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),energy:z.number().int().min(1).max(100),
           guard:gridPokemonAppearanceSchema.extend({count:z.number().int().min(1).max(8),hp:z.number().int().min(1).max(500),speed:z.number().int().min(1).max(60),damage:z.number().int().min(1).max(100)}).strict()}).strict(),
         z.object({kind:z.literal('hazard'),start:z.number().int().min(0).max(299),warningTicks:z.number().int().min(5).max(40),radius:z.number().int().min(30).max(250),damage:z.number().int().min(1).max(100),type:z.enum(['rock','ground','fire','electric','ice'])}).strict(),
+        z.object({kind:z.literal('weather'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(20).max(180),intervalTicks:z.number().int().min(12).max(60),warningTicks:z.number().int().min(8).max(30),radius:z.number().int().min(30).max(160),damage:z.number().int().min(1).max(100),type:z.enum(['rock','fire','electric','ice']),label:z.string().min(1).max(30)}).strict(),
+        z.object({kind:z.literal('bonus'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(30).max(180),chance:z.number().int().min(1).max(100).optional(),pokemon:gridPokemonAppearanceSchema.extend({hp:z.number().int().min(1).max(500),speed:z.number().int().min(1).max(60),energy:z.number().int().min(1).max(30)}).strict()}).strict(),
       ])).max(24).optional(),
       enemyGroups: z.array(gridPokemonAppearanceSchema.extend({
         start: z.number().int().min(0).max(299),
         count: z.number().int().min(1).max(100), gapTicks: z.number().int().min(1).max(100),
         hp: z.number().int().min(1).max(2000), speed: z.number().int().min(1).max(60),
         damage: z.number().int().min(1).max(100), energy: z.number().int().min(0).max(30),
-        behavior: z.enum(['chase','charge','ranged']), boss: z.boolean().optional(),
+        behavior: z.enum(['chase','charge','ranged','roll','phase','explode','support','flee']), boss: z.boolean().optional(),
         bossPattern: z.enum(['rockfall','shockwave']).optional(),
+        bossId: z.enum(SURVIVAL_BOSS_IDS).optional(),
         heal: z.number().int().min(0).max(100).optional(),
       }).strict()).min(1).max(30),
     }).strict(),
