@@ -9,8 +9,10 @@ import {
   GitMerge,
   Bolt,
   Crosshair,
+  Check,
   Heart,
   Magnet,
+  Target,
   LockKeyhole,
   Pause,
   Play,
@@ -80,9 +82,13 @@ import {
 } from '@/utilities/research/survival'
 import {
   SURVIVAL_EVOLUTIONS,
+  SURVIVAL_V4_EVOLUTIONS,
   type EvolutionPattern,
 } from '@/utilities/research/survival-evolution'
 import { V3_UPGRADES } from '@/utilities/research/survival-upgrades'
+import { SURVIVAL_BOSSES } from '@/utilities/research/survival-bosses'
+import { survivalArenaLineClear, survivalTerrainMap } from '@/utilities/research/survival-arena'
+import { V4_UPGRADES, getV4UpgradeDescription, getSurvivalBuildSummary } from '@/utilities/research/survival-v4-builds'
 import type { DefenceType } from '@/utilities/research/tower-defence'
 import {
   DefenceAttackEffects,
@@ -113,6 +119,8 @@ const upgradeIcons: Partial<Record<SurvivalUpgrade, typeof Swords>> = {
   recovery: Heart,
   'evolve-a': Sparkles,
   'evolve-b': Sparkles,
+  'evolve-c': Sparkles,
+  'evolve-d': Sparkles,
   'mastery-focus': Sparkles,
   'mastery-hybrid': GitMerge,
   critical: Crosshair,
@@ -142,11 +150,12 @@ function survivalHaptic(duration: number) {
 
 /** Draw the exact collision area. Ring centers remain safe, and line hazards
  * use a capsule (rounded ends) matching the distance-to-segment hit test. */
-function HazardArt({ marker }: { marker: SurvivalArenaMarker }) {
+function HazardArt({ marker, arenaDiagonal }: { marker: SurvivalArenaMarker; arenaDiagonal?: number }) {
   const radius = marker.radius
   const ring = marker.shape === 'ring' && marker.innerRadius !== undefined
   const line = marker.shape === 'line' && marker.end !== undefined
   const inner = ring ? Math.min(radius, Math.max(0, marker.innerRadius!)) : 0
+  const arenaWide = Boolean(ring && arenaDiagonal && radius >= arenaDiagonal)
   const endX = line ? marker.end!.x - marker.x : 0
   const endY = line ? marker.end!.y - marker.y : 0
   const length = Math.hypot(endX, endY)
@@ -168,6 +177,7 @@ function HazardArt({ marker }: { marker: SurvivalArenaMarker }) {
       data-survival-hazard={marker.impacted ? 'impact' : 'warning'}
       data-survival-hazard-shape={marker.shape ?? 'circle'}
       data-survival-hazard-label={marker.label}
+      data-survival-safe-zone={arenaWide || undefined}
       transform={`translate(${marker.x} ${marker.y})`}
       className={marker.impacted ? styles.hazardImpact : styles.hazardWarning}
     >
@@ -187,8 +197,9 @@ function HazardArt({ marker }: { marker: SurvivalArenaMarker }) {
       ) : ring ? (
         <>
           <path d={ringPath} fill={color} fillRule="evenodd" opacity={marker.impacted ? .52 : .38} />
+          {arenaWide && <circle r={inner} fill="#65e4af" fillOpacity=".13" stroke="#9effd4" strokeWidth="5" />}
           {!marker.impacted && [inner, radius].map((r, i) => (
-            <circle key={i} r={r} stroke={i ? '#d34c26' : '#ffe9ac'}
+            <circle key={i} r={r} stroke={i ? '#d34c26' : arenaWide ? '#9effd4' : '#ffe9ac'}
               strokeWidth="5" strokeDasharray="14 10" fill="none" />
           ))}
         </>
@@ -475,6 +486,106 @@ function TypeBadge({ type }: { type: DefenceType }) {
   )
 }
 const SurvivalSprite = memo(GridPokemonSprite)
+
+function ObjectiveChip({ objective }: { objective: NonNullable<SurvivalState['objective']> }) {
+  if (objective.kind === 'hunt') return (
+    <output className={styles.objectiveChip} aria-label="Hunt objective" data-survival-objective="hunt">
+      {objective.defeated ? <Check size={15} /> : <Target size={15} />}
+      <span>Alpha {SURVIVAL_BOSSES[objective.bossId].name}</span>
+      <b>{objective.defeated ? '1/1' : '0/1'}</b>
+    </output>
+  )
+  if (objective.kind === 'containment') return (
+    <output className={styles.objectiveChip} aria-label="Containment objective" data-survival-objective="containment">
+      <Sparkles size={15} className={styles.riftIcon} />
+      <span>Seal rifts</span>
+      <b>{objective.rifts.filter(rift => rift.sealed).length}/{objective.rifts.length}</b>
+    </output>
+  )
+  return (
+    <output className={styles.objectiveChip} aria-label="Defend objective" data-survival-objective="defend">
+      <Shield size={15} />
+      <span>Protect {objective.label}</span>
+      <b className={objective.hp / objective.maxHp < .35 ? styles.objectiveDanger : undefined}>{objective.hp}/{objective.maxHp}</b>
+    </output>
+  )
+}
+
+/** The radius is the simulation's actual charge area, not decorative art. */
+function RiftArt({ objective, player, settings }: {
+  objective: Extract<NonNullable<SurvivalState['objective']>, { kind: 'containment' }>
+  player: SurvivalPoint
+  settings: SurvivalSettings
+}) {
+  const { cols, rows } = settings
+  // Match the engine's nearest reachable-rift selection if charge rings overlap.
+  let activeIndex = -1, best = Infinity
+  objective.rifts.forEach((rift, i) => {
+    const distance = (player.x - rift.x) ** 2 + (player.y - rift.y) ** 2
+    if (!rift.sealed && distance <= objective.radius ** 2 && distance < best && survivalArenaLineClear(settings, player, rift)) {
+      activeIndex = i
+      best = distance
+    }
+  })
+  return (
+    <svg className={styles.objectivePlane} viewBox={`0 0 ${cols * 100} ${rows * 100}`} aria-hidden>
+      {objective.rifts.map((rift, i) => {
+        const active = i === activeIndex
+        const progress = Math.min(1, Math.max(0, rift.progress / objective.chargeTicks))
+        const r = objective.radius - 5
+        const color = rift.sealed ? '#afffd5' : active ? '#e5bdff' : '#bd8ce7'
+        return (
+          <g key={i} transform={`translate(${rift.x} ${rift.y})`} data-survival-rift={i} data-rift-sealed={rift.sealed} data-rift-progress={rift.progress} data-rift-active={active}>
+            <circle r={objective.radius} fill={rift.sealed ? '#36dca82a' : '#63319c40'} stroke={color} strokeDasharray={rift.sealed ? undefined : '8 9'} strokeWidth="3" />
+            <circle r={r} fill="none" stroke="#23183299" strokeWidth="8" />
+            <circle r={r} fill="none" stroke={color} strokeWidth="8" pathLength="1" strokeDasharray={`${progress} 1`} strokeLinecap="round" transform="rotate(-90)" />
+            {rift.sealed ? <path d="M -20 2 L -6 16 L 23 -17" fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /> : (
+              <g className={active ? styles.riftCharging : styles.riftSwirl}>
+                <ellipse rx="28" ry="42" fill="#291342" stroke="#d5a6ff" strokeWidth="5" transform="rotate(24)" />
+                <ellipse rx="13" ry="31" fill="#8765ce" stroke="#efd5ff" strokeWidth="2.5" transform="rotate(24)" />
+                <path d="M-19 20 L16 -13 M-9 29 L27 -4 M-25 9 L11 -27" fill="none" stroke="#f3d9ff" strokeWidth="3" strokeLinecap="round" opacity=".85" />
+              </g>
+            )}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+function BuildRecap({ summary, level, baseMove }: {
+  summary: ReturnType<typeof getSurvivalBuildSummary>
+  level: number
+  baseMove: string
+}) {
+  const synergies = summary.other.filter(perk => {
+    const def = V3_UPGRADES[perk.id as keyof typeof V3_UPGRADES]
+    return def && def.rarity === 'synergy'
+  })
+  const regular = summary.other.filter(perk => !synergies.some(synergy => synergy.id === perk.id))
+  return (
+    <section className={styles.buildRecap} aria-label="Final Survival build" data-survival-build-summary>
+      <div className={styles.recapHeading}><Sparkles size={17} /><h2>Your build</h2><b>Lv. {level}</b></div>
+      <div className={styles.recapMoves}>
+        <div className={styles.recapAttack}><Swords size={17} /><span>{summary.primary.length ? summary.primary.map(path => path.name).join(' + ') : baseMove}</span></div>
+        {summary.auxiliary.map(move => (
+          <div className={styles.recapMove} key={move.id}>
+            <EvolutionIcon type={move.type} pattern={move.pattern} />
+            <span>{move.name}</span><b>{move.rank}/{move.maxRank}</b>
+          </div>
+        ))}
+      </div>
+      {(summary.transformations.length > 0 || synergies.length > 0) && (
+        <div className={styles.recapTransformations}>{[...summary.transformations, ...synergies.map(perk => ({ ...perk, description: V3_UPGRADES[perk.id as keyof typeof V3_UPGRADES].description }))].map(perk => (
+          <div key={perk.id}><Sparkles size={13}/><span><b>{perk.name}</b><small>{perk.description}</small></span></div>
+        ))}</div>
+      )}
+      {regular.length > 0 && (
+        <div className={styles.recapPerks}>{regular.map(perk => <span key={perk.id}>{perk.name} <b>×{perk.rank}</b></span>)}</div>
+      )}
+    </section>
+  )
+}
 type Actions = { start: typeof startGame; complete: typeof completeGame }
 interface Props {
   encounter: SurvivalGameConfig
@@ -501,9 +612,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
   const [round, setRound] = useState<SurvivalRound | null>(null)
   const settings = rulesFor(encounter.id, authoredSettings, round)
   const terrainMap = useMemo(
-    () =>
-      Array.from({ length: settings.rows }, () => '.'.repeat(settings.cols)),
-    [settings.cols, settings.rows],
+    () => survivalTerrainMap(settings),
+    [settings],
   )
   const { user, gameData, refreshUser } = useUser()
   const router = useRouter()
@@ -954,6 +1064,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
   })
   const activeType = round.player.types[0]
   const paths = getSurvivalEvolutionPaths(state, activeType)
+  const buildSummary = state.v4 ? getSurvivalBuildSummary(activeType, state.ranks, true) : undefined
+  const evolutionChoices = state.v4 ? SURVIVAL_V4_EVOLUTIONS[activeType] : SURVIVAL_EVOLUTIONS[activeType]
   const draft = rerollCount
     ? previewSurvivalRerolls(settings, round, state, rerollCount) ?? state
     : state
@@ -991,7 +1103,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
     !state.enemies.some((e) => e.boss && e.bossMove === marker.label))
   const secondaryType = state.ranks.affinity ? round.player.types[1] : undefined
   return (
-    <main className={styles.main}>
+    <main className={cn(styles.main, state.v4 && styles.v4Main)}>
       <div className={styles.top}>
         <header className={styles.hud}>
           <div className={styles.chips}>
@@ -1049,6 +1161,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
             {best.toLocaleString()}
           </output>
         </div>
+        {state.objective && <div className={styles.objectiveRow}><ObjectiveChip objective={state.objective}/></div>}
       </div>
       <section
         aria-label="Survival arena"
@@ -1080,6 +1193,29 @@ export function SurvivalGame({ encounter, actions }: Props) {
           map={terrainMap}
           floorSeed={String(round.seed)}
         />
+        {state.objective?.kind === 'containment' && <RiftArt objective={state.objective} player={state.player} settings={settings} />}
+        {state.objective?.kind === 'defend' && (() => {
+          const target = state.objective
+          return (
+            <div className={cn(styles.eventMarker, styles.defendTarget, state.tick > 0 && target.invulnerableUntil >= state.tick && styles.defendHit)}
+              style={at(target, 1.4)} data-survival-defend-target data-defend-hp={target.hp}>
+              <span className={styles.defendHalo}/>
+              {target.appearance ? (
+                <SurvivalSprite {...target.appearance} direction="down" className={styles.defendSprite} />
+              ) : (
+                <svg viewBox="0 0 64 64" className={styles.defendSprite} aria-hidden>
+                  <path d="M12 50 32 60 53 50V24L32 14 12 24Z" fill="#39464d" stroke="#1e2b34" strokeWidth="2" />
+                  <path d="m12 24 20 10 21-10-21-10Z" fill="#b3c1c7" stroke="#53666e" strokeWidth="2" />
+                  <path d="M20 32V48L30 53V37Z" fill="#5b898f" stroke="#c6d4d0" strokeWidth="1.6" />
+                  <path d="M42 27V43L48 40V24Z" fill="#92f0d6" stroke="#1f5b5b" />
+                  <path d="M32 15V6" stroke="#b0b9bd" strokeWidth="4" strokeLinecap="round"/><circle cx="32" cy="5" r="4" fill="#a5ffcf" stroke="#3c7463" strokeWidth="2"/>
+                </svg>
+              )}
+              <span className={styles.defendLabel}><Shield size={11}/>{target.label}</span>
+              <span className={styles.defendHealth}><i style={{ width: `${Math.max(0, target.hp / target.maxHp) * 100}%` }} /></span>
+            </div>
+          )
+        })()}
         {state.enemies.filter((e) => e.boss).length > 0 && (
           <div className={styles.bossHud}>
             {state.enemies
@@ -1098,6 +1234,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     </span>
                     {boss.phase === 2 && <small>Enraged</small>}
                   </div>
+                  {!!boss.bossShieldHp && boss.bossShieldHp > 0 && (
+                    <div className={styles.bossShield} data-survival-boss-shield={boss.bossShieldHp}><Shield size={11}/> Shield · {boss.bossShieldHp}</div>
+                  )}
+                  {(boss.bossWeakUntil ?? 0) > state.tick && (
+                    <div className={styles.bossWeak} data-survival-boss-weak><Crosshair size={11}/> Exposed · {Math.ceil(((boss.bossWeakUntil ?? 0) - state.tick) / 10)}s</div>
+                  )}
                   <div
                     className={styles.bossTrack}
                     role="progressbar"
@@ -1207,7 +1349,18 @@ export function SurvivalGame({ encounter, actions }: Props) {
               opacity=".9"
             />
           )}
+          {state.v4 && state.ranks['prism-shield'] > 0 && state.tick >= (state.v4ShieldReadyTick ?? 0) && (
+            <g transform={`translate(${state.player.x} ${state.player.y})`} data-survival-prism-shield>
+              <path d="M0 -58 45 -33 45 31 0 58 -45 31 -45 -33Z" stroke="#a9efff" fill="#c6f0ff26" strokeWidth="4" strokeLinejoin="round"/>
+              <path d="M0 -58 0 58 M-45 -33 45 31 M45 -33 -45 31" stroke="#e4fbff" strokeWidth="1.5" opacity=".7"/>
+            </g>
+          )}
         </svg>
+        {state.v4 && state.zones.filter(zone => zone.summonFormId).map(zone => (
+          <span key={zone.id} data-survival-summon={zone.summonFormId} className={styles.summon} style={at(zone, .92)}>
+            <SurvivalSprite formId={zone.summonFormId!} direction="down" step={Math.floor(state.tick / 3)} className={styles.sprite} />
+          </span>
+        ))}
         <svg
           className={styles.hazardLayer}
           aria-hidden
@@ -1216,7 +1369,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
           {state.arenaMarkers
             .filter((marker) => marker.kind === 'hazard')
             .map((marker) => (
-              <HazardArt key={marker.id} marker={marker} />
+              <HazardArt key={marker.id} marker={marker} arenaDiagonal={state.v4 ? Math.hypot(cols * 100, rows * 100) : undefined} />
             ))}
         </svg>
         {(waveIntro || labelledHazard?.label) && (
@@ -1280,7 +1433,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
               </div>
             )
           })}
-        <SurvivalCrowd key={`crowd-${round.seed}`} dense={dense} cols={cols} rows={rows}
+        <SurvivalCrowd key={`crowd-${round.seed}`} dense={dense} batchShadow={Boolean(state.v4)} cols={cols} rows={rows}
           tick={state.tick} running={running} player={state.player} enemies={state.enemies} drops={state.drops}
           renderDrop={(drop) => (
           <div
@@ -1308,6 +1461,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
             className={cn(
               styles.actor,
               e.boss && styles.boss,
+              (e.bossWeakUntil ?? 0) > state.tick && styles.exposedBoss,
               e.phase === 2 && styles.enraged,
               e.hitTick === state.tick && styles.hit,
               e.windupUntil > state.tick && styles.windup,
@@ -1318,6 +1472,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
             data-survival-enemy={e.formId}
             data-survival-behavior={e.behavior}
           >
+            {(e.bossShieldHp ?? 0) > 0 && <span className={styles.bossShieldHalo} />}
+            {(e.bossWeakUntil ?? 0) > state.tick && <span className={styles.bossWeakMarker}><Crosshair size={16} /></span>}
             {e.windupUntil > state.tick && (
               <span className={cn(styles.warning, e.behavior === 'explode' && styles.explosionWarning)} />
             )}
@@ -1445,7 +1601,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
             role="dialog"
             aria-label="Choose upgrade"
           >
-            <div className={styles.upgradePanel}>
+            <div className={cn(styles.upgradePanel, evolving && draft.choices.length > 3 && styles.fourPaths)}>
               <div className={styles.upgradeTitle}>
                 <Image
                   width={26}
@@ -1465,16 +1621,11 @@ export function SurvivalGame({ encounter, actions }: Props) {
                   upgrade = SURVIVAL_UPGRADES[choice]
                 const rarity = 'rarity' in upgrade ? upgrade.rarity : undefined
                 const hint = rarity !== 'synergy' ? synergyHint(choice) : undefined
-                const special =
-                  choice === 'evolve-a'
-                    ? SURVIVAL_EVOLUTIONS[activeType][0]
-                    : choice === 'evolve-b'
-                      ? SURVIVAL_EVOLUTIONS[activeType][1]
-                      : undefined
-                const other =
-                  SURVIVAL_EVOLUTIONS[activeType][
-                    state.ranks['evolve-a'] ? 1 : 0
-                  ]
+                const evolutionIndex = ['evolve-a', 'evolve-b', 'evolve-c', 'evolve-d'].indexOf(choice)
+                const special = evolutionIndex >= 0 ? evolutionChoices[evolutionIndex] : undefined
+                const ownedPathIndex = state.ranks['evolve-a'] ? 0 : state.ranks['evolve-b'] ? 1 : state.ranks['evolve-c'] ? 2 : state.ranks['evolve-d'] ? 3 : 1
+                const other = evolutionChoices[ownedPathIndex ^ 1]
+                const v4Upgrade = Object.hasOwn(V4_UPGRADES, choice) ? V4_UPGRADES[choice as keyof typeof V4_UPGRADES] : undefined
                 return (
                   <button
                     key={choice}
@@ -1490,6 +1641,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
                           type={activeType}
                           pattern={special.pattern}
                         />
+                      ) : v4Upgrade && 'type' in v4Upgrade && 'pattern' in v4Upgrade ? (
+                        <EvolutionIcon type={v4Upgrade.type} pattern={v4Upgrade.pattern} />
                       ) : (
                         <Icon size={23} />
                       )}
@@ -1501,10 +1654,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
                           ? SURVIVAL_SKILLS[round.player.types[1]]
                           : (special?.description ??
                             (choice === 'mastery-hybrid'
-                              ? `Also unlock ${other.name}`
+                              ? `Also unlock ${other?.name ?? 'the alternate attack'}`
                               : choice === 'mastery-focus'
                                 ? `Strengthen ${paths[0]?.name ?? 'your attack'}`
-                                : upgrade.description))}
+                                : v4Upgrade
+                                  ? getV4UpgradeDescription(choice, (state.ranks[choice] ?? 0) + 1) ?? upgrade.description
+                                  : upgrade.description))}
                       </small>
                       {hint && <small className={styles.synergyHint}>↗ {hint.name} · {hint.invested}/{hint.needed}</small>}
                     </span>
@@ -1546,6 +1701,16 @@ export function SurvivalGame({ encounter, actions }: Props) {
             <TypeBadge type={activeType} />
             {secondaryType && <TypeBadge type={secondaryType} />}
           </div>
+          {buildSummary && <fieldset className={styles.auxiliaryRow}><legend className="sr-only">Auxiliary moves</legend>
+            {Array.from({ length: settings.v4?.auxiliarySlots ?? 3 }, (_, i) => {
+              const move = buildSummary.auxiliary[i]
+              return move ? (
+                <span className={styles.auxiliaryChip} key={move.id} role="img" aria-label={`${move.name} · Rank ${move.rank}/${move.maxRank}`} title={`${move.name} · Rank ${move.rank}/${move.maxRank}`} data-survival-auxiliary={move.id} data-auxiliary-rank={move.rank}>
+                  <EvolutionIcon type={move.type} pattern={move.pattern}/><b>{move.rank}</b>
+                </span>
+              ) : <span className={styles.auxiliaryEmpty} key={`slot-${i}`} role="img" aria-label={state.level < [2,5,8,13][i] ? `Slot unlocks at level ${[2,5,8,13][i]}` : 'Empty auxiliary slot'}>{state.level < [2,5,8,13][i] ? <LockKeyhole size={13}/> : <span>+</span>}</span>
+            })}
+          </fieldset>}
         </div>
         <div className={styles.joystickRow}>
           <SnakeJoystick
@@ -1593,6 +1758,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
           onClose={close}
           icon={encounter.icon}
           iconAlt={encounter.name}
+          additionalContent={buildSummary && <BuildRecap summary={buildSummary} level={state.level} baseMove={SURVIVAL_SKILLS[activeType]} />}
           secondaryAction={
             encounter.isEligibleForReplay ? (
               <Button

@@ -126,6 +126,8 @@ interface RewardResultOverlayProps {
   container?: HTMLElement | null
   /** Optional secondary action button */
   secondaryAction?: React.ReactNode
+  /** Optional run/encounter-specific information in the scrollable result body. */
+  additionalContent?: React.ReactNode
   /** Show a follow-up choice after the normal result steps, before leaving the activity. */
   onFollowUp?: () => void
 }
@@ -165,6 +167,7 @@ export function RewardResultOverlay({
   message,
   container,
   secondaryAction,
+  additionalContent,
   onFollowUp,
 }: RewardResultOverlayProps) {
   const { playSfx } = useAudioActions()
@@ -462,7 +465,7 @@ export function RewardResultOverlay({
                 titleColor={
                   result.success ? 'text-game-moss-strong' : 'text-game-danger'
                 }
-                additionalContent={expeditionUpdateContent}
+                additionalContent={additionalContent ? <>{expeditionUpdateContent}{additionalContent}</> : expeditionUpdateContent}
                 additionalContentFrame={false}
                 returnText="Continue"
                 onReturn={handleSummaryReturn}

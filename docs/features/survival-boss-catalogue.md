@@ -87,3 +87,60 @@ edges. Every isolated special has a safe held-direction response at the
 slowest base companion speed. This is a necessary readability check rather
 than a claim that the whole encounter is always winnable: other enemies,
 obstacles and overlapping encounter events can constrain movement.
+
+## V4: 25 additional Alpha profiles
+
+V4 extends the catalogue to 50 while `SURVIVAL_BOSS_IDS` remains the original
+25 in its original order. Use `SURVIVAL_V4_BOSS_IDS` for a new full-catalogue
+rotation; existing V3 encounters and active replays must retain their frozen
+rotation. All new profiles reference registered Pokémon and directional sprites.
+
+| Alpha | Phase 1 pattern | Phase 2 pattern | Signature mechanic |
+| --- | --- | --- | --- |
+| Arbok | Glare pincer / Poison Fang trail | Shed Skin stomp / Venom Drench / Gunk Shot scatter | 12% shield; arena-wide poison except safe disk |
+| Vileplume | Sleep Powder ring / Sporelings orbit | Petal Blizzard spiral / Solar Beam / Poison Powder | Two Oddish; vulnerable during Solar Beam; safe disk |
+| Primeape | Karate Chop cross / Thrash trail | Rage Fist beam / Close Combat / Final Gambit | Close Combat exposes a weak point |
+| Poliwrath | Submission pincer / Bubble Beam fan | Surging Strikes trail / Circle Throw ring / Focus Punch | Focus Punch leaves an exposed window |
+| Tentacruel | Tentacle Lash fan / Schooling scatter | Acid Spray sweep / Toxic Tide / Hydro Pump | Two ranged Tentacool; safe disk |
+| Golem | Boulder Shield stomp / Rock Throw scatter | Rollout trail / Magnitude / Explosion | 14% shield, arena-wide Magnitude, exposed Explosion |
+| Magneton | Magnetic Barrage sweep / Magnet Pull ring | Electric Lattice cross / Lock-On pincer / Power Surge | Two ranged Magnemite; weak point and safe disk |
+| Muk | Acid Armor stomp / Sludge Bomb scatter | Poison Gas / Sludge Trail / Gunk Eruption ring | 13% shield; safe disk |
+| Hypno | Hypnosis ring / Dream Eater target | Night Terrors spiral / Pendulum Sweep / Dreamscape | Two support Drowzee; safe disk |
+| Kingler | Vice Grip pincer / Bubble orbit | Crabhammer target / Shell Smash stomp / Razor Tide sweep | Shell Smash exposes a large weak point |
+| Marowak | Bonemerang pincer / Bone Club target | Bone Rush trail / Stomping Tantrum / Bone Barricade cross | Stomping Tantrum exposes weak point |
+| Rhydon | Horn Drill beam / Rock Polish stomp | Megahorn fan / Earthquake / Stone Edge trail | 14% shield; arena-wide Earthquake |
+| Starmie | Swift orbit / Light Screen cross | Power Gem fan / Psyshock spiral / Core Flare | 11% shield; exposed core |
+| Aerodactyl | Ancient Power scatter / Sky Attack beam | Wing Barrage fan / Rock Slide sweep / Roost | Vulnerable Roost window |
+| Meganium | Aromatherapy ring / Razor Leaf fan | Petal Dance orbit / Reflect cross / Frenzy Plant | Two support Chikorita; 12% shield; safe disk |
+| Typhlosion | Flame Charge trail / Flame Wheel ring | Eruption / Blast Burn stomp / Lava Plume scatter | Arena-wide Eruption; Blast Burn opens major weak point |
+| Feraligatr | Crunch stomp / Ice Fang pincer | Aqua Jet trail / Hydro Cannon beam / Tsunami | Hydro Cannon exposes weak point; arena-wide Tsunami |
+| Sudowoodo | Mimic cross / Block stomp | Wood Hammer / Stone Edge fan / Rock Tomb orbit | 16% shield; Wood Hammer exposes weak point |
+| Politoed | Rain Dance scatter / Hyper Voice ring | Perish Song / Hydro Pump fan / Rain Crescendo spiral | Three Poliwag; arena-wide Perish Song |
+| Espeon | Psybeam beam / Morning Sun orbit | Future Sight scatter / Stored Power cross / Psychic Focus | 10% shield; safe disk and weak point during Psychic Focus |
+| Umbreon | Moonlight ring / Feint Attack pincer | Snarl fan / Nightfall / Foul Play | 14% shield; safe disk and weak point |
+| Scizor | Bullet Punch beam / Iron Defense cross | Metal Claw pincer / X-Scissor cross / Steel Barrage sweep | 13% shield; fast cross/pincer follow-ups |
+| Houndoom | Howl ring / Fire Fang pincer | Dark Pulse cross / Inferno spiral / Hellfire | Two Houndour; arena-wide flames |
+| Kingdra | Whirlpool ring / Dragon Breath fan | Dragon Pulse cross / Hydro Vortex orbit / Draco Meteor | Two ranged Horsea; safe disk and weak point |
+| Miltank | Stomp / Defense Curl ring | Rollout trail / Body Slam / Stampede sweep | 12% shield; Body Slam exposes weak point |
+
+The planner returns an optional typed `special` alongside the normal named
+attack and telegraphed hazards. Summons are authored species with independent
+behaviour, bounded count (2–3), speed, HP proportion and damage proportion.
+Shields use a destructible 10–16% maximum-HP budget; weak points expose an
+enemy to 1.5–1.65× damage for 20–24 ticks. All attack scripts remain seeded
+and deterministic.
+
+The arena-wide `safe-zone` planner uses one ring with an outer radius greater
+than the arena diagonal and a 124–143-unit safe disk centred on the player's
+telegraphed snapshot (bounded on small arenas). Its inner space is genuinely
+safe; that starting location is reachable even beside a wall. The same ring
+geometry is used for collision and SVG presentation. The player must remain
+inside the safe space at impact while dodging the ordinary enemies nearby.
+Unlike randomly choosing a tiny remote safe spot, this never requires reaching
+an inaccessible tile within the warning window.
+
+`tests/survival-v4-bosses.test.ts` verifies all 50 profiles, all special
+parameters and real sprite registrations, distinct phase scripts, both ring
+boundaries, and more than 40,000 deterministic escape cases for the new
+attacks at the minimum companion speed across 7×7, 10×12 and 15×18 arenas.
+The original V3 catalogue regression tests remain unchanged.

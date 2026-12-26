@@ -180,6 +180,7 @@ import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
 import { createSurvivalRound, getSurvivalPlayer, getVerifiedSurvivalResult } from '@/utilities/research/survival'
+import { meadowSurvivalSettings, meadowEndlessSurvivalSettings, SURVIVAL_TEST_ID, SURVIVAL_ENDLESS_TEST_ID } from '@/data/games/survival'
 import { getVerifiedMazeResult } from '@/utilities/research/maze-chase'
 import { verifyCircuitProof, verifyEchoMapProof, verifyVoltorbProof } from '@/utilities/research/puzzle-verification'
 import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
@@ -3859,8 +3860,15 @@ export async function completeGameActivity(
         }
       }
       const isSurvival = encounter.gameType === 'survival'
+      // V2 test sessions predate the frozen rules field. V3/V4 sessions
+      // instead verify against their server-owned round.rules snapshot.
+      const survivalRules = isSurvival && !state.roundData?.rules && encounter.settings.survival?.v3
+        ? encounter.id === SURVIVAL_TEST_ID ? meadowSurvivalSettings
+          : encounter.id === SURVIVAL_ENDLESS_TEST_ID ? meadowEndlessSurvivalSettings
+            : encounter.settings.survival
+        : encounter.settings.survival
       const survivalResult = isSurvival && encounter.settings.survival && state.expiry >= Date.now()
-        ? getVerifiedSurvivalResult(encounter.settings.survival, encounter.settings.timeLimit!, state.roundData,
+        ? getVerifiedSurvivalResult(survivalRules!, encounter.settings.timeLimit!, state.roundData,
           state.startTime, Date.now(), gameplayProof, validatedSuccess)
         : null
       if (isSurvival && (!survivalResult || validatedFinalScore !== undefined || validatedCollectedEndlessRewards !== undefined || validatedCollectedRockPushRewardIds !== undefined || validatedArtAcademyDrawing !== undefined || additionalLosses !== undefined)) {
