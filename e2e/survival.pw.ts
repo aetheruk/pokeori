@@ -86,7 +86,7 @@ test('the authored 90 second arena can be completed with real keyboard inputs an
   const {meadowSurvivalSettings:settings}=await import('../src/data/games/survival')
   const {createSurvivalRound}=await import('../src/utilities/research/survival')
   const {runSurvivalBot}=await import('../tests/helpers/survival-bot')
-  const bot=runSurvivalBot(createSurvivalRound(settings,42),true,8,true)
+  const bot=runSurvivalBot(createSurvivalRound(settings,42),true,6,true)
   expect(bot.s.status).toBe('won')
   const board=await open(page)
   await page.getByRole('button',{name:'Start',exact:true}).click()
@@ -112,16 +112,34 @@ test('the authored 90 second arena can be completed with real keyboard inputs an
     await expect(board).toHaveAttribute('data-survival-tick',String(target))
     current=target
   }
+  let bossShot=false,cacheShot=false,combatShot=false
   for(const input of bot.proof.inputs){
     await toTick(input.tick-1)
     if(input.upgrade){
       await move('idle')
       await expect(board).toHaveAttribute('data-survival-status','upgrade')
+      if(input.upgrade.startsWith('evolve-')){
+        await expect(page.getByText('Attack evolution',{exact:true})).toBeVisible()
+        if(process.env.SURVIVAL_EVOLUTION_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_EVOLUTION_SCREENSHOT,animations:'disabled'})
+      }
+      if(input.upgrade.startsWith('mastery-')){
+        await expect(page.getByText('Attack mastery',{exact:true})).toBeVisible()
+        if(process.env.SURVIVAL_MASTERY_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_MASTERY_SCREENSHOT,animations:'disabled'})
+      }
       await page.locator(`button[data-upgrade="${input.upgrade}"]`).click()
       await toTick(input.tick)
     }else if(input.move)await move(input.move)
-    if(current>660&&current<690&&process.env.SURVIVAL_BOSS_SCREENSHOT){
-      await page.screenshot({path:process.env.SURVIVAL_BOSS_SCREENSHOT})
+    if(!cacheShot&&current>280&&current<420&&await board.locator('[data-survival-event="cache"]').count()){
+      cacheShot=true
+      if(process.env.SURVIVAL_CACHE_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_CACHE_SCREENSHOT})
+    }
+    if(!combatShot&&current>250&&current<650&&await board.locator('[data-survival-zone],[data-survival-feedback="defeat"]').count()){
+      combatShot=true
+      if(process.env.SURVIVAL_COMBAT_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_COMBAT_SCREENSHOT})
+    }
+    if(!bossShot&&current>680&&current<820&&await board.getByLabel('Alpha boss health').count()&&await board.locator('[data-survival-hazard]').count()){
+      bossShot=true
+      if(process.env.SURVIVAL_BOSS_SCREENSHOT)await page.screenshot({path:process.env.SURVIVAL_BOSS_SCREENSHOT})
     }
   }
   await toTick(900)
@@ -143,4 +161,29 @@ test('real clock movement visibly animates',async({page})=>{
   await page.keyboard.down('ArrowRight')
   await expect.poll(async()=> (await player.boundingBox())!.x).toBeGreaterThan(before!.x+60)
   await page.keyboard.up('ArrowRight')
+})
+
+test('compact evolution choices and orbiting attacks are playable and mastery enlarges the orbit',async({page})=>{
+  await page.setViewportSize({width:320,height:568})
+  await page.route(/\.(mp3|wav|ogg|m4a)(\?|$)/,r=>r.abort())
+  await page.goto('/ui-test')
+  await page.addStyleTag({content:'nextjs-portal{display:none!important}'})
+  await page.clock.install()
+  await page.getByRole('button',{name:'Test Survival Evolution',exact:true}).click()
+  const board=page.locator('[data-survival-tick]')
+  await expect(board).toBeVisible()
+  await page.clock.pauseAt(new Date((await page.evaluate(()=>Date.now()))+100))
+  await expect(page.getByText('Attack evolution',{exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:/Razor Leaf Orbit/})).toBeVisible()
+  await page.getByRole('button',{name:/Razor Leaf Orbit/}).click()
+  await page.clock.runFor(150)
+  await expect(board.locator('[data-survival-orbit]')).toHaveCount(3)
+  await expect(page.getByText('Attack mastery',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:/Specialise/}).click()
+  await page.clock.runFor(150)
+  await expect(board.locator('[data-survival-orbit]')).toHaveCount(4)
+  const joystick=page.getByRole('button',{name:'Steering joystick'})
+  await expect(joystick).toBeEnabled()
+  expect((await joystick.boundingBox())!.y+(await joystick.boundingBox())!.height).toBeLessThanOrEqual(568)
+  await expect(page.locator('[data-survival-evolution]')).toHaveText('Razor Leaf Orbit')
 })

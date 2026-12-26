@@ -53,7 +53,7 @@ export function UiTestFixture() {
   const [sync, setSync] = useState(false)
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
-  const [survival, setSurvival] = useState<false | 'full' | 'quick'>(false)
+  const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
@@ -106,7 +106,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
-  if (survival) return <SurvivalFixture quick={survival === 'quick'}/>
+  if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
@@ -126,6 +126,7 @@ export function UiTestFixture() {
       <Button onClick={()=>setDefence(true)}>Test Pokémon Defence</Button>
       <Button onClick={() => setSurvival('full')}>Test Pokémon Survival</Button>
       <Button onClick={() => setSurvival('quick')}>Test Survival Quick</Button>
+      <Button onClick={() => setSurvival('evolution')}>Test Survival Evolution</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>

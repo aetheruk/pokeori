@@ -4,10 +4,13 @@ import {
   survivalGames,
 } from '@/data/games/survival'
 import { runSurvivalBot } from './helpers/survival-bot'
+import { SURVIVAL_EVOLUTIONS } from '@/utilities/research/survival-evolution'
 import { validateGameItem } from '@/data/games/schemas'
 import {
   createSurvivalRound,
   createSurvivalState,
+  getSurvivalEvolutionPaths,
+  getSurvivalOrbitPositions,
   getSurvivalPlayer,
   getVerifiedSurvivalResult,
   replaySurvival,
@@ -260,7 +263,8 @@ test('all eighteen native type attacks apply their role and immunity is softened
     if (['psychic', 'dark', 'fairy'].includes(type))
       expect(next.enemies[0].markUntil).toBeGreaterThan(next.tick)
     expect(
-      getSurvivalPlayer({ formId: ids[type], speciesId: Number(ids[type]) })?.types,
+      getSurvivalPlayer({ formId: ids[type], speciesId: Number(ids[type]) })
+        ?.types,
     ).toContain(type)
   }
   const spawned = stepSurvival(
@@ -284,4 +288,182 @@ test('all eighteen native type attacks apply their role and immunity is softened
   spawned.enemies[0].types = ['water', 'flying']
   const weak = stepSurvival(settings, duration, r, spawned)!
   expect(weak.hits[0].damage).toBeGreaterThan(immune.hits[0].damage)
+})
+
+test('branching attacks offer two distinct choices and mastery cannot be forged', () => {
+  const r = createSurvivalRound(settings, 42)
+  const s = createSurvivalState(settings, r)
+  s.level = 3
+  s.energy = s.nextEnergy
+  const offered = stepSurvival(settings, duration, r, s)!
+  expect(offered.choices).toEqual(['evolve-a', 'evolve-b'])
+  expect(
+    stepSurvival(settings, duration, r, offered, { upgrade: 'mastery-hybrid' }),
+  ).toBeNull()
+  const branch = stepSurvival(settings, duration, r, offered, {
+    upgrade: 'evolve-b',
+  })!
+  expect(branch.ranks['evolve-b']).toBe(1)
+  expect(branch.ranks['evolve-a']).toBe(0)
+  branch.level = 7
+  branch.energy = branch.nextEnergy
+  const mastery = stepSurvival(settings, duration, r, branch)!
+  expect(mastery.choices).toEqual(['mastery-focus', 'mastery-hybrid'])
+  const mixed = stepSurvival(settings, duration, r, mastery, {
+    upgrade: 'mastery-hybrid',
+  })!
+  expect(mixed.ranks['mastery-hybrid']).toBe(1)
+  expect(mixed.ranks['mastery-focus']).toBe(0)
+  expect(
+    replaySurvival(settings, duration, r, startTime, {
+      kind: 'survival',
+      version: 1,
+      startTime,
+      tick: 1,
+      inputs: [{ tick: 1, upgrade: 'evolve-a' }],
+    }),
+  ).toBeNull()
+})
+
+test('arena caches remain locked until their actual guards are defeated; hazard warning is safe', () => {
+  const c = {
+    ...settings,
+    evolutionLevels: undefined,
+    requireBossDefeat: false,
+    enemyGroups: [{ ...settings.enemyGroups[0], start: 8, count: 1 }],
+    arenaEvents: [
+      {
+        kind: 'cache' as const,
+        start: 0,
+        durationTicks: 100,
+        energy: 11,
+        guard: { formId: '19', count: 2, hp: 200, speed: 1, damage: 1 },
+      },
+      {
+        kind: 'hazard' as const,
+        start: 1,
+        warningTicks: 8,
+        radius: 130,
+        damage: 15,
+        type: 'rock' as const,
+      },
+    ],
+  }
+  const r = createSurvivalRound(c, 13)
+  let s = stepSurvival(c, 20, r, createSurvivalState(c, r))!
+  const cache = s.arenaMarkers.find((m) => m.kind === 'cache')!
+  expect(cache.guardIds).toHaveLength(2)
+  s.player = { x: cache.x, y: cache.y }
+  s = stepSurvival(c, 20, r, s)!
+  expect(s.collectedEnergy).toBe(0)
+  expect(s.arenaMarkers.some((m) => m.id === cache.id)).toBe(true)
+  for (const e of s.enemies) if (cache.guardIds.includes(e.id)) e.hp = 0
+  s = stepSurvival(c, 20, r, s)!
+  expect(s.collectedEnergy).toBeGreaterThanOrEqual(11)
+  expect(s.arenaMarkers.some((m) => m.id === cache.id)).toBe(false)
+  while (s.tick < 10)
+    s = stepSurvival(
+      c,
+      20,
+      r,
+      s,
+      s.status === 'upgrade' ? { upgrade: s.choices[0] } : {},
+    )!
+  const hazard = s.arenaMarkers.find((m) => m.kind === 'hazard')!
+  expect(hazard.impacted).toBe(false)
+  const hp = s.hp
+  while (s.tick < hazard.impactTick)
+    s = stepSurvival(
+      c,
+      20,
+      r,
+      s,
+      s.status === 'upgrade' ? { upgrade: s.choices[0] } : {},
+    )!
+  expect(s.arenaMarkers.find((m) => m.id === hazard.id)?.impacted).toBe(true)
+  expect(s.hp).toBeLessThan(hp)
+})
+
+test('Alpha boss telegraphs an initial rockfall and phase two adds multiple targeted hazards', () => {
+  const c = {
+    ...settings,
+    evolutionLevels: undefined,
+    arenaEvents: [],
+    enemyGroups: [{ ...settings.enemyGroups.find((g) => g.boss)!, start: 0 }],
+  }
+  const r = createSurvivalRound(c, 42)
+  let s = stepSurvival(c, 30, r, createSurvivalState(c, r))!
+  s.nextAttack = 1000
+  s.enemies[0].nextBossAttack = s.tick + 1
+  s = stepSurvival(c, 30, r, s)!
+  expect(s.enemies[0].phase).toBe(1)
+  expect(s.arenaMarkers.filter((m) => m.kind === 'hazard')).toHaveLength(1)
+  expect(s.arenaMarkers[0].impactTick).toBeGreaterThan(s.tick)
+  s.enemies[0].hp = Math.floor(s.enemies[0].maxHp / 2)
+  s.enemies[0].nextBossAttack = s.tick + 1
+  s = stepSurvival(c, 30, r, s)!
+  expect(s.enemies[0].phase).toBe(2)
+  expect(s.arenaMarkers.filter((m) => m.kind === 'hazard')).toHaveLength(4)
+  const proof: SurvivalProof = {
+    kind: 'survival',
+    version: 1,
+    startTime,
+    tick: 30,
+    inputs: [],
+  }
+  expect(replaySurvival(c, 30, r, startTime, proof)).toEqual(
+    replaySurvival(c, 30, r, startTime, proof),
+  )
+})
+
+test('every type offers distinct branch patterns with visible damage geometry and focused mastery extends the orbit', () => {
+  const c = { ...settings, arenaEvents: [], evolutionLevels: undefined }
+  const r = createSurvivalRound(c, 42)
+  for (const type of Object.keys(SURVIVAL_EVOLUTIONS) as Array<
+    keyof typeof SURVIVAL_EVOLUTIONS
+  >) {
+    const paths = SURVIVAL_EVOLUTIONS[type]
+    expect(paths[0].pattern).not.toBe(paths[1].pattern)
+    for (const i of [0, 1] as const) {
+      const round = { ...r, player: { ...r.player, types: [type] } }
+      const s = stepSurvival(c, duration, round, createSurvivalState(c, round))!
+      s.tick = 4
+      s.nextAttack = 5
+      const original = s.enemies[0]
+      s.enemies = [0, 1, 2, 3, 4, 5].map((n) => ({
+        ...structuredClone(original),
+        id: 100 + n,
+        x: s.player.x + 80 + n * 35,
+        y: s.player.y,
+        hp: 450,
+        maxHp: 1000,
+        speed: 1,
+        types: ['normal'],
+      }))
+      s.ranks[i === 0 ? 'evolve-a' : 'evolve-b'] = 1
+      expect(getSurvivalEvolutionPaths(s, type)).toEqual([paths[i]])
+      const evolved = stepSurvival(c, duration, round, s, { move: 'right' })!
+      const pattern = paths[i].pattern
+      if (pattern === 'field' || pattern === 'trail')
+        expect(evolved.zones.some((z) => z.pattern === pattern)).toBe(true)
+      if (['pierce', 'nova', 'pull'].includes(pattern))
+        expect(evolved.pulses.some((p) => p.pattern === pattern)).toBe(true)
+      if (pattern === 'ward')
+        expect(
+          evolved.wardUntil > evolved.tick ||
+            evolved.pulses.some((p) => p.pattern === 'ward'),
+        ).toBe(true)
+      if (pattern === 'volley' || pattern === 'execute')
+        expect(evolved.hits.some((hit) => (hit.intensity ?? 1) > 1.3)).toBe(
+          true,
+        )
+      if (pattern === 'orbit') {
+        expect(getSurvivalOrbitPositions(evolved, type)).toHaveLength(3)
+        evolved.ranks['mastery-focus'] = 1
+        expect(getSurvivalOrbitPositions(evolved, type)).toHaveLength(4)
+      }
+      s.ranks['mastery-hybrid'] = 1
+      expect(getSurvivalEvolutionPaths(s, type)).toHaveLength(2)
+    }
+  }
 })

@@ -33,7 +33,38 @@ The primary native type determines the starting attack. Dual-type Pokémon may u
 | Dark | Night Slash | Marks target to take more damage |
 | Fairy | Starlight | Marks target to take more damage |
 
+### Attack evolutions and mastery (optional)
+
+Encounters can author two milestone levels. At branch level, the player chooses one of two mutually exclusive evolved attacks for their primary type. At mastery level, specialise in the chosen pattern (larger area/stronger effect) or unlock the alternate pattern too at slightly reduced individual extra strength. This replaces the ordinary upgrade offer at those two levels, so no extra clicks or unverified bonuses are added. Each path uses the native elemental artwork and a deterministic combat pattern.
+
+| Type | Path A | Path B |
+| --- | --- | --- |
+| Normal | Swift Barrage (volley) | Quick Rush (pierce) |
+| Fighting | Aura Cannon (pierce) | Counter Stance (ward/counter) |
+| Flying | Tailwind (pierce) | Feather Spiral (orbit) |
+| Poison | Sludge Pool (field) | Toxic Trail (trail) |
+| Ground | Fissure (pierce) | Earthquake (nova) |
+| Rock | Rockfall (field) | Stone Orbit (orbit) |
+| Bug | Swarm Frenzy (volley) | Infestation (field) |
+| Ghost | Phantom Trail (trail) | Spirit Orbit (orbit) |
+| Steel | Iron Guard (ward/counter) | Steel Razors (pierce) |
+| Fire | Blaze Trail (trail) | Firestorm (field) |
+| Water | Tidal Wave (pierce) | Whirlpool (pull) |
+| Grass | Razor Leaf Orbit (orbit) | Vine Trap (field) |
+| Electric | Chain Surge (volley) | Static Field (field) |
+| Psychic | Gravity Well (pull) | Psybeam (pierce) |
+| Ice | Blizzard (field) | Ice Shard Orbit (orbit) |
+| Dragon | Dragon Lance (pierce) | Dragon Nova (nova) |
+| Dark | Night Takedown (execute) | Shadow Trail (trail) |
+| Fairy | Dazzling Orbit (orbit) | Fairy Ward (ward/counter) |
+
+Volley finds additional targets near the hit; piercing attacks deal damage through a directional corridor; orbiting sprites and the movement trail deal independent periodic damage; fields linger and pulse; nova affects nearby enemies; vortex pulls non-boss enemies together and deals area damage; ward reduces one incoming hit and counters nearby foes; execute hits wounded targets extra hard. Focus improves the pattern strength/radius, hybrid combines the two. Secondary attacks still use their original type role.
+
 Enemies are spawned at seeded positions along the arena edges, with soft separation, a bounded live count and independently authored HP/speed/contact damage. Chasers pursue continuously; chargers telegraph a fixed direction then dash; ranged enemies keep a distance and telegraph a shot at the player's previous position. Projectiles use the enemy's native type effect. Telegraphs, injured-enemy health bars, boss highlight and damage flashes communicate threats. The player can outrun most normal opponents by moving but must approach energy drops to improve. Hits grant a brief invulnerability window so simultaneous contact does not instantly remove all HP.
+
+### Dynamic arena events and Alpha boss
+
+Authored events appear at seeded locations at specified active seconds: a timed healing Sitrus Berry, a timed crate of energy guarded by actual wild Pokémon, or a hazard centered on the player's position when warned. Cache claims require proximity and defeating the guard IDs; pickups restore only run HP or grant run energy. Guards count towards the enemy cap and score. A cache is skipped if the active cap cannot accommodate its guards. Hazards show a dashed warning before a single impact; moving away before impact avoids the damage. Alpha Onix's `rockfall` pattern launches targeting circles and periodic radial stomps, changes to three offset rockfalls and quicker attacks below half HP, and displays its own health bar. Future bosses can choose `rockfall` or `shockwave` independently of their movement behavior. The UI uses typed projectile, impact, faint particles, larger evolved attacks, energy attraction/pickup trails, healing feedback and a brief damage flash, all with reduced-motion support.
 
 ## Run progression
 
@@ -66,18 +97,25 @@ settings: {
     startingEnergy: 0, maxLevel: 12,
     energyPerLevel: 4, energyLevelGrowth: 2,
     maxEnemies: 48,
+    evolutionLevels: { branch: 4, mastery: 8 },
+    arenaEvents: [
+      { kind:'berry', start:18, durationTicks:110, heal:24 },
+      { kind:'cache', start:28, durationTicks:140, energy:10,
+        guard:{ formId:'46', count:2, hp:25, speed:15, damage:8 } },
+      { kind:'hazard', start:39, warningTicks:10, radius:115, damage:18, type:'rock' },
+    ],
     enemyGroups: [
       { formId:'19', start:0, count:15, gapTicks:12,
         hp:15, speed:14, damage:7, energy:1, behavior:'chase' },
       { formId:'95', start:66, count:1, gapTicks:1,
-        hp:220, speed:15, damage:18, energy:12,
-        behavior:'charge', boss:true, heal:20 },
+        hp:285, speed:15, damage:18, energy:12,
+        behavior:'charge', boss:true, bossPattern:'rockfall', heal:20 },
     ],
   },
 }
 ```
 
-Every group has start in seconds, a count, gap in 100ms ticks, form, HP, speed, contact/projectile damage, drop energy, behavior, optional boss and heal. Up to 30 groups/500 total enemies; simultaneous cap 5–80. Configured spawns must occur before the end of the run. Bosses are single-spawn groups and at least one is mandatory if `requireBossDefeat` is true. The scheduler queues overdue spawns if the active cap is full. Set `requireBossDefeat: false` for a pure timer challenge. Test encounter uses 90 seconds, 106 enemies, final Alpha Onix at 66s, no awards, replayable immediately.
+Every group has start in seconds, a count, gap in 100ms ticks, form, HP, speed, contact/projectile damage, drop energy, behavior, optional boss, bossPattern and heal. Up to 30 groups/500 total enemies including event guards; simultaneous cap 5–80. Configured spawns must occur before the end of the run. Bosses are single-spawn groups and at least one is mandatory if `requireBossDefeat` is true. The scheduler queues overdue spawns if the active cap is full. Set `requireBossDefeat: false` for a pure timer challenge. Test encounter uses 90 seconds, 106 scheduled enemies plus up to five cache guards, level 4 evolution and level 8 mastery, two berries, two caches, two hazards, final two-phase Alpha Onix at 66s, no awards, replayable immediately. Arena events are optional, ordered by start, capped at 24. All scheduled spawns and hazards must fit inside the simulation time. Mastery must be later than branch and at or before the level cap.
 
 ## UI and verification
 

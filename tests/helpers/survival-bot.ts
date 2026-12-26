@@ -12,6 +12,10 @@ import {
 const startTime = 10_000
 const duration = 90
 const priorities: SurvivalUpgrade[] = [
+  'evolve-a',
+  'evolve-b',
+  'mastery-hybrid',
+  'mastery-focus',
   'affinity',
   'power',
   'echo',
@@ -61,6 +65,31 @@ export function chooseMove(s: SurvivalState): SurvivalMove {
       0,
     )
     const boss = s.enemies.find((e) => e.boss)
+    const eventReward = s.arenaMarkers
+      .filter(
+        (m) =>
+          m.kind !== 'hazard' &&
+          !m.guardIds.some((id) => s.enemies.some((e) => e.id === id)) &&
+          (m.kind !== 'berry' || s.hp < s.maxHp - 10),
+      )
+      .reduce(
+        (best, m) =>
+          Math.max(
+            best,
+            Math.max(0, 500 - Math.hypot(x - m.x, y - m.y)) *
+              (m.kind === 'berry' ? 0.56 : 0.48),
+          ),
+        0,
+      )
+    const hazards = s.arenaMarkers
+      .filter(
+        (m) => m.kind === 'hazard' && !m.impacted && m.impactTick - s.tick < 10,
+      )
+      .reduce(
+        (sum, m) =>
+          sum + Math.max(0, m.radius + 60 - Math.hypot(x - m.x, y - m.y)) * 3,
+        0,
+      )
     const reward = targets.length
       ? Math.min(200, Math.max(0, 350 - targets[0].distance)) +
         (targets[0].d.heal ? 40 : 0)
@@ -80,6 +109,8 @@ export function chooseMove(s: SurvivalState): SurvivalMove {
     )
     const value =
       reward +
+      eventReward -
+      hazards +
       bossScore +
       fight -
       danger -

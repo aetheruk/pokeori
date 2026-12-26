@@ -2,10 +2,13 @@
 
 import {
   ArrowUp,
+  Sparkles,
+  GitMerge,
   Bolt,
   Crosshair,
   Heart,
   Magnet,
+  LockKeyhole,
   Pause,
   Play,
   Shield,
@@ -36,6 +39,7 @@ import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
 import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
 import type { SurvivalGameConfig } from '@/data/games/survival/types'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 import { TCG_ENERGY_SYMBOLS } from '@/utilities/tcg/energy-symbols'
 import {
@@ -45,6 +49,8 @@ import {
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import {
   createSurvivalState,
+  getSurvivalEvolutionPaths,
+  getSurvivalOrbitPositions,
   replaySurvival,
   stepSurvival,
   SURVIVAL_MOVES,
@@ -52,6 +58,7 @@ import {
   SURVIVAL_SKILLS,
   SURVIVAL_UPGRADES,
   type SurvivalInput,
+  type SurvivalFeedback,
   type SurvivalMove,
   type SurvivalPoint,
   type SurvivalProof,
@@ -59,10 +66,15 @@ import {
   type SurvivalState,
   type SurvivalUpgrade,
 } from '@/utilities/research/survival'
+import {
+  SURVIVAL_EVOLUTIONS,
+  type EvolutionPattern,
+} from '@/utilities/research/survival-evolution'
 import type { DefenceType } from '@/utilities/research/tower-defence'
 import {
   DefenceAttackEffects,
   ElementArt,
+  ELEMENT_COLOURS,
   retainDefenceVisualHits,
   type DefenceVisualHit,
 } from './defence-attack-effects'
@@ -71,6 +83,7 @@ import { MazeTerrain } from './maze-terrain'
 import styles from './survival.module.css'
 import { cn } from '@/lib/utils'
 
+type VisualFeedback = SurvivalFeedback & { key: string; tick: number }
 const upgradeIcons = {
   power: Swords,
   haste: Zap,
@@ -81,6 +94,10 @@ const upgradeIcons = {
   echo: Bolt,
   guard: Shield,
   affinity: ArrowUp,
+  'evolve-a': Sparkles,
+  'evolve-b': Sparkles,
+  'mastery-focus': Sparkles,
+  'mastery-hybrid': GitMerge,
 }
 const keys: Record<string, 'up' | 'down' | 'left' | 'right'> = {
   ArrowUp: 'up',
@@ -121,6 +138,104 @@ const typeIds: Record<DefenceType, number> = {
   dragon: 16,
   dark: 17,
   fairy: 18,
+}
+/** A tiny preview of the actual attack geometry, not two identical type icons. */
+function EvolutionIcon({
+  type,
+  pattern,
+}: {
+  type: DefenceType
+  pattern: EvolutionPattern
+}) {
+  const color = ELEMENT_COLOURS[type]
+  return (
+    <svg viewBox="-52 -46 104 92" width="36" height="34" aria-hidden>
+      {pattern === 'volley' ? (
+        [-24, 0, 24].map((y, i) => (
+          <g
+            key={i}
+            transform={`translate(${i === 1 ? 10 : -10} ${y}) scale(.55)`}
+          >
+            <ElementArt type={type} />
+          </g>
+        ))
+      ) : pattern === 'orbit' ? (
+        <>
+          <circle
+            r="33"
+            fill="none"
+            stroke={color}
+            strokeWidth="4"
+            strokeDasharray="8 6"
+          />
+          {[0, 120, 240].map((a) => (
+            <g key={a} transform={`rotate(${a}) translate(31 0) scale(.45)`}>
+              <ElementArt type={type} />
+            </g>
+          ))}
+        </>
+      ) : pattern === 'trail' ? (
+        [-28, 0, 28].map((x, i) => (
+          <g
+            key={i}
+            transform={`translate(${x} ${i * 10 - 10}) scale(${0.45 + i * 0.13})`}
+            opacity={0.5 + i * 0.25}
+          >
+            <ElementArt type={type} />
+          </g>
+        ))
+      ) : pattern === 'pierce' ? (
+        <>
+          <path
+            d="M-44 0 H42"
+            stroke={color}
+            strokeWidth="15"
+            strokeLinecap="round"
+          />
+          <g transform="translate(13) scale(.82)">
+            <ElementArt type={type} />
+          </g>
+        </>
+      ) : pattern === 'ward' ? (
+        <>
+          <path
+            d="M0 -39 38 -24 30 17 0 41 -30 17 -38 -24Z"
+            fill={color}
+            opacity=".5"
+            stroke="#447a6b"
+            strokeWidth="4"
+          />
+          <g transform="scale(.65)">
+            <ElementArt type={type} />
+          </g>
+        </>
+      ) : pattern === 'execute' ? (
+        <>
+          <path
+            d="M-38 -30H-20 M-38 -30V-12 M38 30H20 M38 30V12"
+            stroke="#a83c39"
+            strokeWidth="5"
+            fill="none"
+          />
+          <ElementArt type={type} />
+        </>
+      ) : (
+        <>
+          <circle r="40" fill={color} opacity=".26" />
+          <circle
+            r="36"
+            fill="none"
+            stroke={color}
+            strokeWidth="4"
+            strokeDasharray={pattern === 'pull' ? '6 9' : '0'}
+          />
+          <g transform="scale(.85)">
+            <ElementArt type={type} />
+          </g>
+        </>
+      )}
+    </svg>
+  )
 }
 function TypeBadge({ type }: { type: DefenceType }) {
   return (
@@ -220,6 +335,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<GenericResult | null>(null)
   const [visualHits, setVisualHits] = useState<DefenceVisualHit[]>([])
+  const [visualFeedback, setVisualFeedback] = useState<VisualFeedback[]>([])
   const [localBest, setLocalBest] = useState(0)
   const best = Math.max(
     localBest,
@@ -255,6 +371,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
       setError(null)
       setResult(null)
       setVisualHits([])
+      setVisualFeedback([])
       try {
         if (force) startPromise.current = start(encounter.id, true)
         else startPromise.current ??= start(encounter.id)
@@ -414,6 +531,16 @@ export function SurvivalGame({ encounter, actions }: Props) {
           updated.tick,
         ),
       )
+      setVisualFeedback((old) =>
+        [
+          ...old.filter((f) => f.tick > updated.tick - 9),
+          ...updated.feedback.map((f, i) => ({
+            ...f,
+            key: `${updated.tick}:${i}`,
+            tick: updated.tick,
+          })),
+        ].slice(-64),
+      )
       if (updated.hp < current.hp) playSfx('bad')
       if (updated.energy > current.energy) playSfx('select')
       if (updated.kills > current.kills) playSfx('good')
@@ -570,6 +697,9 @@ export function SurvivalGame({ encounter, actions }: Props) {
     height: `${(scale * 100) / rows}%`,
   })
   const activeType = round.player.types[0]
+  const paths = getSurvivalEvolutionPaths(state, activeType)
+  const evolving = state.choices.some((c) => c.startsWith('evolve-'))
+  const mastering = state.choices.some((c) => c.startsWith('mastery-'))
   const secondaryType = state.ranks.affinity ? round.player.types[1] : undefined
   return (
     <main className={styles.main}>
@@ -627,7 +757,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
       </div>
       <section
         aria-label="Survival arena"
-        className={styles.arena}
+        className={cn(
+          styles.arena,
+          state.tick > 0 &&
+            state.invulnerableUntil === state.tick + 7 &&
+            styles.damageFlash,
+        )}
         data-survival-tick={state.tick}
         data-survival-status={state.status}
         style={
@@ -647,6 +782,235 @@ export function SurvivalGame({ encounter, actions }: Props) {
           map={terrainMap}
           floorSeed={String(round.seed)}
         />
+        {state.enemies.filter((e) => e.boss).length > 0 && (
+          <div className={styles.bossHud}>
+            {state.enemies
+              .filter((e) => e.boss)
+              .map((boss) => (
+                <div
+                  key={boss.id}
+                  className={cn(
+                    styles.bossHudItem,
+                    boss.phase === 2 && styles.bossEnraged,
+                  )}
+                >
+                  <span>
+                    Alpha {getPokemonForm(boss.formId)?.name ?? 'Pokémon'}
+                  </span>
+                  <div
+                    className={styles.bossTrack}
+                    role="progressbar"
+                    aria-label="Alpha boss health"
+                    aria-valuemin={0}
+                    aria-valuemax={boss.maxHp}
+                    aria-valuenow={Math.max(0, boss.hp)}
+                  >
+                    <i
+                      style={{
+                        width: `${Math.max(0, boss.hp / boss.maxHp) * 100}%`,
+                      }}
+                    />
+                    <b />
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+        <svg
+          className={styles.evolutionEffects}
+          aria-hidden
+          viewBox={`0 0 ${cols * 100} ${rows * 100}`}
+        >
+          {state.zones.map((zone) => (
+            <g
+              key={zone.id}
+              data-survival-zone={zone.pattern}
+              transform={`translate(${zone.x} ${zone.y})`}
+            >
+              <circle
+                r={zone.radius}
+                fill={ELEMENT_COLOURS[zone.type]}
+                opacity=".19"
+              />
+              <circle
+                r={zone.radius * 0.94}
+                fill="none"
+                stroke={ELEMENT_COLOURS[zone.type]}
+                strokeWidth="3"
+                strokeDasharray="9 8"
+                opacity=".7"
+              />
+              <g
+                opacity=".8"
+                transform={`scale(${Math.min(1.6, zone.radius / 50)})`}
+              >
+                <ElementArt type={zone.type} />
+              </g>
+            </g>
+          ))}
+          {state.pulses.map((pulse) => (
+            <g
+              key={pulse.id}
+              data-survival-pulse={pulse.pattern}
+              className={styles.evolutionPulse}
+            >
+              {pulse.target ? (
+                <line
+                  x1={pulse.x}
+                  y1={pulse.y}
+                  x2={pulse.target.x}
+                  y2={pulse.target.y}
+                  stroke={ELEMENT_COLOURS[pulse.type]}
+                  strokeWidth={pulse.radius}
+                  strokeLinecap="round"
+                  opacity=".45"
+                />
+              ) : (
+                <g transform={`translate(${pulse.x} ${pulse.y})`}>
+                  <circle
+                    r={pulse.radius}
+                    fill={ELEMENT_COLOURS[pulse.type]}
+                    opacity=".22"
+                  />
+                  <circle
+                    r={pulse.radius * 0.9}
+                    stroke={ELEMENT_COLOURS[pulse.type]}
+                    strokeWidth="6"
+                    fill="none"
+                    opacity=".8"
+                  />
+                </g>
+              )}
+            </g>
+          ))}
+          {getSurvivalOrbitPositions(state, activeType).map((p, i) => (
+            <g
+              key={i}
+              data-survival-orbit
+              transform={`translate(${p.x} ${p.y}) rotate(${state.tick * 12 + i * 100}) scale(.85)`}
+            >
+              <ElementArt type={activeType} />
+            </g>
+          ))}
+          {state.wardUntil >= state.tick && state.tick > 0 && (
+            <circle
+              cx={state.player.x}
+              cy={state.player.y}
+              r="54"
+              stroke={ELEMENT_COLOURS[activeType]}
+              strokeWidth="5"
+              fill="none"
+              opacity=".9"
+            />
+          )}
+        </svg>
+        <svg
+          className={styles.hazardLayer}
+          aria-hidden
+          viewBox={`0 0 ${cols * 100} ${rows * 100}`}
+        >
+          {state.arenaMarkers
+            .filter((marker) => marker.kind === 'hazard')
+            .map((marker) => (
+              <g
+                key={marker.id}
+                data-survival-hazard={marker.impacted ? 'impact' : 'warning'}
+                transform={`translate(${marker.x} ${marker.y})`}
+              >
+                {marker.impacted ? (
+                  <g className={styles.hazardImpact}>
+                    <circle
+                      r={marker.radius}
+                      fill={ELEMENT_COLOURS[marker.type]}
+                      opacity=".52"
+                    />
+                    <g transform="scale(2.1)">
+                      <ElementArt type={marker.type} />
+                    </g>
+                  </g>
+                ) : (
+                  <g className={styles.hazardWarning}>
+                    <circle
+                      r={marker.radius}
+                      fill="#f1743948"
+                      stroke="#d34c26"
+                      strokeWidth="7"
+                      strokeDasharray="14 10"
+                    />
+                    <circle
+                      r={marker.radius * 0.75}
+                      stroke="#ffe9ac"
+                      strokeWidth="3"
+                      fill="none"
+                      opacity=".9"
+                    />
+                    <path
+                      d="M-13 0 H13 M0 -13 V13"
+                      stroke="#fff1c4"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                )}
+              </g>
+            ))}
+        </svg>
+        {state.arenaMarkers
+          .filter((marker) => marker.kind !== 'hazard')
+          .map((marker) => {
+            const locked = marker.guardIds.some((id) =>
+              state.enemies.some((e) => e.id === id && e.hp > 0),
+            )
+            return (
+              <div
+                key={marker.id}
+                data-survival-event={marker.kind}
+                data-event-locked={locked}
+                className={cn(
+                  styles.eventMarker,
+                  marker.until - state.tick < 25 && styles.expiring,
+                  marker.kind === 'cache' && styles.cacheMarker,
+                )}
+                style={at(marker, marker.kind === 'cache' ? 1.3 : 0.95)}
+              >
+                <span className={styles.eventGlow} />
+                <Image
+                  width={64}
+                  height={64}
+                  unoptimized
+                  src={
+                    marker.kind === 'berry'
+                      ? '/sprites/items/berries/sitrus.avif'
+                      : '/games/grid-tiles/wooden-interior/floor/blockers/small.png'
+                  }
+                  alt=""
+                />
+                <span className={styles.eventBadge}>
+                  {marker.kind === 'berry' ? (
+                    <>
+                      <Heart size={12} fill="currentColor" />
+                      {marker.heal}
+                    </>
+                  ) : (
+                    <>
+                      {locked ? (
+                        <LockKeyhole size={12} />
+                      ) : (
+                        <Image
+                          width={13}
+                          height={13}
+                          src={TCG_ENERGY_SYMBOLS.Colorless}
+                          alt=""
+                          unoptimized
+                        />
+                      )}
+                      {marker.energy}
+                    </>
+                  )}
+                </span>
+              </div>
+            )
+          })}
         {state.drops.map((drop) => (
           <div
             key={drop.id}
@@ -673,6 +1037,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
             className={cn(
               styles.actor,
               e.boss && styles.boss,
+              e.phase === 2 && styles.enraged,
               e.hitTick === state.tick && styles.hit,
               e.windupUntil > state.tick && styles.windup,
             )}
@@ -756,6 +1121,95 @@ export function SurvivalGame({ encounter, actions }: Props) {
             <span style={{ width: `${(state.hp / state.maxHp) * 100}%` }} />
           </div>
         </div>
+        <svg
+          className={styles.feedbackPlane}
+          viewBox={`0 0 ${cols * 100} ${rows * 100}`}
+          aria-hidden
+        >
+          {visualFeedback.map((f) => {
+            const color = ELEMENT_COLOURS[f.type]
+            if (f.kind === 'defeat' || f.kind === 'evolve')
+              return (
+                <g
+                  key={f.key}
+                  data-survival-feedback={f.kind}
+                  transform={`translate(${f.x} ${f.y})`}
+                >
+                  <g
+                    className={styles.burst}
+                    transform={`scale(${f.boss ? 2 : f.kind === 'evolve' ? 1.8 : 1})`}
+                  >
+                    <circle
+                      r={f.boss ? 34 : 24}
+                      stroke={color}
+                      strokeWidth="4"
+                      fill="none"
+                      className={styles.burstRing}
+                    />
+                    {Array.from({ length: f.boss ? 9 : 6 }, (_, i) => (
+                      <g
+                        key={i}
+                        transform={`rotate(${(i * 360) / (f.boss ? 9 : 6)})`}
+                      >
+                        <path
+                          d="M10 0 L16 -4 L21 0 L16 4Z"
+                          fill={color}
+                          stroke="#fff7dc"
+                          strokeWidth="1.2"
+                          className={styles.burstParticle}
+                        />
+                      </g>
+                    ))}
+                  </g>
+                </g>
+              )
+            const to = f.to ?? f
+            const distance = Math.hypot(to.x - f.x, to.y - f.y)
+            const angle = (Math.atan2(to.y - f.y, to.x - f.x) * 180) / Math.PI
+            return (
+              <g key={f.key} data-survival-feedback={f.kind}>
+                <g transform={`translate(${f.x} ${f.y}) rotate(${angle})`}>
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2={distance}
+                    y2="0"
+                    stroke={f.kind === 'heal' ? '#e6ffd1' : '#fff5b0'}
+                    strokeWidth="3"
+                    className={styles.pickupTrail}
+                  />
+                  <g
+                    className={styles.pickupFlight}
+                    style={
+                      { '--pickup-distance': `${distance}px` } as CSSProperties
+                    }
+                  >
+                    <circle
+                      r="7"
+                      fill={f.kind === 'heal' ? '#a9f97b' : '#fff3a1'}
+                      stroke="white"
+                      strokeWidth="2"
+                    />
+                  </g>
+                </g>
+                <g transform={`translate(${to.x} ${to.y - 32})`}>
+                  <text
+                    className={styles.pickupText}
+                    fill={f.kind === 'heal' ? '#b9ffa1' : '#fff3a1'}
+                    stroke="#273330"
+                    strokeWidth="2.5"
+                    fontSize="23"
+                    fontWeight="800"
+                    paintOrder="stroke"
+                    textAnchor="middle"
+                  >
+                    +${f.amount}
+                  </text>
+                </g>
+              </g>
+            )
+          })}
+        </svg>
         <DefenceAttackEffects hits={visualHits} size={cols} rows={rows} />
         {state.status === 'playing' && !running && !busy && !error && (
           <div className={styles.ready}>
@@ -784,11 +1238,25 @@ export function SurvivalGame({ encounter, actions }: Props) {
                   src={TCG_ENERGY_SYMBOLS.Colorless}
                   alt=""
                 />{' '}
-                Level {state.level + 1}
+                {evolving
+                  ? 'Attack evolution'
+                  : mastering
+                    ? 'Attack mastery'
+                    : `Level ${state.level + 1}`}
               </div>
               {state.choices.map((choice) => {
                 const Icon = upgradeIcons[choice],
                   upgrade = SURVIVAL_UPGRADES[choice]
+                const special =
+                  choice === 'evolve-a'
+                    ? SURVIVAL_EVOLUTIONS[activeType][0]
+                    : choice === 'evolve-b'
+                      ? SURVIVAL_EVOLUTIONS[activeType][1]
+                      : undefined
+                const other =
+                  SURVIVAL_EVOLUTIONS[activeType][
+                    state.ranks['evolve-a'] ? 1 : 0
+                  ]
                 return (
                   <button
                     key={choice}
@@ -798,19 +1266,33 @@ export function SurvivalGame({ encounter, actions }: Props) {
                     data-upgrade={choice}
                   >
                     <span className={styles.upgradeIcon}>
-                      <Icon size={23} />
+                      {special ? (
+                        <EvolutionIcon
+                          type={activeType}
+                          pattern={special.pattern}
+                        />
+                      ) : (
+                        <Icon size={23} />
+                      )}
                     </span>
                     <span>
-                      <strong>{upgrade.name}</strong>
+                      <strong>{special?.name ?? upgrade.name}</strong>
                       <small>
                         {choice === 'affinity' && round.player.types[1]
                           ? SURVIVAL_SKILLS[round.player.types[1]]
-                          : upgrade.description}
+                          : (special?.description ??
+                            (choice === 'mastery-hybrid'
+                              ? `Also unlock ${other.name}`
+                              : choice === 'mastery-focus'
+                                ? `Strengthen ${paths[0]?.name ?? 'your attack'}`
+                                : upgrade.description))}
                       </small>
                     </span>
-                    <span className={styles.rank}>
-                      {state.ranks[choice] + 1}/{upgrade.max}
-                    </span>
+                    {!evolving && !mastering && (
+                      <span className={styles.rank}>
+                        {state.ranks[choice] + 1}/{upgrade.max}
+                      </span>
+                    )}
                   </button>
                 )
               })}
@@ -821,6 +1303,11 @@ export function SurvivalGame({ encounter, actions }: Props) {
       <div className={styles.controlArea}>
         <div className={styles.playerInfo}>
           <strong>{round.player.name}</strong>
+          {paths.length > 0 && (
+            <span className={styles.evolutionName} data-survival-evolution>
+              {paths.map((p) => p.name).join(' + ')}
+            </span>
+          )}
           <div className={styles.skillRow}>
             <TypeBadge type={activeType} />
             {secondaryType && <TypeBadge type={secondaryType} />}

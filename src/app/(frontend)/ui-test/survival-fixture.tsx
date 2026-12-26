@@ -11,18 +11,33 @@ import {
 } from '@/utilities/research/survival'
 import type { RequirementData } from '@/utilities/requirements'
 
-export function SurvivalFixture({ quick = false }: { quick?: boolean }) {
+export function SurvivalFixture({
+  quick = false,
+  evolution = false,
+}: {
+  quick?: boolean
+  evolution?: boolean
+}) {
   const encounter = useMemo(
     () =>
-      quick
+      quick || evolution
         ? {
             ...survivalGames[0],
-            id: 'survival-quick-fixture',
+            id: evolution
+              ? 'survival-evolution-fixture'
+              : 'survival-quick-fixture',
             settings: {
               timeLimit: 12,
               survival: {
                 ...survivalGames[0].settings.survival,
-                startingEnergy: 4,
+                startingEnergy: evolution ? 10 : 4,
+                evolutionLevels: evolution
+                  ? { branch: 2, mastery: 3 }
+                  : undefined,
+                arenaEvents: [],
+                ...(evolution
+                  ? { useCompanion: false, fallbackFormId: '1' }
+                  : {}),
                 requireBossDefeat: false,
                 enemyGroups: [
                   {
@@ -41,7 +56,7 @@ export function SurvivalFixture({ quick = false }: { quick?: boolean }) {
             },
           }
         : survivalGames[0],
-    [quick],
+    [quick, evolution],
   )
   const [result, setResult] = useState('')
   const actions = useMemo(() => {

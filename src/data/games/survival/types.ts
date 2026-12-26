@@ -16,8 +16,15 @@ export interface SurvivalEnemyGroup {
   energy: number
   behavior: SurvivalEnemyBehavior
   boss?: boolean
+  /** Boss-only phase-changing attack pattern. */
+  bossPattern?: 'rockfall' | 'shockwave'
   heal?: number
 }
+
+export type SurvivalArenaEvent =
+  | { kind: 'berry'; start: number; durationTicks: number; heal: number }
+  | { kind: 'cache'; start: number; durationTicks: number; energy: number; guard: { formId: string; count: number; hp: number; speed: number; damage: number } }
+  | { kind: 'hazard'; start: number; warningTicks: number; radius: number; damage: number; type: 'rock' | 'ground' | 'fire' | 'electric' | 'ice' }
 
 export interface SurvivalSettings {
   tilePaletteId: GridTilePaletteId
@@ -34,6 +41,10 @@ export interface SurvivalSettings {
   energyPerLevel: number
   energyLevelGrowth: number
   maxEnemies: number
+  /** Optional levels at which the primary attack branches and gains mastery. */
+  evolutionLevels?: { branch: number; mastery: number }
+  /** Optional seeded, non-persistent arena pickups and hazards. */
+  arenaEvents?: SurvivalArenaEvent[]
 }
 
 export interface SurvivalGameConfig extends BaseGameConfig {
