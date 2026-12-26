@@ -45,6 +45,22 @@ type Pattern =
   | 'sweep'
   | 'orbit'
   | 'spiral'
+  | 'safe-zone'
+
+/** Optional V4 mechanic accompanying an otherwise telegraphed attack. */
+export type SurvivalBossSpecial =
+  | {
+      kind: 'reinforce'
+      formId: string
+      count: number
+      hpScale: number
+      speed: number
+      damageScale: number
+      behavior: 'chase' | 'ranged' | 'support' | 'roll'
+    }
+  | { kind: 'shield'; fraction: number }
+  | { kind: 'weak-point'; durationTicks: number; damageMultiplier: number }
+
 type Attack = {
   name: string
   pattern: Pattern
@@ -54,6 +70,7 @@ type Attack = {
   damageScale: number
   count: number
   type?: DefenceType
+  special?: SurvivalBossSpecial
 }
 interface BossProfile {
   formId: string
@@ -72,6 +89,7 @@ const attack = (
   damageScale = 1,
   count = 1,
   type?: DefenceType,
+  special?: SurvivalBossSpecial,
 ): Attack => ({
   name,
   pattern,
@@ -81,6 +99,36 @@ const attack = (
   damageScale,
   count,
   type,
+  ...(special ? { special } : {}),
+})
+
+const reinforce = (
+  formId: string,
+  count: number,
+  speed: number,
+  behavior: 'chase' | 'ranged' | 'support' | 'roll' = 'chase',
+  hpScale = 0.09,
+  damageScale = 0.45,
+): SurvivalBossSpecial => ({
+  kind: 'reinforce',
+  formId,
+  count,
+  speed,
+  behavior,
+  hpScale,
+  damageScale,
+})
+const shield = (fraction: number): SurvivalBossSpecial => ({
+  kind: 'shield',
+  fraction,
+})
+const weak = (
+  durationTicks: number,
+  damageMultiplier: number,
+): SurvivalBossSpecial => ({
+  kind: 'weak-point',
+  durationTicks,
+  damageMultiplier,
 })
 
 /**
@@ -89,7 +137,7 @@ const attack = (
  * The attack type is independent of the boss' native contact damage.
  * Radius and cadence stay bounded as the Endless stat curve increases.
  */
-export const SURVIVAL_BOSSES = {
+const SURVIVAL_LEGACY_BOSSES = {
   onix: {
     formId: '95',
     name: 'Onix',
@@ -464,8 +512,717 @@ export const SURVIVAL_BOSSES = {
   },
 } as const satisfies Record<string, BossProfile>
 
+/** V4-only species have distinct attack scripts, with bounded summon,
+ * shield and weak-point opportunities. Legacy IDs and seeded pools are frozen.
+ */
+const SURVIVAL_NEW_BOSSES = {
+  arbok: {
+    formId: '24',
+    name: 'Arbok',
+    type: 'poison',
+    behavior: 'charge',
+    phase1: [
+      attack('Glare', 'pincer', 43, 12, 34, 1.05, 2),
+      attack('Poison Fang', 'trail', 83, 11, 30, 1.15, 3),
+    ],
+    phase2: [
+      attack(
+        'Shed Skin',
+        'stomp',
+        152,
+        13,
+        37,
+        1.1,
+        1,
+        undefined,
+        shield(0.12),
+      ),
+      attack('Venom Drench', 'safe-zone', 135, 16, 39, 1.25),
+      attack('Gunk Shot', 'scatter', 98, 11, 32, 1.15, 4),
+    ],
+  },
+  vileplume: {
+    formId: '45',
+    name: 'Vileplume',
+    type: 'grass',
+    behavior: 'chase',
+    phase1: [
+      attack('Sleep Powder', 'ring', 227, 14, 35, 1.05),
+      attack(
+        'Sporelings',
+        'orbit',
+        64,
+        13,
+        39,
+        0.9,
+        3,
+        undefined,
+        reinforce('43', 2, 18),
+      ),
+    ],
+    phase2: [
+      attack('Petal Blizzard', 'spiral', 90, 12, 33, 1.15, 5),
+      attack(
+        'Solar Beam',
+        'beam',
+        84,
+        16,
+        39,
+        1.4,
+        1,
+        undefined,
+        weak(24, 1.5),
+      ),
+      attack('Poison Powder', 'safe-zone', 140, 17, 42, 1.2, 1, 'poison'),
+    ],
+  },
+  primeape: {
+    formId: '57',
+    name: 'Primeape',
+    type: 'fighting',
+    behavior: 'charge',
+    phase1: [
+      attack('Karate Chop', 'cross', 47, 11, 30, 1.1, 2),
+      attack('Thrash', 'trail', 74, 10, 29, 1.15, 4, 'normal'),
+    ],
+    phase2: [
+      attack('Rage Fist', 'beam', 76, 13, 35, 1.35, 1, 'ghost'),
+      attack(
+        'Close Combat',
+        'stomp',
+        227,
+        14,
+        39,
+        1.3,
+        1,
+        undefined,
+        weak(23, 1.55),
+      ),
+      attack('Final Gambit', 'target', 142, 13, 29, 1.4, 1),
+    ],
+  },
+  poliwrath: {
+    formId: '62',
+    name: 'Poliwrath',
+    type: 'fighting',
+    behavior: 'charge',
+    phase1: [
+      attack('Submission', 'pincer', 52, 11, 32, 1.2, 2),
+      attack('Bubble Beam', 'fan', 36, 13, 35, 1.0, 3, 'water'),
+    ],
+    phase2: [
+      attack('Surging Strikes', 'trail', 89, 11, 36, 1.15, 5, 'water'),
+      attack('Circle Throw', 'ring', 254, 13, 33, 1.3),
+      attack(
+        'Focus Punch',
+        'target',
+        164,
+        17,
+        40,
+        1.5,
+        1,
+        undefined,
+        weak(22, 1.5),
+      ),
+    ],
+  },
+  tentacruel: {
+    formId: '73',
+    name: 'Tentacruel',
+    type: 'water',
+    behavior: 'ranged',
+    phase1: [
+      attack('Tentacle Lash', 'fan', 44, 12, 35, 1.0, 4),
+      attack(
+        'Schooling',
+        'scatter',
+        70,
+        13,
+        37,
+        0.9,
+        2,
+        undefined,
+        reinforce('72', 2, 15, 'ranged'),
+      ),
+    ],
+    phase2: [
+      attack('Acid Spray', 'sweep', 62, 12, 36, 1.15, 4, 'poison'),
+      attack('Toxic Tide', 'safe-zone', 129, 16, 42, 1.25, 1, 'poison'),
+      attack('Hydro Pump', 'beam', 78, 14, 34, 1.35),
+    ],
+  },
+  golem: {
+    formId: '76',
+    name: 'Golem',
+    type: 'rock',
+    behavior: 'roll',
+    phase1: [
+      attack(
+        'Boulder Shield',
+        'stomp',
+        195,
+        15,
+        40,
+        1.1,
+        1,
+        undefined,
+        shield(0.14),
+      ),
+      attack('Rock Throw', 'scatter', 94, 12, 32, 1.15, 3),
+    ],
+    phase2: [
+      attack('Rollout', 'trail', 114, 12, 35, 1.2, 4),
+      attack('Magnitude', 'safe-zone', 138, 17, 44, 1.3, 1, 'ground'),
+      attack(
+        'Explosion',
+        'stomp',
+        264,
+        17,
+        41,
+        1.45,
+        1,
+        'normal',
+        weak(23, 1.6),
+      ),
+    ],
+  },
+  magneton: {
+    formId: '82',
+    name: 'Magneton',
+    type: 'electric',
+    behavior: 'ranged',
+    phase1: [
+      attack('Magnetic Barrage', 'sweep', 38, 11, 33, 1.05, 3),
+      attack(
+        'Magnet Pull',
+        'ring',
+        212,
+        13,
+        38,
+        1.1,
+        1,
+        'steel',
+        reinforce('81', 2, 14, 'ranged'),
+      ),
+    ],
+    phase2: [
+      attack('Electric Lattice', 'cross', 55, 12, 31, 1.2, 2),
+      attack(
+        'Lock-On',
+        'pincer',
+        48,
+        14,
+        39,
+        1.35,
+        2,
+        undefined,
+        weak(23, 1.5),
+      ),
+      attack('Power Surge', 'safe-zone', 126, 16, 41, 1.3),
+    ],
+  },
+  muk: {
+    formId: '89',
+    name: 'Muk',
+    type: 'poison',
+    behavior: 'chase',
+    phase1: [
+      attack(
+        'Acid Armor',
+        'stomp',
+        160,
+        13,
+        39,
+        1.05,
+        1,
+        undefined,
+        shield(0.13),
+      ),
+      attack('Sludge Bomb', 'scatter', 108, 13, 36, 1.15, 4),
+    ],
+    phase2: [
+      attack('Poison Gas', 'safe-zone', 142, 17, 43, 1.2),
+      attack('Sludge Trail', 'trail', 102, 11, 35, 1.15, 5),
+      attack('Gunk Eruption', 'ring', 278, 14, 36, 1.25),
+    ],
+  },
+  hypno: {
+    formId: '97',
+    name: 'Hypno',
+    type: 'psychic',
+    behavior: 'ranged',
+    phase1: [
+      attack('Hypnosis', 'ring', 222, 13, 34, 1.05),
+      attack(
+        'Dream Eater',
+        'target',
+        139,
+        14,
+        39,
+        1.15,
+        1,
+        undefined,
+        reinforce('96', 2, 13, 'support'),
+      ),
+    ],
+    phase2: [
+      attack('Night Terrors', 'spiral', 91, 11, 33, 1.15, 5, 'ghost'),
+      attack('Pendulum Sweep', 'sweep', 52, 12, 35, 1.25, 4),
+      attack('Dreamscape', 'safe-zone', 138, 18, 44, 1.3),
+    ],
+  },
+  kingler: {
+    formId: '99',
+    name: 'Kingler',
+    type: 'water',
+    behavior: 'charge',
+    phase1: [
+      attack('Vice Grip', 'pincer', 63, 12, 33, 1.15, 2, 'normal'),
+      attack('Bubble', 'orbit', 70, 12, 34, 1.0, 4),
+    ],
+    phase2: [
+      attack('Crabhammer', 'target', 154, 14, 35, 1.3),
+      attack(
+        'Shell Smash',
+        'stomp',
+        219,
+        15,
+        42,
+        1.4,
+        1,
+        'normal',
+        weak(24, 1.6),
+      ),
+      attack('Razor Tide', 'sweep', 59, 12, 34, 1.15, 4),
+    ],
+  },
+  marowak: {
+    formId: '105',
+    name: 'Marowak',
+    type: 'ground',
+    behavior: 'charge',
+    phase1: [
+      attack('Bonemerang', 'pincer', 46, 12, 33, 1.1, 2),
+      attack('Bone Club', 'target', 122, 11, 32, 1.2),
+    ],
+    phase2: [
+      attack('Bone Rush', 'trail', 82, 11, 34, 1.15, 5),
+      attack(
+        'Stomping Tantrum',
+        'stomp',
+        219,
+        15,
+        39,
+        1.35,
+        1,
+        undefined,
+        weak(21, 1.5),
+      ),
+      attack('Bone Barricade', 'cross', 56, 12, 31, 1.2, 2),
+    ],
+  },
+  rhydon: {
+    formId: '112',
+    name: 'Rhydon',
+    type: 'ground',
+    behavior: 'charge',
+    phase1: [
+      attack('Horn Drill', 'beam', 69, 13, 35, 1.25, 1, 'normal'),
+      attack(
+        'Rock Polish',
+        'stomp',
+        185,
+        13,
+        39,
+        1.05,
+        1,
+        'rock',
+        shield(0.14),
+      ),
+    ],
+    phase2: [
+      attack('Megahorn', 'fan', 50, 12, 34, 1.25, 3, 'bug'),
+      attack('Earthquake', 'safe-zone', 131, 17, 44, 1.35),
+      attack('Stone Edge', 'trail', 114, 13, 38, 1.3, 4, 'rock'),
+    ],
+  },
+  starmie: {
+    formId: '121',
+    name: 'Starmie',
+    type: 'psychic',
+    behavior: 'ranged',
+    phase1: [
+      attack('Swift', 'orbit', 68, 12, 36, 1.1, 5, 'normal'),
+      attack(
+        'Light Screen',
+        'cross',
+        40,
+        12,
+        40,
+        1.0,
+        2,
+        undefined,
+        shield(0.11),
+      ),
+    ],
+    phase2: [
+      attack('Power Gem', 'fan', 39, 12, 34, 1.2, 4, 'rock'),
+      attack('Psyshock', 'spiral', 85, 11, 34, 1.2, 5),
+      attack(
+        'Core Flare',
+        'target',
+        151,
+        15,
+        40,
+        1.35,
+        1,
+        undefined,
+        weak(24, 1.6),
+      ),
+    ],
+  },
+  aerodactyl: {
+    formId: '142',
+    name: 'Aerodactyl',
+    type: 'flying',
+    behavior: 'charge',
+    phase1: [
+      attack('Ancient Power', 'scatter', 85, 12, 36, 1.1, 4, 'rock'),
+      attack('Sky Attack', 'beam', 65, 13, 34, 1.2),
+    ],
+    phase2: [
+      attack('Wing Barrage', 'fan', 43, 11, 33, 1.2, 4),
+      attack('Rock Slide', 'sweep', 59, 13, 36, 1.15, 4, 'rock'),
+      attack('Roost', 'stomp', 196, 13, 40, 1.05, 1, undefined, weak(24, 1.5)),
+    ],
+  },
+  meganium: {
+    formId: '154',
+    name: 'Meganium',
+    type: 'grass',
+    behavior: 'support',
+    phase1: [
+      attack(
+        'Aromatherapy',
+        'ring',
+        220,
+        13,
+        38,
+        1.0,
+        1,
+        undefined,
+        reinforce('152', 2, 17, 'support'),
+      ),
+      attack('Razor Leaf', 'fan', 36, 11, 32, 1.1, 4),
+    ],
+    phase2: [
+      attack('Petal Dance', 'orbit', 92, 12, 36, 1.2, 5),
+      attack('Reflect', 'cross', 51, 13, 40, 1.0, 2, 'psychic', shield(0.12)),
+      attack('Frenzy Plant', 'safe-zone', 143, 18, 44, 1.3),
+    ],
+  },
+  typhlosion: {
+    formId: '157',
+    name: 'Typhlosion',
+    type: 'fire',
+    behavior: 'charge',
+    phase1: [
+      attack('Flame Charge', 'trail', 91, 11, 33, 1.15, 4),
+      attack('Flame Wheel', 'ring', 226, 12, 35, 1.15),
+    ],
+    phase2: [
+      attack('Eruption', 'safe-zone', 124, 18, 44, 1.4),
+      attack(
+        'Blast Burn',
+        'stomp',
+        263,
+        16,
+        42,
+        1.45,
+        1,
+        undefined,
+        weak(24, 1.65),
+      ),
+      attack('Lava Plume', 'scatter', 114, 12, 36, 1.25, 5),
+    ],
+  },
+  feraligatr: {
+    formId: '160',
+    name: 'Feraligatr',
+    type: 'water',
+    behavior: 'charge',
+    phase1: [
+      attack('Crunch', 'stomp', 184, 13, 34, 1.15, 1, 'dark'),
+      attack('Ice Fang', 'pincer', 48, 11, 32, 1.1, 2, 'ice'),
+    ],
+    phase2: [
+      attack('Aqua Jet', 'trail', 84, 11, 34, 1.2, 5),
+      attack(
+        'Hydro Cannon',
+        'beam',
+        96,
+        16,
+        42,
+        1.45,
+        1,
+        undefined,
+        weak(23, 1.6),
+      ),
+      attack('Tsunami', 'safe-zone', 134, 17, 43, 1.3),
+    ],
+  },
+  sudowoodo: {
+    formId: '185',
+    name: 'Sudowoodo',
+    type: 'rock',
+    behavior: 'chase',
+    phase1: [
+      attack('Mimic', 'cross', 44, 12, 35, 1.1, 2, 'normal'),
+      attack('Block', 'stomp', 166, 13, 40, 1.0, 1, undefined, shield(0.16)),
+    ],
+    phase2: [
+      attack(
+        'Wood Hammer',
+        'target',
+        163,
+        14,
+        39,
+        1.35,
+        1,
+        'grass',
+        weak(20, 1.5),
+      ),
+      attack('Stone Edge', 'fan', 49, 13, 35, 1.2, 4),
+      attack('Rock Tomb', 'orbit', 103, 12, 36, 1.2, 5),
+    ],
+  },
+  politoed: {
+    formId: '186',
+    name: 'Politoed',
+    type: 'water',
+    behavior: 'ranged',
+    phase1: [
+      attack(
+        'Rain Dance',
+        'scatter',
+        82,
+        13,
+        38,
+        1.0,
+        3,
+        undefined,
+        reinforce('60', 3, 19),
+      ),
+      attack('Hyper Voice', 'ring', 225, 12, 34, 1.15, 1, 'normal'),
+    ],
+    phase2: [
+      attack('Perish Song', 'safe-zone', 140, 18, 44, 1.3, 1, 'normal'),
+      attack('Hydro Pump', 'fan', 56, 13, 35, 1.25, 3),
+      attack('Rain Crescendo', 'spiral', 98, 12, 37, 1.15, 5),
+    ],
+  },
+  espeon: {
+    formId: '196',
+    name: 'Espeon',
+    type: 'psychic',
+    behavior: 'phase',
+    phase1: [
+      attack('Psybeam', 'beam', 47, 12, 32, 1.1),
+      attack(
+        'Morning Sun',
+        'orbit',
+        75,
+        13,
+        39,
+        1.05,
+        4,
+        undefined,
+        shield(0.1),
+      ),
+    ],
+    phase2: [
+      attack('Future Sight', 'scatter', 123, 16, 41, 1.35, 5),
+      attack('Stored Power', 'cross', 67, 13, 35, 1.3, 2),
+      attack(
+        'Psychic Focus',
+        'safe-zone',
+        139,
+        18,
+        43,
+        1.25,
+        1,
+        undefined,
+        weak(23, 1.5),
+      ),
+    ],
+  },
+  umbreon: {
+    formId: '197',
+    name: 'Umbreon',
+    type: 'dark',
+    behavior: 'phase',
+    phase1: [
+      attack(
+        'Moonlight',
+        'ring',
+        237,
+        14,
+        40,
+        1.05,
+        1,
+        undefined,
+        shield(0.14),
+      ),
+      attack('Feint Attack', 'pincer', 38, 11, 31, 1.15, 2),
+    ],
+    phase2: [
+      attack('Snarl', 'fan', 49, 12, 34, 1.25, 4),
+      attack('Nightfall', 'safe-zone', 132, 17, 42, 1.3),
+      attack(
+        'Foul Play',
+        'target',
+        145,
+        14,
+        38,
+        1.35,
+        1,
+        undefined,
+        weak(20, 1.5),
+      ),
+    ],
+  },
+  scizor: {
+    formId: '212',
+    name: 'Scizor',
+    type: 'steel',
+    behavior: 'charge',
+    phase1: [
+      attack('Bullet Punch', 'beam', 38, 10, 29, 1.1),
+      attack(
+        'Iron Defense',
+        'cross',
+        36,
+        12,
+        40,
+        1.0,
+        2,
+        undefined,
+        shield(0.13),
+      ),
+    ],
+    phase2: [
+      attack('Metal Claw', 'pincer', 51, 11, 30, 1.25, 2),
+      attack('X-Scissor', 'cross', 59, 12, 32, 1.25, 2, 'bug'),
+      attack('Steel Barrage', 'sweep', 53, 12, 35, 1.2, 4),
+    ],
+  },
+  houndoom: {
+    formId: '229',
+    name: 'Houndoom',
+    type: 'dark',
+    behavior: 'charge',
+    phase1: [
+      attack(
+        'Howl',
+        'ring',
+        196,
+        12,
+        36,
+        1.05,
+        1,
+        undefined,
+        reinforce('228', 2, 21),
+      ),
+      attack('Fire Fang', 'pincer', 42, 11, 32, 1.15, 2, 'fire'),
+    ],
+    phase2: [
+      attack('Dark Pulse', 'cross', 54, 11, 32, 1.25, 2),
+      attack('Inferno', 'spiral', 103, 12, 36, 1.3, 5, 'fire'),
+      attack('Hellfire', 'safe-zone', 130, 17, 43, 1.35, 1, 'fire'),
+    ],
+  },
+  kingdra: {
+    formId: '230',
+    name: 'Kingdra',
+    type: 'dragon',
+    behavior: 'ranged',
+    phase1: [
+      attack('Whirlpool', 'ring', 225, 13, 36, 1.15, 1, 'water'),
+      attack('Dragon Breath', 'fan', 41, 12, 34, 1.15, 3),
+    ],
+    phase2: [
+      attack('Dragon Pulse', 'cross', 56, 12, 33, 1.25, 2),
+      attack(
+        'Hydro Vortex',
+        'orbit',
+        105,
+        13,
+        38,
+        1.2,
+        5,
+        'water',
+        reinforce('116', 2, 15, 'ranged'),
+      ),
+      attack(
+        'Draco Meteor',
+        'safe-zone',
+        135,
+        17,
+        44,
+        1.4,
+        1,
+        undefined,
+        weak(23, 1.5),
+      ),
+    ],
+  },
+  miltank: {
+    formId: '241',
+    name: 'Miltank',
+    type: 'normal',
+    behavior: 'roll',
+    phase1: [
+      attack('Stomp', 'stomp', 197, 13, 35, 1.15),
+      attack(
+        'Defense Curl',
+        'ring',
+        185,
+        13,
+        40,
+        1.0,
+        1,
+        undefined,
+        shield(0.12),
+      ),
+    ],
+    phase2: [
+      attack('Rollout', 'trail', 102, 11, 36, 1.2, 5, 'rock'),
+      attack(
+        'Body Slam',
+        'target',
+        165,
+        15,
+        39,
+        1.3,
+        1,
+        undefined,
+        weak(23, 1.55),
+      ),
+      attack('Stampede', 'sweep', 75, 14, 39, 1.25, 3),
+    ],
+  },
+} as const satisfies Record<string, BossProfile>
+
+export const SURVIVAL_BOSSES = {
+  ...SURVIVAL_LEGACY_BOSSES,
+  ...SURVIVAL_NEW_BOSSES,
+} as const
 export type SurvivalBossId = keyof typeof SURVIVAL_BOSSES
 export const SURVIVAL_BOSS_IDS = Object.keys(
+  SURVIVAL_LEGACY_BOSSES,
+) as SurvivalBossId[]
+/** All 50, opt-in V4. The legacy 25-ID pool must never change order or membership. */
+export const SURVIVAL_V4_BOSS_IDS = Object.keys(
   SURVIVAL_BOSSES,
 ) as SurvivalBossId[]
 
@@ -514,11 +1271,16 @@ export function isInsideSurvivalHazard(
 export function planSurvivalBossAttack(
   id: SurvivalBossId,
   context: SurvivalBossContext,
-): { hazards: BossHazardPlan[]; intervalTicks: number; name: string } {
+): {
+  hazards: BossHazardPlan[]
+  intervalTicks: number
+  name: string
+  special?: SurvivalBossSpecial
+} {
   const profile = SURVIVAL_BOSSES[id]
   const sequence = context.phase === 2 ? profile.phase2 : profile.phase1
   const index = Math.max(0, Math.floor(context.attackIndex))
-  const a = sequence[index % sequence.length]
+  const a: Attack = sequence[index % sequence.length]
   const { boss, player, width, height } = context
   let seed =
     (context.seed ^ Math.imul(index + 1, 2654435761) ^ context.phase) >>> 0
@@ -580,6 +1342,18 @@ export function planSurvivalBossAttack(
   const count = Math.min(5, Math.max(1, a.count))
 
   switch (a.pattern) {
+    case 'safe-zone': {
+      // The target's snapshot is intentionally the safe disk's centre.
+      // There is always a reachable position even beside authored walls:
+      // stay near your current position, dodging incoming mobs in this disk.
+      // A radius extending beyond the arena's farthest corner makes the
+      // rendered ring genuine arena-wide damage outside the safe space.
+      const safe = Math.min(radius, Math.round(smallerSide * 0.21))
+      add(player, 'ring', 0, { innerRadius: safe })
+      hazards[hazards.length - 1].radius =
+        Math.ceil(Math.hypot(width, height)) + 1
+      break
+    }
     case 'target':
       add(player)
       break
@@ -715,5 +1489,6 @@ export function planSurvivalBossAttack(
     hazards,
     name: a.name,
     intervalTicks: Math.max(a.interval, finalImpact + 4),
+    ...(a.special ? { special: a.special } : {}),
   }
 }

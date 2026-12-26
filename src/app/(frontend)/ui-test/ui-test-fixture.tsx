@@ -24,7 +24,7 @@ import { SyncFixture } from './sync-fixture'
 import { SnakeFixture } from './snake-fixture'
 import { DefenceFixture, DefenceEffectsFixture } from './defence-fixture'
 import { MazeFixture } from './maze-fixture'
-import { SurvivalFixture } from './survival-fixture'
+import { SurvivalFixture, type SurvivalV4FixtureMode } from './survival-fixture'
 import { CircuitFixture } from './circuit-fixture'
 import { DefenceEntryFixture } from './defence-entry-fixture'
 import { SideScrollerGameFixture } from './side-scroller-game-fixture'
@@ -54,6 +54,7 @@ export function UiTestFixture() {
   const [snake, setSnake] = useState(false)
   const [defence,setDefence]=useState(false)
   const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity' | 'v3' | 'v3-quick' | 'v3-geometry' | 'v3-endless' | 'v3-build' | 'v3-stress' | 'v3-stress-pickups'>(false)
+  const [survivalV4, setSurvivalV4] = useState<SurvivalV4FixtureMode>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
@@ -106,6 +107,7 @@ export function UiTestFixture() {
     )
   }
   if (defenceEffects) return <DefenceEffectsFixture />
+  if (survivalV4) return <SurvivalFixture v4={survivalV4}/>
   if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'} v3={survival === 'v3' ? 'full' : survival === 'v3-quick' ? 'quick' : survival === 'v3-geometry' ? 'geometry' : survival === 'v3-endless' ? 'endless' : survival === 'v3-build' ? 'build' : survival === 'v3-stress' ? 'stress' : survival === 'v3-stress-pickups' ? 'stress-pickups' : false}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
@@ -136,6 +138,13 @@ export function UiTestFixture() {
       <Button onClick={() => setSurvival('v3-build')}>Test Survival V3 Build</Button>
       <Button onClick={() => setSurvival('v3-stress')}>Test Survival V3 Stress</Button>
       <Button onClick={() => setSurvival('v3-stress-pickups')}>Test Survival V3 Stress Pickups</Button>
+      <Button onClick={() => setSurvivalV4('full')}>Test Pokémon Survival V4</Button>
+      <Button onClick={() => setSurvivalV4('endless')}>Test Pokémon Survival V4 Endless</Button>
+      <Button onClick={() => setSurvivalV4('hunt')}>Test Survival V4 Hunt</Button>
+      <Button onClick={() => setSurvivalV4('containment')}>Test Survival V4 Containment</Button>
+      <Button onClick={() => setSurvivalV4('defend')}>Test Survival V4 Defend</Button>
+      <Button onClick={() => setSurvivalV4('build')}>Test Survival V4 Build</Button>
+      <Button onClick={() => setSurvivalV4('shadow-stress')}>Test Survival V4 Shadow Stress</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>

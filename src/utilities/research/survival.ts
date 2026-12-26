@@ -21,6 +21,7 @@ import {
 } from './survival-evolution'
 import {
   SURVIVAL_BOSSES,
+  SURVIVAL_BOSS_IDS,
   planSurvivalBossAttack,
   isInsideSurvivalHazard,
   type SurvivalBossId,
@@ -32,6 +33,29 @@ import {
   draftSurvivalV3Upgrades,
   getV3UpgradeStats,
 } from './survival-upgrades'
+import {
+  V4_UPGRADES,
+  draftSurvivalV4Upgrades,
+  getSurvivalAuxiliaryCasts,
+  getSurvivalV4Perks,
+  getV4SplitHits,
+  getV4ChainBurstHits,
+} from './survival-v4-builds'
+import { getSurvivalSelectedPaths } from './survival-evolution'
+import {
+  validateSurvivalArena,
+  survivalPlayerStart,
+  moveSurvivalArenaPoint,
+  routeSurvivalArenaTarget,
+  survivalArenaLineClear,
+  nearestSurvivalArenaPoint,
+  createSurvivalObjective,
+  survivalEnemyTarget,
+  damageSurvivalObjective,
+  recordSurvivalObjectiveBossKill,
+  stepSurvivalObjective,
+  type SurvivalObjectiveState,
+} from './survival-arena'
 
 export const SURVIVAL_TICK_MS = 100
 export const SURVIVAL_MAX_TICKS = 18000
@@ -134,6 +158,7 @@ export const SURVIVAL_UPGRADES = {
     max: 99,
   },
   ...V3_UPGRADES,
+  ...V4_UPGRADES,
 } as const
 export type SurvivalUpgrade = keyof typeof SURVIVAL_UPGRADES
 type UpgradeRanks = Record<SurvivalUpgrade, number>
@@ -203,6 +228,10 @@ export interface SurvivalEnemy extends SurvivalPoint, GridPokemonAppearance {
   nextBossAttack: number
   bossAttackCount: number
   phase: 1 | 2
+  bossShieldHp?: number
+  bossWeakUntil?: number
+  bossWeakMultiplier?: number
+  reinforcement?: true
 }
 export interface SurvivalDrop extends SurvivalPoint {
   id: number
@@ -232,6 +261,7 @@ export interface SurvivalZone extends SurvivalPoint {
   until: number
   nextPulse: number
   damage: number
+  summonFormId?: string
 }
 export interface SurvivalPulse extends SurvivalPoint {
   id: number
@@ -309,6 +339,9 @@ export interface SurvivalState {
   arenaMarkers: SurvivalArenaMarker[]
   feedback: SurvivalFeedback[]
   v3: boolean
+  v4?: true
+  v4ShieldReadyTick?: number
+  objective?: SurvivalObjectiveState
   rerollsRemaining: number
   moving: boolean
   shieldReadyTick: number
@@ -413,6 +446,7 @@ export function validateSurvivalSettings(
     !Number.isInteger(timeLimit)
   )
     return false
+  if (s.v4 && !validateSurvivalArena(s, timeLimit)) return false
   if (
     s.enemyGroups.reduce((n, g) => n + g.count, 0) > 500 ||
     !s.enemyGroups.length
@@ -439,6 +473,7 @@ export function validateSurvivalSettings(
     pool.some(
       (id) =>
         !Object.hasOwn(SURVIVAL_BOSSES, id) ||
+        (!s.v4 && !(SURVIVAL_BOSS_IDS as readonly string[]).includes(id)) ||
         !getPokemonForm(SURVIVAL_BOSSES[id].formId),
     ) ||
     new Set(pool).size !== pool.length ||
@@ -487,6 +522,8 @@ export function validateSurvivalSettings(
         (Boolean(s.v3) &&
           g.boss === true &&
           Object.hasOwn(SURVIVAL_BOSSES, g.bossId) &&
+          (s.v4 ||
+            (SURVIVAL_BOSS_IDS as readonly string[]).includes(g.bossId)) &&
           !g.bossPattern &&
           g.formId === SURVIVAL_BOSSES[g.bossId].formId)) &&
       (Boolean(s.v3) || ['chase', 'charge', 'ranged'].includes(g.behavior)) &&
@@ -607,14 +644,19 @@ function offer(
     settings.evolutionLevels &&
     s.level + 1 === settings.evolutionLevels.branch
   ) {
-    s.choices = ['evolve-a', 'evolve-b']
+    s.choices = settings.v4
+      ? ['evolve-a', 'evolve-b', 'evolve-c', 'evolve-d']
+      : ['evolve-a', 'evolve-b']
     s.status = 'upgrade'
     return
   }
   if (
     settings.evolutionLevels &&
     s.level + 1 === settings.evolutionLevels.mastery &&
-    (s.ranks['evolve-a'] || s.ranks['evolve-b'])
+    (s.ranks['evolve-a'] ||
+      s.ranks['evolve-b'] ||
+      s.ranks['evolve-c'] ||
+      s.ranks['evolve-d'])
   ) {
     s.choices = ['mastery-focus', 'mastery-hybrid']
     s.status = 'upgrade'
@@ -628,6 +670,7 @@ function offer(
       !k.startsWith('mastery-') &&
       !lateUpgrades.includes(k) &&
       !Object.hasOwn(V3_UPGRADES, k) &&
+      !Object.hasOwn(V4_UPGRADES, k) &&
       s.ranks[k] < SURVIVAL_UPGRADES[k].max &&
       (k !== 'affinity' || round.player.types.length > 1),
   )
@@ -646,9 +689,17 @@ function offer(
       available.push(
         ...lateUpgrades.filter((k) => s.ranks[k] < SURVIVAL_UPGRADES[k].max),
       )
-    s.choices = draftSurvivalV3Upgrades(available, s.ranks, context, () =>
-      nextRandom(s),
-    )
+    s.choices = settings.v4
+      ? draftSurvivalV4Upgrades(
+          available,
+          s.ranks,
+          context,
+          () => nextRandom(s),
+          settings.v4.auxiliarySlots ?? 3,
+        )
+      : draftSurvivalV3Upgrades(available, s.ranks, context, () =>
+          nextRandom(s),
+        )
     if (s.choices.length) s.status = 'upgrade'
     return
   }
@@ -705,7 +756,9 @@ export function createSurvivalState(
   const state: SurvivalState = {
     tick: 0,
     status: 'playing',
-    player: { x: settings.cols * 50, y: settings.rows * 50 },
+    player: settings.v4
+      ? survivalPlayerStart(settings)
+      : { x: settings.cols * 50, y: settings.rows * 50 },
     move: 'idle',
     facing: 'down',
     hp: round.player.maxHp,
@@ -717,7 +770,9 @@ export function createSurvivalState(
     energy: settings.startingEnergy,
     nextEnergy: getSurvivalLevelCost(settings, 1),
     ranks: Object.fromEntries(
-      Object.keys(SURVIVAL_UPGRADES).map((k) => [k, 0]),
+      Object.keys(SURVIVAL_UPGRADES)
+        .filter((k) => settings.v4 || !Object.hasOwn(V4_UPGRADES, k))
+        .map((k) => [k, 0]),
     ) as UpgradeRanks,
     choices: [],
     kills: 0,
@@ -739,6 +794,15 @@ export function createSurvivalState(
     arenaMarkers: [],
     feedback: [],
     v3: Boolean(settings.v3),
+    ...(settings.v4
+      ? {
+          v4: true as const,
+          v4ShieldReadyTick: 0,
+          ...(settings.v4.objective
+            ? { objective: createSurvivalObjective(settings) }
+            : {}),
+        }
+      : {}),
     rerollsRemaining: settings.v3 ? (settings.v3.startingRerolls ?? 1) : 0,
     moving: false,
     shieldReadyTick: 0,
@@ -908,10 +972,12 @@ function spawn(s: SurvivalState, g: Spawn, settings: SurvivalSettings) {
       : edge === 2
         ? height - 26
         : Math.round(26 + ratio * (height - 52))
+  const spawnPoint = settings.v4
+    ? nearestSurvivalArenaPoint(settings, { x, y })
+    : { x, y }
   s.enemies.push({
     id: s.nextId++,
-    x,
-    y,
+    ...spawnPoint,
     formId: g.formId,
     rarity: resolvePokemonRarity(g),
     female: g.female,
@@ -954,13 +1020,14 @@ function arenaEventPoint(
       x: Math.round(135 + nextRandom(s) * (settings.cols * 100 - 270)),
       y: Math.round(135 + nextRandom(s) * (settings.rows * 100 - 270)),
     }
+    if (settings.v4) p = nearestSurvivalArenaPoint(settings, p, 30)
     if (
       distance(p, s.player) > 230 &&
       !s.arenaMarkers.some((m) => distance(m, p) < 110)
     )
       break
   }
-  return p
+  return settings.v4 ? nearestSurvivalArenaPoint(settings, p, 30) : p
 }
 function addHazard(
   s: SurvivalState,
@@ -1089,6 +1156,8 @@ function spawnArenaEvent(
         24,
         settings.rows * 100 - 24,
       )
+      if (settings.v4)
+        Object.assign(guard, nearestSurvivalArenaPoint(settings, guard))
       marker.guardIds.push(guard.id)
     }
   }
@@ -1262,7 +1331,15 @@ function playerDamage(
     for (const enemy of s.enemies
       .filter((e) => e.hp > 0 && distance(e, s.player) <= radius)
       .slice(0, 6))
-      hitEnemy(s, enemy, attackType, round.player.damage * 0.7, s.player, 1.3)
+      hitEnemy(
+        s,
+        enemy,
+        attackType,
+        round.player.damage * 0.7,
+        s.player,
+        1.3,
+        round.rules,
+      )
   }
   const mult = clamp(
     getDualTypeEffectiveness(type, round.player.types),
@@ -1275,6 +1352,14 @@ function playerDamage(
     absorb = perks.shieldAbsorb
     s.shieldReadyTick = s.tick + perks.shieldCooldownTicks
     addPulse(s, s.player, round.player.types[0], 'ward', 90)
+  }
+  if (s.v4) {
+    const v4 = getSurvivalV4Perks(s.ranks)
+    if (v4.prismShieldAbsorb > 0 && s.tick >= (s.v4ShieldReadyTick ?? 0)) {
+      absorb += v4.prismShieldAbsorb
+      s.v4ShieldReadyTick = s.tick + v4.prismShieldCooldown
+      addPulse(s, s.player, 'fairy', 'ward', 110)
+    }
   }
   const actual = Math.max(
     1,
@@ -1293,6 +1378,29 @@ function playerDamage(
   s.hp = Math.max(0, s.hp - actual)
   s.invulnerableUntil = s.tick + 7
 }
+function reduceEnemyHp(enemy: SurvivalEnemy, damage: number) {
+  if (enemy.bossShieldHp && enemy.bossShieldHp > 0) {
+    const absorbed = Math.min(enemy.bossShieldHp, damage)
+    enemy.bossShieldHp -= absorbed
+    damage -= absorbed
+  }
+  enemy.hp -= damage
+}
+function nudgeEnemy(
+  enemy: SurvivalEnemy,
+  delta: SurvivalPoint,
+  settings?: SurvivalSettings,
+) {
+  if (settings?.v4?.obstacles?.length) {
+    Object.assign(
+      enemy,
+      moveSurvivalArenaPoint(settings, enemy, delta.x, delta.y, 24),
+    )
+  } else {
+    enemy.x += delta.x
+    enemy.y += delta.y
+  }
+}
 function hitEnemy(
   s: SurvivalState,
   enemy: SurvivalEnemy,
@@ -1300,6 +1408,7 @@ function hitEnemy(
   damage: number,
   from: SurvivalPoint,
   intensity = 1,
+  settings?: SurvivalSettings,
 ) {
   if (enemy.hp <= 0) return
   const role = DEFENCE_ROLES[type]
@@ -1315,12 +1424,15 @@ function hitEnemy(
           (enemy.phase === 2 ? (perks?.bossPhase2DamageBonus ?? 0) : 0)
         : 0)) *
     (critical ? (perks?.criticalMultiplier ?? 1) : 1) *
-    (enemy.phasedUntil && enemy.phasedUntil >= s.tick ? 0.4 : 1)
+    (enemy.phasedUntil && enemy.phasedUntil >= s.tick ? 0.4 : 1) *
+    (enemy.bossWeakUntil && enemy.bossWeakUntil >= s.tick
+      ? (enemy.bossWeakMultiplier ?? 1)
+      : 1)
   const d = Math.max(
     1,
     Math.round(damage * mult * scale * (enemy.markUntil >= s.tick ? 1.22 : 1)),
   )
-  enemy.hp -= d
+  reduceEnemyHp(enemy, d)
   enemy.hitTick = s.tick
   s.hits.push({
     from: point(from),
@@ -1340,14 +1452,14 @@ function hitEnemy(
   if (role === 'mark') enemy.markUntil = s.tick + 17 + extraDuration
   if (role === 'strike' && !enemy.boss) {
     const p = toward(from, enemy, 24)
-    enemy.x += p.x
-    enemy.y += p.y
+    nudgeEnemy(enemy, p, settings)
   }
 }
 export function getSurvivalEvolutionPaths(
   s: SurvivalState,
   type: DefenceType,
 ): EvolutionPath[] {
+  if (s.v4) return getSurvivalSelectedPaths(type, s.ranks, true)
   const selected: 0 | 1 | undefined = s.ranks['evolve-a']
     ? 0
     : s.ranks['evolve-b']
@@ -1389,6 +1501,7 @@ function addZone(
   radius: number,
   damage: number,
   duration: number,
+  summonFormId?: string,
 ) {
   const perks = s.v3 ? getV3UpgradeStats(s.ranks) : undefined
   s.zones.push({
@@ -1400,6 +1513,7 @@ function addZone(
     damage,
     until: s.tick + duration + (perks?.zoneDuration ?? 0),
     nextPulse: s.tick + 2,
+    ...(summonFormId ? { summonFormId } : {}),
   })
   if (s.zones.length > 14) s.zones = s.zones.slice(-14)
 }
@@ -1426,6 +1540,7 @@ function evolvedAttack(
         damage * strength * factor,
         from,
         1.25 + factor * 0.2,
+        round.rules,
       )
     const living = s.enemies.filter((e) => e.hp > 0)
     switch (pattern) {
@@ -1500,8 +1615,7 @@ function evolvedAttack(
           .slice(0, 8)) {
           if (!e.boss) {
             const p = toward(e, first, 35 * factor)
-            e.x += p.x
-            e.y += p.y
+            nudgeEnemy(e, p, round.rules)
             e.slowUntil = Math.max(e.slowUntil, s.tick + 6)
           }
           if (!targets.includes(e)) hit(e, 0.6, first)
@@ -1565,7 +1679,7 @@ function stepEvolution(s: SurvivalState, round: SurvivalRound) {
         )
         .slice(0, 4)) {
         hit.add(e.id)
-        hitEnemy(s, e, type, damage * 0.6 * factor, p, 1.35)
+        hitEnemy(s, e, type, damage * 0.6 * factor, p, 1.35, round.rules)
       }
     }
   }
@@ -1576,7 +1690,7 @@ function stepEvolution(s: SurvivalState, round: SurvivalRound) {
       for (const e of s.enemies
         .filter((e) => e.hp > 0 && distance(e, zone) < zone.radius)
         .slice(0, 8))
-        hitEnemy(s, e, zone.type, zone.damage, zone, 1.1)
+        hitEnemy(s, e, zone.type, zone.damage, zone, 1.1, round.rules)
     }
     return true
   })
@@ -1594,7 +1708,13 @@ function attack(
     s.ranks.reach * 45 +
     (role === 'chain' ? 30 : role === 'strike' ? -20 : 0)
   const targets = s.enemies
-    .filter((e) => e.hp > 0 && distance(e, s.player) <= reach)
+    .filter(
+      (e) =>
+        e.hp > 0 &&
+        distance(e, s.player) <= reach &&
+        (!round.rules?.v4?.obstacles?.length ||
+          survivalArenaLineClear(round.rules, s.player, e)),
+    )
     .sort(
       (a, b) => distance(a, s.player) - distance(b, s.player) || a.id - b.id,
     )
@@ -1615,6 +1735,7 @@ function attack(
           : 1)
   const first = targets[0]
   const primaryTargets = targets.slice(0, 1 + s.ranks.echo)
+  const excludedIds = s.v4 ? primaryTargets.map((e) => e.id) : []
   for (const e of primaryTargets)
     hitEnemy(
       s,
@@ -1623,6 +1744,7 @@ function attack(
       strength,
       s.player,
       !secondary && getSurvivalEvolutionPaths(s, type).length ? 1.22 : 1,
+      round.rules,
     )
   if (role === 'splash' || role === 'chain') {
     const nearby = s.enemies
@@ -1635,17 +1757,134 @@ function attack(
       )
       .sort((a, b) => distance(a, first) - distance(b, first) || a.id - b.id)
       .slice(0, role === 'chain' ? 2 + (perks?.chainTargets ?? 0) : 4)
-    for (const e of nearby)
+    for (const e of nearby) {
+      if (s.v4) excludedIds.push(e.id)
       hitEnemy(
         s,
         e,
         type,
         strength * (role === 'chain' ? 0.72 : 0.64),
         role === 'chain' ? first : s.player,
+        1,
+        round.rules,
       )
+    }
   }
   if (!secondary) evolvedAttack(s, round, type, first, primaryTargets, strength)
+  if (s.v4 && !secondary) {
+    for (const h of getV4SplitHits(s.ranks, first, excludedIds, s.enemies)) {
+      const enemy = s.enemies.find((e) => e.id === h.id)
+      if (enemy)
+        hitEnemy(
+          s,
+          enemy,
+          type,
+          strength * h.strength,
+          h.from,
+          1.2,
+          round.rules,
+        )
+    }
+  }
   return true
+}
+function stepAuxiliary(
+  s: SurvivalState,
+  round: SurvivalRound,
+  settings: SurvivalSettings,
+) {
+  if (!s.v4) return
+  const damage =
+    round.player.damage * (1 + s.ranks.power * 0.14 + s.ranks.might * 0.045)
+  const enemies = settings.v4?.obstacles?.length
+    ? s.enemies.filter(
+        (e) => e.hp > 0 && survivalArenaLineClear(settings, s.player, e),
+      )
+    : s.enemies
+  for (const cast of getSurvivalAuxiliaryCasts(
+    s.ranks,
+    s.tick,
+    s.player,
+    enemies,
+    s.maxHp,
+    s.hp,
+  )) {
+    if (cast.heal && s.hp > 0) {
+      const n = Math.min(cast.heal, s.maxHp - s.hp)
+      s.hp += n
+      if (n > 0)
+        s.feedback.push({
+          kind: 'heal',
+          ...point(s.player),
+          type: cast.type,
+          amount: n,
+        })
+    }
+    if (cast.wardTicks)
+      s.wardUntil = Math.max(s.wardUntil, s.tick + cast.wardTicks)
+    addPulse(s, cast.origin, cast.type, cast.pattern, cast.radius, cast.target)
+    if (cast.zone) {
+      const z = cast.zone
+      const origin = settings.v4?.obstacles?.length
+        ? nearestSurvivalArenaPoint(settings, z.origin, 4)
+        : z.origin
+      addZone(
+        s,
+        origin,
+        cast.type,
+        cast.pattern,
+        z.radius,
+        z.strength * damage,
+        z.duration,
+        z.summonFormId,
+      )
+    }
+    for (const h of cast.hits) {
+      const enemy = s.enemies.find((e) => e.id === h.id)
+      if (!enemy || enemy.hp <= 0) continue
+      if (
+        settings.v4?.obstacles?.length &&
+        !survivalArenaLineClear(settings, h.from, enemy)
+      )
+        continue
+      if (h.pull && !enemy.boss)
+        nudgeEnemy(enemy, toward(enemy, h.from, h.pull), settings)
+      hitEnemy(
+        s,
+        enemy,
+        cast.type,
+        damage * h.strength,
+        h.from,
+        1.25,
+        round.rules,
+      )
+    }
+  }
+}
+function stepChainBurst(s: SurvivalState, round: SurvivalRound) {
+  if (!s.v4 || !s.ranks['chain-burst']) return
+  const type = round.player.types[0]
+  const damage =
+    round.player.damage * (1 + s.ranks.power * 0.14 + s.ranks.might * 0.045)
+  let defeated = s.enemies.filter((e) => e.hp <= 0 && !e.escaped)
+  const processed = new Set<number>()
+  // At most two generations: enough to visibly chain but bounded even on a
+  // full 80-enemy board. All drops and kill scoring use the normal path.
+  for (let pass = 0; pass < 2 && defeated.length; pass++) {
+    const plans = getV4ChainBurstHits(s.ranks, defeated, s.enemies)
+    for (const e of defeated) processed.add(e.id)
+    for (const blast of plans) {
+      addPulse(s, blast.origin, type, 'nova', 115)
+      for (const h of blast.hits) {
+        const e = s.enemies.find((enemy) => enemy.id === h.id)
+        if (e)
+          hitEnemy(s, e, type, damage * h.strength, h.from, 1.35, round.rules)
+      }
+    }
+    defeated = s.enemies.filter(
+      (e) => e.hp <= 0 && !e.escaped && !processed.has(e.id),
+    )
+  }
 }
 function stepBoss(
   s: SurvivalState,
@@ -1685,6 +1924,49 @@ function stepBoss(
         end: h.end,
         label: plan.name,
       })
+    if (settings.v4 && plan.special) {
+      const special = plan.special
+      if (special.kind === 'shield') {
+        e.bossShieldHp = Math.max(
+          e.bossShieldHp ?? 0,
+          Math.round(e.maxHp * special.fraction),
+        )
+      } else if (special.kind === 'weak-point') {
+        e.bossWeakUntil = s.tick + special.durationTicks
+        e.bossWeakMultiplier = special.damageMultiplier
+      } else if (special.kind === 'reinforce') {
+        const form = getPokemonForm(special.formId)
+        const types = form?.types.map((t) => t.toLowerCase()).filter(isType)
+        if (types?.length) {
+          // Reinforcements obey the same live-enemy ceiling and never create
+          // recursive boss spawns or extra energy farming.
+          const room = Math.min(
+            special.count,
+            Math.max(0, settings.maxEnemies - s.enemies.length - 1),
+          )
+          for (let i = 0; i < room; i++) {
+            spawn(
+              s,
+              {
+                at: s.tick,
+                formId: special.formId,
+                types,
+                hp: Math.max(12, Math.round(e.maxHp * special.hpScale)),
+                speed: special.speed,
+                damage: Math.max(1, Math.round(e.damage * special.damageScale)),
+                energy: 0,
+                behavior: special.behavior,
+                boss: false,
+                heal: 0,
+              },
+              settings,
+            )
+            const add = s.enemies[s.enemies.length - 1]
+            add.reinforcement = true
+          }
+        }
+      }
+    }
     e.nextBossAttack = s.tick + plan.intervalTicks
     return
   }
@@ -1725,10 +2007,20 @@ function moveEnemy(
   settings: SurvivalSettings,
 ) {
   stepBoss(s, e, settings)
-  const d = distance(e, s.player)
+  const target = s.objective
+    ? survivalEnemyTarget(settings, s.objective, e, s.player)
+    : s.player
+  const d = distance(e, target)
+  const blocked = Boolean(
+    settings.v4?.obstacles?.length &&
+      !survivalArenaLineClear(settings, e, target, 24),
+  )
+  const waypoint = blocked
+    ? routeSurvivalArenaTarget(settings, e, target)
+    : target
   const speed =
     e.speed * (e.slowUntil >= s.tick ? 0.55 : 1) * (e.phase === 2 ? 1.12 : 1)
-  let move = toward(e, s.player, speed)
+  let move = toward(e, waypoint, speed)
   if (e.behavior === 'flee') {
     if (s.tick >= (e.escapeTick ?? Infinity)) {
       e.escaped = true
@@ -1754,7 +2046,7 @@ function moveEnemy(
       .sort((a, b) => b.score - a.score)[0].v
   } else if (e.behavior === 'phase') {
     if (e.phasedUntil && e.phasedUntil >= s.tick)
-      move = toward(e, s.player, speed * 1.65)
+      move = toward(e, waypoint, speed * 1.65)
     else if (s.tick >= e.nextSpecial && d < 360 && d > 100) {
       e.phasedUntil = s.tick + 8
       e.nextSpecial = s.tick + 32
@@ -1773,8 +2065,8 @@ function moveEnemy(
       move = { x: 0, y: 0 }
     }
   } else if (e.behavior === 'support') {
-    if (d < 230) move = { x: -move.x, y: -move.y }
-    else if (d < 360) move = { x: 0, y: 0 }
+    if (!blocked && d < 230) move = { x: -move.x, y: -move.y }
+    else if (!blocked && d < 360) move = { x: 0, y: 0 }
     if (s.tick >= e.nextSpecial) {
       const allies = s.enemies
         .filter(
@@ -1822,8 +2114,14 @@ function moveEnemy(
           move.y = -move.y
         }
       }
-    } else if (!e.windupUntil && s.tick >= e.nextSpecial && d < 440 && d > 85) {
-      e.aim = toward(e, s.player, 1000)
+    } else if (
+      !blocked &&
+      !e.windupUntil &&
+      s.tick >= e.nextSpecial &&
+      d < 440 &&
+      d > 85
+    ) {
+      e.aim = toward(e, target, 1000)
       // Store a unit vector even when the target is closer than 1000.
       const len = Math.hypot(e.aim.x, e.aim.y) || 1
       e.aim = {
@@ -1834,8 +2132,8 @@ function moveEnemy(
       move = { x: 0, y: 0 }
     }
   } else if (e.behavior === 'ranged') {
-    if (d < 220) move = { x: -move.x, y: -move.y }
-    else if (d < 330) move = { x: 0, y: 0 }
+    if (!blocked && d < 220) move = { x: -move.x, y: -move.y }
+    else if (!blocked && d < 330) move = { x: 0, y: 0 }
     if (e.windupUntil) {
       move = { x: 0, y: 0 }
       if (s.tick >= e.windupUntil) {
@@ -1854,9 +2152,9 @@ function moveEnemy(
         e.windupUntil = 0
         e.nextSpecial = s.tick + 27
       }
-    } else if (d < 550 && s.tick >= e.nextSpecial) {
+    } else if (!blocked && d < 550 && s.tick >= e.nextSpecial) {
       e.windupUntil = s.tick + 8
-      e.aim = point(s.player)
+      e.aim = point(target)
       move = { x: 0, y: 0 }
     }
   }
@@ -1876,8 +2174,22 @@ function moveEnemy(
       sy += p.y
     }
   }
-  e.x = clamp(e.x + move.x + clamp(sx, -8, 8), 24, settings.cols * 100 - 24)
-  e.y = clamp(e.y + move.y + clamp(sy, -8, 8), 24, settings.rows * 100 - 24)
+  if (settings.v4?.obstacles?.length) {
+    const next = moveSurvivalArenaPoint(
+      settings,
+      e,
+      move.x + clamp(sx, -8, 8),
+      move.y + clamp(sy, -8, 8),
+    )
+    if (e.dashUntil >= s.tick && next.x === e.x && next.y === e.y) {
+      e.dashUntil = 0
+      e.nextSpecial = s.tick + 20
+    }
+    Object.assign(e, next)
+  } else {
+    e.x = clamp(e.x + move.x + clamp(sx, -8, 8), 24, settings.cols * 100 - 24)
+    e.y = clamp(e.y + move.y + clamp(sy, -8, 8), 24, settings.rows * 100 - 24)
+  }
   if (
     e.behavior !== 'flee' &&
     e.behavior !== 'explode' &&
@@ -1885,6 +2197,15 @@ function moveEnemy(
     distance(e, s.player) < (e.boss ? 62 : 45)
   )
     playerDamage(s, round, e.damage, e.types[0])
+  if (
+    s.objective?.kind === 'defend' &&
+    target === s.objective &&
+    distance(e, s.objective) < 45 &&
+    e.hp > 0 &&
+    !(e.phasedUntil && e.phasedUntil >= s.tick)
+  ) {
+    damageSurvivalObjective(s.objective, e.damage, s.tick)
+  }
 }
 function recordPickup(
   s: SurvivalState,
@@ -1919,15 +2240,19 @@ function recordPickup(
       amount: s.hp - oldHp,
     })
 }
-function collect(s: SurvivalState) {
+function collect(s: SurvivalState, settings: SurvivalSettings) {
   const radius = 115 + s.ranks.magnet * 55
   const kept: SurvivalDrop[] = []
   for (const d of s.drops) {
     const origin = point(d)
     if (distance(d, s.player) <= radius) {
       const p = toward(d, s.player, 32 + s.ranks.magnet * 5)
-      d.x += p.x
-      d.y += p.y
+      if (settings.v4?.obstacles?.length)
+        Object.assign(d, moveSurvivalArenaPoint(settings, d, p.x, p.y, 4))
+      else {
+        d.x += p.x
+        d.y += p.y
+      }
     }
     if (distance(d, s.player) <= 33) {
       recordPickup(s, origin, d.energy, d.heal)
@@ -1966,7 +2291,11 @@ export function stepSurvival(
   )
     return null
   // Hits and feedback are tick-local output, never read by the next step.
-  const s = structuredClone({ ...draft, feedback: [], hits: [] }) as SurvivalState
+  const s = structuredClone({
+    ...draft,
+    feedback: [],
+    hits: [],
+  }) as SurvivalState
   if (s.status === 'upgrade') choose(s, round, settings, input!.upgrade!)
   s.tick++
   if (
@@ -1996,16 +2325,26 @@ export function stepSurvival(
   const vector = vectors[s.move],
     speed = round.player.speed + s.ranks.speed * 4
   const oldPosition = point(s.player)
-  s.player.x = clamp(
-    s.player.x + Math.round((vector.x * speed) / 1000),
-    30,
-    settings.cols * 100 - 30,
-  )
-  s.player.y = clamp(
-    s.player.y + Math.round((vector.y * speed) / 1000),
-    30,
-    settings.rows * 100 - 30,
-  )
+  if (settings.v4?.obstacles?.length) {
+    s.player = moveSurvivalArenaPoint(
+      settings,
+      oldPosition,
+      Math.round((vector.x * speed) / 1000),
+      Math.round((vector.y * speed) / 1000),
+      30,
+    )
+  } else {
+    s.player.x = clamp(
+      s.player.x + Math.round((vector.x * speed) / 1000),
+      30,
+      settings.cols * 100 - 30,
+    )
+    s.player.y = clamp(
+      s.player.y + Math.round((vector.y * speed) / 1000),
+      30,
+      settings.rows * 100 - 30,
+    )
+  }
   s.moving = s.player.x !== oldPosition.x || s.player.y !== oldPosition.y
   if (settings.endless) endlessSpawn(s, round, settings)
   else
@@ -2018,11 +2357,12 @@ export function stepSurvival(
   stepArenaEvents(s, settings)
   for (const e of s.enemies) {
     if (e.burnUntil >= s.tick && s.tick % 4 === 0) {
-      e.hp -= e.burnDamage
+      reduceEnemyHp(e, e.burnDamage)
       e.hitTick = s.tick
     }
   }
   stepEvolution(s, round)
+  stepAuxiliary(s, round, settings)
   const interval = Math.max(3, round.player.interval - s.ranks.haste)
   if (s.tick >= s.nextAttack && attack(s, round, round.player.types[0]))
     s.nextAttack = s.tick + interval
@@ -2035,10 +2375,20 @@ export function stepSurvival(
     s.nextSecondary = s.tick + interval + 2
   for (const e of s.enemies) if (e.hp > 0) moveEnemy(s, e, round, settings)
   s.shots = s.shots.filter((shot) => {
+    const old = point(shot)
     shot.x += shot.dx
     shot.y += shot.dy
+    if (
+      settings.v4?.obstacles?.length &&
+      !survivalArenaLineClear(settings, old, shot)
+    )
+      return false
     if (distance(shot, s.player) < 34) {
       playerDamage(s, round, shot.damage, shot.type)
+      return false
+    }
+    if (s.objective?.kind === 'defend' && distance(shot, s.objective) < 35) {
+      damageSurvivalObjective(s.objective, shot.damage, s.tick)
       return false
     }
     return (
@@ -2049,6 +2399,7 @@ export function stepSurvival(
       shot.y <= settings.rows * 100
     )
   })
+  stepChainBurst(s, round)
   s.enemies = s.enemies.filter((e) => {
     if (e.escaped) return false
     if (e.hp > 0) return true
@@ -2062,6 +2413,8 @@ export function stepSurvival(
     })
     if (e.boss) {
       s.bossKills++
+      if (s.objective && e.bossId)
+        recordSurvivalObjectiveBossKill(s.objective, e.bossId)
       s.bossBonus += settings.endless
         ? getSurvivalWave(settings, s.tick) * 25
         : Math.floor((timeLimit * 10 - s.tick) / 5)
@@ -2080,6 +2433,7 @@ export function stepSurvival(
     }
     const bonus =
       !e.boss &&
+      !e.reinforcement &&
       e.behavior !== 'flee' &&
       perks?.energyBonusChance &&
       nextRandom(s) < perks.energyBonusChance
@@ -2106,7 +2460,7 @@ export function stepSurvival(
   })
   resolveArenaMarkers(s, round)
   if (s.v3) s.enemies = s.enemies.filter((e) => !e.escaped)
-  collect(s)
+  collect(s, settings)
   s.score =
     s.kills * 10 +
     s.bossKills * 100 +
@@ -2114,7 +2468,17 @@ export function stepSurvival(
     s.collectedEnergy * 2 +
     s.bossBonus
   if (s.hp <= 0) s.status = 'lost'
-  else if (s.tick >= timeLimit * 10)
+  else if (s.objective) {
+    const result = stepSurvivalObjective(
+      settings,
+      s.objective,
+      s.player,
+      s.tick,
+      timeLimit,
+    )
+    if (result) s.status = result
+    else offer(s, round, settings)
+  } else if (s.tick >= timeLimit * 10)
     s.status =
       !settings.endless &&
       (!settings.requireBossDefeat ||
@@ -2139,6 +2503,9 @@ export function replaySurvival(
     round.version !== 1
   )
     return null
+  // The trusted server round, not the current authored Test encounter,
+  // determines progression and objective rules of an already-started run.
+  settings = round.rules ?? settings
   const p = proof as Partial<SurvivalProof>
   if (
     p.kind !== 'survival' ||

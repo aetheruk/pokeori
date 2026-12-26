@@ -40,6 +40,27 @@ export interface SurvivalV3Settings {
   waveDirector?: boolean
 }
 
+/** Zero-based terrain coordinates; converted to fixed-point tile centres at runtime. */
+export interface SurvivalArenaCell {
+  x: number
+  y: number
+}
+
+export type SurvivalObjective =
+  | { kind: 'hunt'; bossId: SurvivalBossId }
+  | { kind: 'containment'; rifts: SurvivalArenaCell[]; chargeTicks: number; radius?: number }
+  | ({ kind: 'defend'; hp: number; targetPercent?: number; label?: string; appearance?: GridPokemonAppearance } & SurvivalArenaCell)
+
+/** V4 mechanics remain opt-in: old active sessions replay their original rules. */
+export interface SurvivalV4Settings {
+  /** Solid interior tiles rendered with the shared terrain palette's blockers. */
+  obstacles?: SurvivalArenaCell[]
+  playerSpawn?: SurvivalArenaCell
+  /** Finite alternative objective; omit to retain survival/endless rules. */
+  objective?: SurvivalObjective
+  auxiliarySlots?: number
+}
+
 /** Reuse a wave-length spawn/event schedule, escalating it on each repetition. */
 export interface SurvivalEndlessSettings {
   waveSeconds: number
@@ -79,6 +100,7 @@ export interface SurvivalSettings {
   /** Optional seeded, non-persistent arena pickups and hazards. */
   arenaEvents?: SurvivalArenaEvent[]
   v3?: SurvivalV3Settings
+  v4?: SurvivalV4Settings
 }
 
 export interface SurvivalGameConfig extends BaseGameConfig {

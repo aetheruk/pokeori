@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { validateSurvivalSettings } from '@/utilities/research/survival'
-import { SURVIVAL_BOSS_IDS } from '@/utilities/research/survival-bosses'
+import { SURVIVAL_V4_BOSS_IDS } from '@/utilities/research/survival-bosses'
 import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
@@ -1770,10 +1770,20 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       }).strict().optional(),
       evolutionLevels: z.object({branch:z.number().int().min(2).max(99),mastery:z.number().int().min(3).max(100)}).strict().optional(),
       v3: z.object({
-        bossPool:z.array(z.enum(SURVIVAL_BOSS_IDS)).min(1).max(25).optional(),
+        bossPool:z.array(z.enum(SURVIVAL_V4_BOSS_IDS)).min(1).max(50).optional(),
         startingRerolls:z.number().int().min(0).max(5).optional(),
         rerollEveryLevels:z.number().int().min(3).max(20).optional(),
         waveDirector:z.boolean().optional(),
+      }).strict().optional(),
+      v4: z.object({
+        obstacles: z.array(z.object({x:z.number().int().min(1).max(13),y:z.number().int().min(1).max(16)}).strict()).max(32).optional(),
+        playerSpawn: z.object({x:z.number().int().min(0).max(14),y:z.number().int().min(0).max(17)}).strict().optional(),
+        objective: z.discriminatedUnion('kind',[
+          z.object({kind:z.literal('hunt'),bossId:z.enum(SURVIVAL_V4_BOSS_IDS)}).strict(),
+          z.object({kind:z.literal('containment'),rifts:z.array(z.object({x:z.number().int().min(0).max(14),y:z.number().int().min(0).max(17)}).strict()).min(1).max(6),chargeTicks:z.number().int().min(10).max(150),radius:z.number().int().min(45).max(120).optional()}).strict(),
+          z.object({kind:z.literal('defend'),x:z.number().int().min(0).max(14),y:z.number().int().min(0).max(17),hp:z.number().int().min(10).max(2000),targetPercent:z.number().int().min(0).max(100).optional(),label:z.string().min(1).max(30).optional(),appearance:gridPokemonAppearanceSchema.optional()}).strict(),
+        ]).optional(),
+        auxiliarySlots:z.number().int().min(0).max(4).optional(),
       }).strict().optional(),
       arenaEvents: z.array(z.discriminatedUnion('kind',[
         z.object({kind:z.literal('berry'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),heal:z.number().int().min(1).max(100),count:z.number().int().min(1).max(4).optional()}).strict(),
@@ -1790,7 +1800,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
         damage: z.number().int().min(1).max(100), energy: z.number().int().min(0).max(30),
         behavior: z.enum(['chase','charge','ranged','roll','phase','explode','support','flee']), boss: z.boolean().optional(),
         bossPattern: z.enum(['rockfall','shockwave']).optional(),
-        bossId: z.enum(SURVIVAL_BOSS_IDS).optional(),
+        bossId: z.enum(SURVIVAL_V4_BOSS_IDS).optional(),
         heal: z.number().int().min(0).max(100).optional(),
       }).strict()).min(1).max(30),
     }).strict(),

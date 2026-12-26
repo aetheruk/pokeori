@@ -1,5 +1,5 @@
 import type { SurvivalEnemyGroup, SurvivalGameConfig, SurvivalSettings } from './types'
-import { SURVIVAL_BOSS_IDS } from '@/utilities/research/survival-bosses'
+import { SURVIVAL_BOSS_IDS, SURVIVAL_V4_BOSS_IDS } from '@/utilities/research/survival-bosses'
 export * from './types'
 
 const group = (
@@ -80,8 +80,7 @@ export const meadowEndlessSurvivalSettings: SurvivalSettings = {
     group('20',25,4,12,35,22,10,2),
   ],
 }
-// Keep the V2 rules above available for already-started session snapshots and
-// regression fixtures. The live encounter IDs use the V3 authored versions.
+// Keep V2 and V3 rules available for legacy sessions and regression fixtures.
 const v3 = {bossPool:[...SURVIVAL_BOSS_IDS],startingRerolls:2,rerollEveryLevels:5,waveDirector:true}
 export const meadowSurvivalV3Settings: SurvivalSettings = {
   ...meadowSurvivalSettings,
@@ -135,19 +134,153 @@ export const meadowEndlessSurvivalV3Settings:SurvivalSettings={
     group('20',25,3,14,35,21,10,2),
   ],
 }
+
+const v4 = { auxiliarySlots: 3 }
+const v4Bosses = { ...v3, bossPool: [...SURVIVAL_V4_BOSS_IDS] }
+export const meadowSurvivalV4Settings: SurvivalSettings = {
+  ...meadowSurvivalV3Settings,
+  v3: v4Bosses,
+  v4,
+}
+export const meadowEndlessSurvivalV4Settings: SurvivalSettings = {
+  ...meadowEndlessSurvivalV3Settings,
+  v3: v4Bosses,
+  v4,
+}
+
+// Standalone objective encounters. Each uses a different actual grid palette,
+// layout and roster; they remain free Test entries, not story progression.
+export const SURVIVAL_HUNT_TEST_ID = 'cavern-hunt-survival-test'
+export const SURVIVAL_CONTAINMENT_TEST_ID = 'tower-containment-survival-test'
+export const SURVIVAL_DEFEND_TEST_ID = 'forest-defend-survival-test'
+
+export const cavernHuntSurvivalSettings: SurvivalSettings = {
+  ...meadowSurvivalV4Settings,
+  tilePaletteId: 'basic-cave',
+  fallbackFormId: '7',
+  requireBossDefeat: false,
+  v3: { startingRerolls: 2, rerollEveryLevels: 5 },
+  v4: {
+    ...v4,
+    playerSpawn: { x: 4, y: 9 },
+    obstacles: [
+      { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 7, y: 2 },
+      { x: 2, y: 3 }, { x: 7, y: 3 },
+      { x: 4, y: 5 }, { x: 5, y: 5 },
+      { x: 2, y: 8 }, { x: 7, y: 8 }, { x: 7, y: 9 },
+    ],
+    objective: { kind: 'hunt', bossId: 'golem' },
+  },
+  arenaEvents: [
+    {kind:'berry',start:14,durationTicks:100,heal:24,count:2},
+    {kind:'cache',start:24,durationTicks:120,energy:12,guard:{formId:'75',count:2,hp:32,speed:14,damage:8}},
+    {kind:'berry',start:32,durationTicks:100,heal:18,count:2},
+    {kind:'hazard',start:35,warningTicks:14,radius:100,damage:14,type:'rock'},
+    {kind:'berry',start:46,durationTicks:120,heal:25,count:2},
+    {kind:'weather',start:63,durationTicks:65,intervalTicks:30,warningTicks:14,radius:100,damage:14,type:'rock',label:'Cave-in'},
+  ],
+  enemyGroups: [
+    group('41',0,12,12,15,16,6,1),
+    group('74',9,12,12,24,15,8,2,'roll'),
+    group('27',18,10,14,27,17,8,2,'charge'),
+    group('75',28,9,15,35,14,9,3,'ranged'),
+    group('42',36,10,14,41,20,9,2),
+    group('76',40,1,1,370,15,18,14,'roll',{boss:true,bossId:'golem',heal:24}),
+    group('28',50,9,14,40,20,10,3,'charge'),
+    group('74',65,8,16,48,18,11,3,'roll'),
+  ],
+}
+
+export const towerContainmentSurvivalSettings: SurvivalSettings = {
+  ...meadowSurvivalV4Settings,
+  tilePaletteId: 'pokemon-tower',
+  requireBossDefeat: false,
+  v3: { startingRerolls: 2, rerollEveryLevels: 5 },
+  v4: {
+    ...v4,
+    playerSpawn: {x:4,y:10},
+    obstacles: [
+      {x:2,y:3},{x:3,y:3},{x:6,y:3},{x:7,y:3},
+      {x:2,y:6},{x:7,y:6},{x:2,y:9},{x:7,y:9},
+    ],
+    objective: {
+      kind:'containment',
+      rifts:[{x:4,y:8},{x:1,y:4},{x:8,y:1}],
+      chargeTicks:75,
+      radius:76,
+    },
+  },
+  arenaEvents:[
+    {kind:'berry',start:15,durationTicks:100,heal:20,count:2},
+    {kind:'cache',start:28,durationTicks:140,energy:10,guard:{formId:'104',count:2,hp:25,speed:15,damage:7,rarity:'shadow'}},
+    {kind:'berry',start:42,durationTicks:110,heal:26,count:2},
+    {kind:'hazard',start:54,warningTicks:14,radius:120,damage:14,type:'ground'},
+  ],
+  enemyGroups:[
+    {...group('92',0,13,10,13,16,5,2,'phase'),rarity:'shadow'},
+    {...group('104',12,12,12,23,15,7,2,'charge'),rarity:'shadow'},
+    {...group('93',24,11,13,31,18,9,2,'phase'),rarity:'shadow'},
+    {...group('96',38,9,15,35,16,10,3,'ranged'),rarity:'shadow'},
+    {...group('94',49,1,1,330,16,16,14,'charge',{boss:true,bossId:'gengar',heal:20}),rarity:'shadow'},
+    {...group('105',55,10,14,47,17,10,3,'charge'),rarity:'shadow'},
+    {...group('93',72,8,14,45,21,12,3,'phase'),rarity:'shadow'},
+  ],
+}
+
+export const forestDefendSurvivalSettings: SurvivalSettings = {
+  ...meadowSurvivalV4Settings,
+  tilePaletteId: 'forest',
+  fallbackFormId: '16',
+  cols: 11,
+  rows: 12,
+  requireBossDefeat: false,
+  v3: { startingRerolls: 2, rerollEveryLevels: 5 },
+  v4: {
+    ...v4,
+    playerSpawn:{x:5,y:8},
+    obstacles:[
+      {x:2,y:3},{x:2,y:4},{x:8,y:3},{x:8,y:4},
+      {x:3,y:7},{x:7,y:7},{x:2,y:9},{x:8,y:9},
+    ],
+    objective:{
+      kind:'defend',
+      x:5,y:6,
+      hp:300,
+      targetPercent:55,
+      label:'Celebi',
+      appearance:{formId:'251'},
+    },
+  },
+  arenaEvents:[
+    {kind:'berry',start:12,durationTicks:100,heal:22,count:2},
+    {kind:'cache',start:22,durationTicks:90,energy:12,guard:{formId:'15',count:2,hp:28,speed:18,damage:8}},
+    {kind:'weather',start:32,durationTicks:70,intervalTicks:32,warningTicks:15,radius:96,damage:12,type:'electric',label:'Thunderstorm'},
+    {kind:'berry',start:41,durationTicks:110,heal:26,count:2},
+  ],
+  enemyGroups:[
+    group('13',0,12,10,12,15,5,2),
+    group('46',11,10,12,21,15,6,2,'ranged'),
+    group('15',22,10,13,26,19,7,3,'charge'),
+    group('20',33,10,12,33,18,8,3,'chase'),
+    group('123',44,1,1,285,16,16,12,'charge',{boss:true,bossId:'scyther',heal:20}),
+    group('47',46,8,18,42,15,10,3,'support'),
+    group('49',53,9,13,39,19,9,3,'ranged'),
+  ],
+}
+
 export const survivalGames: SurvivalGameConfig[] = [{
   id: SURVIVAL_TEST_ID,
   gameType: 'survival',
   category: 'Kanto',
   subCategory: 'Test',
   name: 'Pokémon Survival',
-  description: 'Survive an escalating swarm with your companion Pokémon. Collect energy, discover powerful upgrade combinations, dodge hazards and defeat a rotating Alpha boss. A Pikachu can help if you have no companion. No Pokémon are consumed.',
+  description: 'Survive an escalating swarm with your companion Pokémon. Collect energy, discover powerful move builds and defeat a rotating Alpha boss. A Pikachu can help if you have no companion. No Pokémon are consumed.',
   background: '/backgrounds/grassy-route.avif',
   icon: { type: 'pokemon', id: '25' },
   requirements: [],
   rewards: [],
   isEligibleForReplay: true,
-  settings: { timeLimit: 90, survival: meadowSurvivalV3Settings },
+  settings: { timeLimit: 90, survival: meadowSurvivalV4Settings },
 },{
   id: SURVIVAL_ENDLESS_TEST_ID,
   gameType: 'survival',
@@ -160,5 +293,44 @@ export const survivalGames: SurvivalGameConfig[] = [{
   requirements: [],
   rewards: [],
   isEligibleForReplay: true,
-  settings: { timeLimit: 1800, survival: meadowEndlessSurvivalV3Settings },
+  settings: { timeLimit: 1800, survival: meadowEndlessSurvivalV4Settings },
+},{
+  id:SURVIVAL_HUNT_TEST_ID,
+  gameType:'survival',
+  category:'Kanto',
+  subCategory:'Test',
+  name:'Pokémon Survival: Cave Hunt',
+  description:'Hunt Alpha Golem through a rocky cavern. Build your moves, navigate the rocks and break through its defences before time runs out.',
+  background:'/backgrounds/cave.avif',
+  icon:{type:'pokemon',id:'76'},
+  requirements:[],
+  rewards:[],
+  isEligibleForReplay:true,
+  settings:{timeLimit:85,survival:cavernHuntSurvivalSettings},
+},{
+  id:SURVIVAL_CONTAINMENT_TEST_ID,
+  gameType:'survival',
+  category:'Kanto',
+  subCategory:'Test',
+  name:'Pokémon Survival: Shadow Containment',
+  description:'Seal three Shadow rifts in Pokémon Tower. Hold near each rift while fighting back the swarms. Progress is retained if you need to retreat.',
+  background:'/backgrounds/pkmn-tower.avif',
+  icon:{type:'pokemon',id:'94'},
+  requirements:[],
+  rewards:[],
+  isEligibleForReplay:true,
+  settings:{timeLimit:90,survival:towerContainmentSurvivalSettings},
+},{
+  id:SURVIVAL_DEFEND_TEST_ID,
+  gameType:'survival',
+  category:'Kanto',
+  subCategory:'Test',
+  name:'Pokémon Survival: Forest Guard',
+  description:'Protect Celebi while wild Pokémon close in through the forest. Keep both Celebi and your companion safe until time runs out.',
+  background:'/backgrounds/forest.avif',
+  icon:{type:'pokemon',id:'251'},
+  requirements:[],
+  rewards:[],
+  isEligibleForReplay:true,
+  settings:{timeLimit:70,survival:forestDefendSurvivalSettings},
 }]
