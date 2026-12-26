@@ -218,6 +218,8 @@ import { snakeGames } from './snake'
 import { rockSmashGames } from './rock-smash'
 import { towerDefenceGames } from './tower-defence'
 import { mazeChaseGames } from './maze-chase'
+import { survivalGames } from './survival'
+export * from './survival/types'
 export * from './maze-chase/types'
 export * from './tower-defence/types'
 import type { BaseGameConfig } from './shared'
@@ -256,12 +258,14 @@ export type GameType =
   | 'rock-smash'
   | 'tower-defence'
   | 'maze-chase'
+  | 'survival'
 
 export type FieldResearchGameType = Extract<GameType, 'field-observation'>
 export type MiniGameType = Exclude<GameType, FieldResearchGameType>
 
 // Unified settings type that covers all game settings
 export interface GameSettings {
+  survival?: import('./survival/types').SurvivalSettings
   mazeChase?: import('./maze-chase/types').MazeChaseSettings
   towerDefence?: import('./tower-defence/types').TowerDefenceSettings
   target?: number
@@ -539,6 +543,7 @@ export const allGames: GameItem[] = [
   ...rockSmashGames,
   ...towerDefenceGames,
   ...mazeChaseGames,
+  ...survivalGames,
 ]
 
 export const fieldResearchGames = allGames.filter(

@@ -177,6 +177,7 @@ import {
 import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
+import { createSurvivalRound, getVerifiedSurvivalResult } from '@/utilities/research/survival'
 import { getVerifiedMazeResult } from '@/utilities/research/maze-chase'
 import { verifyCircuitProof, verifyEchoMapProof, verifyVoltorbProof } from '@/utilities/research/puzzle-verification'
 import type { MagnemiteCircuitSettings } from '@/data/games/magnemite-circuit/types'
@@ -2196,6 +2197,9 @@ export async function startGameActivity(
       let roundData: any
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
+      } else if (encounter.gameType === 'survival' && encounter.settings.survival) {
+        roundData = createSurvivalRound(encounter.settings.survival, randomInt(0, 2 ** 32), activeCompanion)
+        expiry = startTime + 7_200_000
       } else if (encounter.gameType === 'maze-chase') {
         roundData = {kind:'maze-chase',version:1,seed:randomInt(0, 2 ** 32)}
         expiry = startTime + 7_200_000
@@ -2629,7 +2633,7 @@ export async function startGameActivity(
       const isEndlessMode =
         (encounter as any).settings?.endless?.enabled || false
       const sessionTTL =
-        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher' || encounter.gameType === 'maze-chase'
+        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher' || encounter.gameType === 'maze-chase' || encounter.gameType === 'survival'
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
@@ -3833,6 +3837,14 @@ export async function completeGameActivity(
             )
         }
       }
+      const isSurvival = encounter.gameType === 'survival'
+      const survivalResult = isSurvival && encounter.settings.survival && state.expiry >= Date.now()
+        ? getVerifiedSurvivalResult(encounter.settings.survival, encounter.settings.timeLimit!, state.roundData,
+          state.startTime, Date.now(), gameplayProof, validatedSuccess)
+        : null
+      if (isSurvival && (!survivalResult || validatedFinalScore !== undefined || validatedCollectedEndlessRewards !== undefined || validatedCollectedRockPushRewardIds !== undefined || validatedArtAcademyDrawing !== undefined || additionalLosses !== undefined)) {
+        return {success:false,error:'The survival run could not be verified.'}
+      }
       const isMaze = encounter.gameType === 'maze-chase'
       const mazeResult = isMaze && encounter.settings.mazeChase && state.expiry >= Date.now()
         ? getVerifiedMazeResult(encounter.settings.mazeChase, encounter.settings.timeLimit!, state.roundData,
@@ -3928,7 +3940,7 @@ export async function completeGameActivity(
       // For endless mode, validate the score with anti-cheat
       // Skip for match3 games - their score comes from matching crystals, not time-based
       const normalizedFinalScore = normalizeFinalScore(
-        isMazeEndless ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
+        isSurvival ? survivalResult?.score : isMazeEndless ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
           ? state.roundData?.kind === 'match3' ? state.roundData.score : 0
           : encounter.gameType === 'tcg-inspection'
             ? state.roundData?.kind === 'tcg-inspection' ? state.roundData.score : 0
@@ -4003,6 +4015,7 @@ export async function completeGameActivity(
         : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
+        : isSurvival ? (survivalResult?.status === 'won' ? requiredWins : 0)
         : isMaze ? (mazeVerified && validatedSuccess ? requiredWins : 0)
         : isTranscriptPuzzle ? (transcriptVerified && validatedSuccess ? requiredWins : 0)
         : isScoreCompletionGame ? (scoreCompletionSuccess ? requiredWins : 0)
@@ -4062,7 +4075,7 @@ export async function completeGameActivity(
           validatedEncounterId,
           {
             [actualSuccess || isEndlessWin ? 'wins' : 'losses']: 1,
-            ...((isEndlessMode || isMazeEndless) && normalizedFinalScore !== null
+            ...((isEndlessMode || isMazeEndless || isSurvival) && normalizedFinalScore !== null
               ? { highScore: normalizedFinalScore }
               : {}),
           },
@@ -4075,7 +4088,8 @@ export async function completeGameActivity(
         encounter.gameType !== 'fishing' &&
         encounter.gameType !== 'slots' &&
         !isDailyExcludedGameType(encounter.gameType) &&
-        !(isDefence && (encounter.subCategory === 'Test' || encounter.settings.towerDefence?.loanedFormIds))
+        !(isDefence && (encounter.subCategory === 'Test' || encounter.settings.towerDefence?.loanedFormIds)) &&
+        !(isSurvival && encounter.subCategory === 'Test')
       ) {
         await recordDailyActivityProgress(user.id, {
           kind: domain === 'field-research' ? 'field_research_win' : 'game_win',
@@ -4498,7 +4512,7 @@ export async function completeGameActivity(
         }),
         invalidates: getGameCompletionInvalidations(summaryWithExpedition, domain === 'field-research' ? 'research' : 'game', Boolean(expeditionResult.expedition)),
         finalScore:
-          isMazeEndless
+          isMazeEndless || isSurvival
             ? normalizedFinalScore ?? undefined
             : encounter.gameType === 'art-academy'
             ? normalizedFinalScore || undefined

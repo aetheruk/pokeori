@@ -8,6 +8,7 @@ import styles from './tower-defence.module.css'
 export interface DefenceVisualHit extends DefenceHit {
   key: string
   tick: number
+  intensity?: number
 }
 
 /** All effects are purely visual. Keep a small bounded history across ticks so
@@ -23,7 +24,7 @@ export function retainDefenceVisualHits(
   ].slice(-72)
 }
 
-const colours: Record<DefenceType, string> = {
+export const ELEMENT_COLOURS: Record<DefenceType, string> = {
   normal: '#fff3d6',
   fighting: '#f46347',
   flying: '#d9f7ff',
@@ -46,8 +47,8 @@ const colours: Record<DefenceType, string> = {
 
 /** Small hand-authored effects in local coordinates, facing right. Each type
  * has its own silhouette as well as colour, rather than a recoloured beam. */
-function ElementArt({ type }: { type: DefenceType }) {
-  const color = colours[type]
+export function ElementArt({ type }: { type: DefenceType }) {
+  const color = ELEMENT_COLOURS[type]
   switch (type) {
     case 'normal':
       return (
@@ -336,15 +337,17 @@ function ElementArt({ type }: { type: DefenceType }) {
 export function DefenceAttackEffects({
   hits,
   size,
+  rows = size,
 }: {
   hits: DefenceVisualHit[]
   size: number
+  rows?: number
 }) {
   return (
     <svg
       aria-hidden
       className={styles.effects}
-      viewBox={`0 0 ${size * 100} ${size * 100}`}
+      viewBox={`0 0 ${size * 100} ${rows * 100}`}
     >
       {hits.map((hit) => {
         const sx = (hit.from.x + 0.5) * 100,
@@ -354,30 +357,31 @@ export function DefenceAttackEffects({
         const distance = Math.hypot(x - sx, y - sy)
         const angle = (Math.atan2(y - sy, x - sx) * 180) / Math.PI
         return (
-          <g
-            key={hit.key}
-            data-defence-effect={hit.type}
-          >
+          <g key={hit.key} data-defence-effect={hit.type}>
             <g transform={`translate(${sx} ${sy}) rotate(${angle})`}>
               <g
                 className={styles.attackFlight}
                 style={{ '--travel': `${distance}px` } as CSSProperties}
               >
                 <g className={styles.attackArt}>
-                  <ElementArt type={hit.type} />
+                  <g transform={`scale(${hit.intensity ?? 1})`}>
+                    <ElementArt type={hit.type} />
+                  </g>
                 </g>
               </g>
             </g>
             <g transform={`translate(${x} ${y}) rotate(${angle})`}>
               <g className={styles.attackImpact}>
-                <circle
-                  r="22"
-                  stroke={colours[hit.type]}
-                  strokeWidth="4"
-                  fill="none"
-                  opacity=".8"
-                />
-                <ElementArt type={hit.type} />
+                <g transform={`scale(${hit.intensity ?? 1})`}>
+                  <circle
+                    r="22"
+                    stroke={ELEMENT_COLOURS[hit.type]}
+                    strokeWidth="4"
+                    fill="none"
+                    opacity=".8"
+                  />
+                  <ElementArt type={hit.type} />
+                </g>
               </g>
             </g>
             <g transform={`translate(${x + 12} ${y - 20})`}>

@@ -14,11 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
-import {
-  getGridTilePalette,
-  resolveGridObstacleSources,
-  resolveGridPerimeterWallTile,
-} from '@/data/games/grid-tiles'
+import { getGridTilePalette } from '@/data/games/grid-tiles'
 import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
 import type { MazeChaseGameConfig, MazeDirection, MazePoint } from '@/data/games/maze-chase/types'
 import {
@@ -38,6 +34,7 @@ import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 import { cn } from '@/lib/utils'
 import styles from './maze-chase.module.css'
+import { MazeTerrain } from './maze-terrain'
 
 const directions = [
   { d: 'up', Icon: ArrowUp },
@@ -283,7 +280,6 @@ export function MazeChaseGame({ encounter, actions }: Props) {
   const palette = getGridTilePalette(settings.tilePaletteId)
   const cols = settings.map[0].length,
     rows = settings.map.length
-  const blocked = (x: number, y: number) => settings.map[y]?.[x] === '#'
   const at = (p: MazePoint) => ({
     left: `${((p.x + 0.5) / cols) * 100}%`,
     top: `${((p.y + 0.5) / rows) * 100}%`,
@@ -354,37 +350,11 @@ export function MazeChaseGame({ encounter, actions }: Props) {
           swipe.current = null
         }}
       >
-        {settings.map.flatMap((row, y) =>
-          [...row].map((cell, x) => {
-            const edge = x === 0 || y === 0 || x === cols - 1 || y === rows - 1
-            const wall = resolveGridPerimeterWallTile(settings.tilePaletteId, x, y, cols, rows, blocked)
-            return (
-              <div
-                key={`${x},${y}`}
-                className={styles.tile}
-                style={{
-                  backgroundImage: `url('${palette.floor.common.src}')`,
-                }}
-              >
-                {wall && (
-                  <div
-                    data-grid-wall-kind={wall.kind}
-                    className={styles.wall}
-                    style={{ backgroundImage: `url('${wall.src}')`, transform: `rotate(${wall.rotation}deg)` }}
-                  />
-                )}
-                {cell === '#' && !edge && (
-                  <div
-                    className={styles.rock}
-                    style={{
-                      backgroundImage: `url('${resolveGridObstacleSources(settings.tilePaletteId).large}')`,
-                    }}
-                  />
-                )}
-              </div>
-            )
-          }),
-        )}
+        <MazeTerrain
+          key={`${settings.tilePaletteId}:${settings.map.join('/')}`}
+          map={settings.map}
+          paletteId={settings.tilePaletteId}
+        />
         {state && (
           <>
             {settings.exit && (

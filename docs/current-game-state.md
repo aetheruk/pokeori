@@ -3965,3 +3965,11 @@ All nine grid tile palettes now include coordinated side and corner sprites, wit
 ### Gem Chase Endless (v0.69.207)
 
 Kanto → Test adds Gem Chase (Endless): eight initial gems, deterministic replacements every 0.5 seconds after pickup, two lives, no ladder or countdown, verified personal high scores. Optional target-score variants auto-complete at the target; existing Gem Chase remains the 14-gem exit challenge.
+
+### v0.69.208 — Maze Chase wall rendering
+
+The background terrain is composed at native sprite resolution before responsive scaling, preventing seams between the rotated wall tiles on high-DPI mobile screens. The map, encounters, controls and progression are unchanged.
+
+### v0.69.208 — Pokémon Survival
+
+Kanto → Test offers a free, repeatable Pokémon Survival arena. Play as the selected companion or loaned Pikachu, collect energy from escalating enemies, choose one of three seeded run upgrades, and survive 90 seconds with Alpha Onix defeated. All 18 elemental attack effects, 36 branching evolutions at level 4 and mastery at level 8, native type roles, bounded base-stat scaling, chaser/charger/ranged opponents, timed healing berries and guarded energy caches, hazard telegraphs and a two-phase boss. Combat and pickup particles, joystick and keyboard controls, server-verified replay and personal best. No Pokémon are consumed. See [Pokémon Survival](features/pokemon-survival.md) for authoring, balance and security details.
