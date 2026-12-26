@@ -9,6 +9,7 @@ import {
   gridPuzzleGames,
   type GridPuzzleVariant,
 } from '@/data/games/grid-puzzle'
+import { GRID_TILE_PALETTE_IDS, type GridTilePaletteId } from '@/data/games/grid-tiles'
 import type { RequirementData } from '@/utilities/requirements'
 import {
   TRAINER_GENDERS,
@@ -17,14 +18,62 @@ import {
 
 export function GridAppearanceFixture() {
   const [gender, setGender] = useState<TrainerGender>('neither')
-  const [variant, setVariant] = useState<GridPuzzleVariant>('rock-push')
+  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits'>('rock-push')
+  const [palette, setPalette] = useState<GridTilePaletteId | ''>('')
   const source = gridPuzzleGames.find(
-    (entry) => entry.settings.variant === variant,
+    (entry) => entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' ? 'rock-push' : variant),
   )!
   const encounter = {
     ...source,
     id: 'appearance-fixture',
-    settings: { ...source.settings, timeLimit: 300 },
+    settings: {
+      ...source.settings,
+      timeLimit: 300,
+      ...(palette && { tilePaletteId: palette }),
+      ...(palette && source.settings.variant === 'rock-push' && {
+        screens: source.settings.screens?.map((screen) => ({ ...screen, tilePaletteId: palette })),
+      }),
+      ...(variant === 'side-exits' && {
+        variant: 'rock-push' as const,
+        tilePaletteId: palette || 'wooden-interior',
+        playerStart: { x: 1, y: 3 },
+        startScreen: 'left-room',
+        grid_size: 7,
+        boulders: [],
+        holes: [],
+        barriers: [],
+        screens: [
+          { id: 'left-room', sideWallEdges: ['left' as const], teleporters: [{
+            id: 'side-door', x: 0, y: 3, wallSide: 'left' as const,
+            target: { screen: 'right-room', x: 5, y: 3 },
+          }] },
+          { id: 'right-room', sideWallEdges: ['right' as const], tilePaletteId: palette || 'basic-cave', winTiles: [{ x: 6, y: 3, wallSide: 'right' as const }] },
+        ],
+      }),
+      ...(variant === 'adventure' && {
+        // Keep the integration fixture independent of retired Test encounters.
+        variant: 'rock-push' as const,
+        tilePaletteId: palette || 'grass',
+        playerStart: { x: 1, y: 1 },
+        startScreen: 'entry',
+        grid_size: 7,
+        boulders: [],
+        holes: [],
+        barriers: [],
+        screens: [{
+          id: 'entry',
+          grid_size: 7,
+          winTiles: [{ x: 3, y: 0 }],
+          objects: [{
+            id: 'entry-rattata',
+            objectId: 'route-1-rattata-trigger',
+            x: 3,
+            y: 1,
+            interaction: { type: 'battle' as const, targetId: 'pallet-orientation-lab-rattata', victory: 'clear' as const },
+          }],
+        }],
+      }),
+    },
   }
   return (
     <section aria-label="Grid appearance fixture">
@@ -46,17 +95,26 @@ export function GridAppearanceFixture() {
           aria-label="Grid variant"
           value={variant}
           onChange={(event) =>
-            setVariant(event.target.value as GridPuzzleVariant)
+            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits')
           }
         >
           <option>rock-push</option>
+          <option>adventure</option>
+          <option>side-exits</option>
           <option>voltorb</option>
           <option>echo-map</option>
         </select>
       </label>
+      <label>
+        Palette{' '}
+        <select aria-label="Grid palette" value={palette} onChange={(event) => setPalette(event.target.value as GridTilePaletteId | '')}>
+          <option value="">Authored</option>
+          {GRID_TILE_PALETTE_IDS.map((id) => <option key={id} value={id}>{id}</option>)}
+        </select>
+      </label>
       <SWRConfig value={{ isPaused: () => true }}>
         <UserProvider
-          key={`${gender}-${variant}`}
+          key={`${gender}-${variant}-${palette}`}
           initialGameData={
             {
               user: {

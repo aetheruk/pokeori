@@ -17,8 +17,7 @@ import { useUser } from '@/context/UserContext'
 import {
   getGridTilePalette,
   resolveGridObstacleSources,
-  resolveGridWallSource,
-  getGridWallMask,
+  resolveGridPerimeterWallTile,
 } from '@/data/games/grid-tiles'
 import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
 import type { MazeChaseGameConfig, MazeDirection, MazePoint } from '@/data/games/maze-chase/types'
@@ -341,14 +340,22 @@ export function MazeChaseGame({ encounter, actions }: Props) {
         {settings.map.flatMap((row, y) =>
           [...row].map((cell, x) => {
             const edge = x === 0 || y === 0 || x === cols - 1 || y === rows - 1
+            const wall = resolveGridPerimeterWallTile(settings.tilePaletteId, x, y, cols, rows, blocked)
             return (
               <div
                 key={`${x},${y}`}
                 className={styles.tile}
                 style={{
-                  backgroundImage: `url('${cell === '#' && edge ? resolveGridWallSource(settings.tilePaletteId, getGridWallMask(x, y, blocked)) : palette.floor.common.src}')`,
+                  backgroundImage: `url('${palette.floor.common.src}')`,
                 }}
               >
+                {wall && (
+                  <div
+                    data-grid-wall-kind={wall.kind}
+                    className={styles.wall}
+                    style={{ backgroundImage: `url('${wall.src}')`, transform: `rotate(${wall.rotation}deg)` }}
+                  />
+                )}
                 {cell === '#' && !edge && (
                   <div
                     className={styles.rock}

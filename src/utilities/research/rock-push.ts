@@ -2,6 +2,9 @@ import type {
   RockPushGameConfig,
   RockPushPrizeSquare,
   RockPushPosition,
+  RockPushScreenConfig,
+  RockPushTeleporter,
+  RockPushExit,
 } from '@/data/games/rock-push/types'
 import type { LocationReward } from '@/data/types'
 
@@ -53,4 +56,26 @@ export function getCollectedRockPushPrizeRewards(
     ...rewardsFor(settings.prizes),
     ...(settings.screens || []).flatMap((screen) => rewardsFor(screen.prizes, screen.id)),
   ]
+}
+
+
+/** Shared client/replay rule: only an outward step exactly at an authored side
+ * doorway can leave the logical grid. Walking along that edge is ordinary movement.
+ */
+export function getRockPushSidePassage(
+  screen: Pick<RockPushScreenConfig, 'winTiles' | 'teleporters'>,
+  player: RockPushPosition,
+  dx: number,
+  dy: number,
+  size: number,
+): { kind: 'goal'; exit: RockPushExit } | { kind: 'teleporter'; exit: RockPushTeleporter } | undefined {
+  if (dy !== 0 || player.y <= 0 || player.y >= size) return undefined
+  const side = dx === -1 && player.x === 0 ? 'left' : dx === 1 && player.x === size - 1 ? 'right' : undefined
+  if (!side) return undefined
+  const matches = (exit: RockPushExit) =>
+    exit.wallSide === side && exit.x === player.x && exit.y === player.y
+  const goal = screen.winTiles?.find(matches)
+  if (goal) return { kind: 'goal', exit: goal }
+  const portal = screen.teleporters?.find(matches)
+  if (portal) return { kind: 'teleporter', exit: portal }
 }

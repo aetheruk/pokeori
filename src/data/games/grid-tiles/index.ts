@@ -53,6 +53,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/grass/walls/back.png' },
+      side: { src: '/games/grid-tiles/grass/walls/side.png' },
+      corner: { src: '/games/grid-tiles/grass/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/grass/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/grass/walls/markers/teleporter.png' },
@@ -87,6 +89,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/forest/walls/back.png' },
+      side: { src: '/games/grid-tiles/forest/walls/side.png' },
+      corner: { src: '/games/grid-tiles/forest/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/forest/walls/markers/doorway.png' },
         teleporter: { src: '/games/grid-tiles/forest/walls/markers/doorway.png' },
@@ -127,6 +131,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/celadon-game-corner/walls/back.png' },
+      side: { src: '/games/grid-tiles/celadon-game-corner/walls/side.png' },
+      corner: { src: '/games/grid-tiles/celadon-game-corner/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/celadon-game-corner/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/celadon-game-corner/walls/markers/goal.png' },
@@ -169,6 +175,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/psychic-quiet-room/walls/back.png' },
+      side: { src: '/games/grid-tiles/psychic-quiet-room/walls/side.png' },
+      corner: { src: '/games/grid-tiles/psychic-quiet-room/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/psychic-quiet-room/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/psychic-quiet-room/walls/markers/teleporter.png' },
@@ -203,6 +211,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/pokemon-tower/walls/back.png' },
+      side: { src: '/games/grid-tiles/pokemon-tower/walls/side.png' },
+      corner: { src: '/games/grid-tiles/pokemon-tower/walls/corner.png' },
       markerVerticalOffset: 0.03,
       markerScale: 1.5,
       markers: {
@@ -245,6 +255,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/wooden-interior/walls/back.png' },
+      side: { src: '/games/grid-tiles/wooden-interior/walls/side.png' },
+      corner: { src: '/games/grid-tiles/wooden-interior/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/wooden-interior/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/wooden-interior/walls/markers/teleporter.png' },
@@ -285,6 +297,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/industrial-power/walls/back.png' },
+      side: { src: '/games/grid-tiles/industrial-power/walls/side.png' },
+      corner: { src: '/games/grid-tiles/industrial-power/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/industrial-power/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/industrial-power/walls/markers/teleporter.png' },
@@ -325,6 +339,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/laboratory/walls/back.png' },
+      side: { src: '/games/grid-tiles/laboratory/walls/side.png' },
+      corner: { src: '/games/grid-tiles/laboratory/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/laboratory/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/laboratory/walls/markers/teleporter.png' },
@@ -365,6 +381,8 @@ export const gridTilePalettes = {
     },
     walls: {
       back: { src: '/games/grid-tiles/basic-cave/walls/back.png' },
+      side: { src: '/games/grid-tiles/basic-cave/walls/side.png' },
+      corner: { src: '/games/grid-tiles/basic-cave/walls/corner.png' },
       markers: {
         goal: { src: '/games/grid-tiles/basic-cave/walls/markers/goal.png' },
         teleporter: { src: '/games/grid-tiles/basic-cave/walls/markers/teleporter.png' },
@@ -477,6 +495,62 @@ export function getGridWallMask(
 export function resolveGridWallSource(paletteId: string | undefined, mask: GridWallMask): string {
   const palette = getGridTilePalette(paletteId)
   return palette.walls?.variants?.[mask]?.src || palette.walls?.back?.src || floorBlockerSource(palette, 1)
+}
+
+export type GridWallEdge = 'top' | 'right' | 'bottom' | 'left'
+export type GridWallTile = { src: string; rotation: 0 | 90 | 180 | 270; kind: 'back' | 'side' | 'corner' | 'variant' }
+
+/** Visual topology only; never changes the game board's collision or coordinates.
+ * Rotations keep the room-facing trim on the inside of the wall.
+ * A corner is used only for exactly two perpendicular connections.
+ */
+export function resolveGridWallTile(
+  paletteId: string | undefined,
+  mask: GridWallMask,
+  edge: GridWallEdge = 'top',
+): GridWallTile {
+  const palette = getGridTilePalette(paletteId)
+  const walls = palette.walls
+  const variant = walls?.variants?.[mask]
+  if (variant) return { src: variant.src, rotation: 0, kind: 'variant' }
+  const cornerRotations: Partial<Record<GridWallMask, GridWallTile['rotation']>> = {
+    6: 0, 12: 90, 9: 180, 3: 270,
+  }
+  const cornerRotation = cornerRotations[mask]
+  if (walls?.corner && cornerRotation !== undefined) {
+    return { src: walls.corner.src, rotation: cornerRotation, kind: 'corner' }
+  }
+  const horizontal = Boolean(mask & 10)
+  const vertical = Boolean(mask & 5)
+  const side = vertical && !horizontal || horizontal === vertical && (edge === 'left' || edge === 'right')
+  if (side && walls?.side) {
+    return { src: walls.side.src, rotation: edge === 'right' ? 180 : 0, kind: 'side' }
+  }
+  return { src: walls?.back?.src || floorBlockerSource(palette, 1), rotation: edge === 'bottom' ? 180 : 0, kind: 'back' }
+}
+
+/** Resolve only connected architectural perimeter cells, not interior rocks.
+ * A gap at an entrance/tunnel is deliberately not counted as a neighbour.
+ */
+export function resolveGridPerimeterWallTile(
+  paletteId: string | undefined,
+  x: number,
+  y: number,
+  cols: number,
+  rows: number,
+  isWall: (x: number, y: number) => boolean,
+): GridWallTile | undefined {
+  const onEdge = (a: number, b: number) =>
+    a >= 0 && b >= 0 && a < cols && b < rows &&
+    (a === 0 || b === 0 || a === cols - 1 || b === rows - 1)
+  if (!onEdge(x, y) || !isWall(x, y)) return undefined
+  const mask = getGridWallMask(x, y, (a, b) => onEdge(a, b) && isWall(a, b))
+  // At a corner with only a vertical connection, choose its actual side.
+  const vertical = Boolean(mask & 5) && !(mask & 10)
+  const edge: GridWallEdge = vertical || (y > 0 && y < rows - 1)
+    ? x === cols - 1 ? 'right' : 'left'
+    : y === rows - 1 ? 'bottom' : 'top'
+  return resolveGridWallTile(paletteId, mask, edge)
 }
 
 export function resolveGridBackWallSource(paletteId: string | undefined): string | undefined {

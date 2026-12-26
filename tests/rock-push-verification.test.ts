@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
+import { validateGameItem } from '@/data/games/schemas'
 import type { RockPushGameConfig } from '@/data/games/rock-push/types'
 import { gridAdventureCourseFixture } from './fixtures/grid-adventure-course'
 import { gauntletGridAdventureEntries } from '@/data/games/rock-push/entries/gauntlets'
@@ -79,6 +80,31 @@ describe('rock-push transcript verification', () => {
     }
     expect(verifyRockPushProof(multi, { kind: 'rock-push', moves: ['right', 'right'] })).toEqual({ solved: true, prizeIds: ['b:arrival'] })
   })
+  test('side wall exits require stepping outward at the doorway and support cross-room rewards', () => {
+    const settings: RockPushGameConfig['settings'] = {
+      variant: 'rock-push', grid_size: 7, tilePaletteId: 'wooden-interior',
+      playerStart: { x: 1, y: 3 }, startScreen: 'left-room',
+      screens: [
+        { id: 'left-room', teleporters: [{ id: 'door', x: 0, y: 3, wallSide: 'left', target: { screen: 'right-room', x: 5, y: 3 } }] },
+        { id: 'right-room', tilePaletteId: 'basic-cave', winTiles: [{ x: 6, y: 3, wallSide: 'right' }], prizes: [{ id: 'arrival', itemId: 'potion', x: 5, y: 3 }] },
+      ],
+    }
+    expect(validateGameItem({ ...gridAdventureCourseFixture, gameType: 'grid-puzzle', settings }).success).toBe(true)
+    const verify = (moves: string[]) => verifyRockPushProof(settings, { kind: 'rock-push', moves })
+    expect(verify(['left'])).toEqual({ solved: false, prizeIds: [] })
+    expect(verify(['left', 'left', 'right'])).toEqual({ solved: false, prizeIds: ['right-room:arrival'] })
+    expect(verify(['left', 'left', 'right', 'right'])).toEqual({ solved: true, prizeIds: ['right-room:arrival'] })
+    expect(verify(['up', 'left', 'left']).solved).toBe(false)
+    expect(verify(['left', 'left', 'right', 'right', 'right']).solved).toBe(false)
+    const bad = { ...settings, screens: [{ id: 'bad', winTiles: [{ x: 1, y: 3, wallSide: 'left' }] }] }
+    expect(validateGameItem({ ...gridAdventureCourseFixture, gameType: 'grid-puzzle', settings: bad }).success).toBe(false)
+    expect(validateGameItem({ ...gridAdventureCourseFixture, gameType: 'grid-puzzle', settings: { ...settings, screens: [{ id: 'bad', winTiles: [{ x: 0, y: 0, wallSide: 'left' }] }] } }).success).toBe(false)
+    expect(validateGameItem({ ...gridAdventureCourseFixture, gameType: 'grid-puzzle', settings: { ...settings, sideWallEdges: [] } }).success).toBe(false)
+    const blocked = structuredClone(settings)
+    blocked.screens![1].barriers = [{ x: 5, y: 3 }]
+    expect(verifyRockPushProof(blocked, { kind: 'rock-push', moves: ['left', 'left'] }).solved).toBe(false)
+  })
+
   test('replays the Rocket Slots center door and bottom-center exit mats', () => {
     const multi: RockPushGameConfig['settings'] = {
       variant: 'rock-push', grid_size: 7, playerStart: { x: 3, y: 5 }, startScreen: 'arcade-floor',

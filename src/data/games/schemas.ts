@@ -3,7 +3,7 @@ import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
 import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
-import { GRID_TILE_PALETTE_IDS, gridFloorRenderConfigSchema, gridObjectPlacementSchema } from './grid-tiles'
+import { GRID_TILE_PALETTE_IDS, getGridTilePalette, gridFloorRenderConfigSchema, gridObjectPlacementSchema, isGridBackWallOnly } from './grid-tiles'
 
 const gridTilePaletteIdSchema = z.enum(GRID_TILE_PALETTE_IDS as [string, ...string[]])
 
@@ -347,7 +347,9 @@ const rockPushPrizeSchema = rockPushPositionSchema
   })
   .strict()
 
-const rockPushTeleporterSchema = rockPushPositionSchema
+const rockPushExitSchema = rockPushPositionSchema.extend({ wallSide: z.enum(['left', 'right']).optional() })
+
+const rockPushTeleporterSchema = rockPushExitSchema
   .extend({
     id: z.string().min(1).max(80),
     target: rockPushPositionSchema.extend({
@@ -357,18 +359,21 @@ const rockPushTeleporterSchema = rockPushPositionSchema
   })
   .strict()
 
+const sideWallEdgesSchema = z.array(z.enum(['left', 'right'])).max(2).refine((edges) => new Set(edges).size === edges.length, 'Side wall edges must be unique')
+
 const rockPushScreenSchema = z
   .object({
     id: z.string().min(1).max(80),
     tilePaletteId: gridTilePaletteIdSchema.optional(),
     floorVariation: gridFloorRenderConfigSchema.optional(),
+    sideWallEdges: sideWallEdgesSchema.optional(),
     grid_size: z.number().int().min(6).max(15).optional(),
     boulders: z.array(rockPushPositionSchema).optional(),
     holes: z.array(rockPushPositionSchema).optional(),
     barriers: z.array(rockPushPositionSchema).optional(),
     ice: z.array(rockPushPositionSchema).optional(),
     wallGoalSprite: z.string().optional(),
-    winTiles: z.array(rockPushPositionSchema).optional(),
+    winTiles: z.array(rockPushExitSchema).optional(),
     teleporters: z.array(rockPushTeleporterSchema).optional(),
     prizes: z.array(rockPushPrizeSchema).optional(),
     objects: z.array(gridObjectPlacementSchema).optional(),
@@ -676,6 +681,7 @@ const gridPuzzleSettingsSchema = z.union([
       variant: z.literal('rock-push'),
       tilePaletteId: gridTilePaletteIdSchema.optional(),
       floorVariation: gridFloorRenderConfigSchema.optional(),
+      sideWallEdges: sideWallEdgesSchema.optional(),
       grid_size: z.number().int().min(6).max(15).optional(),
       playerStart: rockPushPositionSchema,
       startScreen: z.string().min(1).max(80).optional(),
@@ -684,7 +690,7 @@ const gridPuzzleSettingsSchema = z.union([
       barriers: z.array(rockPushPositionSchema).optional(),
       ice: z.array(rockPushPositionSchema).optional(),
       wallGoalSprite: z.string().optional(),
-      winTiles: z.array(rockPushPositionSchema).optional(),
+      winTiles: z.array(rockPushExitSchema).optional(),
       teleporters: z.array(rockPushTeleporterSchema).optional(),
       screens: z.array(rockPushScreenSchema).optional(),
       prizes: z.array(rockPushPrizeSchema).optional(),
@@ -703,6 +709,27 @@ const gridPuzzleSettingsSchema = z.union([
     })
     .passthrough()
     .superRefine((settings, ctx) => {
+      const rooms = settings.screens?.length ? settings.screens : [settings]
+      for (const [index, room] of rooms.entries()) {
+        const size = room.grid_size || settings.grid_size || 8
+        const paletteId = room.tilePaletteId || settings.tilePaletteId
+        const walls = getGridTilePalette(paletteId).walls
+        const exits = [...(room.winTiles || []), ...(room.teleporters || [])]
+        for (const [exitIndex, exit] of exits.entries()) {
+          if (!exit.wallSide) continue
+          const isValid = exit.x === (exit.wallSide === 'left' ? 0 : size - 1) && exit.y > 0 && exit.y < size
+          const conflicts = exits.some((other, otherIndex) => otherIndex !== exitIndex && other.x === exit.x && other.y === exit.y)
+          const blocked = [...(room.barriers || []), ...(room.holes || [])].some((cell) => cell.x === exit.x && cell.y === exit.y)
+          const edges = room.sideWallEdges ?? settings.sideWallEdges ?? ['left', 'right']
+          if (!isValid || conflicts || blocked || !edges.includes(exit.wallSide) || !walls?.side || walls.frame || !isGridBackWallOnly(paletteId)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: settings.screens?.length ? ['screens', index] : ['winTiles'],
+              message: 'Side exits require a unique walkable left/right edge cell below the top row and side wall art',
+            })
+          }
+        }
+      }
       const activityObjects = [
         ...(settings.objects || []),
         ...(settings.screens || []).flatMap((screen) => screen.objects || []),

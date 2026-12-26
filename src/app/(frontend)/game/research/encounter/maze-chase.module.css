@@ -61,6 +61,14 @@
   background-repeat: no-repeat;
   position: relative;
 }
+.wall {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
 .rock {
   position: absolute;
   inset: 0;

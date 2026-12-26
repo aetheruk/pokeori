@@ -52,6 +52,11 @@ export const gridTilePaletteSchema = z
     id: z.string().min(1).max(80),
     name: z.string().min(1).max(120),
     logicalTileSize: z.literal(16),
+    walls: z.object({
+      back: gridTileAssetSchema.optional(),
+      side: gridTileAssetSchema.optional(),
+      corner: gridTileAssetSchema.optional(),
+    }).passthrough().optional(),
     nativeTileSize: z
       .number()
       .int()

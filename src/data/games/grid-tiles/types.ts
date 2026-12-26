@@ -69,6 +69,10 @@ export interface GridWallMarkers {
 export interface GridWallSet {
   /** Single native tile repeated along the far/top edge of simple scenes. */
   back?: GridTileAsset
+  /** Canonical left-side wall, with the room-facing edge on the right. */
+  side?: GridTileAsset
+  /** Canonical top-left join, connected east and south. */
+  corner?: GridTileAsset
   /** N=1, E=2, S=4, W=8. All 16 variants are required when supplied. */
   variants?: Record<GridWallMask, GridTileAsset>
   /** Optional 3x3 atlas: top/middle/bottom by left/centre/right. */
