@@ -1,3 +1,4 @@
+import { isPokemonEvStat, POKEMON_EV_LABELS } from '@/utilities/pokemon/evs'
 import {
   AlertCircle,
   Box,
@@ -567,6 +568,16 @@ export function mapRewardToDisplayItem(
       label = `Pokémon Experience +${qty}`
       icon = <Star className="h-6 w-6 text-game-moss-strong" />
       subLabel = 'PvE battle reward'
+      break
+    }
+    case 'active_companion_ev': {
+      const qty = typeof reward.quantity === 'number' ? reward.quantity : reward.quantity ? `${reward.quantity.min}–${reward.quantity.max}` : 1
+      const stat = isPokemonEvStat(reward.targetId) ? POKEMON_EV_LABELS[reward.targetId] : 'EV'
+      label = `+${qty} ${stat} EV`
+      icon = context?.activeCompanionFormId ? (
+        <TaskIconDisplay icon={{type:'pokemon',id:context.activeCompanionFormId}} className="h-8 w-8" normalizeVisibleBounds />
+      ) : <Star className="h-6 w-6 text-game-moss-strong" />
+      subLabel = 'Active Companion'
       break
     }
     case 'active_companion_friendship': {

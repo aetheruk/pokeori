@@ -125,6 +125,49 @@ describe('task_complete reward cascading', () => {
     setTcgMapMock.mockClear()
   })
 
+  test('companion EV rewards update the entry-time owned Pokémon, recalculate stats, respect both EV caps, and report only granted EVs', async () => {
+    const { grantRewards } = await import('@/utilities/rewards/reward-logic')
+    const { calculateStats } = await import('@/utilities/pokemon/pokemon-mechanics')
+    const randomSpy = spyOn(Math,'random').mockReturnValue(0.9999)
+    try {
+      let companion: any = {
+        id:'entry-companion',user:'user-1',speciesId:25,formId:'25',name:'Pikachu',
+        level:50,nature:'hardy',gender:'female',rarity:'gold',isCompanion:false,
+        ivs:{hp:31,attack:31,defense:31,specialAttack:31,specialDefense:31,speed:31},
+        evs:{hp:8,attack:250,speed:250,defense:0,specialAttack:0,specialDefense:0},
+      }
+      const payload = {
+        ...payloadMock,
+        find:mock(async (query:any) => {
+          if (query.collection !== 'pokemon') return {docs:[]}
+          expect(query.where.and).toEqual([{user:{equals:'user-1'}},{id:{equals:'entry-companion'}}])
+          return {docs:companion?[companion]:[]}
+        }),
+        update:mock(async (query:any)=>{
+          if(query.collection==='pokemon')companion={...companion,...query.data}
+          return query.data
+        }),
+      } as any
+      const {summary}=await grantRewards('user-1',[
+        {type:'active_companion_ev',targetId:'attack',quantity:10},
+        {type:'active_companion_ev',targetId:'speed',quantity:10},
+      ],{...transactionOptions,payload,activeCompanionId:'entry-companion'})
+      expect(companion.evs.attack).toBe(252)
+      expect(companion.evs.speed).toBe(250)
+      expect(companion.stats).toEqual(calculateStats(companion).stats)
+      expect(summary.companionEvs).toEqual([{
+        pokemonId:'entry-companion',pokemonName:'Pikachu',formId:'25',rarity:'gold',
+        female:true,stat:'attack',amount:2,
+      }])
+      expect(payload.update.mock.calls.filter(([q]:any[])=>q.collection==='pokemon')).toHaveLength(1)
+      const none=await grantRewards('user-1',[{type:'active_companion_ev',targetId:'hp',quantity:10}],{...transactionOptions,payload,activeCompanionId:null})
+      expect(none.summary.companionEvs).toEqual([])
+      companion=null
+      const missing=await grantRewards('user-1',[{type:'active_companion_ev',targetId:'hp',quantity:10}],{...transactionOptions,payload,activeCompanionId:'entry-companion'})
+      expect(missing.summary.companionEvs).toEqual([])
+    } finally {randomSpy.mockRestore()}
+  })
+
   test('uses the reward settlement to split earned Pokédollars without touching other currencies', async () => {
     const { grantRewards } = await import('@/utilities/rewards/reward-logic')
     completedTasksState[MOM_BANK_TASK_ID] = { count: 1 }

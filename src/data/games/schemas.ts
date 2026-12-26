@@ -4,7 +4,8 @@ import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
 import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
-import { GRID_TILE_PALETTE_IDS, getGridTilePalette, gridFloorRenderConfigSchema, gridObjectPlacementSchema, isGridBackWallOnly } from './grid-tiles'
+import { isPokemonEvStat } from '@/utilities/pokemon/evs'
+import { GRID_TILE_PALETTE_IDS, getGridTilePalette, gridFloorRenderConfigSchema, gridObjectPlacementSchema, gridPokemonAppearanceSchema, isGridBackWallOnly } from './grid-tiles'
 
 const gridTilePaletteIdSchema = z.enum(GRID_TILE_PALETTE_IDS as [string, ...string[]])
 
@@ -199,6 +200,7 @@ export const rewardSchema = z
       'increase_max_boxes',
       'pokemon_research_xp',
       'pokemon_experience',
+      'active_companion_ev',
       'guild_membership',
       'guild_xp',
       'egg',
@@ -227,6 +229,25 @@ export const rewardSchema = z
       .optional(),
   })
   .strict()
+
+const verifiedScoreRewardsSchema = z.object({
+  milestones:z.array(z.object({
+    score:z.number().int().positive().max(10_000_000),
+    rewards:z.array(rewardSchema).min(1).max(20),
+  }).strict()).max(50).optional(),
+  repeatingRewards:z.array(z.object({
+    everyScore:z.number().int().positive().max(10_000_000),
+    rewards:z.array(rewardSchema).min(1).max(20),
+    maxOccurrences:z.number().int().min(1).max(1000).optional(),
+  }).strict()).max(20).optional(),
+}).strict().superRefine((settings,ctx)=>{
+  const scores=(settings.milestones ?? []).map(m=>m.score)
+  if(new Set(scores).size!==scores.length)ctx.addIssue({code:'custom',path:['milestones'],message:'Duplicate milestone scores'})
+  for(const key of ['milestones','repeatingRewards'] as const)
+    for(const [index,entry] of (settings[key]??[]).entries())
+      for(const [rewardIndex,reward] of entry.rewards.entries())
+        if(reward.type==='active_companion_ev'&&!isPokemonEvStat(reward.targetId))ctx.addIssue({code:'custom',path:[key,index,'rewards',rewardIndex,'targetId'],message:'Use a valid companion EV stat'})
+})
 
 const skillXpSchema = z
   .object({
@@ -1720,28 +1741,41 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
   survival: z.object({
-    timeLimit: z.number().int().min(10).max(300),
+    timeLimit: z.number().int().min(10).max(1800),
+    scoreRewards: verifiedScoreRewardsSchema.optional(),
     survival: z.object({
       tilePaletteId: gridTilePaletteIdSchema,
       cols: z.number().int().min(7).max(15),
       rows: z.number().int().min(7).max(18),
       useCompanion: z.boolean(),
       fallbackFormId: z.string().min(1),
+      fallbackAppearance: gridPokemonAppearanceSchema.omit({ formId: true }).optional(),
       requireBossDefeat: z.boolean(),
       startingEnergy: z.number().int().min(0).max(40),
-      maxLevel: z.number().int().min(1).max(25),
+      maxLevel: z.number().int().min(1).max(100),
       energyPerLevel: z.number().int().min(1).max(100),
       energyLevelGrowth: z.number().int().min(0).max(50),
+      energyLevelAcceleration: z.number().int().min(0).max(10).optional(),
       maxEnemies: z.number().int().min(5).max(80),
-      evolutionLevels: z.object({branch:z.number().int().min(2).max(24),mastery:z.number().int().min(3).max(25)}).strict().optional(),
+      endless: z.object({
+        waveSeconds:z.number().int().min(10).max(120),
+        bossEveryWaves:z.number().int().min(1).max(10),
+        hpGrowthPercent:z.number().int().min(0).max(200),
+        damageGrowthPercent:z.number().int().min(0).max(100),
+        speedGrowth:z.number().int().min(0).max(10),
+        energyGrowth:z.number().int().min(0).max(10),
+        densityEveryWaves:z.number().int().min(1).max(10),
+        maxSpawnBatch:z.number().int().min(1).max(5),
+      }).strict().optional(),
+      evolutionLevels: z.object({branch:z.number().int().min(2).max(99),mastery:z.number().int().min(3).max(100)}).strict().optional(),
       arenaEvents: z.array(z.discriminatedUnion('kind',[
         z.object({kind:z.literal('berry'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),heal:z.number().int().min(1).max(100)}).strict(),
         z.object({kind:z.literal('cache'),start:z.number().int().min(0).max(299),durationTicks:z.number().int().min(10).max(300),energy:z.number().int().min(1).max(100),
-          guard:z.object({formId:z.string().min(1),count:z.number().int().min(1).max(8),hp:z.number().int().min(1).max(500),speed:z.number().int().min(1).max(60),damage:z.number().int().min(1).max(100)}).strict()}).strict(),
+          guard:gridPokemonAppearanceSchema.extend({count:z.number().int().min(1).max(8),hp:z.number().int().min(1).max(500),speed:z.number().int().min(1).max(60),damage:z.number().int().min(1).max(100)}).strict()}).strict(),
         z.object({kind:z.literal('hazard'),start:z.number().int().min(0).max(299),warningTicks:z.number().int().min(5).max(40),radius:z.number().int().min(30).max(250),damage:z.number().int().min(1).max(100),type:z.enum(['rock','ground','fire','electric','ice'])}).strict(),
       ])).max(24).optional(),
-      enemyGroups: z.array(z.object({
-        formId: z.string().min(1), start: z.number().int().min(0).max(299),
+      enemyGroups: z.array(gridPokemonAppearanceSchema.extend({
+        start: z.number().int().min(0).max(299),
         count: z.number().int().min(1).max(100), gapTicks: z.number().int().min(1).max(100),
         hp: z.number().int().min(1).max(2000), speed: z.number().int().min(1).max(60),
         damage: z.number().int().min(1).max(100), energy: z.number().int().min(0).max(30),
@@ -1753,6 +1787,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   }).strict().refine(s=>validateSurvivalSettings(s.survival as import('./survival/types').SurvivalSettings,s.timeLimit),'Invalid survival species, spawn schedule or boss objective'),
   'maze-chase': z.object({
     timeLimit:z.number().int().min(5).max(1800),
+    scoreRewards:verifiedScoreRewardsSchema.optional(),
     mazeChase:z.object({
       map:z.array(z.string().min(5).max(15)).min(5).max(15),
       tilePaletteId:gridTilePaletteIdSchema,
@@ -1764,7 +1799,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       collectibles:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/')}).strict()).max(120),
       powerUps:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/'),effect:z.enum(['repel','freeze','speed']),durationTicks:z.number().int().min(5).max(150)}).strict()).max(16),
       tunnels:z.array(z.object({a:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),b:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()}).strict()).max(4).optional(),
-      enemies:z.array(z.object({formId:z.string().min(1),spawn:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),moveTicks:z.number().int().min(3).max(20),behavior:z.enum(['chase','ambush','patrol','wander']),patrol:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).max(32).optional(),shiny:z.boolean().optional(),female:z.boolean().optional(),spriteId:z.string().min(1).optional()}).strict()).max(8),
+      enemies:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),moveTicks:z.number().int().min(3).max(20),behavior:z.enum(['chase','ambush','patrol','wander']),patrol:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).max(32).optional(),spriteId:z.string().min(1).optional()}).strict()).max(8),
       objective:z.enum(['collect','exit','survive','endless']),
       endless:z.object({respawnTicks:z.number().int().min(1).max(150),targetScore:z.number().int().min(1).max(10000).optional(),spawnSprites:z.array(z.string().startsWith('/')).min(1).max(24).optional()}).strict().optional(),
       requiredCollectibles:z.number().int().nonnegative().max(120),
@@ -1805,6 +1840,8 @@ export const gameItemSchema = baseGameSchema
     settings: z.record(z.string(), z.unknown()),
   })
   .superRefine((game, ctx) => {
+    for(const [index,reward] of game.rewards.entries())
+      if(reward.type==='active_companion_ev'&&!isPokemonEvStat(reward.targetId))ctx.addIssue({code:'custom',path:['rewards',index,'targetId'],message:'Use a valid companion EV stat'})
     const settingsSchema = settingsByGameType[game.gameType]
     if (!settingsSchema) {
       ctx.addIssue({

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
-import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
+import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
 import type { MazeChaseGameConfig, MazeDirection, MazePoint } from '@/data/games/maze-chase/types'
 import {
   createMazeState,
@@ -31,7 +31,6 @@ import {
 } from '@/utilities/research/maze-chase'
 import { completeGame, startGame } from '@/utilities/games/client-action-recovery'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
-import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 import { cn } from '@/lib/utils'
 import styles from './maze-chase.module.css'
 import { MazeTerrain } from './maze-terrain'
@@ -401,12 +400,6 @@ export function MazeChaseGame({ encounter, actions }: Props) {
             )}
             {state.enemies.map((enemy, i) => {
               const config = settings.enemies[i]
-              const appearance = getGridOverworldSpriteAppearance(
-                config.spriteId ?? config.formId,
-                enemy.direction,
-                Math.floor(state.tick / 2),
-                { shiny: config.shiny, female: config.female },
-              )
               return (
                 <div
                   key={i}
@@ -419,24 +412,12 @@ export function MazeChaseGame({ encounter, actions }: Props) {
                   style={at(mazePosition(enemy))}
                   data-maze-enemy={i}
                 >
-                  {appearance ? (
-                    <span
-                      className={styles.enemySprite}
-                      style={{
-                        backgroundImage: `url('${appearance.src}')`,
-                        backgroundPosition: appearance.backgroundPosition,
-                        backgroundSize: appearance.backgroundSize,
-                      }}
-                    />
-                  ) : (
-                    <Image
-                      unoptimized
-                      width={64}
-                      height={64}
-                      src={getPokemonImageUrl(config.formId, 'sprite', config.shiny, config.female)}
-                      alt=""
-                    />
-                  )}
+                  <GridPokemonSprite
+                    {...config}
+                    direction={enemy.direction}
+                    step={Math.floor(state.tick / 2)}
+                    className={styles.enemySprite}
+                  />
                 </div>
               )
             })}

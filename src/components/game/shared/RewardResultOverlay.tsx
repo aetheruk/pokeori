@@ -27,6 +27,7 @@ import type {
   GuildExperienceReward,
   GuildRankUpReward,
   SkillExperienceReward,
+  RewardSummary,
 } from '@/utilities/rewards/reward-logic'
 
 // We can define a generic result interface that covers tasks, battles, etc.
@@ -74,6 +75,7 @@ export interface GenericResult {
       newLevel: number
       skillXpGranted: number
     }[]
+    companionEvs?: RewardSummary['companionEvs']
     skillExperience?: SkillExperienceReward[]
     guildExperience?: GuildExperienceReward[]
     guildRankUps?: GuildRankUpReward[]

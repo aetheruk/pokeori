@@ -37,10 +37,9 @@ import { Button } from '@/components/ui/button'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getGridTilePalette } from '@/data/games/grid-tiles'
-import { getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
+import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
 import type { SurvivalGameConfig } from '@/data/games/survival/types'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
-import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
 import { TCG_ENERGY_SYMBOLS } from '@/utilities/tcg/energy-symbols'
 import {
   completeGame,
@@ -51,6 +50,7 @@ import {
   createSurvivalState,
   getSurvivalEvolutionPaths,
   getSurvivalOrbitPositions,
+  getSurvivalWave,
   replaySurvival,
   stepSurvival,
   SURVIVAL_MOVES,
@@ -94,6 +94,9 @@ const upgradeIcons = {
   echo: Bolt,
   guard: Shield,
   affinity: ArrowUp,
+  might: Swords,
+  fortitude: Shield,
+  recovery: Heart,
   'evolve-a': Sparkles,
   'evolve-b': Sparkles,
   'mastery-focus': Sparkles,
@@ -262,46 +265,6 @@ function directionFor(
     : dy < 0
       ? 'up'
       : 'down'
-}
-function Sprite({
-  formId,
-  facing,
-  tick,
-  female,
-  shiny,
-}: {
-  formId: string
-  facing: 'up' | 'down' | 'left' | 'right'
-  tick: number
-  female?: boolean
-  shiny?: boolean
-}) {
-  const appearance = getGridOverworldSpriteAppearance(
-    formId,
-    facing,
-    Math.floor(tick / 2),
-    { female, shiny },
-  )
-  return appearance ? (
-    <span
-      className={styles.sprite}
-      style={{
-        backgroundImage: `url('${appearance.src}')`,
-        backgroundSize: appearance.backgroundSize,
-        backgroundPosition: appearance.backgroundPosition,
-      }}
-    />
-  ) : (
-    <Image
-      alt=""
-      draggable={false}
-      unoptimized
-      width={64}
-      height={64}
-      src={getPokemonImageUrl(formId, 'sprite', shiny, female)}
-      className={styles.fallbackSprite}
-    />
-  )
 }
 type Actions = { start: typeof startGame; complete: typeof completeGame }
 interface Props {
@@ -473,7 +436,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
         rewards: response.summary,
         expeditionProgress: response.expeditionProgress,
       })
-      playSfx(won ? 'good' : 'bad')
+      playSfx(won || settings.endless ? 'good' : 'bad')
       try {
         sessionStorage.removeItem(storageKey)
       } catch {}
@@ -483,7 +446,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
       completing.current = false
       setBusy(false)
     }
-  }, [encounter.id, finish, best, playSfx, storageKey])
+  }, [encounter.id, finish, best, playSfx, storageKey, settings.endless])
   useEffect(() => {
     if (
       state &&
@@ -719,10 +682,16 @@ export function SurvivalGame({ encounter, actions }: Props) {
               {state.kills}
             </output>
           </div>
-          <GameTimer
+          {settings.endless ? (
+            <output aria-label="Elapsed time and wave" className={styles.chip}>
+              <span>{Math.floor(state.tick / 600)}:{String(Math.floor(state.tick / 10) % 60).padStart(2, '0')}</span>
+              <span>·</span>
+              <span>Wave {getSurvivalWave(settings, state.tick)}</span>
+            </output>
+          ) : <GameTimer
             timeLeft={Math.max(0, timeLimit - Math.floor(state.tick / 10))}
             totalTime={timeLimit}
-          />
+          />}
         </header>
         <div className={styles.progress}>
           <span className={styles.level}>Lv. {state.level}</span>
@@ -1045,10 +1014,14 @@ export function SurvivalGame({ encounter, actions }: Props) {
             data-survival-enemy={e.formId}
           >
             {e.windupUntil > state.tick && <span className={styles.warning} />}
-            <Sprite
+            <GridPokemonSprite
               formId={e.formId}
-              facing={directionFor(e, state.player)}
-              tick={state.tick}
+              rarity={e.rarity}
+              female={e.female}
+              isAlpha={e.isAlpha ?? e.boss}
+              direction={directionFor(e, state.player)}
+              step={Math.floor(state.tick / 2)}
+              className={styles.sprite}
             />
             {(e.boss || e.hp < e.maxHp) && (
               <div className={styles.enemyHealth}>
@@ -1110,12 +1083,15 @@ export function SurvivalGame({ encounter, actions }: Props) {
           style={at(state.player, 1.25)}
           data-survival-player={round.player.formId}
         >
-          <Sprite
+          <GridPokemonSprite
             formId={round.player.formId}
-            facing={state.facing}
-            tick={state.move === 'idle' ? 0 : state.tick}
+            direction={state.facing}
+            step={state.move === 'idle' ? 0 : Math.floor(state.tick / 2)}
             shiny={round.player.shiny}
             female={round.player.female}
+            rarity={round.player.rarity}
+            isAlpha={round.player.isAlpha}
+            className={styles.sprite}
           />
           <div className={styles.playerHealth}>
             <span style={{ width: `${(state.hp / state.maxHp) * 100}%` }} />
@@ -1354,6 +1330,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
       {result && (
         <RewardResultOverlay
           result={result}
+          title={settings.endless ? 'Run complete' : undefined}
           background={encounter.background}
           onClose={close}
           icon={encounter.icon}

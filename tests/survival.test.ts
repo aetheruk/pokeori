@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   meadowSurvivalSettings as settings,
+  meadowEndlessSurvivalSettings as endless,
   survivalGames,
 } from '@/data/games/survival'
 import { runSurvivalBot } from './helpers/survival-bot'
@@ -10,6 +11,8 @@ import {
   createSurvivalRound,
   createSurvivalState,
   getSurvivalEvolutionPaths,
+  getSurvivalLevelCost,
+  getSurvivalWave,
   getSurvivalOrbitPositions,
   getSurvivalPlayer,
   getVerifiedSurvivalResult,
@@ -91,8 +94,8 @@ describe('Pokémon Survival', () => {
     expect(current.player.y).toBeGreaterThanOrEqual(30)
   })
   test('active skillful play wins with Pikachu, Magikarp and Bulbasaur; idle fails', () => {
-    for (const id of ['25', '129', '1', '6']) {
-      const r = createSurvivalRound(settings, 42, {
+    for (const [id, seed] of [['25',42], ['129',25], ['1',42], ['6',42]] as const) {
+      const r = createSurvivalRound(settings, seed, {
         formId: id,
         speciesId: Number(id),
       })
@@ -204,6 +207,93 @@ describe('Pokémon Survival', () => {
       replaySurvival(settings, duration, r, startTime, { ...p, score: 999999 })
         ?.score,
     ).toBe(0)
+  })
+})
+
+describe('Survival progression and endless waves', () => {
+  test('energy costs accelerate and the schema allows a real 100-level run', () => {
+    expect([1,2,3,4,5].map(l => getSurvivalLevelCost(settings,l))).toEqual([4,6,9,13,18])
+    expect(getSurvivalLevelCost(settings, 99)).toBeGreaterThan(getSurvivalLevelCost(settings, 50))
+    expect(getSurvivalLevelCost({...settings, energyLevelAcceleration: undefined}, 5)).toBe(12)
+    expect(validateGameItem(survivalGames[1]).success).toBe(true)
+    expect(validateGameItem({...survivalGames[1],settings:{timeLimit:1801,survival:endless}}).success).toBe(false)
+    expect(validateGameItem({...survivalGames[1],settings:{timeLimit:1800,survival:{...endless,maxLevel:101}}}).success).toBe(false)
+    expect(validateGameItem({...survivalGames[0],settings:{timeLimit:1800,survival:settings}}).success).toBe(false)
+    expect(validateGameItem({...survivalGames[1],settings:{timeLimit:1800,survival:{...endless,requireBossDefeat:true}}}).success).toBe(false)
+    expect(validateGameItem({...survivalGames[1],settings:{timeLimit:1800,survival:{...endless,evolutionLevels:{branch:99,mastery:100}}}}).success).toBe(true)
+  })
+  test('levels continue after specialist ranks are capped, with real late perks and no level 101', () => {
+    const c = {...settings,maxLevel:100,energyPerLevel:1,energyLevelGrowth:0,energyLevelAcceleration:0,
+      startingEnergy:40,requireBossDefeat:false,evolutionLevels:{branch:4,mastery:8},arenaEvents:[],
+      enemyGroups:[{...settings.enemyGroups[0],start:19,count:1}]}
+    const r = createSurvivalRound(c,42)
+    let s = createSurvivalState(c,r)
+    s.energy=200 // controlled XP grant; every upgrade is still selected through the real engine.
+    while(s.level < 100){
+      expect(s.status).toBe('upgrade')
+      expect(s.choices.length).toBeGreaterThanOrEqual(2)
+      const pick = s.choices.find(k => k === 'fortitude') ?? s.choices[0]
+      s = stepSurvival(c,20,r,s,{upgrade:pick})!
+    }
+    expect(s.level).toBe(100)
+    expect(s.status).toBe('playing')
+    expect(s.ranks.fortitude).toBeGreaterThan(0)
+    expect(s.maxHp).toBeGreaterThan(r.player.maxHp)
+    expect(s.ranks['evolve-a']+s.ranks['evolve-b']).toBe(1)
+    expect(s.ranks['mastery-focus']+s.ranks['mastery-hybrid']).toBe(1)
+    expect(stepSurvival(c,20,r,s,{upgrade:'might'})).toBeNull()
+    expect(stepSurvival(c,20,r,s)?.level).toBe(100)
+  })
+  test('repeat waves scale HP, damage, speed and energy; recurring Alpha fits at cap', () => {
+    const c = {...endless, maxEnemies:5,maxLevel:1,arenaEvents:[],
+      endless:{...endless.endless!,waveSeconds:10,bossEveryWaves:2,densityEveryWaves:1},
+      enemyGroups:[
+        { ...endless.enemyGroups[0], count:1, speed:1, hp:1000, damage:2, energy:1},
+        { ...endless.enemyGroups.find(g=>g.boss)!,start:2,hp:1000,speed:1,damage:2},
+      ]}
+    const r=createSurvivalRound(c,1)
+    let s=createSurvivalState(c,r)
+    // Suppress combat to inspect purely the repeating authored spawn schedule.
+    s.nextAttack=1000
+    s.invulnerableUntil=1000
+    while(s.tick<100)s=stepSurvival(c,50,r,s)!
+    expect(getSurvivalWave(c,s.tick)).toBe(1)
+    expect(s.enemies).toHaveLength(1)
+    s=stepSurvival(c,50,r,s)!
+    expect(getSurvivalWave(c,s.tick)).toBe(2)
+    expect(s.enemies).toHaveLength(3)
+    const scaled=s.enemies[1]
+    expect(scaled.maxHp).toBe(1320)
+    expect(scaled.speed).toBe(3)
+    expect(scaled.energy).toBe(2)
+    expect(scaled.damage).toBe(2)
+    while(s.tick<321){
+      s=stepSurvival(c,50,r,s)!
+      expect(s.enemies.length).toBeLessThanOrEqual(5)
+    }
+    expect(s.enemies.filter(e=>e.boss)).toHaveLength(2)
+    expect(s.enemies.filter(e=>e.boss).map(e=>e.maxHp)).toEqual([1320,1960])
+  })
+  test('long endless run replays beyond the former five-minute limit and banks only verified terminal scores', () => {
+    const r=createSurvivalRound(endless,42,{speciesId:212,formId:'212'})
+    const {s,proof}=runSurvivalBot(r,true,1,true,endless,1800)
+    expect(s.status).toBe('lost')
+    expect(s.tick).toBeGreaterThan(3000)
+    expect(s.bossKills).toBeGreaterThanOrEqual(3)
+    expect(s.level).toBeGreaterThan(25)
+    expect(getVerifiedSurvivalResult(endless,1800,r,startTime,startTime+s.tick*100,proof,false)).toEqual(s)
+    expect(getVerifiedSurvivalResult(endless,1800,r,startTime,startTime+s.tick*100,proof,true)).toBeNull()
+    expect(getVerifiedSurvivalResult(endless,1800,r,startTime,startTime+200,proof,false)).toBeNull()
+  })
+  test('endless safety ceiling ends the run without a false victory', () => {
+    const c={...endless,maxLevel:1,arenaEvents:[],enemyGroups:[{...endless.enemyGroups[0],count:1,hp:1,damage:1,speed:1}],
+      endless:{...endless.endless!,waveSeconds:10}}
+    const r=createSurvivalRound(c,42)
+    const {s,proof}=runSurvivalBot(r,true,6,true,c,310)
+    expect(s.tick).toBe(3100)
+    expect(s.status).toBe('lost')
+    expect(s.hp).toBeGreaterThan(0)
+    expect(getVerifiedSurvivalResult(c,310,r,startTime,startTime+310000,proof,false)).toEqual(s)
   })
 })
 

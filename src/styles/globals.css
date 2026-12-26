@@ -2159,13 +2159,13 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
   pointer-events: none;
   mask-image: var(--pokemon-rarity-sprite-mask);
   mask-mode: alpha;
-  mask-position: center;
+  mask-position: var(--pokemon-rarity-frame-position, center);
   mask-repeat: no-repeat;
-  mask-size: contain;
+  mask-size: var(--pokemon-rarity-frame-size, contain);
   -webkit-mask-image: var(--pokemon-rarity-sprite-mask);
-  -webkit-mask-position: center;
+  -webkit-mask-position: var(--pokemon-rarity-frame-position, center);
   -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
+  -webkit-mask-size: var(--pokemon-rarity-frame-size, contain);
 }
 
 .pokemon-rarity-sprite__aura {
@@ -2300,15 +2300,17 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
   z-index: 2;
   opacity: 0.52;
   background-image: var(--pokemon-rarity-sprite-mask);
-  background-position: center;
+  background-position: var(--pokemon-rarity-frame-position, center);
   background-repeat: no-repeat;
-  background-size: contain;
+  background-size: var(--pokemon-rarity-frame-size, contain);
   mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 7px);
   mask-repeat: repeat;
   mask-size: 100% 7px;
   -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 2px, transparent 2px 7px);
   -webkit-mask-repeat: repeat;
   -webkit-mask-size: 100% 7px;
+  mask-position: center;
+  -webkit-mask-position: center;
   animation: pokemon-rarity-retro-distortion 3.8s steps(7, end) infinite;
 }
 
@@ -2527,6 +2529,10 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
   filter: blur(0.6px) drop-shadow(0 0 4px rgba(126, 34, 206, 0.42));
   mask-image: radial-gradient(circle, #000 0 44%, rgb(0 0 0 / 0.72) 58%, transparent 78%);
   -webkit-mask-image: radial-gradient(circle, #000 0 44%, rgb(0 0 0 / 0.72) 58%, transparent 78%);
+  mask-position: center;
+  -webkit-mask-position: center;
+  mask-size: contain;
+  -webkit-mask-size: contain;
   animation: pokemon-rarity-void-vortex 10s linear infinite;
 }
 

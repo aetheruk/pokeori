@@ -40,6 +40,13 @@ export type EndlessScoreInterval =
       max: number
     }
 
+/** Fixed score milestones and repeating thresholds paid at verified settlement,
+ * separately from authored completion rewards. */
+export interface VerifiedScoreRewards {
+  milestones?: { score: number; rewards: LocationReward[] }[]
+  repeatingRewards?: { everyScore: number; rewards: LocationReward[]; maxOccurrences?: number }[]
+}
+
 // Re-export commonly used types
 export type { TaskIcon, TaskCondition, LocationReward }
 

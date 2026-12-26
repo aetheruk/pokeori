@@ -1,4 +1,5 @@
-import { meadowSurvivalSettings as settings } from '@/data/games/survival'
+import { meadowSurvivalSettings as defaultSettings } from '@/data/games/survival'
+import type { SurvivalSettings } from '@/data/games/survival/types'
 import {
   createSurvivalState,
   stepSurvival,
@@ -25,6 +26,9 @@ const priorities: SurvivalUpgrade[] = [
   'reach',
   'guard',
   'speed',
+  'might',
+  'fortitude',
+  'recovery',
 ]
 const vectors: Record<SurvivalMove, [number, number]> = {
   idle: [0, 0],
@@ -37,7 +41,7 @@ const vectors: Record<SurvivalMove, [number, number]> = {
   'down-right': [Math.SQRT1_2, Math.SQRT1_2],
   'down-left': [-Math.SQRT1_2, Math.SQRT1_2],
 }
-export function chooseMove(s: SurvivalState): SurvivalMove {
+export function chooseMove(s: SurvivalState, settings = defaultSettings): SurvivalMove {
   let best: SurvivalMove = 'idle',
     bestValue = -Infinity
   for (const move of SURVIVAL_MOVES) {
@@ -129,6 +133,8 @@ export function runSurvivalBot(
   active: boolean,
   moveEvery = 1,
   idleUpgrade = false,
+  settings: SurvivalSettings = defaultSettings,
+  timeLimit = duration,
 ) {
   let s = createSurvivalState(settings, round)
   const proof: SurvivalProof = {
@@ -144,7 +150,7 @@ export function runSurvivalBot(
         ? 'idle'
         : active
           ? s.tick % moveEvery === 0
-            ? chooseMove(s)
+            ? chooseMove(s,settings)
             : s.move
           : 'idle'
     const upgrade =
@@ -158,7 +164,7 @@ export function runSurvivalBot(
     }
     if (input.move !== undefined || input.upgrade !== undefined)
       proof.inputs.push(input)
-    s = stepSurvival(settings, duration, round, s, input)!
+    s = stepSurvival(settings, timeLimit, round, s, input)!
     if (s.enemies.length > settings.maxEnemies)
       throw new Error('Enemy cap exceeded')
   }
