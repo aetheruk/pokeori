@@ -23,6 +23,7 @@ import {
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -69,7 +70,6 @@ import {
   SURVIVAL_SKILLS,
   SURVIVAL_UPGRADES,
   type SurvivalInput,
-  type SurvivalFeedback,
   type SurvivalMove,
   type SurvivalPoint,
   type SurvivalProof,
@@ -93,10 +93,11 @@ import {
 } from './defence-attack-effects'
 import { SnakeJoystick } from './snake-joystick'
 import { MazeTerrain } from './maze-terrain'
+import { SurvivalCrowd, survivalDirection } from './survival-crowd'
 import styles from './survival.module.css'
 import { cn } from '@/lib/utils'
 
-type VisualFeedback = SurvivalFeedback & { key: string; tick: number }
+import { retainSurvivalFeedback, type SurvivalVisualFeedback } from '@/utilities/research/survival-presentation'
 const upgradeIcons: Partial<Record<SurvivalUpgrade, typeof Swords>> = {
   power: Swords,
   haste: Zap,
@@ -212,6 +213,117 @@ function HazardArt({ marker }: { marker: SurvivalArenaMarker }) {
     </g>
   )
 }
+// Feedback entries are immutable after creation; preserve their animation
+// nodes for their lifetime without reconciling hundreds of static particles.
+const FeedbackArt = memo(function FeedbackArt({feedback: f, cols}: {feedback: SurvivalVisualFeedback; cols: number}) {
+    const color = ELEMENT_COLOURS[f.type]
+    if (f.kind === 'critical' || f.kind === 'hurt' || f.kind === 'synergy' || f.kind === 'boss-warning')
+      return (
+        <g
+          key={f.key}
+          data-survival-feedback={f.kind}
+          transform={`translate(${Math.max(54, Math.min(cols * 100 - 54, f.x))} ${Math.max(64, f.y) - 32})`}
+        >
+          {f.kind !== 'hurt' && (
+            <circle r={f.kind === 'boss-warning' ? 45 : 32}
+              stroke={f.kind === 'critical' ? '#fff1aa' : color} strokeWidth="5"
+              fill="none" className={styles.burstRing} />
+          )}
+          <text className={styles.combatPop}
+            fill={f.kind === 'hurt' ? '#ff947e' : f.kind === 'critical' ? '#ffe477' : '#e4f9ff'}
+            stroke="#273330" strokeWidth="3" fontSize="26" fontWeight="900" paintOrder="stroke" textAnchor="middle"
+          >
+            {f.kind === 'critical' ? `✦ ${f.amount}` : f.kind === 'hurt' ? `−${f.amount}` : f.kind === 'synergy' ? 'Synergy!' : '!'}
+          </text>
+        </g>
+      )
+    if (f.kind === 'defeat' || f.kind === 'evolve')
+      return (
+        <g
+          key={f.key}
+          data-survival-feedback={f.kind}
+          transform={`translate(${f.x} ${f.y})`}
+        >
+          <g
+            className={styles.burst}
+            transform={`scale(${f.boss ? 2 : f.kind === 'evolve' ? 1.8 : 1})`}
+          >
+            <circle
+              r={f.boss ? 34 : 24}
+              stroke={color}
+              strokeWidth="4"
+              fill="none"
+              className={styles.burstRing}
+            />
+            {f.kind === 'evolve' && (
+              <>
+                <circle r={42} stroke="#fffbe0" strokeWidth="3" fill="none" className={styles.evolutionBurst}/>
+                <circle r={55} stroke={color} strokeWidth="3" fill="none" strokeDasharray="6 8" className={styles.burstRing}/>
+              </>
+            )}
+            {Array.from({ length: f.boss ? 9 : 6 }, (_, i) => (
+              <g
+                key={i}
+                transform={`rotate(${(i * 360) / (f.boss ? 9 : 6)})`}
+              >
+                <path
+                  d="M10 0 L16 -4 L21 0 L16 4Z"
+                  fill={color}
+                  stroke="#fff7dc"
+                  strokeWidth="1.2"
+                  className={styles.burstParticle}
+                />
+              </g>
+            ))}
+          </g>
+        </g>
+      )
+    const to = f.to ?? f
+    const distance = Math.hypot(to.x - f.x, to.y - f.y)
+    const angle = (Math.atan2(to.y - f.y, to.x - f.x) * 180) / Math.PI
+    return (
+      <g key={f.key} data-survival-feedback={f.kind}>
+        <g transform={`translate(${f.x} ${f.y}) rotate(${angle})`}>
+          <line
+            x1="0"
+            y1="0"
+            x2={distance}
+            y2="0"
+            stroke={f.kind === 'heal' ? '#e6ffd1' : '#fff5b0'}
+            strokeWidth="3"
+            className={styles.pickupTrail}
+          />
+          <g
+            className={styles.pickupFlight}
+            style={
+              { '--pickup-distance': `${distance}px` } as CSSProperties
+            }
+          >
+            <circle
+              r="7"
+              fill={f.kind === 'heal' ? '#a9f97b' : '#fff3a1'}
+              stroke="white"
+              strokeWidth="2"
+            />
+          </g>
+        </g>
+        <g transform={`translate(${to.x} ${to.y - 32})`}>
+          <text
+            className={styles.pickupText}
+            fill={f.kind === 'heal' ? '#b9ffa1' : '#fff3a1'}
+            stroke="#273330"
+            strokeWidth="2.5"
+            fontSize="23"
+            fontWeight="800"
+            paintOrder="stroke"
+            textAnchor="middle"
+          >
+            +{f.amount}
+          </text>
+        </g>
+      </g>
+    )
+})
 const keys: Record<string, 'up' | 'down' | 'left' | 'right'> = {
   ArrowUp: 'up',
   w: 'up',
@@ -362,20 +474,7 @@ function TypeBadge({ type }: { type: DefenceType }) {
     />
   )
 }
-function directionFor(
-  from: SurvivalPoint,
-  to: SurvivalPoint,
-): 'up' | 'down' | 'left' | 'right' {
-  const dx = to.x - from.x,
-    dy = to.y - from.y
-  return Math.abs(dx) > Math.abs(dy)
-    ? dx < 0
-      ? 'left'
-      : 'right'
-    : dy < 0
-      ? 'up'
-      : 'down'
-}
+const SurvivalSprite = memo(GridPokemonSprite)
 type Actions = { start: typeof startGame; complete: typeof completeGame }
 interface Props {
   encounter: SurvivalGameConfig
@@ -412,6 +511,10 @@ export function SurvivalGame({ encounter, actions }: Props) {
   const start = actions?.start ?? startGame,
     finish = actions?.complete ?? completeGame
   const [state, setState] = useState<SurvivalState | null>(null)
+  // Stay in batched rendering for the rest of a crowded run; avoid switching
+  // layers back and forth as a wave crosses the threshold.
+  const [dense, setDense] = useState(false)
+  const denseRef = useRef(false)
   const stateRef = useRef<SurvivalState | null>(null)
   const session = useRef<{ round: SurvivalRound; startTime: number } | null>(
     null,
@@ -426,7 +529,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<GenericResult | null>(null)
   const [visualHits, setVisualHits] = useState<DefenceVisualHit[]>([])
-  const [visualFeedback, setVisualFeedback] = useState<VisualFeedback[]>([])
+  const [visualFeedback, setVisualFeedback] = useState<SurvivalVisualFeedback[]>([])
   const [localBest, setLocalBest] = useState(0)
   const best = Math.max(
     localBest,
@@ -466,6 +569,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
       setResult(null)
       setVisualHits([])
       setVisualFeedback([])
+      setDense(false)
+      denseRef.current = false
       rerollCountRef.current = 0
       setRerollCount(0)
       try {
@@ -518,6 +623,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
         stateRef.current = snapshot
         setRound(r)
         setState(snapshot)
+        denseRef.current = snapshot.enemies.length + snapshot.drops.length >= 24
+        setDense(denseRef.current)
         save(snapshot)
       } catch {
         startPromise.current = null
@@ -636,6 +743,11 @@ export function SurvivalGame({ encounter, actions }: Props) {
       }
       stateRef.current = updated
       setState(updated)
+      const crowded = denseRef.current || updated.enemies.length + updated.drops.length >= 24
+      if (crowded && !denseRef.current) {
+        denseRef.current = true
+        setDense(true)
+      }
       setVisualHits((old) =>
         retainDefenceVisualHits(
           old,
@@ -648,18 +760,9 @@ export function SurvivalGame({ encounter, actions }: Props) {
             },
           })),
           updated.tick,
-        ),
+        ).filter(hit => hit.tick > updated.tick - 6).slice(-(crowded ? 24 : 72)),
       )
-      setVisualFeedback((old) =>
-        [
-          ...old.filter((f) => f.tick > updated.tick - 9),
-          ...updated.feedback.map((f, i) => ({
-            ...f,
-            key: `${updated.tick}:${i}`,
-            tick: updated.tick,
-          })),
-        ].slice(-64),
-      )
+      setVisualFeedback((old) => retainSurvivalFeedback(old, updated.feedback, updated.tick, crowded))
       if (updated.hp < current.hp) {
         playSfx('bad')
         survivalHaptic(20)
@@ -842,6 +945,13 @@ export function SurvivalGame({ encounter, actions }: Props) {
     width: `${(scale * 100) / cols}%`,
     height: `${(scale * 100) / rows}%`,
   })
+  // Positions are relative to the actor's own tile-sized box. Transform
+  // interpolation avoids layout on every animation frame (especially WebKit).
+  const movingAt = (p: SurvivalPoint, scale = 1) => ({
+    width: `${(scale * 100) / cols}%`,
+    height: `${(scale * 100) / rows}%`,
+    transform: `translate(${p.x / scale - 50}%, ${p.y / scale - 50}%)`,
+  })
   const activeType = round.player.types[0]
   const paths = getSurvivalEvolutionPaths(state, activeType)
   const draft = rerollCount
@@ -950,6 +1060,9 @@ export function SurvivalGame({ encounter, actions }: Props) {
         )}
         data-survival-tick={state.tick}
         data-survival-status={state.status}
+        data-survival-enemy-count={state.enemies.length}
+        data-survival-drop-count={state.drops.length}
+        data-survival-dense={dense}
         style={
           {
             '--arena-ratio': cols / rows,
@@ -1167,11 +1280,13 @@ export function SurvivalGame({ encounter, actions }: Props) {
               </div>
             )
           })}
-        {state.drops.map((drop) => (
+        <SurvivalCrowd key={`crowd-${round.seed}`} dense={dense} cols={cols} rows={rows}
+          tick={state.tick} running={running} player={state.player} enemies={state.enemies} drops={state.drops}
+          renderDrop={(drop) => (
           <div
             key={drop.id}
             className={styles.drop}
-            style={at(drop, drop.heal ? 0.52 : 0.4)}
+            style={movingAt(drop, drop.heal ? 0.52 : 0.4)}
             data-survival-drop
           >
             <Image
@@ -1186,8 +1301,8 @@ export function SurvivalGame({ encounter, actions }: Props) {
               alt=""
             />
           </div>
-        ))}
-        {state.enemies.map((e) => (
+        )}
+          renderEnemy={(e) => (
           <div
             key={e.id}
             className={cn(
@@ -1199,7 +1314,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
               e.behavior === 'roll' && e.dashUntil >= state.tick && styles.rolling,
               (e.phasedUntil ?? 0) > state.tick && styles.phased,
             )}
-            style={at(e, e.boss ? 1.65 : 1.05)}
+            style={movingAt(e, e.boss ? 1.65 : 1.05)}
             data-survival-enemy={e.formId}
             data-survival-behavior={e.behavior}
           >
@@ -1221,12 +1336,12 @@ export function SurvivalGame({ encounter, actions }: Props) {
                 )}
               </span>
             )}
-            <GridPokemonSprite
+            <SurvivalSprite
               formId={e.formId}
               rarity={e.rarity}
               female={e.female}
               isAlpha={e.isAlpha ?? e.boss}
-              direction={directionFor(e, state.player)}
+              direction={survivalDirection(e, state.player)}
               step={Math.floor(state.tick / 2)}
               className={styles.sprite}
             />
@@ -1238,7 +1353,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
               </div>
             )}
           </div>
-        ))}
+        )} />
         <svg
           className={styles.telegraph}
           aria-hidden
@@ -1265,7 +1380,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
           <span
             key={shot.id}
             className={styles.shot}
-            style={at(shot, 0.45)}
+            style={movingAt(shot, 0.45)}
             data-survival-shot
           >
             <svg
@@ -1287,10 +1402,10 @@ export function SurvivalGame({ encounter, actions }: Props) {
               state.tick > 0 &&
               styles.invulnerable,
           )}
-          style={at(state.player, 1.25)}
+          style={movingAt(state.player, 1.25)}
           data-survival-player={round.player.formId}
         >
-          <GridPokemonSprite
+          <SurvivalSprite
             formId={round.player.formId}
             direction={state.facing}
             step={state.move === 'idle' ? 0 : Math.floor(state.tick / 2)}
@@ -1309,115 +1424,7 @@ export function SurvivalGame({ encounter, actions }: Props) {
           viewBox={`0 0 ${cols * 100} ${rows * 100}`}
           aria-hidden
         >
-          {visualFeedback.map((f) => {
-            const color = ELEMENT_COLOURS[f.type]
-            if (f.kind === 'critical' || f.kind === 'hurt' || f.kind === 'synergy' || f.kind === 'boss-warning')
-              return (
-                <g
-                  key={f.key}
-                  data-survival-feedback={f.kind}
-                  transform={`translate(${Math.max(54, Math.min(cols * 100 - 54, f.x))} ${Math.max(64, f.y) - 32})`}
-                >
-                  {f.kind !== 'hurt' && (
-                    <circle r={f.kind === 'boss-warning' ? 45 : 32}
-                      stroke={f.kind === 'critical' ? '#fff1aa' : color} strokeWidth="5"
-                      fill="none" className={styles.burstRing} />
-                  )}
-                  <text className={styles.combatPop}
-                    fill={f.kind === 'hurt' ? '#ff947e' : f.kind === 'critical' ? '#ffe477' : '#e4f9ff'}
-                    stroke="#273330" strokeWidth="3" fontSize="26" fontWeight="900" paintOrder="stroke" textAnchor="middle"
-                  >
-                    {f.kind === 'critical' ? `✦ ${f.amount}` : f.kind === 'hurt' ? `−${f.amount}` : f.kind === 'synergy' ? 'Synergy!' : '!'}
-                  </text>
-                </g>
-              )
-            if (f.kind === 'defeat' || f.kind === 'evolve')
-              return (
-                <g
-                  key={f.key}
-                  data-survival-feedback={f.kind}
-                  transform={`translate(${f.x} ${f.y})`}
-                >
-                  <g
-                    className={styles.burst}
-                    transform={`scale(${f.boss ? 2 : f.kind === 'evolve' ? 1.8 : 1})`}
-                  >
-                    <circle
-                      r={f.boss ? 34 : 24}
-                      stroke={color}
-                      strokeWidth="4"
-                      fill="none"
-                      className={styles.burstRing}
-                    />
-                    {f.kind === 'evolve' && (
-                      <>
-                        <circle r={42} stroke="#fffbe0" strokeWidth="3" fill="none" className={styles.evolutionBurst}/>
-                        <circle r={55} stroke={color} strokeWidth="3" fill="none" strokeDasharray="6 8" className={styles.burstRing}/>
-                      </>
-                    )}
-                    {Array.from({ length: f.boss ? 9 : 6 }, (_, i) => (
-                      <g
-                        key={i}
-                        transform={`rotate(${(i * 360) / (f.boss ? 9 : 6)})`}
-                      >
-                        <path
-                          d="M10 0 L16 -4 L21 0 L16 4Z"
-                          fill={color}
-                          stroke="#fff7dc"
-                          strokeWidth="1.2"
-                          className={styles.burstParticle}
-                        />
-                      </g>
-                    ))}
-                  </g>
-                </g>
-              )
-            const to = f.to ?? f
-            const distance = Math.hypot(to.x - f.x, to.y - f.y)
-            const angle = (Math.atan2(to.y - f.y, to.x - f.x) * 180) / Math.PI
-            return (
-              <g key={f.key} data-survival-feedback={f.kind}>
-                <g transform={`translate(${f.x} ${f.y}) rotate(${angle})`}>
-                  <line
-                    x1="0"
-                    y1="0"
-                    x2={distance}
-                    y2="0"
-                    stroke={f.kind === 'heal' ? '#e6ffd1' : '#fff5b0'}
-                    strokeWidth="3"
-                    className={styles.pickupTrail}
-                  />
-                  <g
-                    className={styles.pickupFlight}
-                    style={
-                      { '--pickup-distance': `${distance}px` } as CSSProperties
-                    }
-                  >
-                    <circle
-                      r="7"
-                      fill={f.kind === 'heal' ? '#a9f97b' : '#fff3a1'}
-                      stroke="white"
-                      strokeWidth="2"
-                    />
-                  </g>
-                </g>
-                <g transform={`translate(${to.x} ${to.y - 32})`}>
-                  <text
-                    className={styles.pickupText}
-                    fill={f.kind === 'heal' ? '#b9ffa1' : '#fff3a1'}
-                    stroke="#273330"
-                    strokeWidth="2.5"
-                    fontSize="23"
-                    fontWeight="800"
-                    paintOrder="stroke"
-                    textAnchor="middle"
-                  >
-                    +{f.amount}
-                  </text>
-                </g>
-              </g>
-            )
-          })}
+          {visualFeedback.map(f => <FeedbackArt key={f.key} feedback={f} cols={cols} />)}
         </svg>
         <DefenceAttackEffects hits={visualHits} size={cols} rows={rows} />
         {state.status === 'playing' && !running && !busy && !error && (

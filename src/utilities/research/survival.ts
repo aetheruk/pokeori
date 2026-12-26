@@ -1865,6 +1865,10 @@ function moveEnemy(
     sy = 0
   for (const other of s.enemies) {
     if (other.id === e.id || other.hp <= 0) continue
+    // Cheap bounding-box rejection skips almost all expensive hypot calls in
+    // crowded waves. Keep the original distance and accumulation order for
+    // neighbours so existing replay transcripts stay exactly deterministic.
+    if (Math.abs(e.x - other.x) >= 42 || Math.abs(e.y - other.y) >= 42) continue
     const dd = distance(e, other)
     if (dd > 0 && dd < 42) {
       const p = toward(other, e, Math.min(4, (42 - dd) / 4))
@@ -1961,8 +1965,8 @@ export function stepSurvival(
       : input?.upgrade !== undefined
   )
     return null
-  const s = structuredClone(draft)
-  s.feedback = []
+  // Hits and feedback are tick-local output, never read by the next step.
+  const s = structuredClone({ ...draft, feedback: [], hits: [] }) as SurvivalState
   if (s.status === 'upgrade') choose(s, round, settings, input!.upgrade!)
   s.tick++
   if (

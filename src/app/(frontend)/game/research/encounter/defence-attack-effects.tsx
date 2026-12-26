@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type {
   DefenceHit,
   DefenceType,
@@ -47,7 +47,7 @@ export const ELEMENT_COLOURS: Record<DefenceType, string> = {
 
 /** Small hand-authored effects in local coordinates, facing right. Each type
  * has its own silhouette as well as colour, rather than a recoloured beam. */
-export function ElementArt({ type }: { type: DefenceType }) {
+export const ElementArt = memo(function ElementArt({ type }: { type: DefenceType }) {
   const color = ELEMENT_COLOURS[type]
   switch (type) {
     case 'normal':
@@ -332,7 +332,7 @@ export function ElementArt({ type }: { type: DefenceType }) {
         </g>
       )
   }
-}
+})
 
 export function DefenceAttackEffects({
   hits,
@@ -349,57 +349,61 @@ export function DefenceAttackEffects({
       className={styles.effects}
       viewBox={`0 0 ${size * 100} ${rows * 100}`}
     >
-      {hits.map((hit) => {
-        const sx = (hit.from.x + 0.5) * 100,
-          sy = (hit.from.y + 0.5) * 100
-        const x = (hit.target.x + 0.5) * 100,
-          y = (hit.target.y + 0.5) * 100
-        const distance = Math.hypot(x - sx, y - sy)
-        const angle = (Math.atan2(y - sy, x - sx) * 180) / Math.PI
-        return (
-          <g key={hit.key} data-defence-effect={hit.type}>
-            <g transform={`translate(${sx} ${sy}) rotate(${angle})`}>
-              <g
-                className={styles.attackFlight}
-                style={{ '--travel': `${distance}px` } as CSSProperties}
-              >
-                <g className={styles.attackArt}>
-                  <g transform={`scale(${hit.intensity ?? 1})`}>
-                    <ElementArt type={hit.type} />
-                  </g>
-                </g>
-              </g>
-            </g>
-            <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-              <g className={styles.attackImpact}>
-                <g transform={`scale(${hit.intensity ?? 1})`}>
-                  <circle
-                    r="22"
-                    stroke={ELEMENT_COLOURS[hit.type]}
-                    strokeWidth="4"
-                    fill="none"
-                    opacity=".8"
-                  />
-                  <ElementArt type={hit.type} />
-                </g>
-              </g>
-            </g>
-            <g transform={`translate(${x + 12} ${y - 20})`}>
-              <text
-                className={styles.attackDamage}
-                fontSize="24"
-                fontWeight="700"
-                fill="white"
-                stroke="#24302a"
-                strokeWidth="3"
-                paintOrder="stroke"
-              >
-                {hit.damage}
-              </text>
-            </g>
-          </g>
-        )
-      })}
+      {hits.map(hit => <AttackEffect key={hit.key} hit={hit} />)}
     </svg>
   )
 }
+
+// The same hit object remains in the bounded visual history until its
+// animation expires. Do not rebuild its SVG subtree on every game tick.
+const AttackEffect = memo(function AttackEffect({hit}: {hit: DefenceVisualHit}) {
+  const sx = (hit.from.x + 0.5) * 100,
+    sy = (hit.from.y + 0.5) * 100
+  const x = (hit.target.x + 0.5) * 100,
+    y = (hit.target.y + 0.5) * 100
+  const distance = Math.hypot(x - sx, y - sy)
+  const angle = (Math.atan2(y - sy, x - sx) * 180) / Math.PI
+  return (
+    <g key={hit.key} data-defence-effect={hit.type}>
+      <g transform={`translate(${sx} ${sy}) rotate(${angle})`}>
+        <g
+          className={styles.attackFlight}
+          style={{ '--travel': `${distance}px` } as CSSProperties}
+        >
+          <g className={styles.attackArt}>
+            <g transform={`scale(${hit.intensity ?? 1})`}>
+              <ElementArt type={hit.type} />
+            </g>
+          </g>
+        </g>
+      </g>
+      <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+        <g className={styles.attackImpact}>
+          <g transform={`scale(${hit.intensity ?? 1})`}>
+            <circle
+              r="22"
+              stroke={ELEMENT_COLOURS[hit.type]}
+              strokeWidth="4"
+              fill="none"
+              opacity=".8"
+            />
+            <ElementArt type={hit.type} />
+          </g>
+        </g>
+      </g>
+      <g transform={`translate(${x + 12} ${y - 20})`}>
+        <text
+          className={styles.attackDamage}
+          fontSize="24"
+          fontWeight="700"
+          fill="white"
+          stroke="#24302a"
+          strokeWidth="3"
+          paintOrder="stroke"
+        >
+          {hit.damage}
+        </text>
+      </g>
+    </g>
+  )
+})
