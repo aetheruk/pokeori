@@ -21,28 +21,30 @@ import type { RequirementData } from '@/utilities/requirements'
 export function PinballFixture({
   quick = false,
   demo = false,
+  bubbleDemo = false,
 }: {
   quick?: boolean
   demo?: boolean
+  bubbleDemo?: boolean
 }) {
   const encounter = useMemo(
     () =>
-      quick
+      quick || bubbleDemo
         ? {
             ...pinballGames[0]!,
-            id: 'pinball-quick-fixture',
+            id: bubbleDemo ? 'pinball-bubble-fixture' : 'pinball-quick-fixture',
             settings: { ...pinballGames[0]!.settings, timeLimit: 12 },
           }
         : demo
           ? { ...pinballGames[0]!, id: 'pinball-demo-fixture' }
           : pinballGames[0]!,
-    [quick, demo],
+    [quick, demo, bubbleDemo],
   )
   const [verified, setVerified] = useState('')
   const [savedProof, setSavedProof] = useState<unknown>(undefined)
   const actions = useMemo(() => {
     let startTime = Date.now(),
-      seed = demo || quick ? 0 : 42
+      seed = demo || quick || bubbleDemo ? 0 : 42
     let round = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit, seed)
     return {
       start: async (_id: string, reset?: boolean) => {
@@ -50,6 +52,26 @@ export function PinballFixture({
           startTime = Date.now()
           seed++
           round = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit, seed)
+        }
+        if (bubbleDemo && !reset) {
+          // Resume a real 60-tick launch immediately after its first drop,
+          // independent of browser frame scheduling during the charge.
+          const s = createPinballState(round)
+          const inputs: PinballInput[] = [
+            { tick: 1, mask: 4 },
+            { tick: 61, mask: 0 },
+          ]
+          while (s.status === 'playing' && !s.bubbles.length)
+            stepPinball(round, s, s.tick < 60 ? 4 : 0)
+          startTime = Date.now() - Math.ceil(s.tick * PINBALL_TICK_MS)
+          const proof: PinballProof = {
+            kind: 'pinball',
+            version: 1,
+            startTime,
+            tick: s.tick,
+            inputs,
+          }
+          sessionStorage.setItem(`pinball:ui-test:${encounter.id}`, JSON.stringify(proof))
         }
         if (demo && !reset) {
           // A legal control replay, not injected ball positions, makes the
@@ -123,7 +145,7 @@ export function PinballFixture({
         }
       },
     }
-  }, [encounter, demo, quick])
+  }, [encounter, demo, quick, bubbleDemo])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider

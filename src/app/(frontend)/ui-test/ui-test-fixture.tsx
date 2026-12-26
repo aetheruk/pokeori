@@ -56,7 +56,7 @@ export function UiTestFixture() {
   const [defence,setDefence]=useState(false)
   const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity' | 'v3' | 'v3-quick' | 'v3-geometry' | 'v3-endless' | 'v3-build' | 'v3-stress' | 'v3-stress-pickups'>(false)
   const [survivalV4, setSurvivalV4] = useState<SurvivalV4FixtureMode>(false)
-  const [pinball,setPinball]=useState<false|'full'|'quick'|'demo'>(false)
+  const [pinball,setPinball]=useState<false|'full'|'quick'|'demo'|'bubble'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
@@ -111,7 +111,7 @@ export function UiTestFixture() {
   if (defenceEffects) return <DefenceEffectsFixture />
   if (survivalV4) return <SurvivalFixture v4={survivalV4}/>
   if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'} v3={survival === 'v3' ? 'full' : survival === 'v3-quick' ? 'quick' : survival === 'v3-geometry' ? 'geometry' : survival === 'v3-endless' ? 'endless' : survival === 'v3-build' ? 'build' : survival === 'v3-stress' ? 'stress' : survival === 'v3-stress-pickups' ? 'stress-pickups' : false}/>
-  if (pinball) return <PinballFixture quick={pinball==='quick'} demo={pinball==='demo'}/>
+  if (pinball) return <PinballFixture quick={pinball==='quick'} demo={pinball==='demo'} bubbleDemo={pinball==='bubble'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
   if (defenceEntry) return <DefenceEntryFixture />
@@ -151,6 +151,7 @@ export function UiTestFixture() {
       <Button onClick={() => setPinball('full')}>Test Pokémon Pinball</Button>
       <Button onClick={() => setPinball('quick')}>Test Pinball Quick</Button>
       <Button onClick={() => setPinball('demo')}>Test Pinball Multiball</Button>
+      <Button onClick={() => setPinball('bubble')}>Test Pinball Bubbles</Button>
       <Button onClick={() => setMaze('finite')}>Test Gem Chase</Button>
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>
