@@ -67,3 +67,5 @@ These are one-time choices, unlocked by earned ranks and character levels. They 
 | Move Overdrive | Level 9, two learned auxiliary moves | All auxiliary cooldowns recharge 18% faster, independently of native attacks |
 
 The status and attack summaries are derived from confirmed ranks. Replay validation still checks the exact offered upgrade, not an arbitrary client-submitted build. Test via `bun test tests/survival-v4-builds.test.ts tests/survival-upgrades.test.ts tests/survival-performance.test.ts`; the V4 suite covers all 72 paths, 18 taught moves, rank/slot gates, deterministic drafts, capped chain and splitting targets, truthful summary, actual engine damage/summoning, a verified terminal V4 replay and rejection of unoffered choices. The V3 suite and dense-wave golden hash cover prior compatibility.
+
+The final result card uses the centred portrait of the Pokémon captured in the round snapshot, with its appearance and level, rather than a generic build title. All confirmed move and upgrade ranks are retained below.
