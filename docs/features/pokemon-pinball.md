@@ -32,6 +32,10 @@ Pokémon Pinball is a deterministic portrait-table arcade activity. The first au
 
 The engine uses fixed 120Hz ticks, bounded ball speed, moving capsule collisions with relative surface velocity, circle collisions, solid walls, rubber sling impulses, elevated ramp/shooter transit and equal-mass multiball contacts. Physics and render coordinates share the same authored layout. Dynamic ball trails, limited score pulses and illuminated targets do not change the simulation. No background audio or new music assets are bundled.
 
+### Lower playfield
+
+Leave room for the ball between slings, side rails and returning guides. Viridian Garden uses shorter flippers with a 32-unit unobstructed resting drain (ball diameter 14), raised and inset slings and steeper return rails. The geometry alone fixes the pinch points, so old frozen rounds remain replay-compatible.
+
 ## Reward bubbles
 
 Optional `pinball.bubbles` defines safe, non-overlapping playfield `slots` and independent `rewards` rules. For example:

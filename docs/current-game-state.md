@@ -3995,3 +3995,7 @@ The original Timed and Endless Kanto → Test arenas use opt-in V4 rules for new
 ### v0.69.214 — Pokémon Pinball
 
 Kanto → Test adds Viridian Garden, a free replayable portrait pinball table with a chargeable plunger, responsive dual flippers, Pokémon bumpers, rollover skill shots, illuminated catch targets, evolution loops, locks, limited ball saves, multiball jackpots, bonus multipliers, score-triggered reward bubbles and verified high scores. The fixed-tick physics and authored table geometry are shared by client and server replay. Captures and evolutions are run-local; no Box changes or story/reward unlocks. See [Pokémon Pinball](features/pokemon-pinball.md) for reusable table settings and proof validation.
+
+### v0.69.215 — Pinball lower-playfield clearance
+
+Viridian Garden's flipper opening is widened to 32 logical units (from ~16), with raised/inset slingshots and steeper return guides to prevent the narrow lower pockets trapping balls. The same deterministic physics is retained; already-started rounds keep their frozen geometry. Regression tests cover both pocket locations, simultaneous three-ball draining and thousands of valid lower-board releases.

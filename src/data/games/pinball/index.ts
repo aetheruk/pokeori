@@ -33,20 +33,21 @@ export const viridianPinball: PinballSettings = {
     rail(58, 82, 66, 66),
     rail(292, 116, 268, 82),
     rail(268, 82, 260, 66),
-    // Two physical slingshots, with space for outside drain lanes.
-    rail(51, 434, 83, 475, 'sling', 5),
-    rail(83, 475, 48, 496, 'sling', 5),
-    rail(48, 496, 51, 434, 'wall', 4),
-    rail(275, 434, 243, 475, 'sling', 5),
-    rail(243, 475, 278, 496, 'sling', 5),
-    rail(278, 496, 275, 434, 'wall', 4),
-    // Return rails guide shots into the flippers, leaving the central drain open.
-    rail(12, 507, 103, 552),
-    rail(103, 552, 103, 557),
-    rail(314, 507, 223, 552),
-    rail(223, 552, 223, 557),
-    rail(52, 416, 52, 416, 'post', 8),
-    rail(274, 416, 274, 416, 'post', 8),
+    // Higher, inset slings leave clear channels beside and below them.
+    rail(62, 391, 91, 430, 'sling', 5),
+    rail(91, 430, 60, 449, 'sling', 5),
+    rail(60, 449, 62, 391, 'wall', 4),
+    rail(264, 391, 235, 430, 'sling', 5),
+    rail(235, 430, 266, 449, 'sling', 5),
+    rail(266, 449, 264, 391, 'wall', 4),
+    // Steeper return guides feed the flippers; the much higher slings
+    // leave a wide uninterrupted channel instead of a narrow pocket.
+    rail(12, 500, 101, 552),
+    rail(101, 552, 101, 557),
+    rail(314, 500, 225, 552),
+    rail(225, 552, 225, 557),
+    rail(62, 370, 62, 370, 'post', 8),
+    rail(264, 370, 264, 370, 'post', 8),
     rail(124, 342, 124, 342, 'post', 6),
     rail(202, 342, 202, 342, 'post', 6),
   ],
@@ -108,8 +109,8 @@ export const viridianPinball: PinballSettings = {
     },
   ],
   flippers: {
-    left: { x: 103, y: 557, length: 50, radius: 7 },
-    right: { x: 223, y: 557, length: 50, radius: 7 },
+    left: { x: 101, y: 557, length: 43, radius: 7 },
+    right: { x: 225, y: 557, length: 43, radius: 7 },
   },
   shooterPath: [
     { x: 334, y: 590 },

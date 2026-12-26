@@ -8,6 +8,7 @@ import {
   getVerifiedPinballResult,
   getPinballBubbleRewards,
   PINBALL_HZ,
+  PINBALL_RADIUS,
   replayPinball,
   stepPinball,
   type PinballBall,
@@ -171,7 +172,7 @@ describe('Pinball table and collision engine', () => {
         } else charge = 0
         if (smart)
           for (const b of s.balls) {
-            if (b.mode !== 'free' || b.vy < 0 || b.y < 520 || b.y > 575) continue
+            if (b.mode !== 'free' || b.vy < 0 || b.y < 510 || b.y > 575) continue
             const x = b.x + b.vx * Math.max(0, Math.min(0.14, (553 - b.y) / Math.max(70, b.vy)))
             if (x > 72 && x < 255) mask |= x < 163 ? 1 : 2
           }
@@ -367,5 +368,114 @@ describe('Pinball reward bubbles', () => {
     cfg.settings.pinball.bubbles.rewards[0]!.timeLimit = 5
     cfg.settings.pinball.bubbles.slots[0] = { x: 163, y: 128 }
     expect(validateGameItem(cfg).success).toBe(false)
+  })
+})
+
+describe('Viridian Garden lower playfield regression', () => {
+  test('the resting flipper opening is at least two ball diameters wide', () => {
+    const r = round(),
+      s = createPinballState(r)
+    const { left, right } = r.rules.flippers
+    const gap =
+      flipperTip(right, s.angles[1]).x -
+      flipperTip(left, s.angles[0]).x -
+      left.radius -
+      right.radius
+    expect(gap).toBeGreaterThanOrEqual(PINBALL_RADIUS * 4)
+  })
+
+  test('both marked sling/return pockets clear naturally and three balls cannot wedge across the centre', () => {
+    const r = round()
+    for (const [x, y, vx, vy] of [
+      [31, 470, 0, 0],
+      [46, 505, 0, 0],
+      [70, 505, 0, 0],
+      [25, 453, 0, 150],
+      [295, 470, 0, 0],
+      [280, 490, 0, 0],
+      [256, 505, 0, 0],
+      [301, 453, 0, 150],
+    ] as const) {
+      const s = createPinballState(r)
+      s.ballsLeft = 1
+      const b = fly(s, x, y, vx, vy)
+      let elapsed = 0
+      while (
+        s.balls.some((ball) => ball.id === b.id && ball.y >= 390) &&
+        elapsed < 4 * PINBALL_HZ
+      ) {
+        stepPinball(r, s, 0)
+        elapsed++
+      }
+      expect(elapsed).toBeLessThan(4 * PINBALL_HZ)
+    }
+    const s = createPinballState(r)
+    const b = fly(s, 163, 548, 0, 0)
+    s.balls.push({ ...b, id: s.nextId++, x: 148, y: 540 }, { ...b, id: s.nextId++, x: 178, y: 540 })
+    s.multiball = true
+    s.ballsLeft = 1
+    advance(r, s, 2 * PINBALL_HZ)
+    expect(s.status).not.toBe('playing')
+    expect(s.ballsLeft).toBe(0)
+  })
+
+  test('thousands of valid lower-playfield releases cannot become permanent pockets', () => {
+    const r = round(),
+      cfg = r.rules
+    const distance = (x: number, y: number, ax: number, ay: number, bx: number, by: number) => {
+      const dx = bx - ax,
+        dy = by - ay,
+        d = dx * dx + dy * dy
+      const t = d ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / d)) : 0
+      return Math.hypot(x - ax - t * dx, y - ay - t * dy)
+    }
+    const s0 = createPinballState(r)
+    let trials = 0,
+      ticks = 0,
+      worst = 0
+    for (let x = 25; x < 310; x += 7)
+      for (let y = 425; y <= 590; y += 7) {
+        if (
+          cfg.rails.some(
+            (rail) =>
+              distance(x, y, rail.a.x, rail.a.y, rail.b.x, rail.b.y) <
+              rail.radius + PINBALL_RADIUS + 0.5,
+          )
+        )
+          continue
+        if (
+          [cfg.flippers.left, cfg.flippers.right].some((f, i) => {
+            const tip = flipperTip(f, s0.angles[i]!)
+            return distance(x, y, f.x, f.y, tip.x, tip.y) < f.radius + PINBALL_RADIUS + 0.5
+          })
+        )
+          continue
+        for (const [vx, vy] of [
+          [0, 0],
+          [-120, 30],
+          [120, 30],
+          [0, 150],
+        ] as const) {
+          const s = createPinballState(r)
+          s.ballsLeft = 1
+          const b = fly(s, x, y, vx, vy)
+          let elapsed = 0
+          // A normal drain or a return to the upper playfield both count as
+          // escape; staying in the highlighted lower region doesn't.
+          while (
+            s.balls.some((ball) => ball.id === b.id && ball.y >= 390) &&
+            elapsed < 8 * PINBALL_HZ
+          ) {
+            stepPinball(r, s, 0)
+            elapsed++
+          }
+          trials++
+          ticks += elapsed
+          worst = Math.max(worst, elapsed)
+        }
+      }
+    expect(trials).toBeGreaterThan(2500)
+    expect(worst).toBeLessThan(8 * PINBALL_HZ)
+    expect(ticks / trials / PINBALL_HZ).toBeLessThan(2.2)
   })
 })

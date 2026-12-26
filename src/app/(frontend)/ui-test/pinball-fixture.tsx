@@ -87,7 +87,7 @@ export function PinballFixture({
               else charge = 0
             } else charge = 0
             for (const b of s.balls) {
-              if (b.mode !== 'free' || b.vy < 0 || b.y < 520 || b.y > 575) continue
+              if (b.mode !== 'free' || b.vy < 0 || b.y < 510 || b.y > 575) continue
               const x = b.x + b.vx * Math.max(0, Math.min(0.14, (553 - b.y) / Math.max(70, b.vy)))
               if (x > 72 && x < 255) next |= x < 163 ? 1 : 2
             }
