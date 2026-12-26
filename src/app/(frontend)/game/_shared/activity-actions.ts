@@ -179,6 +179,7 @@ import {
 import { getEligiblePrizeWheelSlots } from '@/utilities/research/prize-wheel'
 import { createMatch3Round } from '@/utilities/research/match3'
 import type { Match3GameSettings } from '@/data/games/match3/types'
+import { createRingRound, getVerifiedRingResult } from '@/utilities/research/ring-battle'
 import { createPinballRound, getVerifiedPinballResult } from '@/utilities/research/pinball'
 import { createSurvivalRound, getSurvivalPlayer, getVerifiedSurvivalResult } from '@/utilities/research/survival'
 import { meadowSurvivalSettings, meadowEndlessSurvivalSettings, SURVIVAL_TEST_ID, SURVIVAL_ENDLESS_TEST_ID } from '@/data/games/survival'
@@ -2215,6 +2216,9 @@ export async function startGameActivity(
       let roundData: any
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
+      } else if (encounter.gameType === 'ring-battle' && encounter.settings.ringBattle) {
+        roundData = createRingRound(encounter.settings.ringBattle, randomInt(0, 2 ** 32))
+        expiry = startTime + 7_200_000
       } else if (encounter.gameType === 'pinball' && encounter.settings.pinball) {
         roundData = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit!, randomInt(0, 2 ** 32))
         expiry = startTime + 7_200_000
@@ -2623,7 +2627,7 @@ export async function startGameActivity(
           domain === 'grid-adventure' ? gridAdventureRollSnapshot : undefined,
         eventConfigSnapshot:
           domain === 'field-research' || domain === 'grid-adventure' ||
-          encounter.gameType === 'pinball' || encounter.gameType === 'survival' || encounter.gameType === 'maze-chase' ||
+          encounter.gameType === 'ring-battle' || encounter.gameType === 'pinball' || encounter.gameType === 'survival' || encounter.gameType === 'maze-chase' ||
           (encounter.gameType === 'grid-puzzle' &&
             Boolean(encounter.settings.playerIconId)) ||
           (encounter.gameType === 'coin-pusher' && encounter.gridAdventureOnly)
@@ -2659,7 +2663,7 @@ export async function startGameActivity(
       const isEndlessMode =
         (encounter as any).settings?.endless?.enabled || false
       const sessionTTL =
-        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher' || encounter.gameType === 'maze-chase' || encounter.gameType === 'survival' || encounter.gameType === 'pinball'
+        isArcadeGameType(encounter.gameType) || encounter.gameType === 'underground-mining' || encounter.gameType === 'coin-pusher' || encounter.gameType === 'maze-chase' || encounter.gameType === 'survival' || encounter.gameType === 'pinball' || encounter.gameType === 'ring-battle'
           ? Math.ceil((expiry - startTime) / 1000) + 120
           : isEndlessMode || encounter.gameType === 'tcg-battle'
           ? 3600
@@ -3863,6 +3867,13 @@ export async function completeGameActivity(
             )
         }
       }
+      const isRingBattle = encounter.gameType === 'ring-battle'
+      const ringResult = isRingBattle && state.expiry >= Date.now()
+        ? getVerifiedRingResult(state.roundData, state.startTime, Date.now(), gameplayProof, validatedSuccess)
+        : null
+      if (isRingBattle && (!ringResult || validatedFinalScore !== undefined || validatedCollectedEndlessRewards !== undefined || validatedCollectedRockPushRewardIds !== undefined || validatedArtAcademyDrawing !== undefined || additionalLosses !== undefined)) {
+        return {success:false,error:'The ring battle could not be verified.'}
+      }
       const isPinball = encounter.gameType === 'pinball'
       const pinballResult = isPinball && state.expiry >= Date.now()
         ? getVerifiedPinballResult(state.roundData, state.startTime, Date.now(), gameplayProof, validatedSuccess)
@@ -3980,7 +3991,7 @@ export async function completeGameActivity(
       // For endless mode, validate the score with anti-cheat
       // Skip for match3 games - their score comes from matching crystals, not time-based
       const normalizedFinalScore = normalizeFinalScore(
-        isPinball ? pinballResult?.score : isSurvival ? survivalResult?.score : isMaze ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
+        isRingBattle ? ringResult?.bodies.filter(b=>b.out&&b.side===1).length : isPinball ? pinballResult?.score : isSurvival ? survivalResult?.score : isMaze ? mazeResult?.score : arcadeResult ? arcadeResult.score : encounter.gameType === 'match3'
           ? state.roundData?.kind === 'match3' ? state.roundData.score : 0
           : encounter.gameType === 'tcg-inspection'
             ? state.roundData?.kind === 'tcg-inspection' ? state.roundData.score : 0
@@ -4056,6 +4067,7 @@ export async function completeGameActivity(
         : isInvestigation ? (investigationWon ? requiredWins : 0)
         : encounter.gameType === 'tcg-battle' ? (verifiedTcgBattleSuccess ? requiredWins : 0)
         : arcadeResult ? (arcadeResult.won ? requiredWins : 0)
+        : isRingBattle ? (ringResult?.status === 'won' ? requiredWins : 0)
         : isPinball ? (pinballResult?.status === 'won' ? requiredWins : 0)
         : isSurvival ? (survivalResult?.status === 'won' ? requiredWins : 0)
         : isMaze ? (mazeVerified && validatedSuccess ? requiredWins : 0)
@@ -4131,7 +4143,7 @@ export async function completeGameActivity(
         encounter.gameType !== 'slots' &&
         !isDailyExcludedGameType(encounter.gameType) &&
         !(isDefence && (encounter.subCategory === 'Test' || encounter.settings.towerDefence?.loanedFormIds)) &&
-        !((isSurvival || isPinball) && encounter.subCategory === 'Test')
+        !((isSurvival || isPinball || isRingBattle) && encounter.subCategory === 'Test')
       ) {
         await recordDailyActivityProgress(user.id, {
           kind: domain === 'field-research' ? 'field_research_win' : 'game_win',
@@ -4193,7 +4205,7 @@ export async function completeGameActivity(
       })
 
       // Handle rewards
-      if ((verifiedScoreRewardConfig || isPinball) && normalizedFinalScore !== null) {
+      if ((verifiedScoreRewardConfig || isPinball || isRingBattle) && normalizedFinalScore !== null) {
         // Maze, Survival and Pinball are terminal-proof games, not client-score claims.
         // Score rewards bank even on a loss; completion rewards remain win-only.
         const rewardsToGrant = getVerifiedScoreRewards(
@@ -4203,7 +4215,7 @@ export async function completeGameActivity(
           encounter.rewards || [],
         )
         if (isPinball && encounter.subCategory !== 'Test') rewardsToGrant.push(...(pinballResult?.bubbleRewards ?? []))
-        if (actualSuccess && (!isPinball || encounter.subCategory !== 'Test')) {
+        if (actualSuccess && (!(isPinball || isRingBattle) || encounter.subCategory !== 'Test')) {
           rewardsToGrant.push(...abilityCompletionRewards)
           const skillReward = buildGeneratedResearchSkillXpReward(
             encounter, encounter.skillXp?.level || 1, 1, 1, researchSkillXpMultiplier)

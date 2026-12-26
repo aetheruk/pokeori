@@ -1,0 +1,46 @@
+.main{position:fixed;inset:0;background:var(--background,#f4f5f4);color:var(--foreground,#24302d);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) 0 max(17px,env(safe-area-inset-bottom));overflow:hidden;user-select:none;-webkit-user-select:none}
+.hud{width:min(100%,540px);display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:10px}
+.chip{border:1px solid #cbdfdb;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;height:43px;gap:4px;padding:4px 9px;box-shadow:0 3px 8px #253e3820;min-width:0;border-bottom:3px solid #4b9b91}
+.enemyChip{border-bottom-color:#b76f56}
+.chip>span{display:block;position:relative;width:28px;height:28px}
+.chip .eliminated{filter:grayscale(1);opacity:.28}
+.turn{border:3px solid #4f615a;background:#f7f3e5;display:grid;place-items:center;font-weight:800;width:43px;height:43px;border-radius:50%;font-variant-numeric:tabular-nums}
+.field{width:min(100vw - 20px, 62dvh, 540px);display:flex;flex-direction:column;align-items:center;gap:12px}
+.board{position:relative;width:100%;aspect-ratio:1;touch-action:none;overflow:hidden;border-radius:20px;background:#455e39;box-shadow:0 15px 32px #253e3830,inset 0 0 0 2px #26362d;border:3px solid #627564}
+.ground{position:absolute;inset:0;background:url('/games/grid-tiles/grass/floor/common.png') 0 0/64px 64px;filter:brightness(.75) saturate(.7);image-rendering:pixelated}
+.ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background-position:center;background-size:64px 64px;box-shadow:0 0 0 3px #4e3423,0 0 0 7px #b39766,0 0 0 10px #47392b,0 12px 17px #0005,inset 0 0 23px #49351f;transition:width .3s,height .3s;image-rendering:pixelated;overflow:hidden}
+.inlay{position:absolute;inset:6%;border:2px solid #f6e8bc70;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 4px #6d533333}
+.inlay:before{content:'';position:absolute;left:0;right:0;height:2px;background:#f6e8bc65}
+.inlay>div{position:relative;width:32%;aspect-ratio:1;border-radius:50%;border:3px solid #f6e8bc65;background:linear-gradient(#a6814d33 50%,#e8d8a344 50%);display:grid;place-items:center}
+.inlay>div:after{content:'';width:23%;aspect-ratio:1;border:2px solid #f6e8bc85;background:#b39058;border-radius:50%}
+.oldRing{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px dashed #ece1b16c;border-radius:50%;pointer-events:none}
+.piece{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;background:none;border:0;padding:0;cursor:grab;touch-action:none;outline-offset:5px;z-index:3}
+.piece .base{position:absolute;left:7%;right:7%;bottom:2%;height:40%;border-radius:50%;background:#2227;border:2px solid #84ded5;box-shadow:0 2px 2px #0004}
+.enemy .base{border-color:#ef9778}
+.selected .base{border-color:white;box-shadow:0 0 0 2px #70c8bb,0 0 13px #a0f4dc}
+.sprite{display:block;width:100%;height:100%;position:relative;image-rendering:pixelated;filter:drop-shadow(0 2px 1px #0004)}
+.piece .sprite{width:144%;height:144%;position:absolute;bottom:4%;left:-22%;pointer-events:none}
+.sliding .base{box-shadow:0 5px 7px #ffe5bcb5}
+.guide{position:absolute;width:100%;height:100%;inset:0;z-index:4;pointer-events:none;overflow:hidden;filter:drop-shadow(0 0 2px #0008)}
+.caption{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;font-size:14px;color:#43524d;padding:0 6px}
+.locked{font-size:11px;background:#263b32;color:white;border-radius:99px;padding:4px 9px;white-space:nowrap}
+.controls{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(84%,380px);min-height:108px}
+.selection{display:flex;flex-direction:column;align-items:center;gap:8px}
+.selection strong{font-size:17px}
+.selection>div{display:flex;gap:7px}
+.type{border:1px solid #ccd9d2;border-radius:99px;background:white;color:#25332e;font-size:12px;font-weight:750;padding:5px 15px;border-left:5px solid var(--type)}
+.type[aria-pressed=true]{background:#26362e;color:white;border-color:var(--type)}
+.power{width:80%;height:8px;background:#dce3de;border-radius:99px;overflow:hidden}
+.power>span{height:100%;display:block;border-radius:99px;transition:width .05s}
+.hint{font-size:12px;text-align:center;color:#65746b}
+.impact,.outEffect{position:absolute;z-index:6;pointer-events:none;animation:ring-hit .55s ease-out forwards;font-size:35px;font-weight:900;text-shadow:0 1px 6px #fff,0 0 10px currentColor}
+.outEffect{font-size:15px;letter-spacing:1px;color:#fff!important;background:#934e35;border-radius:99px;padding:4px 8px;animation:ring-out .65s ease-out forwards;text-shadow:none}
+@keyframes ring-hit{0%{transform:translate(-50%,-50%) scale(.45);opacity:1}35%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-50%) scale(1.65);opacity:0}}
+@keyframes ring-out{0%{transform:translate(-50%,-30%);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-120%);opacity:0}}
+.error{position:absolute;inset:auto 12px 25%;padding:20px;background:white;border-radius:12px;z-index:20;display:grid;gap:10px;box-shadow:0 8px 30px #0004;text-align:center}
+@media(max-height:520px){.field{width:min(100vw - 20px,55dvh)}.controls{min-height:70px;gap:4px}.caption{font-size:11px}.hud{padding:0 8px}.chip{height:36px}}
+
+.type{padding:3px;border:2px solid transparent;background:transparent;border-radius:6px;opacity:.6}.type[aria-pressed=true]{background:#f6f9f6;border-color:#43534c;opacity:1}.type img{width:82px;height:auto;display:block}
+
+.piece .sprite{width:190%;height:190%;bottom:-12%;left:-45%}.chip>span .sprite{width:155%;height:155%;left:-27.5%;top:-27.5%}.trails{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.advantage{position:absolute;transform:translate(-50%,-135%);border-radius:20px;padding:2px 6px;color:#fff;font-weight:800;font-size:12px;z-index:7;pointer-events:none;box-shadow:0 1px 5px #0007}
+@media(max-width:350px){.hud{padding-inline:9px;gap:6px}.chip{padding-inline:5px;gap:2px}.chip>span{width:25px;height:25px;flex-shrink:1}.turn{flex-shrink:0;width:38px;height:38px}}

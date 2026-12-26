@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getItemById } from '@/data/items'
+import { validateRingSettings } from '@/utilities/research/ring-battle'
 import { validatePinballSettings } from '@/utilities/research/pinball'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { validateSurvivalSettings } from '@/utilities/research/survival'
@@ -1747,6 +1748,23 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
+  'ring-battle': z.object({
+    timeLimit:z.number().int().min(10).max(300),
+    ringBattle:z.object({
+      player:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
+      opponent:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
+      arenaRadius:z.number().min(100).max(152),
+      friction:z.number().min(100).max(250),
+      launchSpeed:z.number().min(180).max(300),
+      typeInfluence:z.number().min(0).max(.5),
+      cpuDifficulty:z.union([z.literal(1),z.literal(2),z.literal(3)]),
+      maxTurns:z.number().int().min(5).max(40),
+      shrinkAfter:z.number().int().min(1).max(39),
+      shrinkPerTurn:z.number().min(0).max(15),
+      minimumRadius:z.number().min(45).max(152),
+      surface:z.enum(['stone','grass','wood']),
+    }).strict(),
+  }).strict().refine(s=>validateRingSettings(s.ringBattle),'Invalid ring battle roster, spawn positions or rules'),
   pinball: z.object({
     timeLimit: z.number().int().min(10).max(300),
     scoreRewards: verifiedScoreRewardsSchema.optional(),

@@ -50,6 +50,7 @@ const GAME_COMPONENTS: Partial<Record<GameType, ComponentType<GameProps>>> = {
   'procedure-order': dynamic(() => import('@/app/(frontend)/game/research/encounter/procedure-order').then((module) => module.ProcedureOrderGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   'battle-bets': dynamic(() => import('@/app/(frontend)/game/research/encounter/battle-bets').then((module) => module.BattleBetsGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   'brick-breaker': dynamic(() => import('@/app/(frontend)/game/research/encounter/brick-breaker').then((module) => module.BrickBreakerGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
+  'ring-battle': dynamic(() => import('@/app/(frontend)/game/research/encounter/ring-battle').then((module) => module.RingBattleGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   pinball: dynamic(() => import('@/app/(frontend)/game/research/encounter/pinball').then((module) => module.PinballGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   survival: dynamic(() => import('@/app/(frontend)/game/research/encounter/survival').then((module) => module.SurvivalGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,
   'maze-chase': dynamic(() => import('@/app/(frontend)/game/research/encounter/maze-chase').then((module) => module.MazeChaseGame), { loading: GameLoading }) as unknown as ComponentType<GameProps>,

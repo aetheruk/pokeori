@@ -3999,3 +3999,8 @@ Kanto → Test adds Viridian Garden, a free replayable portrait pinball table wi
 ### v0.69.215 — Pinball lower-playfield clearance
 
 Viridian Garden's flipper opening is widened to 32 logical units (from ~16), with raised/inset slingshots and steeper return guides to prevent the narrow lower pockets trapping balls. The same deterministic physics is retained; already-started rounds keep their frozen geometry. Regression tests cover both pocket locations, simultaneous three-ball draining and thousands of valid lower-board releases.
+
+### v0.69.216 — Pokémon Ring Battle prototype
+
+- Kanto → Test adds a repeatable, reward-free 3v3 circular arena (loaned Charmander, Squirtle and Bulbasaur vs Oddish, Growlithe and Poliwag). Pull back and release; the CPU commits independently and both launch simultaneously.
+- Bounded weight-based collisions, selectable native attack types, 35% elemental knockback, friendly collisions and self-ring-outs; the arena shrinks between rounds. Server verifies the whole seeded match replay. No actual Pokémon are consumed or altered. See [Pokémon Ring Battle](features/pokemon-ring-battle.md) for configuration.
