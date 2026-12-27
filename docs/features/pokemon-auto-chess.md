@@ -18,3 +18,7 @@ Introduce a data-backed encounter schema for authored waves, map/terrain, offer 
 ## Tests
 
 `bun test tests/auto-chess.test.ts` verifies shop/evolution, placement/bench/capacity boundaries, type bonuses and bounded deterministic full-wave simulation. `e2e/auto-chess.pw.ts` drives mobile recruitment, evolution, movement, two rounds, and a Fire synergy.
+
+## Mobile presentation
+
+The prototype uses a combined coin/life/deployment chip and a circular round indicator, a checkerboard with distinct team territory, and real Pokémon portraits for reserve and shop slots. Type badges, coin prices and small duplicate markers replace permanent descriptions. Selecting a Pokémon highlights valid deployment tiles and reveals its name, types and sell control. A help button opens a short rules modal; the shop and bench disappear during combat so the battlefield can sit at the centre of the screen. The existing mechanics and deterministic run are unchanged.

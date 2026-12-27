@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
+import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { ItemSprite } from '@/components/ui/item-sprite'
 import { getPokemonTypeIconUrlByName } from '@/utilities/pokemon/sprite-proxy'
@@ -38,9 +45,8 @@ import {
   RefreshCw,
   Plus,
   ArrowRight,
-  Sword,
-  Shield,
-  Zap,
+  FastForward,
+  Info,
   X,
 } from 'lucide-react'
 import styles from './prototype.module.css'
@@ -123,6 +129,7 @@ export function AutoChessPrototype() {
   const [selected, setSelected] = useState<string | null>(null)
   const [speed, setSpeed] = useState(1)
   const [notice, setNotice] = useState('')
+  const [help, setHelp] = useState(false)
   const team = useMemo(() => chessTeam(run), [run])
   const bench = useMemo(() => chessBench(run), [run])
   const synergy = useMemo(() => chessSynergies(team), [team])
@@ -201,51 +208,40 @@ export function AutoChessPrototype() {
   }
   const showResult = run.phase === 'result' || run.phase === 'complete'
   return (
-    <main className={styles.shell}>
+    <main className={cn(styles.shell, !preparing && styles.combatMode)}>
       <header className={styles.header}>
         <div className={styles.hud}>
-          <div className={styles.hudChip}>
-            <span className={styles.roundDot} />
-            <b>
-              {run.round}/{R.rounds}
-            </b>
-          </div>
-          <div className={styles.hudChip}>
+          <div className={styles.hudStat}>
             <Coin />
             <b>{run.coins}</b>
           </div>
-          <div className={styles.hudChip}>
-            <Heart size={19} fill="#a24a41" color="#a24a41" />
+          <div className={styles.hudStat}>
+            <span className="sr-only">Lives:</span>
+            <Heart size={19} fill="#a24a4a" color="#a24a4a" />
             <b>{run.lives}</b>
           </div>
+          <div className={styles.hudStat}>
+            <span className="sr-only">Deployed Pokémon:</span>
+            <ItemSprite itemId="poke-ball" width={20} height={20} alt="" />
+            <b>
+              {team.length}/{run.capacity}
+            </b>
+          </div>
         </div>
-        <div className={styles.capacity} title="Deployed Pokémon">
+        <div
+          className={styles.roundCounter}
+          style={{
+            background: `conic-gradient(#506c60 ${((run.round - 1) / R.rounds) * 360}deg, #c2d7d1 0deg)`,
+          }}
+        >
           <span>
-            {team.length}/{run.capacity}
+            <span className="sr-only">Round:</span>
+            {run.round}
+            <small>/{R.rounds}</small>
           </span>
-          <ItemSprite itemId="poke-ball" width={20} height={20} alt="" />
         </div>
       </header>
       <section className={styles.arenaSection}>
-        <div className={styles.boardHeader}>
-          <span>
-            <span className={styles.enemyDot} /> Opponent
-          </span>
-          {!preparing && run.phase === 'battle' ? (
-            <button
-              className={styles.speed}
-              type="button"
-              onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
-              aria-label="Change battle speed"
-            >
-              {speed}× <span>››</span>
-            </button>
-          ) : (
-            <span className={styles.phaseLabel}>
-              {preparing ? 'Prepare' : `Round ${run.round}`}
-            </span>
-          )}
-        </div>
         <fieldset className={styles.board} aria-label="Battlefield">
           <div className={styles.tiles}>
             {cells.map(({ col, row }) => {
@@ -428,23 +424,6 @@ export function AutoChessPrototype() {
             </div>
           )}
         </fieldset>
-        <div className={styles.boardFooter}>
-          <span>
-            <span className={styles.playerDot} /> Your team
-          </span>
-          {preparing ? (
-            <span className={styles.placementHint}>
-              {selectedPiece
-                ? `Place ${fmt(selectedPiece.family, selectedPiece.rank)}`
-                : 'Tap to place Pokémon'}
-            </span>
-          ) : (
-            <span>
-              {units.filter((u) => u.side === 'player' && u.hp > 0).length}{' '}
-              remaining
-            </span>
-          )}
-        </div>
       </section>
       <fieldset className={styles.synergyRow} aria-label="Type synergies">
         {synergy.length ? (
@@ -465,30 +444,49 @@ export function AutoChessPrototype() {
             </div>
           ))
         ) : (
-          <span className={styles.synergyHint}>
-            Match Pokémon types for bonuses
-          </span>
+          <span className={styles.emptySynergy} aria-hidden="true" />
         )}
       </fieldset>
-      <div className={styles.lower}>
+      <div
+        className={cn(styles.lower, !preparing && styles.lowerHidden)}
+        inert={!preparing}
+      >
         <section className={styles.benchSection} aria-label="Bench">
           <div className={styles.sectionHeader}>
-            <span>Bench</span>
-            <span>
-              {bench.length}/{R.benchSize}
-            </span>
+            <span className={styles.trayLabel}>Bench</span>
+            {selectedPiece && preparing && (
+              <span className={styles.selectedName}>
+                {fmt(selectedPiece.family, selectedPiece.rank)}
+                {chessForm(selectedPiece.family, selectedPiece.rank).types.map(
+                  (t) => (
+                    <TypeMark key={t} type={t} />
+                  ),
+                )}
+              </span>
+            )}
             {selectedPiece && preparing ? (
               <button
                 className={styles.sell}
+                aria-label="Sell selected Pokémon"
                 type="button"
                 onClick={() => {
                   update(sellChess(run, selectedPiece.id), 'Cannot sell')
                   setSelected(null)
                 }}
               >
-                <Coin /> Sell {chessSellValue(selectedPiece)}
+                <Coin /> +{chessSellValue(selectedPiece)}
               </button>
             ) : null}
+            {selectedPiece && preparing && (
+              <button
+                type="button"
+                className={styles.clearSelection}
+                aria-label="Deselect Pokémon"
+                onClick={() => setSelected(null)}
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
           <div className={styles.bench}>
             {Array.from({ length: R.benchSize }, (_, i) => {
@@ -520,13 +518,27 @@ export function AutoChessPrototype() {
                 >
                   {piece ? (
                     <>
-                      <Figure piece={piece} />
+                      <PokemonRaritySprite
+                        formId={chessForm(piece.family, piece.rank).id}
+                        view="front"
+                        normalizeVisibleBounds
+                        alt=""
+                        className={styles.portrait}
+                        sizes="64px"
+                      />
                       <span className={styles.benchRank}>
                         {'★'.repeat(piece.rank)}
                       </span>
                     </>
                   ) : (
-                    <span className={styles.emptySlot}>+</span>
+                    <span className={styles.emptySlot} aria-hidden="true">
+                      <ItemSprite
+                        itemId="poke-ball"
+                        width={24}
+                        height={24}
+                        alt=""
+                      />
+                    </span>
                   )}
                 </button>
               )
@@ -535,7 +547,7 @@ export function AutoChessPrototype() {
         </section>
         <section className={styles.shopSection} aria-label="Recruit Pokémon">
           <div className={styles.sectionHeader}>
-            <span>Recruit</span>
+            <span className={styles.trayLabel}>Shop</span>
             <button
               type="button"
               className={styles.miniButton}
@@ -557,7 +569,9 @@ export function AutoChessPrototype() {
               onClick={() => update(expandChess(run), 'Not enough coins')}
               aria-label="Increase team size"
             >
-              <Plus size={14} /> Slot <Coin />
+              <ItemSprite itemId="poke-ball" width={19} height={19} alt="" />
+              <Plus size={12} />
+              <Coin />
               {chessCapacityCost(run)}
             </button>
           </div>
@@ -573,6 +587,7 @@ export function AutoChessPrototype() {
                 <button
                   type="button"
                   key={i}
+                  title={form?.name}
                   aria-label={
                     id
                       ? `Recruit ${form?.name} slot ${i + 1}`
@@ -593,29 +608,34 @@ export function AutoChessPrototype() {
                 >
                   {form && family ? (
                     <>
-                      <span className={styles.offerName}>{form.name}</span>
-                      <Figure
-                        piece={{
-                          family: id!,
-                          id: 'shop',
-                          rank: 1,
-                          position: null,
-                        }}
+                      <div className={styles.offerTypes}>
+                        {form.types.map((t) => (
+                          <TypeMark key={t} type={t} />
+                        ))}
+                      </div>
+                      <PokemonRaritySprite
+                        formId={form.id}
+                        view="front"
+                        normalizeVisibleBounds
+                        alt=""
+                        sizes="64px"
+                        className={styles.offerPortrait}
                       />
-                      <span className={styles.offerMeta}>
-                        <TypeMark type={form.types[0]!} />
-                        <span>
-                          <Coin />
-                          {family.cost}
-                        </span>
+                      <span className={styles.offerPrice}>
+                        <Coin />
+                        {family.cost}
                       </span>
                       {owned > 0 && (
                         <span
                           className={styles.ownedDots}
                           title={`${owned} owned`}
                         >
-                          {'●'.repeat(Math.min(2, owned))}
-                          {'○'.repeat(Math.max(0, 2 - owned))}
+                          {[0, 1].map((n) => (
+                            <i
+                              key={n}
+                              className={n < owned ? styles.filledDot : ''}
+                            />
+                          ))}
                         </span>
                       )}
                     </>
@@ -626,41 +646,6 @@ export function AutoChessPrototype() {
               )
             })}
           </div>
-          {selectedPiece && preparing ? (
-            <div className={styles.details}>
-              <span>
-                {fmt(selectedPiece.family, selectedPiece.rank)}{' '}
-                {'★'.repeat(selectedPiece.rank)}
-              </span>
-              {chessForm(selectedPiece.family, selectedPiece.rank).types.map(
-                (t) => (
-                  <TypeMark key={t} type={t} />
-                ),
-              )}
-              {CHESS_FAMILY_MAP.get(selectedPiece.family)?.role === 'guard' ? (
-                <Shield size={13} />
-              ) : CHESS_FAMILY_MAP.get(selectedPiece.family)?.role ===
-                'caster' ? (
-                <Zap size={13} />
-              ) : (
-                <Sword size={13} />
-              )}
-              <button
-                type="button"
-                aria-label="Deselect Pokémon"
-                onClick={() => setSelected(null)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <div className={styles.details}>
-              {notice ||
-                (preparing
-                  ? 'Three matching Pokémon evolve automatically.'
-                  : '')}
-            </div>
-          )}
         </section>
       </div>
       {notice && (
@@ -684,11 +669,54 @@ export function AutoChessPrototype() {
             <ArrowRight size={19} />
           </button>
         ) : (
-          <div className={styles.inBattle}>
-            Battling<span className={styles.pulses}>•••</span>
-          </div>
+          <button
+            className={styles.speed}
+            type="button"
+            onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))}
+            aria-label="Change battle speed"
+          >
+            <FastForward size={18} /> {speed}×
+          </button>
+        )}
+        {preparing && (
+          <button
+            className={styles.help}
+            type="button"
+            aria-label="How to play"
+            onClick={() => setHelp(true)}
+          >
+            <Info size={20} />
+          </button>
         )}
       </footer>
+      <Dialog open={help} onOpenChange={setHelp}>
+        <DialogContent className={styles.helpCard}>
+          <DialogTitle>How to play</DialogTitle>
+          <DialogDescription className="sr-only">
+            Recruit, position and evolve Pokémon before each battle.
+          </DialogDescription>
+          <ol>
+            <li>Tap a Pokémon in the shop to recruit it.</li>
+            <li>
+              Tap a benched Pokémon, then a square on your side of the board.
+            </li>
+            <li>
+              Three matching Pokémon automatically evolve. Match types to unlock
+              bonuses.
+            </li>
+            <li>
+              Press Battle and watch your team fight. Survive eight rounds.
+            </li>
+          </ol>
+          <button
+            type="button"
+            className={styles.mainButton}
+            onClick={() => setHelp(false)}
+          >
+            Got it
+          </button>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
