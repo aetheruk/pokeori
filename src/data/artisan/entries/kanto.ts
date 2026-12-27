@@ -1576,7 +1576,7 @@ function setCollectionRequirement(setId: string, inverse = false) {
   }
 }
 
-const TCG_RECIPES: ArtisanRecipeDraft[] = [
+const FOIL_PACK_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'craft-tcg-foil-pack',
     name: 'Foil Pack',
@@ -1592,6 +1592,9 @@ const TCG_RECIPES: ArtisanRecipeDraft[] = [
     iconItemId: 'empty-foil-pack',
     requirements: [{ type: 'task_completed', targetId: 'underground-tcg-my-very-own-set' }],
   },
+]
+
+const TCG_RECIPES: ArtisanRecipeDraft[] = [
   {
     id: 'craft-tcg-base1-pack',
     name: 'Base Set Booster Pack',
@@ -1760,6 +1763,7 @@ export const kantoArtisanRecipes: ArtisanRecipe[] = [
   ...withCraftDefaults('materials', paintRecipes),
   ...withCraftDefaults('materials', DRIED_DYE_RECIPES),
   ...withCraftDefaults('materials', POKE_POWDER_RECIPES),
+  ...withCraftDefaults('materials', FOIL_PACK_RECIPES),
   ...withCraftDefaults(
     'balls',
     BALL_RECIPES.map((recipe) =>

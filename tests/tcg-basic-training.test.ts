@@ -551,7 +551,7 @@ describe('TCG Basic Training content', () => {
       spriteId: 'tcg/empty-foil-pack',
     })
     expect(foil).toMatchObject({
-      category: 'tcg',
+      category: 'materials',
       description: 'Add Scrap Metal to the machine to press fresh foil packs.',
       artisanLevel: 15,
       craftType: 'scatter',

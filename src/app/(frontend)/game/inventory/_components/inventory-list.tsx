@@ -343,9 +343,11 @@ function getEmptyMessage(
     case 'powder':
       return 'No PokePowder yet. Craft it from matching Pokémon candies.'
     case 'tcg':
+      return 'No collection items yet. Find binders, booster packs or Rumble figures in shops and rewards.'
     case 'booster-packs':
+      return 'No booster packs yet. Find them in shops and rewards.'
     case 'binders':
-      return 'No TCG items yet. Look for binders and booster packs from shops or rewards.'
+      return 'No binders yet. Look for binders in shops and rewards.'
     case 'training':
     case 'evolution-items':
     case 'vitamins':

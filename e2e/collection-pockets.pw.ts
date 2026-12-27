@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/\.(mp3|wav|ogg|m4a)(\?|$)/i, (route) => route.abort())
+})
+
+test('Collections holds separate Rumble figures and shared booster packs on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/ui-test/collection-pockets')
+  const pockets = page.getByRole('group', { name: 'Inventory pockets' })
+  const sections = page.getByRole('group', { name: 'Inventory sections' })
+  await pockets.getByRole('button', { name: /^Collections,/ }).click()
+  await expect(sections.getByRole('button', { name: /^Binders,/ })).toBeVisible()
+  await sections.getByRole('button', { name: /^Booster Packs,/ }).click()
+  await expect(page.getByRole('button', { name: 'Open Rumble Pack', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open Base Booster Pack', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open all Rumble Pack', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'View Bulbasaur Rumble Fig' })).toHaveCount(0)
+  await sections.getByRole('button', { name: /^Rumble,/ }).click()
+  await expect(page.getByRole('button', { name: 'View Bulbasaur Rumble Fig' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'View Rumble Pack', exact: true })).toHaveCount(0)
+  await pockets.getByRole('button', { name: /^Crafting,/ }).click()
+  await sections.getByRole('button', { name: /^Materials,/ }).click()
+  await expect(page.getByRole('button', { name: 'View Empty Foil Pack' })).toBeVisible()
+  await pockets.getByRole('button', { name: /^Key Items,/ }).click()
+  await expect(sections.getByRole('button', { name: /^Rumble,/ })).toHaveCount(0)
+})
+
+test('Artisan foil recipe is a standard material with no dedicated filter', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/ui-test/collection-pockets')
+  await page.getByRole('button', { name: 'Test Artisan', exact: true }).click()
+  const nav = page.getByRole('navigation', { name: 'Recipe navigation' })
+  await expect(nav.getByRole('button', { name: /^Collections,/ })).toBeVisible()
+  await expect(nav.getByRole('button', { name: /^Foil Packs,/ })).toHaveCount(0)
+  await nav.getByRole('button', { name: /^Materials,/ }).click()
+  await expect(page.getByRole('button', { name: 'View Foil Pack recipe' })).toBeVisible()
+  await nav.getByRole('button', { name: /^Collections,/ }).click()
+  await expect(page.getByRole('button', { name: 'View Foil Pack recipe' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'View Base Set 2 Booster Pack recipe' })).toBeVisible()
+})

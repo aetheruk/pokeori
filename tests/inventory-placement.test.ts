@@ -46,6 +46,10 @@ describe('inventory placement', () => {
       'training',
     ])
     expect(INVENTORY_GROUP_LABELS['key-items']).toBe('Key Items')
+    expect(INVENTORY_GROUP_LABELS.tcg).toBe('Collections')
+    expect(INVENTORY_SUBCATEGORY_ORDER.tcg).toEqual([
+      'binders', 'booster-packs', 'rumble-figures',
+    ])
     expect(INVENTORY_SUBCATEGORY_LABELS['capture-tools']).toBe('Balls')
     expect(INVENTORY_SUBCATEGORY_LABELS['battle-kit']).toBe('Battle')
     expect(INVENTORY_SUBCATEGORY_LABELS['encounter-tools']).toBe('Tools')
@@ -65,6 +69,28 @@ describe('inventory placement', () => {
       'scratch-cards',
     ])
     expect(INVENTORY_SUBCATEGORY_ORDER.tms).toEqual(['tms'])
+  })
+
+  test('Rumble figures have their own Collections pocket and packs share Booster Packs', () => {
+    const figures = items.filter((definition) => definition.rumbleFigure)
+    expect(figures.length).toBe(1420)
+    for (const figure of figures) {
+      expect(getInventoryDisplayPlacement(figure)).toEqual({
+        group: 'tcg',
+        subCategory: 'rumble-figures',
+      })
+    }
+    for (const itemId of ['pack-base1', 'rumble-pack']) {
+      expect(getInventoryDisplayPlacement(item(itemId))).toEqual({
+        group: 'tcg',
+        subCategory: 'booster-packs',
+      })
+    }
+    expect(getInventoryDisplayPlacement(item('binder-base1'))).toEqual({
+      group: 'tcg',
+      subCategory: 'binders',
+    })
+    expect(isCraftingMaterialItem(item('empty-foil-pack'))).toBe(true)
   })
 
   test('crafting ingredients use their dedicated crafting pockets', () => {
