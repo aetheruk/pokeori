@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { recoverRingEntry } from '@/app/(frontend)/game/research/games/ring-battle'
 import { recoverDefenceEntry } from '@/app/(frontend)/game/research/games/tower-defence'
 import { isArcadeGameType } from '@/utilities/research/arcade-authority'
 import { GameClient } from './game-client'
@@ -208,8 +209,9 @@ export default async function GamePage({
     checkUserAuth(),
   ])
   if (!authUser) redirect('/auth')
-  if (gameType === 'tower-defence' && state && state.expiry <= Date.now()) state = null
+  if ((gameType === 'tower-defence'||gameType==='ring-battle') && state && state.expiry <= Date.now()) state = null
   if (!state && gameType === 'tower-defence' && await recoverDefenceEntry()) state = await getGameState()
+  if (!state && gameType === 'ring-battle' && await recoverRingEntry()) state = await getGameState()
   if (!state) redirect('/game/explore')
   const gameState = state as GameStateWithEncounter
   const encounter = gameState.encounter as GameStateWithEncounter['encounter']

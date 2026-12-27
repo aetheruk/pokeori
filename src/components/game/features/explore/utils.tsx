@@ -107,6 +107,8 @@ export const getTypeIcon = (item: ExploreItem) => {
         return <Disc className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'battle-bets')
         return <Swords className="w-4 h-4 text-game-moss-strong" />
+      if (gameType === 'ring-battle')
+        return <Swords className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'pinball')
         return <CircleDot className="w-4 h-4 text-game-moss-strong" />
       if (gameType === 'survival')
@@ -230,6 +232,8 @@ export const getGameTypeLabel = (item: ExploreItem) => {
       return 'BATTLE BETS'
     case 'brick-breaker':
       return 'BRICK BREAKER'
+    case 'ring-battle':
+      return 'RING BATTLE'
     case 'pinball':
       return 'PINBALL'
     case 'survival':

@@ -23,6 +23,7 @@ import { CarddexDuplicateFixture } from './carddex-duplicate-fixture'
 import { SyncFixture } from './sync-fixture'
 import { SnakeFixture } from './snake-fixture'
 import { DefenceFixture, DefenceEffectsFixture } from './defence-fixture'
+import { RingBattleFixture } from './ring-battle-fixture'
 import { PinballFixture } from './pinball-fixture'
 import { MazeFixture } from './maze-fixture'
 import { SurvivalFixture, type SurvivalV4FixtureMode } from './survival-fixture'
@@ -56,11 +57,13 @@ export function UiTestFixture() {
   const [defence,setDefence]=useState(false)
   const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity' | 'v3' | 'v3-quick' | 'v3-geometry' | 'v3-endless' | 'v3-build' | 'v3-stress' | 'v3-stress-pickups'>(false)
   const [survivalV4, setSurvivalV4] = useState<SurvivalV4FixtureMode>(false)
+  const [ringBattle,setRingBattle]=useState(false)
   const [pinball,setPinball]=useState<false|'full'|'quick'|'demo'|'bubble'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
   const [defenceEntry, setDefenceEntry] = useState(false)
+  const [ringEntry,setRingEntry]=useState(false)
   const [sideScroller, setSideScroller] = useState<'run' | 'flap' | null>(null)
   const [ufo, setUfo] = useState(false)
   const [inspector, setInspector] = useState(false)
@@ -111,9 +114,11 @@ export function UiTestFixture() {
   if (defenceEffects) return <DefenceEffectsFixture />
   if (survivalV4) return <SurvivalFixture v4={survivalV4}/>
   if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'} v3={survival === 'v3' ? 'full' : survival === 'v3-quick' ? 'quick' : survival === 'v3-geometry' ? 'geometry' : survival === 'v3-endless' ? 'endless' : survival === 'v3-build' ? 'build' : survival === 'v3-stress' ? 'stress' : survival === 'v3-stress-pickups' ? 'stress-pickups' : false}/>
+  if (ringBattle) return <RingBattleFixture/>
   if (pinball) return <PinballFixture quick={pinball==='quick'} demo={pinball==='demo'} bubbleDemo={pinball==='bubble'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
+  if (ringEntry) return <DefenceEntryFixture ring/>
   if (defenceEntry) return <DefenceEntryFixture />
   if (carddexDuplicates) return <CarddexDuplicateFixture />
   if (artisanBalance) return <ArtisanBalanceFixture />
@@ -148,6 +153,7 @@ export function UiTestFixture() {
       <Button onClick={() => setSurvivalV4('defend')}>Test Survival V4 Defend</Button>
       <Button onClick={() => setSurvivalV4('build')}>Test Survival V4 Build</Button>
       <Button onClick={() => setSurvivalV4('shadow-stress')}>Test Survival V4 Shadow Stress</Button>
+      <Button onClick={() => setRingBattle(true)}>Test Pokémon Ring Battle</Button>
       <Button onClick={() => setPinball('full')}>Test Pokémon Pinball</Button>
       <Button onClick={() => setPinball('quick')}>Test Pinball Quick</Button>
       <Button onClick={() => setPinball('demo')}>Test Pinball Multiball</Button>
@@ -159,6 +165,7 @@ export function UiTestFixture() {
       <Button onClick={() => setCircuit(true)}>Test Magnemite Circuit</Button>
       <Button onClick={() => setDefenceEffects(true)}>Test Defence effects</Button>
       <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>
+      <Button onClick={()=>setRingEntry(true)}>Test Ring Battle entry</Button>
       <Button onClick={() => setSideScroller('run')}>Test Rattata canvas</Button>
       <Button onClick={() => setSideScroller('flap')}>Test Flap canvas</Button>
       <Button onClick={() => setUfo(true)}>Test UFO Catcher</Button>

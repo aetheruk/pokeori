@@ -886,6 +886,12 @@ export function useExploreActions(
       case 'game':
         try {
           const encounter = item.originalData
+          if (encounter.gameType==='ring-battle' && encounter.settings?.ringBattle?.rosterSelection) {
+            setSelectedPokemonIds([])
+            setSelectedItem(item)
+            setLoadingId(null)
+            return
+          }
           if (checkResearchPokemonConsumption(encounter)) {
             // Now handled inline in GameInfoModal
             return
@@ -1128,7 +1134,8 @@ export function useExploreActions(
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
       return
     }
-    if (!confirmed) {
+    const ringSelection=encounter.gameType==='ring-battle'?encounter.settings?.ringBattle?.rosterSelection:undefined
+    if (!confirmed && (!ringSelection || ringSelection.consume)) {
       confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
         void handleConfirmEncounterWithSelection(encounter, totalRequired, type, true)
       })
@@ -1164,14 +1171,14 @@ export function useExploreActions(
         result = await startFieldResearch(encounter.id, false, undefined, selectedPokemonIds)
         redirectPath = '/game/field-research'
       } else {
-        result = await startGame(encounter.id, false, selectedPokemonIds)
+        result = await startGame(encounter.id, Boolean(ringSelection && !ringSelection.consume), selectedPokemonIds)
         redirectPath =
           getGameActivityRouteForId(encounter.id) ||
           getGameActivityRoute(encounter.gameType)
       }
 
       if (result.success) {
-        if (encounter.gameType === 'tower-defence') void refreshUser(true, ['pokemon']).catch(() => {})
+        if (encounter.gameType === 'tower-defence' || ringSelection?.consume) void refreshUser(true, ['pokemon']).catch(() => {})
         router.push(redirectPath)
       } else {
         if (

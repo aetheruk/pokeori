@@ -7,6 +7,10 @@ import { ExploreDetailsModal } from '@/components/game/features/explore/ExploreD
 import type { ExploreItem } from '@/components/game/features/explore/types'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
+import { ringBattleGames } from '@/data/games/ring-battle'
+import type { RingBattleGameConfig } from '@/data/games/ring-battle/types'
+import { withRingRoster } from '@/utilities/research/ring-battle-roster'
+import { RingBattleFixture } from './ring-battle-fixture'
 import { towerDefenceGames } from '@/data/games/tower-defence'
 import type { RequirementData } from '@/utilities/requirements'
 
@@ -52,20 +56,47 @@ const entries: ExploreItem[] = towerDefenceGames.map((game) => ({
 const noop = () => {}
 
 /** Local-only actual Explore cards and entry modal; no account or start action. */
-export function DefenceEntryFixture() {
+const ringGame = ringBattleGames[0]!
+const paidRingGame: RingBattleGameConfig = {
+  ...ringGame,
+  id: 'ring-paid-fixture',
+  name: 'Paid Ring Battle Fixture',
+  settings: {
+    ...ringGame.settings,
+    ringBattle: {
+      ...ringGame.settings.ringBattle,
+      rosterSelection: { count: 3, consume: true },
+    },
+  },
+}
+const ringEntries: ExploreItem[] = [ringGame, paidRingGame].map((game) => ({
+  ...game,
+  type: 'game',
+  originalData: game.id===ringGame.id?{...game,settings:{},deferredActivity:true}:game,
+}))
+const ringData = {
+  ...data,
+  user: { ...data.user, maxPokemon: pokemon.length },
+} as RequirementData
+export function DefenceEntryFixture({ ring = false }: { ring?: boolean } = {}) {
   const [item, setItem] = useState<ExploreItem | null>(null)
   const [ids, setIds] = useState<string[]>([])
+  const [entered, setEntered] = useState<RingBattleGameConfig | null>(null)
+  const visibleEntries = ring ? ringEntries : entries
+  const visibleData = ring ? ringData : data
+  if (entered)
+    return <RingBattleFixture fixtureEncounter={entered} selectedIds={ids} />
   return (
     <SWRConfig value={{ isPaused: () => true }}>
-      <UserProvider initialGameData={data}>
+      <UserProvider initialGameData={visibleData}>
         <AudioProvider>
           <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
-            {entries.map((entry) => (
+            {visibleEntries.map((entry) => (
               <ExploreCard
                 key={entry.id}
                 entry={{ kind: 'single', item: entry }}
                 trainerName="Test trainer"
-                userData={data}
+                userData={visibleData}
                 activeVoyages={[]}
                 activeExpedition={null}
                 onAction={noop}
@@ -85,7 +116,7 @@ export function DefenceEntryFixture() {
                 if (!open) setItem(null)
               }}
               item={item}
-              userData={data}
+              userData={visibleData}
               trainerName="Test trainer"
               activeVoyages={[]}
               activeExpedition={null}
@@ -102,7 +133,28 @@ export function DefenceEntryFixture() {
               selectedEncounterItemId={null}
               setSelectedEncounterItemId={noop}
               handleConfirmTaskWithSelection={noop}
-              handleConfirmEncounterWithSelection={noop}
+              handleConfirmEncounterWithSelection={
+                ring
+                  ? (e) => {
+                      const encounter = e as RingBattleGameConfig
+                      const selected = ids.map(
+                        (id) => pokemon.find((p) => p.id === id)!,
+                      )
+                      const rules = withRingRoster(
+                        encounter.settings.ringBattle,
+                        selected,
+                      )
+                      if (rules)
+                        setEntered({
+                          ...encounter,
+                          settings: {
+                            ...encounter.settings,
+                            ringBattle: rules,
+                          },
+                        })
+                    }
+                  : noop
+              }
               loadingId={null}
               handleAction={noop}
               handleCompleteVoyage={noop}
