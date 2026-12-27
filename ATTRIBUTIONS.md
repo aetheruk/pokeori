@@ -28,6 +28,8 @@ The Lucas and Dawn overworld sheets in `public/games/trainers/` were supplied by
 
 The Violet Trainer Academy portrait is the [Earl Dervish artwork from Pokémon Stadium 2](https://bulbapedia.bulbagarden.net/wiki/File:S2_Earl_Dervish_artwork.png), sourced from Bulbagarden Archives and converted to transparent AVIF.
 
+Proton's HeartGold/SoulSilver battle portrait is sourced from the [Pokémon Showdown trainer sprite archive](https://play.pokemonshowdown.com/sprites/trainers/proton.png) and converted to transparent AVIF. Pokémon artwork remains the property of the respective rights holders.
+
 The Air Balloon held-item sprite is from Pokémon Scarlet and Violet, sourced via [Serebii's ItemDex](https://www.serebii.net/itemdex/airballoon.shtml) and converted to transparent AVIF.
 
 Additional berry item artwork comes from Scarlet and Violet, Legends: Z-A and Legends: Arceus (Hopo), sourced via Bulbagarden Archives. See [berry catalogue sources](docs/game-data/berry-catalogue.md) for each original file and normalization details.

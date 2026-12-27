@@ -25,6 +25,7 @@ export const specialTrainerClasses = [
   { id: 'chronicle-orin', name: 'Orin', spriteId: '/sprites/trainers/chronicles/orin.avif', payoutModifier: 40, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-silver', name: 'Silver', spriteId: '/sprites/trainers/chronicles/silver.avif', overworldSpriteId: 'trainer-silver', payoutModifier: 35, gender: 'm', kind: 'special', special: true },
   { id: 'chronicle-hadrian', name: 'Hadrian', spriteId: '/sprites/trainers/chronicles/hadrian.avif', payoutModifier: 55, gender: 'm', kind: 'special', special: true },
+  { id: 'proton', name: 'Proton', spriteId: '/sprites/trainers/special/proton.avif', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
   { id: 'ariana', name: 'Ariana', spriteId: '/sprites/trainers/special/ariana.avif', overworldSpriteId: 'trainer-rocket-grunt-f', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
   { id: 'bill', name: 'Bill', spriteId: '/sprites/trainers/special/bill.avif', overworldSpriteId: 'trainer-pokemaniac', payoutModifier: 35, gender: 'm', kind: 'special', special: true },
   { id: 'detective', name: 'Detective', spriteId: '/sprites/trainers/special/detective-choo-hgss.avif', payoutModifier: 65, gender: 'm', kind: 'special', special: true, overworldSpriteId: 'trainer-gentleman' },

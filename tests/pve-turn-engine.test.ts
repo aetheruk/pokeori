@@ -1807,6 +1807,44 @@ describe('PVE turn engine helpers', () => {
     expect(state.trainerItemLastUsedTurn).toBe(state.turn)
   })
 
+  test('trainer AI can choose a Revive for a fainted reserve without healing the active Pokemon', () => {
+    const player = makePokemon({ id: 'player' })
+    const enemy = makePokemon({ id: 'enemy', name: 'Gengar', currentHp: 90, maxHp: 100, aiMoveLoadout: [] })
+    const fainted = makePokemon({ id: 'reserve', name: 'Feraligatr', currentHp: 0, maxHp: 200 })
+    const state = makeState(player, enemy)
+    state.enemyTeam.push(fainted)
+    state.ai = { version: 1, profile: 'advanced' }
+    state.trainerItems = [{ itemId: 'revive', quantity: 1 }]
+    const action = chooseEnemyBattleAction({
+      state, enemyMon: enemy, playerMon: player, canSwitch: false, consumeMoveUse: false, random: () => 0.5,
+    })
+    expect(action).toMatchObject({ kind: 'item', itemId: 'revive' })
+    const result = applyTrainerBattleItemById(state, 'revive')
+    expect(result).toMatchObject({ used: true, skipsEnemyAction: true, message: expect.stringContaining('Feraligatr was revived with 100 HP') })
+    expect(fainted.currentHp).toBe(100)
+    expect(enemy.currentHp).toBe(90)
+    expect(state.activeEnemyIndex).toBe(0)
+    expect(state.trainerItems[0].quantity).toBe(0)
+    expect(state.trainerItemLastUsedTurn).toBe(state.turn)
+    expect(applyTrainerBattleItemById(state, 'revive').used).toBe(false)
+  })
+
+  test('trainer cannot revive a healthy, disqualified or last defeated Pokemon', () => {
+    const enemy = makePokemon({ id: 'enemy' })
+    const reserve = makePokemon({ id: 'reserve' })
+    const state = makeState(makePokemon({ id: 'player' }), enemy)
+    state.enemyTeam.push(reserve)
+    state.trainerItems = [{ itemId: 'revive', quantity: 1 }]
+    expect(applyTrainerBattleItemById(state, 'revive').used).toBe(false)
+    reserve.currentHp = 0
+    reserve.disqualifiedByGymRule = true
+    expect(applyTrainerBattleItemById(state, 'revive').used).toBe(false)
+    enemy.currentHp = 0
+    reserve.disqualifiedByGymRule = false
+    expect(applyTrainerBattleItemById(state, 'revive').used).toBe(false)
+    expect(state.trainerItems[0].quantity).toBe(1)
+  })
+
   test('unified enemy AI can switch to a better trainer matchup', () => {
     const player = makePokemon({
       id: 'player',

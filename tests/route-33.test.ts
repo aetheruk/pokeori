@@ -4,9 +4,10 @@ import type { ExploreItem } from '@/components/game/features/explore/types'
 import { getBattleById } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { getLocationById } from '@/data/locations'
-import { EXPLORE_AZALEA_TOWN_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
+import { AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_RED_HAIRED_BOY_BATTLE_ID, EXPLORE_AZALEA_TOWN_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { subCategories } from '@/data/sub-region-map'
+import { getTrainerSpriteUrl } from '@/data/trainers'
 import { getTaskById } from '@/data/tasks'
 import { UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_TINY_FLICKER_TASK_ID } from '@/data/union-cave'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -94,5 +95,51 @@ describe('Route 33 in Azalea Town', () => {
     expect(check(task.requirements, {completedTasks, battleResults: [{battleId: anthony.id, wins: 0, losses: 1}]})).toBe(false)
     expect(check(task.requirements, {completedTasks, battleResults: [{battleId: anthony.id, wins: 1, losses: 1}]})).toBe(true)
     expect(journalEntries.findIndex(entry => entry.taskId === EXPLORE_AZALEA_TOWN_TASK_ID)).toBeGreaterThan(journalEntries.findIndex(entry => entry.taskId === UNION_CAVE_EXIT_TASK_ID))
+  })
+})
+
+describe('Azalea Town rival storyline', () => {
+  const eavesdrop = getTaskById(AZALEA_EAVESDROPPING_TASK_ID)!
+  const rival = getBattleById(AZALEA_RED_HAIRED_BOY_BATTLE_ID)!
+  const silver = getTaskById(AZALEA_SILVER_TASK_ID)!
+
+  test('mainline opens in order, retries losses, closes after the first win', () => {
+    const arrived = [stamp(EXPLORE_AZALEA_TOWN_TASK_ID)]
+    const listened = [...arrived, stamp(AZALEA_EAVESDROPPING_TASK_ID)]
+    const loss = [{ battleId: rival.id, wins: 0, losses: 1 }]
+    const win = [{ battleId: rival.id, wins: 1, losses: 1 }]
+    expect(check(eavesdrop.requirements, { completedTasks: [] })).toBe(false)
+    expect(check(eavesdrop.requirements, { completedTasks: arrived })).toBe(true)
+    expect(check(rival.requirements, { completedTasks: arrived })).toBe(false)
+    expect(check(rival.requirements, { completedTasks: listened, battleResults: loss })).toBe(true)
+    expect(check(rival.requirements, { completedTasks: listened, battleResults: win })).toBe(false)
+    expect(check(silver.requirements, { completedTasks: listened, battleResults: loss })).toBe(false)
+    expect(check(silver.requirements, { completedTasks: listened, battleResults: win })).toBe(true)
+    expect(silver).toMatchObject({ ...area, repeatable: false, secret: false, completionTrigger: 'manual', rewards: [{ type: 'xp', skill: 'battling', quantity: 500 }] })
+    expect(journalEntries.findIndex(entry => entry.taskId === silver.id)).toBeGreaterThan(journalEntries.findIndex(entry => entry.taskId === EXPLORE_AZALEA_TOWN_TASK_ID))
+  })
+
+  test('dialogue portraits and names preserve the mystery until Silver introduces himself', () => {
+    expect(eavesdrop).toMatchObject({ ...area, completeButtonText: 'Listen in', repeatable: false, secret: false, chat: true })
+    expect(eavesdrop.enterModal).toHaveLength(6)
+    expect(eavesdrop.enterModal?.slice(0, 4).map(node => node.title)).toEqual(['Man', 'Red-Haired Boy', 'Man', 'Red-Haired Boy'])
+    expect(eavesdrop.enterModal?.[0].icon).toEqual({ type: 'trainer', id: 'proton' })
+    expect(eavesdrop.enterModal?.[1].icon).toEqual({ type: 'trainer', id: 'chronicle-silver' })
+    expect(getTrainerSpriteUrl('proton')).toBe('/sprites/trainers/special/proton.avif')
+    expect(eavesdrop.enterModal?.flatMap(node => node.buttons.map(button => button.text))).toEqual(Array(6).fill('Continue listening'))
+    expect(eavesdrop.enterModal?.at(-1)?.buttons[0].type).toBe('success')
+    expect(silver.enterModal?.at(-1)?.message).toContain('The name’s Silver')
+    expect(silver.enterModal?.at(-1)?.buttons[0].type).toBe('success')
+  })
+
+  test('rival has a three-Pokemon trained team and exactly one of each medicine', () => {
+    expect(rival).toMatchObject({ ...area, name: 'Red-Haired Boy', trainerName: 'Red-Haired Boy', maxPokemon: 3, aiProfile: 'advanced', trainerItems: [
+      { itemId: 'battle-hyper-potion', quantity: 1 }, { itemId: 'revive', quantity: 1 },
+    ] })
+    expect(rival.enemyTeam.map(({ speciesId, level }) => [speciesId, level])).toEqual([[160, 54], [94, 52], [169, 50]])
+    for (const enemy of rival.enemyTeam) {
+      expect(Object.values(enemy.evs ?? {}).reduce((sum, value) => sum + value, 0)).toBe(508)
+      expect(Object.values(enemy.ivs ?? {}).every(value => value >= 20 && value <= 31)).toBe(true)
+    }
   })
 })

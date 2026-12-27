@@ -45,6 +45,7 @@ import { resolveHiddenPower } from './hidden-power'
 import { consumePokemonMoveUse, getPokemonMoveUsesRemaining } from './move-uses'
 import { calculateAiStance } from './ai-logic'
 import { formatBattleStatName } from './stat-labels'
+import { selectTrainerReviveTarget } from './trainer-items'
 import {
   applyMoveRuntimeEffects,
   checkMoveBattleCondition,
@@ -2116,11 +2117,15 @@ function chooseEnemyItemAction(params: {
     const item = getItemById(entry.itemId)
     if (!item?.battleEffect) continue
 
-    const score = randomizeScore(
-      scoreBattleItemForEnemy({ item, pokemon: enemyMon }),
-      profile,
-      random,
-    )
+    const reviveTarget = item.battleEffect.type === 'revive'
+      ? selectTrainerReviveTarget(state)
+      : undefined
+    if (item.battleEffect.type === 'revive' && !reviveTarget) continue
+    // A revived reserve adds a future combatant, but still costs this turn.
+    const itemScore = reviveTarget
+      ? Math.max(1, Math.floor(reviveTarget.maxHp * (item.battleEffect.reviveHpPercent ?? 50) / 100)) * 1.5 + 25
+      : scoreBattleItemForEnemy({ item, pokemon: enemyMon })
+    const score = randomizeScore(itemScore, profile, random)
     if (score < threshold) continue
     if (!best || score > best.score) {
       best = { kind: 'item', itemId: item.id, score }

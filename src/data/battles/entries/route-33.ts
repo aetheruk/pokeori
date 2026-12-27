@@ -1,6 +1,7 @@
 import {
   route33Activity, route33Encounters, route33LevelRange, route33AnthonyDrop,
   route33AnthonyWin, ROUTE_33_ANTHONY_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID,
+  AZALEA_EAVESDROPPING_TASK_ID, AZALEA_RED_HAIRED_BOY_BATTLE_ID, azaleaStory, azaleaSilverWin,
 } from '../../route-33'
 import type { BattleConfig } from '../../types'
 import { trainerBattleIdentity, trainerPokeDollarReward } from '../trainer-payouts'
@@ -42,5 +43,42 @@ export const route33Battles: BattleConfig[] = [
       },
     ],
     rewards: [trainerPokeDollarReward('hiker', 50)],
+  },
+  {
+    ...azaleaStory,
+    id: AZALEA_RED_HAIRED_BOY_BATTLE_ID,
+    name: 'Red-Haired Boy',
+    trainerName: 'Red-Haired Boy',
+    description: 'He’s spotted me listening in. Looks like he wants another battle.',
+    icon: { type: 'trainer', id: 'chronicle-silver' },
+    requirements: [
+      { type: 'task_completed', targetId: AZALEA_EAVESDROPPING_TASK_ID },
+      { ...azaleaSilverWin, inverse: true },
+    ],
+    maxPokemon: 3,
+    aiProfile: 'advanced',
+    enemyAttackTelegraphChance: 2,
+    enemyTeam: [
+      {
+        speciesId: 160, formId: '160', level: 54, nature: 'adamant',
+        ivs: { hp: 29, attack: 31, defense: 30, specialAttack: 20, specialDefense: 28, speed: 30 },
+        evs: { hp: 128, attack: 252, speed: 128 },
+        aiMoves: ['waterfall', 'crunch', 'aqua-jet', 'ice-punch'],
+      },
+      {
+        speciesId: 94, formId: '94', level: 52, nature: 'timid',
+        ivs: { hp: 28, attack: 20, defense: 26, specialAttack: 31, specialDefense: 29, speed: 31 },
+        evs: { hp: 4, specialAttack: 252, speed: 252 },
+        aiMoves: ['shadow-ball', 'sludge-bomb', 'dark-pulse', 'dazzling-gleam'],
+      },
+      {
+        speciesId: 169, formId: '169', level: 50, nature: 'jolly',
+        ivs: { hp: 30, attack: 31, defense: 28, specialAttack: 20, specialDefense: 28, speed: 31 },
+        evs: { hp: 4, attack: 252, speed: 252 },
+        aiMoves: ['brave-bird', 'cross-poison', 'u-turn', 'roost'],
+      },
+    ],
+    trainerItems: [{ itemId: 'battle-hyper-potion', quantity: 1 }, { itemId: 'revive', quantity: 1 }],
+    rewards: [],
   },
 ]
