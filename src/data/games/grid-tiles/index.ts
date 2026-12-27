@@ -695,6 +695,14 @@ export function getGridTilePackCredits(options?: { externalOnly?: boolean }): Gr
     external: true,
   })
   filtered.push({
+    label: 'PMDCollab / SpriteCollab — additional Pokémon overworld sprites',
+    creator: "CHUNSOFT, Caitemis, Deeshura, DeltaL, Emboarger, Emmuffin, G\u301c, JFain, Johanne2, Kevin, Kevin0itachi, Lovi, Michael12, Morei, Pokejavi., PoliteHoppip, Scizivire, ShyStarryRain, Some_Shinx, Soulja, Top_Kec, baronessfaron, pi3.14",
+    href: 'https://github.com/PMDCollab/SpriteCollab/tree/f0af8694d9e1089592db5c7a24bbca6322d6e825',
+    license: 'CC BY-NC 4.0',
+    notice: 'Non-commercial use with attribution. Adapted cardinal walking frames from the original normal and shiny art; per-sheet provenance in src/data/pokemon-overworld-sprite-sources.json. Pokémon artwork remains owned by its respective rights holders.',
+    external: true,
+  })
+  filtered.push({
     label: 'Essentials FRLG — Red and Leaf player walking sheets',
     creator: 'TheTinfoilTemplar and the Pokémon Essentials development team',
     href: 'https://eeveeexpo.com/resources/1797/',

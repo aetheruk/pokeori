@@ -1,0 +1,2996 @@
+{
+  "repository": "https://github.com/PMDCollab/SpriteCollab",
+  "commit": "f0af8694d9e1089592db5c7a24bbca6322d6e825",
+  "license": "CC BY-NC 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "sheets": {
+    "10034": [
+      {
+        "formId": "10034",
+        "palette": "normal",
+        "source": "sprite/0006/0001/Walk-Anim.png",
+        "sourceSha256": "f7c590704a89aee35f215bfbd62ca98b4c6a657e70ea7b511d5c8575379476f1",
+        "artists": [
+          "G\u301c",
+          "Kevin",
+          "Kevin0itachi"
+        ],
+        "sourceFrameSize": [
+          48,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10034.png"
+      },
+      {
+        "formId": "10034",
+        "palette": "shiny",
+        "source": "sprite/0006/0001/0001/Walk-Anim.png",
+        "sourceSha256": "350a4bb7a8e3120c866e1fca1d100619d76257ce76916b6dd11e15387e60cc97",
+        "artists": [
+          "Morei",
+          "Some_Shinx"
+        ],
+        "sourceFrameSize": [
+          48,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10034.png"
+      }
+    ],
+    "10037": [
+      {
+        "formId": "10037",
+        "palette": "normal",
+        "source": "sprite/0065/0001/Walk-Anim.png",
+        "sourceSha256": "4120695a626547dd3514129bbd3c24a47c7d4a13cdea817e31cecfb72a07e55a",
+        "artists": [
+          "Michael12",
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10037.png"
+      },
+      {
+        "formId": "10037",
+        "palette": "shiny",
+        "source": "sprite/0065/0001/0001/Walk-Anim.png",
+        "sourceSha256": "1913e43817d43de80cbff6c70a5d14f67c0f027ec0b86a969a5afe3ebb5e1bd0",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10037.png"
+      }
+    ],
+    "10071": [
+      {
+        "formId": "10071",
+        "palette": "normal",
+        "source": "sprite/0080/0002/Walk-Anim.png",
+        "sourceSha256": "a14346e9fc6b5bd10101dd388acc27a6ee3be7a2c3fa56b6bb41312392b92a36",
+        "artists": [
+          "Emmuffin",
+          "Soulja"
+        ],
+        "sourceFrameSize": [
+          48,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10071.png"
+      },
+      {
+        "formId": "10071",
+        "palette": "shiny",
+        "source": "sprite/0080/0002/0001/Walk-Anim.png",
+        "sourceSha256": "7323c55eee3effe3529ff66010fe9447578fe89e6eea4f3b47458e943781a67a",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          48,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10071.png"
+      }
+    ],
+    "10038": [
+      {
+        "formId": "10038",
+        "palette": "normal",
+        "source": "sprite/0094/0001/Walk-Anim.png",
+        "sourceSha256": "83118127c8534287ae2ee88e28b45db9996f61f3ac338a20929eb79313f17fb6",
+        "artists": [
+          "Emboarger",
+          "Michael12",
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          40,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10038.png"
+      },
+      {
+        "formId": "10038",
+        "palette": "shiny",
+        "source": "sprite/0094/0001/0001/Walk-Anim.png",
+        "sourceSha256": "922cacea9fb2090c9b2095cd4bd705a89afde09327ed9c540605991c28fc67d3",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10038.png"
+      }
+    ],
+    "10039": [
+      {
+        "formId": "10039",
+        "palette": "normal",
+        "source": "sprite/0115/0001/Walk-Anim.png",
+        "sourceSha256": "8aed1cad2a86ce52b851776ff12550fd7aee55db7da211b9da870886e941b341",
+        "artists": [
+          "Deeshura"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10039.png"
+      },
+      {
+        "formId": "10039",
+        "palette": "shiny",
+        "source": "sprite/0115/0001/0001/Walk-Anim.png",
+        "sourceSha256": "bcf7cd1d6e9dcabd47038da95577e7723a10052170422a7803c5a97995d1394d",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10039.png"
+      }
+    ],
+    "10042": [
+      {
+        "formId": "10042",
+        "palette": "normal",
+        "source": "sprite/0142/0001/Walk-Anim.png",
+        "sourceSha256": "04a898b21992a9e4d2de8ba6d07a79d14bfaace24fe8a95583f9f7740cd1b193",
+        "artists": [
+          "Caitemis"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10042.png"
+      },
+      {
+        "formId": "10042",
+        "palette": "shiny",
+        "source": "sprite/0142/0001/0001/Walk-Anim.png",
+        "sourceSha256": "6056173efeb2a4c37a06f48b68939e88d74de670a84041825b041bb16d456922",
+        "artists": [
+          "G\u301c"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10042.png"
+      }
+    ],
+    "10044": [
+      {
+        "formId": "10044",
+        "palette": "normal",
+        "source": "sprite/0150/0002/Walk-Anim.png",
+        "sourceSha256": "91522025fe3f742514bbc286267d4fa27e60aae80ba6f2f9ad9fe5650e10d4fc",
+        "artists": [
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10044.png"
+      },
+      {
+        "formId": "10044",
+        "palette": "shiny",
+        "source": "sprite/0150/0002/0001/Walk-Anim.png",
+        "sourceSha256": "8d28d183a289eb8934bdf0e2583a3ccc9caae63a44b6f1b1cc7fd4efb61fc588",
+        "artists": [
+          "Morei"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10044.png"
+      }
+    ],
+    "10072": [
+      {
+        "formId": "10072",
+        "palette": "normal",
+        "source": "sprite/0208/0001/Walk-Anim.png",
+        "sourceSha256": "1fd76de063a7e276b322bc6d9bf517c2f249ca280a632282b8cb91c72c3ed6d2",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          72,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10072.png"
+      },
+      {
+        "formId": "10072",
+        "palette": "shiny",
+        "source": "sprite/0208/0001/0001/Walk-Anim.png",
+        "sourceSha256": "4a801e89b1855074afa4ee2521ba91bd03a0b69999f37b70fcab7dc63a260397",
+        "artists": [
+          "Pokejavi."
+        ],
+        "sourceFrameSize": [
+          72,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10072.png"
+      }
+    ],
+    "10048": [
+      {
+        "formId": "10048",
+        "palette": "normal",
+        "source": "sprite/0229/0001/Walk-Anim.png",
+        "sourceSha256": "d8c3c7e67d4df79e4ebd11075d9ee9eb7f74cb3cf4c729605c2bc2365ac5b010",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10048.png"
+      },
+      {
+        "formId": "10048",
+        "palette": "shiny",
+        "source": "sprite/0229/0001/0001/Walk-Anim.png",
+        "sourceSha256": "ac3372a5e7a324ff3f12160c4eb192bc5a6a05ae11d40a12961d58aeca046acc",
+        "artists": [
+          "Morei"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10048.png"
+      }
+    ],
+    "10049": [
+      {
+        "formId": "10049",
+        "palette": "normal",
+        "source": "sprite/0248/0001/Walk-Anim.png",
+        "sourceSha256": "c17bfe92e6006de1d45935059d4aa47933a03141affa66517d05f6edd68cb727",
+        "artists": [
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10049.png"
+      }
+    ],
+    "10065": [
+      {
+        "formId": "10065",
+        "palette": "normal",
+        "source": "sprite/0254/0001/Walk-Anim.png",
+        "sourceSha256": "691d2e01e6173a23e5ed48b9caa7c9b3b44c1559b58305b0e76df44981e0d3af",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          56,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10065.png"
+      },
+      {
+        "formId": "10065",
+        "palette": "shiny",
+        "source": "sprite/0254/0001/0001/Walk-Anim.png",
+        "sourceSha256": "96b443f6c7354fe228a7db5897bbe2fabf3695d53ce44451e4c337bd5a737190",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          56,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10065.png"
+      }
+    ],
+    "10051": [
+      {
+        "formId": "10051",
+        "palette": "normal",
+        "source": "sprite/0282/0001/Walk-Anim.png",
+        "sourceSha256": "a92541581a76012971847c151820b2e92703e6b84d6f08fca9a3825925f8fa37",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10051.png"
+      },
+      {
+        "formId": "10051",
+        "palette": "shiny",
+        "source": "sprite/0282/0001/0001/Walk-Anim.png",
+        "sourceSha256": "019754b5a5440a23387e522f269b0443b6492c1e0ccb407ac61bea85a609a9b7",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10051.png"
+      }
+    ],
+    "10066": [
+      {
+        "formId": "10066",
+        "palette": "normal",
+        "source": "sprite/0302/0001/Walk-Anim.png",
+        "sourceSha256": "6bbf9f012b656b15d3df06256f8b5325bd93e0f4f9cfc277c6a733117d76a7e3",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10066.png"
+      },
+      {
+        "formId": "10066",
+        "palette": "shiny",
+        "source": "sprite/0302/0001/0001/Walk-Anim.png",
+        "sourceSha256": "c76cad069b72842a9a344eabb7ee9b025d749c08d3df4887a2d7f7660414e271",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10066.png"
+      }
+    ],
+    "10052": [
+      {
+        "formId": "10052",
+        "palette": "normal",
+        "source": "sprite/0303/0001/Walk-Anim.png",
+        "sourceSha256": "4bae6a6c17bf1a1840f79d511b77d864f7fe6b50a934523a7856c053dae1a3d9",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          48,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10052.png"
+      },
+      {
+        "formId": "10052",
+        "palette": "shiny",
+        "source": "sprite/0303/0001/0001/Walk-Anim.png",
+        "sourceSha256": "9b8590adf9d07502d728d664a8561015fd3226e236a569eefc2cf84cb492e154",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          48,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10052.png"
+      }
+    ],
+    "10054": [
+      {
+        "formId": "10054",
+        "palette": "normal",
+        "source": "sprite/0308/0001/Walk-Anim.png",
+        "sourceSha256": "f605512c3fc2f92b38d245108883f607fddc3f434a7a64916f8abbd52a47141d",
+        "artists": [
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          32,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10054.png"
+      }
+    ],
+    "10055": [
+      {
+        "formId": "10055",
+        "palette": "normal",
+        "source": "sprite/0310/0001/Walk-Anim.png",
+        "sourceSha256": "e74abe6c747dbf8a2d0236039d8ff11f0ce0cd5eb35d0fba46955147da62d847",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10055.png"
+      },
+      {
+        "formId": "10055",
+        "palette": "shiny",
+        "source": "sprite/0310/0001/0001/Walk-Anim.png",
+        "sourceSha256": "675931007737a8dd4b3a3f46062d45b7fe9383cd12f1fc19fb65c7c00a43fcb7",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10055.png"
+      }
+    ],
+    "10070": [
+      {
+        "formId": "10070",
+        "palette": "normal",
+        "source": "sprite/0319/0001/Walk-Anim.png",
+        "sourceSha256": "2274e5dbbb63d282b0afa8172e33fd615016a1077a3a3f187f078a4a2b5c5774",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10070.png"
+      },
+      {
+        "formId": "10070",
+        "palette": "shiny",
+        "source": "sprite/0319/0001/0001/Walk-Anim.png",
+        "sourceSha256": "b8538a4920ee3dcf90288293ad8e9f06a7c7ce477f6c4645881365f63eebfd35",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10070.png"
+      }
+    ],
+    "10087": [
+      {
+        "formId": "10087",
+        "palette": "normal",
+        "source": "sprite/0323/0001/Walk-Anim.png",
+        "sourceSha256": "f04b8deb95c67fa12fe04f5622e12a394c40a1df093b9f7defbf913c70554080",
+        "artists": [
+          "Caitemis"
+        ],
+        "sourceFrameSize": [
+          40,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10087.png"
+      },
+      {
+        "formId": "10087",
+        "palette": "shiny",
+        "source": "sprite/0323/0001/0001/Walk-Anim.png",
+        "sourceSha256": "2668c1f7e097719703a2afb44b87cd38889369fc35e44b5219cbc825c1e0bcc1",
+        "artists": [
+          "Caitemis"
+        ],
+        "sourceFrameSize": [
+          40,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10087.png"
+      }
+    ],
+    "10067": [
+      {
+        "formId": "10067",
+        "palette": "normal",
+        "source": "sprite/0334/0001/Walk-Anim.png",
+        "sourceSha256": "4a0a066d99a45d7fcd5f25440e597067491dae65e58ffc94adaf99027922439d",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          64,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10067.png"
+      },
+      {
+        "formId": "10067",
+        "palette": "shiny",
+        "source": "sprite/0334/0001/0001/Walk-Anim.png",
+        "sourceSha256": "64d74847114ac10134da26f958f5d0217c9cf9dfb71b4fbde4b0b012c30c881f",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          64,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10067.png"
+      }
+    ],
+    "10013": [
+      {
+        "formId": "10013",
+        "palette": "normal",
+        "source": "sprite/0351/0001/Walk-Anim.png",
+        "sourceSha256": "87a1c5240090fd192e39e0db4663bb0988c530be6c3aaf1e9308a93ec2c38a4d",
+        "artists": [
+          "CHUNSOFT"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10013.png"
+      },
+      {
+        "formId": "10013",
+        "palette": "shiny",
+        "source": "sprite/0351/0001/0001/Walk-Anim.png",
+        "sourceSha256": "1768b12f0c7c16ef08006776db0ef2a6974d507045d3ab64c0b5fa6f976f581e",
+        "artists": [
+          "Scizivire",
+          "ShyStarryRain"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10013.png"
+      }
+    ],
+    "10014": [
+      {
+        "formId": "10014",
+        "palette": "normal",
+        "source": "sprite/0351/0002/Walk-Anim.png",
+        "sourceSha256": "d085caddbe96ec16d95fac4368d100cd0a4e4f78fef3814e97da86bbc4e043f3",
+        "artists": [
+          "CHUNSOFT"
+        ],
+        "sourceFrameSize": [
+          24,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10014.png"
+      },
+      {
+        "formId": "10014",
+        "palette": "shiny",
+        "source": "sprite/0351/0002/0001/Walk-Anim.png",
+        "sourceSha256": "3f21ff530f1cfe311e6274e39919793d18ae78ee70e124578065698cf5f4bf32",
+        "artists": [
+          "Scizivire",
+          "ShyStarryRain"
+        ],
+        "sourceFrameSize": [
+          24,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10014.png"
+      }
+    ],
+    "10015": [
+      {
+        "formId": "10015",
+        "palette": "normal",
+        "source": "sprite/0351/0003/Walk-Anim.png",
+        "sourceSha256": "fa9d32929fda6e1f8fa4086118a9fd83003b17fb7a1ab04f9ede2c16f5ce75f6",
+        "artists": [
+          "CHUNSOFT"
+        ],
+        "sourceFrameSize": [
+          24,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10015.png"
+      },
+      {
+        "formId": "10015",
+        "palette": "shiny",
+        "source": "sprite/0351/0003/0001/Walk-Anim.png",
+        "sourceSha256": "fa60fe64418bc9d0199d06f0c3051d5330e9244364ceeab7a633d495da2c64e9",
+        "artists": [
+          "Scizivire",
+          "ShyStarryRain"
+        ],
+        "sourceFrameSize": [
+          24,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10015.png"
+      }
+    ],
+    "10056": [
+      {
+        "formId": "10056",
+        "palette": "normal",
+        "source": "sprite/0354/0001/Walk-Anim.png",
+        "sourceSha256": "9d06f7b229e55bfb260e4e7a5b506b8b8c033db67afbd885a63da954ce94d302",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10056.png"
+      },
+      {
+        "formId": "10056",
+        "palette": "shiny",
+        "source": "sprite/0354/0001/0001/Walk-Anim.png",
+        "sourceSha256": "3cd9ce0e486ecc5a16dc6cb1efdc7441a7adcc14acfe9bceab00d2acfe1bd23b",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10056.png"
+      }
+    ],
+    "10057": [
+      {
+        "formId": "10057",
+        "palette": "normal",
+        "source": "sprite/0359/0001/Walk-Anim.png",
+        "sourceSha256": "47db77d0e00487295a2a410ce49c5a24b6be195fd6c8f50b698e6fc76b474306",
+        "artists": [
+          "Emboarger"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10057.png"
+      },
+      {
+        "formId": "10057",
+        "palette": "shiny",
+        "source": "sprite/0359/0001/0001/Walk-Anim.png",
+        "sourceSha256": "1f3fbcc17398c35b2d4c8b75c04eed5d9805aa8ae02b6afb9082a2db479b4ce7",
+        "artists": [
+          "Deeshura",
+          "Morei"
+        ],
+        "sourceFrameSize": [
+          40,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10057.png"
+      }
+    ],
+    "10074": [
+      {
+        "formId": "10074",
+        "palette": "normal",
+        "source": "sprite/0362/0001/Walk-Anim.png",
+        "sourceSha256": "a4a0cb3bf7a35082477491800d8dceceb26db5c8352c01ffcfa39100013e1f62",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10074.png"
+      },
+      {
+        "formId": "10074",
+        "palette": "shiny",
+        "source": "sprite/0362/0001/0001/Walk-Anim.png",
+        "sourceSha256": "6752cb63483ca3913f6adaf3294a899cc54490aae6180de8409084159b8772a0",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10074.png"
+      }
+    ],
+    "10062": [
+      {
+        "formId": "10062",
+        "palette": "normal",
+        "source": "sprite/0380/0001/Walk-Anim.png",
+        "sourceSha256": "075aaac5e04f7da6acfb6016aa84103126253e366f4a2699e077e984ac10b045",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          72,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 76,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10062.png"
+      },
+      {
+        "formId": "10062",
+        "palette": "shiny",
+        "source": "sprite/0380/0001/0001/Walk-Anim.png",
+        "sourceSha256": "808f90cb27cd4123f813df519a2783da3e1c2b37374264c3df42f7ffc63f7798",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          72,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 76,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10062.png"
+      }
+    ],
+    "10063": [
+      {
+        "formId": "10063",
+        "palette": "normal",
+        "source": "sprite/0381/0001/Walk-Anim.png",
+        "sourceSha256": "bfe93a5dd2fe19a72d4d2adb35110cc07fecec893fea486945e9dfc5b97bc93d",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          80,
+          80
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10063.png"
+      },
+      {
+        "formId": "10063",
+        "palette": "shiny",
+        "source": "sprite/0381/0001/0001/Walk-Anim.png",
+        "sourceSha256": "e4ded1b7201ef4db4750f6edd209dda87d02defea4993c8ba80a7ce1a065c527",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          80,
+          80
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10063.png"
+      }
+    ],
+    "10077": [
+      {
+        "formId": "10077",
+        "palette": "normal",
+        "source": "sprite/0382/0001/Walk-Anim.png",
+        "sourceSha256": "4a562bfd140f19787e85fc7ad10665a6fa80a13bc9577bc3e26bf211f1db11ab",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          64,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10077.png"
+      },
+      {
+        "formId": "10077",
+        "palette": "shiny",
+        "source": "sprite/0382/0001/0001/Walk-Anim.png",
+        "sourceSha256": "866103cf4202285556c910435e2c7fec488d4cdd555d3b44fed3fa6cf21c69e2",
+        "artists": [
+          "G\u301c"
+        ],
+        "sourceFrameSize": [
+          64,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10077.png"
+      }
+    ],
+    "10078": [
+      {
+        "formId": "10078",
+        "palette": "normal",
+        "source": "sprite/0383/0001/Walk-Anim.png",
+        "sourceSha256": "7545b685bb94cfdef599f144a0df5f35cb3c5bff7e06dc0586584c89f1ff8b6a",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          72,
+          80
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10078.png"
+      },
+      {
+        "formId": "10078",
+        "palette": "shiny",
+        "source": "sprite/0383/0001/0001/Walk-Anim.png",
+        "sourceSha256": "42356bcde7642e2c3b96ad11983154e79b32f7b3fb9facf07ea2f00371bee63e",
+        "artists": [
+          "G\u301c",
+          "PoliteHoppip"
+        ],
+        "sourceFrameSize": [
+          72,
+          80
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10078.png"
+      }
+    ],
+    "10079": [
+      {
+        "formId": "10079",
+        "palette": "normal",
+        "source": "sprite/0384/0001/Walk-Anim.png",
+        "sourceSha256": "dacf4e7ab2b0a282a1190a4b5a68c3f538335850a3106ef91f06394089c7362c",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          144,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 144,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10079.png"
+      },
+      {
+        "formId": "10079",
+        "palette": "shiny",
+        "source": "sprite/0384/0001/0001/Walk-Anim.png",
+        "sourceSha256": "738cb9200ad463648cd105cea96ddeaff9f064d6db3939a0c69453e9bb13a919",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          144,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 144,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10079.png"
+      }
+    ],
+    "421-sunshine": [
+      {
+        "formId": "421-sunshine",
+        "palette": "normal",
+        "source": "sprite/0421/0001/Walk-Anim.png",
+        "sourceSha256": "339c09877e90c82be78dcac688df00418c706145c2d735ea72151ff3d72a3b09",
+        "artists": [
+          "CHUNSOFT"
+        ],
+        "sourceFrameSize": [
+          24,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_421-sunshine.png"
+      },
+      {
+        "formId": "421-sunshine",
+        "palette": "shiny",
+        "source": "sprite/0421/0001/0001/Walk-Anim.png",
+        "sourceSha256": "f597a73020616a28d4c86c8864009a2aa4f052cbaa430f907f8a0c9d349524fc",
+        "artists": [
+          "Lovi"
+        ],
+        "sourceFrameSize": [
+          24,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_421-sunshine.png"
+      }
+    ],
+    "10088": [
+      {
+        "formId": "10088",
+        "palette": "normal",
+        "source": "sprite/0428/0001/Walk-Anim.png",
+        "sourceSha256": "a6aa8d451da831d5d1a3a95cd2d677e7bd3e4f8a90757a5d11b4d982a20c216b",
+        "artists": [
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10088.png"
+      },
+      {
+        "formId": "10088",
+        "palette": "shiny",
+        "source": "sprite/0428/0001/0001/Walk-Anim.png",
+        "sourceSha256": "a9401e42c188009620110baf17ca445e2e82ba64b9c3840693bd3416c3e75d71",
+        "artists": [
+          "Morei"
+        ],
+        "sourceFrameSize": [
+          40,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10088.png"
+      }
+    ],
+    "10059": [
+      {
+        "formId": "10059",
+        "palette": "normal",
+        "source": "sprite/0448/0001/Walk-Anim.png",
+        "sourceSha256": "b0609df14be706904d6f064be8da0294542140ebb833485d25fce06790ac0bb3",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10059.png"
+      },
+      {
+        "formId": "10059",
+        "palette": "shiny",
+        "source": "sprite/0448/0001/0001/Walk-Anim.png",
+        "sourceSha256": "03744726e782e594f00a4c5251d9ccde7901a624e169e3405350ee07c1adc1fa",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10059.png"
+      }
+    ],
+    "10068": [
+      {
+        "formId": "10068",
+        "palette": "normal",
+        "source": "sprite/0475/0001/Walk-Anim.png",
+        "sourceSha256": "48fd47aad989de092f019d221464d8682987efeb86d8932dd3692daa922d0c1b",
+        "artists": [
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          24,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10068.png"
+      },
+      {
+        "formId": "10068",
+        "palette": "shiny",
+        "source": "sprite/0475/0001/0001/Walk-Anim.png",
+        "sourceSha256": "2c600a8874539b79497ab691b1cc286d4e4bcaebd3c316e9722965f61dd25a79",
+        "artists": [
+          "Morei"
+        ],
+        "sourceFrameSize": [
+          24,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10068.png"
+      }
+    ],
+    "10312": [
+      {
+        "formId": "10312",
+        "palette": "normal",
+        "source": "sprite/0491/0002/Walk-Anim.png",
+        "sourceSha256": "3ab40720a3505a3f85517949d28fb0c6fa3b8de1168c700690017117c26e2453",
+        "artists": [
+          "Johanne2"
+        ],
+        "sourceFrameSize": [
+          96,
+          96
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          3,
+          4
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 100,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10312.png"
+      }
+    ],
+    "10287": [
+      {
+        "formId": "10287",
+        "palette": "normal",
+        "source": "sprite/0530/0001/Walk-Anim.png",
+        "sourceSha256": "d353e3d295358b61d40ab7e0457ea752c122ee5f0766bd6a9284e30efb47c767",
+        "artists": [
+          "DeltaL",
+          "Soulja",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10287.png"
+      },
+      {
+        "formId": "10287",
+        "palette": "shiny",
+        "source": "sprite/0530/0001/0001/Walk-Anim.png",
+        "sourceSha256": "9d0a06a4319b5ae97af25c3e751b74a99779cf78bf5bfce548e976fb09b5c392",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10287.png"
+      }
+    ],
+    "10017": [
+      {
+        "formId": "10017",
+        "palette": "normal",
+        "source": "sprite/0555/0001/Walk-Anim.png",
+        "sourceSha256": "132557b809ddf90d9e0818dd0884174dd326612a5d7d687b1ab66cd49bee78bf",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10017.png"
+      },
+      {
+        "formId": "10017",
+        "palette": "shiny",
+        "source": "sprite/0555/0001/0001/Walk-Anim.png",
+        "sourceSha256": "e6e71215ce9072515af3d5915d88aaa62bd2fa2309027971ff17302f92aa2fde",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10017.png"
+      }
+    ],
+    "10289": [
+      {
+        "formId": "10289",
+        "palette": "normal",
+        "source": "sprite/0560/0001/Walk-Anim.png",
+        "sourceSha256": "541dff81ac599e9733419f53fc52e3bd7d94c7691336f8158de412ffa1123b9b",
+        "artists": [
+          "Emmuffin",
+          "Soulja",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10289.png"
+      },
+      {
+        "formId": "10289",
+        "palette": "shiny",
+        "source": "sprite/0560/0001/0001/Walk-Anim.png",
+        "sourceSha256": "9d39d8f97d9bc1f4e08281345f6c5991869313fe0180b695fb19d4a10ec51c63",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          32,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10289.png"
+      }
+    ],
+    "10290": [
+      {
+        "formId": "10290",
+        "palette": "normal",
+        "source": "sprite/0604/0001/Walk-Anim.png",
+        "sourceSha256": "1be1b6ed6040d0b963b6096affc486c99f73de58e8389d1c2aa59e7ef907af4a",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          80,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10290.png"
+      },
+      {
+        "formId": "10290",
+        "palette": "shiny",
+        "source": "sprite/0604/0001/0001/Walk-Anim.png",
+        "sourceSha256": "1a171b399338bf45edba0fc5e9c0b8a1179c27a94bd520b3b16260084747f230",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          80,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10290.png"
+      }
+    ],
+    "10296": [
+      {
+        "formId": "10296",
+        "palette": "normal",
+        "source": "sprite/0670/0006/Walk-Anim.png",
+        "sourceSha256": "1a9d41cf2a446360ea1e05d224791246c722b088b5d56ce9e14f8032153b3546",
+        "artists": [
+          "DeltaL",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          80,
+          112
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 76,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10296.png"
+      },
+      {
+        "formId": "10296",
+        "palette": "shiny",
+        "source": "sprite/0670/0006/0001/Walk-Anim.png",
+        "sourceSha256": "fb7d4101e5015646f43bbb400d0f31b193563621f5b14b1d895192713d9b52ce",
+        "artists": [
+          "DeltaL"
+        ],
+        "sourceFrameSize": [
+          80,
+          112
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 76,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10296.png"
+      }
+    ],
+    "10026": [
+      {
+        "formId": "10026",
+        "palette": "normal",
+        "source": "sprite/0681/0001/Walk-Anim.png",
+        "sourceSha256": "14b8b303dd79c16d4e51c255b1c5c104a352a785bd70fe4c428f46cd7f455485",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          32,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10026.png"
+      },
+      {
+        "formId": "10026",
+        "palette": "shiny",
+        "source": "sprite/0681/0001/0001/Walk-Anim.png",
+        "sourceSha256": "e9a228a74a0630654e0f98c402d0f1be97d4a7242b2f88499d66683f119ba97a",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          32,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10026.png"
+      }
+    ],
+    "10299": [
+      {
+        "formId": "10299",
+        "palette": "normal",
+        "source": "sprite/0691/0001/Walk-Anim.png",
+        "sourceSha256": "fb8cca9b7cba226c6fe5d35d2cc29995c10b5edddb7fc827dbce7950d9ebbc30",
+        "artists": [
+          "DeltaL",
+          "Soulja",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          56,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10299.png"
+      },
+      {
+        "formId": "10299",
+        "palette": "shiny",
+        "source": "sprite/0691/0001/0001/Walk-Anim.png",
+        "sourceSha256": "f3729f7fe6479a425ad27b498226094fcf4c9b5fc48da2457eace02649e4d616",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          56,
+          72
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10299.png"
+      }
+    ],
+    "10120": [
+      {
+        "formId": "10120",
+        "palette": "normal",
+        "source": "sprite/0718/0002/Walk-Anim.png",
+        "sourceSha256": "dbb8faecbef077b5f1b1814e05a4a249c6f5a99696de5283a9f4906f10df879c",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          88,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10120.png"
+      },
+      {
+        "formId": "10120",
+        "palette": "shiny",
+        "source": "sprite/0718/0002/0001/Walk-Anim.png",
+        "sourceSha256": "6916ce2078d1d5fcf509e60549193c784de921574bfc92844f5bbfef117bbb04",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          88,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 80,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10120.png"
+      }
+    ],
+    "10075": [
+      {
+        "formId": "10075",
+        "palette": "normal",
+        "source": "sprite/0719/0001/Walk-Anim.png",
+        "sourceSha256": "9c97abf2b5973eb2c51ded2c42d0863b7c9b9d1d9a3947653073dc53f2d09df1",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          56,
+          88
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10075.png"
+      },
+      {
+        "formId": "10075",
+        "palette": "shiny",
+        "source": "sprite/0719/0001/0001/Walk-Anim.png",
+        "sourceSha256": "b9cf301529a28f416fda441651396e4858cb8cd61f4fb224a2e3fde9b049a212",
+        "artists": [
+          "Pokejavi."
+        ],
+        "sourceFrameSize": [
+          56,
+          88
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10075.png"
+      }
+    ],
+    "10127": [
+      {
+        "formId": "10127",
+        "palette": "normal",
+        "source": "sprite/0746/0001/Walk-Anim.png",
+        "sourceSha256": "c793c9d40182f8d9ce6b683478da22b1abf20fffcef4c33bd376720ec3dacbec",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          112,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 112,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10127.png"
+      },
+      {
+        "formId": "10127",
+        "palette": "shiny",
+        "source": "sprite/0746/0001/0001/Walk-Anim.png",
+        "sourceSha256": "e942c45ce5349d87a0dfa706962ae7dd4a58ba30a999e9aa377df5c0bac2b68b",
+        "artists": [
+          "Top_Kec"
+        ],
+        "sourceFrameSize": [
+          112,
+          128
+        ],
+        "sourceColumns": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 112,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10127.png"
+      }
+    ],
+    "10302": [
+      {
+        "formId": "10302",
+        "palette": "normal",
+        "source": "sprite/0780/0001/Walk-Anim.png",
+        "sourceSha256": "a04d9fe9da8e8a243f2f7912e8c3ba4d9574146898235bf759fdbc5777decd16",
+        "artists": [
+          "DeltaL",
+          "Soulja",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          64,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10302.png"
+      },
+      {
+        "formId": "10302",
+        "palette": "shiny",
+        "source": "sprite/0780/0001/0001/Walk-Anim.png",
+        "sourceSha256": "a9982be4752b81a9b268fdfd04a74f2e11da3095ca9c7348363c79cffa577256",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          64,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 68,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10302.png"
+      }
+    ],
+    "10157": [
+      {
+        "formId": "10157",
+        "palette": "normal",
+        "source": "sprite/0800/0003/Walk-Anim.png",
+        "sourceSha256": "aa0375a83a11cc61f8b39d22c03b013f0741ee7ceb7c66ba08ca2fba1aeefeaa",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          72,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10157.png"
+      },
+      {
+        "formId": "10157",
+        "palette": "shiny",
+        "source": "sprite/0800/0003/0001/Walk-Anim.png",
+        "sourceSha256": "e8e43b3ee36cf589ecc1ce190b745387d46a241a43133c39ace4dced6ee5cc62",
+        "artists": [
+          "Emboarger"
+        ],
+        "sourceFrameSize": [
+          72,
+          104
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 72,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10157.png"
+      }
+    ],
+    "10185": [
+      {
+        "formId": "10185",
+        "palette": "normal",
+        "source": "sprite/0875/0001/Walk-Anim.png",
+        "sourceSha256": "6872b228a0d86e549c3e9ccbfa5fac3a57756ef663b8c5b2dd8d276426bacdc5",
+        "artists": [
+          "baronessfaron"
+        ],
+        "sourceFrameSize": [
+          24,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10185.png"
+      },
+      {
+        "formId": "10185",
+        "palette": "shiny",
+        "source": "sprite/0875/0001/0001/Walk-Anim.png",
+        "sourceSha256": "379ab8836da805e7322be642aaaa5c76986336a115137ed2c41a96f9ef6ae9c6",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          24,
+          56
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10185.png"
+      }
+    ],
+    "10190": [
+      {
+        "formId": "10190",
+        "palette": "normal",
+        "source": "sprite/0890/0001/Walk-Anim.png",
+        "sourceSha256": "e02ee9c2ae58694c054ee67927eb0fc7444d9698f713a99cea519240e87dcad3",
+        "artists": [
+          "G\u301c",
+          "JFain"
+        ],
+        "sourceFrameSize": [
+          128,
+          192
+        ],
+        "sourceColumns": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 124,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10190.png"
+      }
+    ],
+    "10322": [
+      {
+        "formId": "10322",
+        "palette": "normal",
+        "source": "sprite/0978/0003/Walk-Anim.png",
+        "sourceSha256": "baf645fbd8be16f1bdce1d4c6b901401d4d72be403bf569b54d617f93e349cc4",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10322.png"
+      },
+      {
+        "formId": "10322",
+        "palette": "shiny",
+        "source": "sprite/0978/0003/0001/Walk-Anim.png",
+        "sourceSha256": "39a6dc9d729161178b2b0c6f558d24ee6c754be9faa6ed437e67719f3791c0e3",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10322.png"
+      }
+    ],
+    "10284": [
+      {
+        "formId": "10284",
+        "palette": "normal",
+        "source": "sprite/0227/0001/Walk-Anim.png",
+        "sourceSha256": "82250828b1387c31884400f2296ca8cd327336c3d31d7617a636bda83fe3ef41",
+        "artists": [
+          "Johanne2"
+        ],
+        "sourceFrameSize": [
+          48,
+          80
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10284.png"
+      }
+    ],
+    "10300": [
+      {
+        "formId": "10300",
+        "palette": "shiny",
+        "source": "sprite/0701/0001/0001/Walk-Anim.png",
+        "sourceSha256": "e3572ff52f24f6aa0e03b65f8b599a2cdac8128802f98e4e2bacc6b5bce1d11f",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          40,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10300.png"
+      }
+    ],
+    "10301": [
+      {
+        "formId": "10301",
+        "palette": "normal",
+        "source": "sprite/0718/0005/Walk-Anim.png",
+        "sourceSha256": "7f0778ae66965042d81f468439a0bd5534d0781087cf24ce6ce20c1bab3645cf",
+        "artists": [
+          "DeltaL",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          120,
+          200
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 124,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10301.png"
+      },
+      {
+        "formId": "10301",
+        "palette": "shiny",
+        "source": "sprite/0718/0005/0001/Walk-Anim.png",
+        "sourceSha256": "edc8c2c1aa4882f402dce44496027440159642fd268db0e7807039920ca5cabb",
+        "artists": [
+          "DeltaL"
+        ],
+        "sourceFrameSize": [
+          120,
+          200
+        ],
+        "sourceColumns": [
+          0,
+          2,
+          5,
+          7
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 124,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10301.png"
+      }
+    ],
+    "10319": [
+      {
+        "formId": "10319",
+        "palette": "normal",
+        "source": "sprite/0807/0001/Walk-Anim.png",
+        "sourceSha256": "0c4e1103a9c0d5f3cdb28c02b401a12c2c5e90e2454580ed6331d4fdee745109",
+        "artists": [
+          "DeltaL",
+          "pi3.14"
+        ],
+        "sourceFrameSize": [
+          48,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10319.png"
+      },
+      {
+        "formId": "10319",
+        "palette": "shiny",
+        "source": "sprite/0807/0001/0001/Walk-Anim.png",
+        "sourceSha256": "ba55cfb3d36deef78f502a8b0c97fb09e448ea87b745cfae719116cd2fd97eac",
+        "artists": [
+          "Emmuffin"
+        ],
+        "sourceFrameSize": [
+          48,
+          48
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 1,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10319.png"
+      }
+    ]
+  }
+}

@@ -330,20 +330,26 @@ export function getTrainerOverworldSpriteId(trainerClassId: string | undefined) 
     : undefined
 }
 
+type FollowerAsset = { src: string; palette: 'normal' | 'shiny'; frameWidth?: number; frameHeight?: number }
+const indexedFollowers = pokemonFollowerAssets as Record<string, FollowerAsset>
+
+function followerFrameSize(src: string) {
+  const stem = src.split('/').at(-1)?.replace(/\.png$/, '')
+  const palette = src.includes('/Followers-shiny/') ? 'shiny' : 'normal'
+  const asset = indexedFollowers[`pokemon-follower-${palette}:${stem}`]
+  return { frameWidth: asset?.frameWidth ?? 64, frameHeight: asset?.frameHeight ?? 64 }
+}
+
 export function getOverworldSpriteSheet(
   spriteId: string,
   options: { shiny?: boolean; female?: boolean } = {},
 ): OverworldSpriteSheet | null {
-  const followerAsset = (pokemonFollowerAssets as Record<
-    string,
-    { src: string; palette: 'normal' | 'shiny' }
-  >)[spriteId]
+  const followerAsset = indexedFollowers[spriteId]
   if (followerAsset) {
     return {
       id: spriteId,
       src: followerAsset.src,
-      frameWidth: 64,
-      frameHeight: 64,
+      ...followerFrameSize(followerAsset.src),
       columns: 4,
       rows: 4,
       directionRows: directions,
@@ -365,8 +371,7 @@ export function getOverworldSpriteSheet(
     return {
       id: spriteId,
       src,
-      frameWidth: 64,
-      frameHeight: 64,
+      ...followerFrameSize(src),
       columns: 4,
       rows: 4,
       directionRows: directions,

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { allPokemon } from '../src/data/pokemon'
 import formSpriteMap from '../src/data/pokemon-overworld-form-sprite-map.json'
@@ -17,7 +17,7 @@ const output: Record<
     shinyFemale?: string
   }
 > = {}
-const followerAssets: Record<string, { src: string; palette: 'normal' | 'shiny' }> = {}
+const followerAssets: Record<string, { src: string; palette: 'normal' | 'shiny'; frameWidth?: number; frameHeight?: number }> = {}
 
 const filenameStem = (name: string) =>
   name
@@ -29,6 +29,28 @@ const exists = (url: string) => existsSync(join(publicRoot, url.replace(/^\//, '
 const baseSpriteStemOverrides: Record<number, string> = {
   29: 'NIDORANfE',
   32: 'NIDORANmA',
+  // Essentials orders Vivillon by pattern name; Pokeori uses Meadow as base.
+  666: 'VIVILLON_8',
+}
+
+// Visually verified normal/shiny filename and source differences.
+const shinySpriteStemOverrides: Record<string, string> = {
+  '1012': 'POLTHCAGEIST',
+  '10277': 'TERAPAGOS_2s',
+  '10300': 'PMDCOLLAB_10300',
+  '10080': 'PIKACHU_8_female',
+  '10081': 'PIKACHU_4_female',
+  '10082': 'PIKACHU_7_female',
+  '10083': 'PIKACHU_6_female',
+  '10084': 'PIKACHU_5_female',
+  '10085': 'PIKACHU_3_female',
+  '10094': 'PIKACHU_9',
+  '10095': 'PIKACHU_11',
+  '10096': 'PIKACHU_10',
+  '10097': 'PIKACHU_12',
+  '10098': 'PIKACHU_13',
+  '10099': 'PIKACHU_14',
+  '10148': 'PIKACHU_15',
 }
 
 function addPokemonFormSprite(
@@ -48,7 +70,7 @@ function addPokemonFormSprite(
   }
   if (!exists(normal)) return
 
-  const shiny = `${shinyRoot}/${stem}.png`
+  const shiny = `${shinyRoot}/${shinySpriteStemOverrides[formId] || stem}.png`
   const female = `${normalRoot}/${stem}_female.png`
   const shinyFemale = `${shinyRoot}/${stem}_female.png`
   output[formId] = {
@@ -84,7 +106,7 @@ for (const species of allPokemon) {
       speciesId: species.id,
       name: alternateForm.name,
       stem: alternateStem,
-      genderDifference: species.has_gender_differences,
+      genderDifference: species.has_gender_differences && species.id !== 25,
     })
   }
 }
@@ -104,9 +126,14 @@ for (const [folder, palette] of [
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.png')) continue
     const stem = entry.name.replace(/\.png$/i, '')
+    const png = readFileSync(join(root, entry.name))
+    const width = png.readUInt32BE(16)
+    const height = png.readUInt32BE(20)
+    if (width % 4 || height % 4) throw new Error(`Follower requires a four-by-four sheet: ${entry.name}`)
     followerAssets[`pokemon-follower-${palette}:${stem}`] = {
       src: `/games/overworld/pokemon-pack/Graphics/Characters/${folder}/${entry.name}`,
       palette,
+      ...(width !== 256 || height !== 256 ? { frameWidth: width / 4, frameHeight: height / 4 } : {}),
     }
   }
 }
@@ -116,8 +143,15 @@ writeFileSync(
   `${JSON.stringify(output, null, 2)}\n`,
 )
 console.info(`Registered ${Object.keys(output).length} verified Pokémon form sheets.`)
-writeFileSync(
-  join(import.meta.dir, '../src/data/pokemon-overworld-follower-assets.json'),
-  `${JSON.stringify(followerAssets, null, 2)}\n`,
+const registryPath = join(import.meta.dir, '../src/data/pokemon-overworld-follower-assets.json')
+// Avoid rewriting thousands of unchanged entries when filesystem order differs.
+const existingRegistry = existsSync(registryPath)
+  ? Object.keys(JSON.parse(readFileSync(registryPath, 'utf8')))
+  : []
+const stableRegistry = Object.fromEntries(
+  [...new Set([...existingRegistry, ...Object.keys(followerAssets).sort()])]
+    .filter((key) => Object.hasOwn(followerAssets, key))
+    .map((key) => [key, followerAssets[key]]),
 )
+writeFileSync(registryPath, `${JSON.stringify(stableRegistry, null, 2)}\n`)
 console.info(`Registered ${Object.keys(followerAssets).length} source follower assets.`)

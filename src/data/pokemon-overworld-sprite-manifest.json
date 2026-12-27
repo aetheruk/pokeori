@@ -4020,8 +4020,8 @@
   "666": {
     "name": "Vivillon",
     "speciesId": 666,
-    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON.png",
-    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON.png"
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON_8.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON_8.png"
   },
   "667": {
     "name": "Litleo",
@@ -6102,7 +6102,8 @@
   "1012": {
     "name": "Poltchageist",
     "speciesId": 1012,
-    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/POLTCHAGEIST.png"
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/POLTCHAGEIST.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/POLTHCAGEIST.png"
   },
   "1013": {
     "name": "Sinistcha",
@@ -6254,11 +6255,35 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ROTOM_5.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ROTOM_5.png"
   },
+  "10013": {
+    "name": "Castform",
+    "speciesId": 351,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10013.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10013.png"
+  },
+  "10014": {
+    "name": "Castform",
+    "speciesId": 351,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10014.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10014.png"
+  },
+  "10015": {
+    "name": "Castform",
+    "speciesId": 351,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10015.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10015.png"
+  },
   "10016": {
     "name": "Blue-Striped Basculin",
     "speciesId": 550,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/BASCULIN_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/BASCULIN_1.png"
+  },
+  "10017": {
+    "name": "Zen Darmanitan",
+    "speciesId": 555,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10017.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10017.png"
   },
   "10018": {
     "name": "Pirouette Meloetta",
@@ -6302,17 +6327,243 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KELDEO_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KELDEO_1.png"
   },
+  "10026": {
+    "name": "Blade Aegislash",
+    "speciesId": 681,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10026.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10026.png"
+  },
+  "10034": {
+    "name": "Mega Charizard X",
+    "speciesId": 6,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10034.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10034.png"
+  },
+  "10037": {
+    "name": "Mega Alakazam",
+    "speciesId": 65,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10037.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10037.png"
+  },
+  "10038": {
+    "name": "Mega Gengar",
+    "speciesId": 94,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10038.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10038.png"
+  },
+  "10039": {
+    "name": "Mega Kangaskhan",
+    "speciesId": 115,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10039.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10039.png"
+  },
+  "10042": {
+    "name": "Mega Aerodactyl",
+    "speciesId": 142,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10042.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10042.png"
+  },
+  "10044": {
+    "name": "Mega Mewtwo Y",
+    "speciesId": 150,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10044.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10044.png"
+  },
+  "10048": {
+    "name": "Mega Houndoom",
+    "speciesId": 229,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10048.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10048.png"
+  },
+  "10049": {
+    "name": "Mega Tyranitar",
+    "speciesId": 248,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10049.png"
+  },
+  "10051": {
+    "name": "Mega Gardevoir",
+    "speciesId": 282,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10051.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10051.png"
+  },
+  "10052": {
+    "name": "Mega Mawile",
+    "speciesId": 303,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10052.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10052.png"
+  },
+  "10054": {
+    "name": "Mega Medicham",
+    "speciesId": 308,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10054.png"
+  },
+  "10055": {
+    "name": "Mega Manectric",
+    "speciesId": 310,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10055.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10055.png"
+  },
+  "10056": {
+    "name": "Mega Banette",
+    "speciesId": 354,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10056.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10056.png"
+  },
+  "10057": {
+    "name": "Mega Absol",
+    "speciesId": 359,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10057.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10057.png"
+  },
+  "10059": {
+    "name": "Mega Lucario",
+    "speciesId": 448,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10059.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10059.png"
+  },
   "10061": {
     "name": "Eternal Floette",
     "speciesId": 670,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FLOETTE_5.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FLOETTE_5.png"
   },
+  "10062": {
+    "name": "Mega Latias",
+    "speciesId": 380,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10062.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10062.png"
+  },
+  "10063": {
+    "name": "Mega Latios",
+    "speciesId": 381,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10063.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10063.png"
+  },
+  "10065": {
+    "name": "Mega Sceptile",
+    "speciesId": 254,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10065.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10065.png"
+  },
+  "10066": {
+    "name": "Mega Sableye",
+    "speciesId": 302,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10066.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10066.png"
+  },
+  "10067": {
+    "name": "Mega Altaria",
+    "speciesId": 334,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10067.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10067.png"
+  },
+  "10068": {
+    "name": "Mega Gallade",
+    "speciesId": 475,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10068.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10068.png"
+  },
+  "10070": {
+    "name": "Mega Sharpedo",
+    "speciesId": 319,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10070.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10070.png"
+  },
+  "10071": {
+    "name": "Mega Slowbro",
+    "speciesId": 80,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10071.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10071.png"
+  },
+  "10072": {
+    "name": "Mega Steelix",
+    "speciesId": 208,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10072.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10072.png"
+  },
+  "10074": {
+    "name": "Mega Glalie",
+    "speciesId": 362,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10074.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10074.png"
+  },
+  "10075": {
+    "name": "Mega Diancie",
+    "speciesId": 719,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10075.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10075.png"
+  },
+  "10077": {
+    "name": "Primal Kyogre",
+    "speciesId": 382,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10077.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10077.png"
+  },
+  "10078": {
+    "name": "Primal Groudon",
+    "speciesId": 383,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10078.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10078.png"
+  },
+  "10079": {
+    "name": "Mega Rayquaza",
+    "speciesId": 384,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10079.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10079.png"
+  },
+  "10080": {
+    "name": "Pikachu Rock Star",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_7.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_8_female.png"
+  },
+  "10081": {
+    "name": "Pikachu Belle",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_3.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_4_female.png"
+  },
+  "10082": {
+    "name": "Pikachu Pop Star",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_6.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_7_female.png"
+  },
+  "10083": {
+    "name": "Pikachu Ph.D.",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_5.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_6_female.png"
+  },
+  "10084": {
+    "name": "Pikachu Libre",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_4.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_5_female.png"
+  },
+  "10085": {
+    "name": "Cosplay Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_2.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_3_female.png"
+  },
   "10086": {
     "name": "Hoopa Unbound",
     "speciesId": 720,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HOOPA_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HOOPA_1.png"
+  },
+  "10087": {
+    "name": "Mega Camerupt",
+    "speciesId": 323,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10087.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10087.png"
+  },
+  "10088": {
+    "name": "Mega Lopunny",
+    "speciesId": 428,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10088.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10088.png"
   },
   "10091": {
     "name": "Alolan Rattata",
@@ -6325,6 +6576,42 @@
     "speciesId": 20,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RATICATE_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RATICATE_1.png"
+  },
+  "10094": {
+    "name": "Original Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_8.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_9.png"
+  },
+  "10095": {
+    "name": "Hoenn Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_10.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_11.png"
+  },
+  "10096": {
+    "name": "Sinnoh Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_9.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_10.png"
+  },
+  "10097": {
+    "name": "Unova Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_11.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_12.png"
+  },
+  "10098": {
+    "name": "Kalos Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_12.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_13.png"
+  },
+  "10099": {
+    "name": "Alola Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_13.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_14.png"
   },
   "10100": {
     "name": "Alolan Raichu",
@@ -6422,6 +6709,12 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MAROWAK_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MAROWAK_1.png"
   },
+  "10120": {
+    "name": "Complete Zygarde",
+    "speciesId": 718,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10120.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10120.png"
+  },
   "10123": {
     "name": "Pom-pom Oricorio",
     "speciesId": 741,
@@ -6445,6 +6738,12 @@
     "speciesId": 745,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/LYCANROC_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/LYCANROC_1.png"
+  },
+  "10127": {
+    "name": "School Wishiwashi",
+    "speciesId": 746,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10127.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10127.png"
   },
   "10136": {
     "name": "Red Core Minior",
@@ -6494,6 +6793,12 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MAGEARNA_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MAGEARNA_1.png"
   },
+  "10148": {
+    "name": "Partner Cap Pikachu",
+    "speciesId": 25,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIKACHU_14.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIKACHU_15.png"
+  },
   "10152": {
     "name": "Dusk Lycanroc",
     "speciesId": 745,
@@ -6511,6 +6816,12 @@
     "speciesId": 800,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/NECROZMA_2.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/NECROZMA_2.png"
+  },
+  "10157": {
+    "name": "Ultra Necrozma",
+    "speciesId": 800,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10157.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10157.png"
   },
   "10161": {
     "name": "Galarian Meowth",
@@ -6608,6 +6919,12 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DARUMAKA_2.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DARUMAKA_2.png"
   },
+  "10177": {
+    "name": "Standard Galarian Darmanitan",
+    "speciesId": 555,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DARMANITAN_2.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DARMANITAN_2.png"
+  },
   "10179": {
     "name": "Galarian Yamask",
     "speciesId": 562,
@@ -6632,6 +6949,12 @@
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TOXTRICITY_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TOXTRICITY_1.png"
   },
+  "10185": {
+    "name": "Noice Eiscue",
+    "speciesId": 875,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10185.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10185.png"
+  },
   "10187": {
     "name": "Hangry Morpeko",
     "speciesId": 877,
@@ -6649,6 +6972,11 @@
     "speciesId": 889,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZAMAZENTA_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZAMAZENTA_1.png"
+  },
+  "10190": {
+    "name": "Eternamax Eternatus",
+    "speciesId": 890,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10190.png"
   },
   "10191": {
     "name": "Rapid Strike Urshifu",
@@ -6893,7 +7221,8 @@
   "10277": {
     "name": "Terapagos",
     "speciesId": 1024,
-    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TERAPAGOS_2.png"
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TERAPAGOS_2.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TERAPAGOS_2s.png"
   },
   "10278": {
     "name": "Mega Clefable",
@@ -6915,21 +7244,69 @@
     "speciesId": 149,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DRAGONITE_1.png"
   },
+  "10284": {
+    "name": "Mega Skarmory",
+    "speciesId": 227,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10284.png"
+  },
+  "10287": {
+    "name": "Mega Excadrill",
+    "speciesId": 530,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10287.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10287.png"
+  },
+  "10289": {
+    "name": "Mega Scrafty",
+    "speciesId": 560,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10289.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10289.png"
+  },
+  "10290": {
+    "name": "Mega Eelektross",
+    "speciesId": 604,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10290.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10290.png"
+  },
   "10293": {
     "name": "Mega Delphox",
     "speciesId": 655,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DELPHOX_1.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DELPHOX_1.png"
   },
+  "10296": {
+    "name": "Mega Floette",
+    "speciesId": 670,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10296.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10296.png"
+  },
   "10297": {
     "name": "Mega Malamar",
     "speciesId": 687,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MALAMAR_1.png"
   },
+  "10299": {
+    "name": "Mega Dragalge",
+    "speciesId": 691,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10299.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10299.png"
+  },
   "10300": {
     "name": "Mega Hawlucha",
     "speciesId": 701,
-    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HAWLUCHA_1.png"
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HAWLUCHA_1.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10300.png"
+  },
+  "10301": {
+    "name": "Mega Zygarde",
+    "speciesId": 718,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10301.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10301.png"
+  },
+  "10302": {
+    "name": "Mega Drampa",
+    "speciesId": 780,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10302.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10302.png"
   },
   "10304": {
     "name": "Mega Raichu X",
@@ -6940,6 +7317,23 @@
     "name": "Mega Raichu Y",
     "speciesId": 26,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RAICHU_3.png"
+  },
+  "10312": {
+    "name": "Mega Darkrai",
+    "speciesId": 491,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10312.png"
+  },
+  "10319": {
+    "name": "Mega Zeraora",
+    "speciesId": 807,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10319.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10319.png"
+  },
+  "10322": {
+    "name": "Mega Curly Tatsugiri",
+    "speciesId": 978,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10322.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10322.png"
   },
   "201-b": {
     "name": "Unown",
@@ -7114,6 +7508,12 @@
     "speciesId": 412,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/BURMY_2.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/BURMY_2.png"
+  },
+  "421-sunshine": {
+    "name": "Cherrim",
+    "speciesId": 421,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_421-sunshine.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_421-sunshine.png"
   },
   "422-east": {
     "name": "Shellos",
@@ -7336,6 +7736,12 @@
     "speciesId": 666,
     "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON_7.png",
     "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON_7.png"
+  },
+  "666-archipelago": {
+    "name": "Vivillon",
+    "speciesId": 666,
+    "normal": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON.png",
+    "shiny": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON.png"
   },
   "666-high-plains": {
     "name": "Vivillon",
