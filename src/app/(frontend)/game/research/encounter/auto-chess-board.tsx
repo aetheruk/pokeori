@@ -1081,11 +1081,6 @@ export function AutoChessBoard({
                   >
                     {form && family ? (
                       <>
-                        <div className={styles.offerTypes}>
-                          {form.types.map((t) => (
-                            <TypeMark key={t} type={t} />
-                          ))}
-                        </div>
                         <PokemonRaritySprite
                           formId={form.id}
                           view="front"
@@ -1241,17 +1236,16 @@ export function AutoChessBoard({
           if (!open) setInspect(null)
         }}
       >
-        <DialogContent className={styles.helpCard}>
+        <DialogContent className={cn(styles.helpCard, styles.inspectCard)}>
           {(() => {
             const piece =
               inspectedUnit ?? run.pieces.find((p) => p.id === inspect)
             if (!piece) return <DialogTitle>Pokémon</DialogTitle>
             const form = chessForm(piece.family, piece.rank)
             const role = CHESS_FAMILY_MAP.get(piece.family)!.role
-            const power =
-              CHESS_POWERS[
-                inspectedUnit?.signatureType ?? chessSignatureType(piece, team)
-              ]
+            const signatureType =
+              inspectedUnit?.signatureType ?? chessSignatureType(piece, team)
+            const power = CHESS_POWERS[signatureType]
             return (
               <>
                 <DialogTitle className={styles.inspectTitle}>
@@ -1267,20 +1261,48 @@ export function AutoChessBoard({
                   />
                 </div>
                 <div className={styles.inspectTypes}>
+                  <span className={styles.inspectRole}>
+                    {role === 'guard'
+                      ? 'Guard'
+                      : role === 'caster'
+                        ? 'Caster'
+                        : 'Striker'}
+                  </span>
                   {form.types.map((t) => (
-                    <TypeMark key={t} type={t} />
+                    <span key={t} className={styles.inspectTypeChip}>
+                      <TypeMark type={t} />
+                    </span>
                   ))}
                 </div>
-                <DialogDescription>
+                <DialogDescription className={styles.inspectDescription}>
                   {role === 'guard'
-                    ? 'Frontline • shields the team by absorbing hits'
+                    ? 'Frontline · absorbs hits'
                     : role === 'caster'
-                      ? 'Backline • attacks up to three tiles away'
-                      : 'Striker • close-range damage'}
-                  {academy && power
-                    ? `. ${power.name}: ${power.effect} every third attack.`
-                    : ''}
+                      ? 'Backline · 3-tile range'
+                      : 'Close-range damage'}
                 </DialogDescription>
+                {academy && power && (
+                  <div className={styles.inspectAbility}>
+                    <div className={styles.inspectMove} data-signature-move>
+                      <ItemSprite
+                        itemId={`tm-${signatureType}`}
+                        alt=""
+                        width={26}
+                        height={26}
+                      />
+                      <b>{power.name}</b>
+                      <span
+                        className={styles.inspectMoveCharge}
+                        aria-label="Every third attack"
+                      >
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </div>
+                    <p>{power.effect} every third attack.</p>
+                  </div>
+                )}
               </>
             )
           })()}

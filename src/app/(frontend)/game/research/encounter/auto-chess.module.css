@@ -528,7 +528,7 @@
   padding: 0 3px;
 }
 .offer {
-  height: 111px;
+  height: 98px;
   position: relative;
   border-radius: 10px;
   border: 1px solid #d5ded9;
@@ -558,21 +558,6 @@
 .offer:disabled.offerFilled .offerPortrait {
   opacity: 0.66;
 }
-.offerTypes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 11px;
-  width: 100%;
-  gap: 2px;
-  margin-top: 1px;
-  flex-shrink: 0;
-}
-.offerTypes .typeIcon {
-  width: 30px;
-  max-width: 48%;
-  height: 10px;
-}
 .offerPortrait {
   width: 72%;
   flex: 1;
@@ -599,7 +584,7 @@
 }
 .ownedDots {
   position: absolute;
-  top: 16px;
+  top: 5px;
   right: 4px;
   display: flex;
   gap: 2px;
@@ -734,7 +719,7 @@
     height: 47px;
   }
   .offer {
-    height: 94px;
+    height: 81px;
   }
   .sectionHeader {
     min-height: 26px;
@@ -762,16 +747,6 @@
 .combatMode .footer {
   margin-top: 0;
 }
-.offerTypes .typeIcon:only-child {
-  width: 38px;
-  max-width: 90%;
-}
-.offerTypes .typeIcon {
-  height: 12px;
-}
-.offerTypes {
-  height: 14px;
-}
 .offerPortrait {
   overflow: hidden;
 }
@@ -790,7 +765,26 @@
 .inspectTitle span { color:#b18535; font-size:13px; }
 .inspectSprite { width:100px; height:100px; margin:8px auto 0; }
 .inspectSprite > div { width:100%; height:100%; }
-.inspectTypes { display:flex; justify-content:center; gap:8px; }
+.inspectCard { gap:12px; text-align:center; }
+.inspectCard .inspectTitle { margin:0; padding:0 18px; }
+.inspectTypes { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:7px; }
+.inspectRole,.inspectTypeChip {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:29px; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:700;
+  border:1px solid #d2dfd8; background:#fff; color:#26332f; box-shadow:0 2px 4px #26332f0e;
+}
+.inspectRole { color:white; background:#26332f; border-color:#26332f; }
+.inspectTypeChip .typeIcon { width:52px; height:18px; }
+.inspectDescription { color:#6b7872; font-size:12px; text-align:center; }
+.inspectAbility { display:grid; gap:8px; padding-top:12px; border-top:1px solid #d9e3de; }
+.inspectMove {
+  min-height:43px; display:grid; grid-template-columns:26px 1fr 26px; align-items:center;
+  gap:9px; border:1px solid #c9dad3; border-radius:9px; background:#fff; padding:7px 11px;
+  color:#26332f; text-align:center; box-shadow:0 2px 5px #26332f0d; font-size:14px;
+}
+.inspectMoveCharge { display:flex; align-items:center; justify-content:flex-end; gap:3px; }
+.inspectMoveCharge i { width:6px; height:6px; border-radius:50%; background:#dbb45c; }
+.inspectAbility p { font-size:12px; color:#6b7872; margin:0; text-align:center; }
 .free { color: #397352; }
 .rareOffer { border-color: #a99ac8; background: linear-gradient(160deg,#fff 45%,#efeafa); }
 .rareOffer .offerPrice { background: #eee9f8; color: #5b487d; }
