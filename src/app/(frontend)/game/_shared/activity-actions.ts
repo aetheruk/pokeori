@@ -2242,7 +2242,7 @@ export async function startGameActivity(
       if (encounter.gameType === 'coin-pusher') {
         expiry = startTime + 7_200_000
       } else if (encounter.gameType === 'auto-chess' && encounter.settings.autoChess) {
-        roundData = createChessRound(randomInt(0, 2 ** 32), encounter.settings.autoChess.tutorial && !validatedForceReset)
+        roundData = createChessRound(randomInt(0, 2 ** 32), encounter.settings.autoChess.tutorial && !validatedForceReset, encounter.settings.autoChess)
         expiry = startTime + 7_200_000
       } else if (encounter.gameType === 'ring-battle' && encounter.settings.ringBattle) {
         roundData = createRingRound(encounter.settings.ringBattle, randomInt(0, 2 ** 32))
@@ -4165,7 +4165,7 @@ export async function completeGameActivity(
           validatedEncounterId,
           {
             [actualSuccess || isEndlessWin ? 'wins' : 'losses']: 1,
-            ...((isEndlessMode || isMazeEndless || isSurvival || isPinball || verifiedScoreRewardConfig) && normalizedFinalScore !== null
+            ...((isEndlessMode || isMazeEndless || isSurvival || isPinball || isAutoChess || verifiedScoreRewardConfig) && normalizedFinalScore !== null
               ? { highScore: normalizedFinalScore }
               : {}),
           },

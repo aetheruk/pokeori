@@ -1748,7 +1748,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
-  'auto-chess': z.object({autoChess:z.object({ruleset:z.literal('classic'),tutorial:z.boolean()}).strict()}).strict(),
+  'auto-chess': z.object({autoChess:z.object({ruleset:z.enum(['classic','academy','endless']),tutorial:z.boolean(),rounds:z.number().int().min(1).max(30).optional(),startingCoins:z.number().int().min(4).max(30).optional(),startingLives:z.number().int().min(1).max(5).optional(),initialCapacity:z.number().int().min(1).max(6).optional(),maxCapacity:z.number().int().min(1).max(6).optional(),difficulty:z.number().min(0.5).max(2).optional()}).strict().refine(v=>(v.initialCapacity??3)<=(v.maxCapacity??6), 'Initial capacity cannot exceed maximum capacity')}).strict(),
   'ring-battle': z.object({
     timeLimit:z.number().int().min(10).max(300),
     ringBattle:z.object({

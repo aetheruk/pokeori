@@ -4,24 +4,38 @@ import { SWRConfig } from 'swr'
 import { UserProvider } from '@/context/UserContext'
 import { AudioProvider } from '@/context/AudioContext'
 import { AutoChessGame } from '@/app/(frontend)/game/research/encounter/auto-chess'
-import { autoChessGames } from '@/data/games/auto-chess'
+import { autoChessGames, type ChessRuleset } from '@/data/games/auto-chess'
 import {
   createChessRound,
   getVerifiedChessResult,
 } from '@/utilities/research/auto-chess'
 import type { RequirementData } from '@/utilities/requirements'
 
-export function AutoChessLiveFixture() {
+export function AutoChessLiveFixture({
+  mode = 'classic',
+}: {
+  mode?: ChessRuleset
+}) {
   const [verified, setVerified] = useState('')
   const actions = useMemo(() => {
     // Deliberately stable first fixture entry across page reload, to test local resume.
     let startTime = 12345,
-      round = createChessRound(42, true)
+      round = createChessRound(
+        42,
+        mode !== 'endless',
+        mode === 'classic'
+          ? undefined
+          : { ruleset: mode, tutorial: mode !== 'endless' },
+      )
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
           startTime = Date.now()
-          round = createChessRound(43, false)
+          round = createChessRound(
+            43,
+            false,
+            mode === 'classic' ? undefined : { ruleset: mode, tutorial: false },
+          )
         }
         return {
           success: true,
@@ -49,7 +63,7 @@ export function AutoChessLiveFixture() {
         }
       },
     }
-  }, [])
+  }, [mode])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider
@@ -62,7 +76,10 @@ export function AutoChessLiveFixture() {
         }
       >
         <AudioProvider>
-          <AutoChessGame encounter={autoChessGames[0]!} actions={actions} />
+          <AutoChessGame
+            encounter={autoChessGames[mode === 'endless' ? 1 : 0]!}
+            actions={actions}
+          />
         </AudioProvider>
         <output className="sr-only" aria-label="Auto Chess result">
           {verified}

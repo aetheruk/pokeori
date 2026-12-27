@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
   CHESS_FAMILIES,
+  ACADEMY_FAMILIES,
+  CHESS_POWERS,
+  CHESS_FAMILY_MAP,
   CHESS_RULES as R,
   chessForm,
 } from '@/data/games/auto-chess'
@@ -20,6 +23,14 @@ import {
   sellChess,
   chessAttack,
   chessEnemyPieces,
+  chessPreviewUnits,
+  chessSignatureType,
+  chessRefreshCost,
+  chessRoundLimit,
+  chessMaxCapacity,
+  fillChessTeam,
+  chessCapacityCost,
+  chessSellValue,
 } from '@/utilities/research/auto-chess'
 
 describe('Auto Chess proof of concept', () => {
@@ -299,4 +310,316 @@ test('the first practice seed has a legal perfect eight-round victory', () => {
     round: 8,
   })
   expect(getVerifiedChessResult(round, startTime, proof, false)).toBeNull()
+})
+
+describe('Auto Chess academy V2', () => {
+  const academy = { ruleset: 'academy' as const, tutorial: true }
+  test('authored configuration is frozen; Endless continues beyond the eight-round tournament', () => {
+    const custom = {
+      ...academy,
+      rounds: 5,
+      startingCoins: 8,
+      startingLives: 2,
+      initialCapacity: 2,
+      maxCapacity: 4,
+      difficulty: 1.4,
+    }
+    const round = createChessRound(7, true, custom)
+    const proof: ChessProof = {
+      kind: 'auto-chess',
+      version: 2,
+      startTime: 3,
+      actions: [],
+    }
+    const run = replayChess(round, 3, proof)!.run
+    expect([
+      run.coins,
+      run.lives,
+      run.capacity,
+      chessMaxCapacity(run),
+      chessRoundLimit(run),
+    ]).toEqual([8, 2, 2, 4, 5])
+    expect(
+      replayChess(
+        { ...round, rules: { ...custom, initialCapacity: 5 } },
+        3,
+        proof,
+      ),
+    ).toBeNull()
+    const infinite = newChessRun(7, false, {
+      ruleset: 'endless',
+      tutorial: false,
+    })
+    const atEight = finishChess(
+      { ...infinite, phase: 'battle', round: 8 },
+      'win',
+    )
+    expect(atEight.phase).toBe('result')
+    const atNine = nextChessRound(atEight)
+    expect(atNine.round).toBe(9)
+    expect(
+      chessPreviewUnits({ ...infinite, round: 12 }).filter(
+        (u) => u.side === 'enemy',
+      ).length,
+    ).toBe(6)
+    expect(
+      finishChess({ ...infinite, phase: 'battle', round: 100 }, 'win').phase,
+    ).toBe('complete')
+    expect(
+      finishChess({ ...infinite, phase: 'battle', round: 12, lives: 1 }, 'loss')
+        .phase,
+    ).toBe('complete')
+  })
+  test('expanded catalogue resolves all forms and covers all eighteen signature types', () => {
+    expect(ACADEMY_FAMILIES.length).toBe(45)
+    const signatureTypes = new Set<string>()
+    for (const family of ACADEMY_FAMILIES)
+      for (const rank of [1, 2, 3]) {
+        const form = chessForm(family.id, rank)
+        signatureTypes.add(
+          chessSignatureType({
+            id: 'p0',
+            family: family.id,
+            rank,
+            position: null,
+          }),
+        )
+        for (const type of form.types)
+          expect(CHESS_POWERS[type.toLowerCase()]).toBeDefined()
+      }
+    expect(signatureTypes.size).toBe(18)
+  })
+  test('safe first shop, automatic deployment, six-copy evolution, and fair resale', () => {
+    let run = newChessRun(41923, true, academy)
+    expect(run.coins).toBe(14)
+    expect(chessRefreshCost(run)).toBe(0)
+    for (const i of [0, 2, 4]) run = recruitChess(run, i)
+    expect(chessTeam(run)).toHaveLength(1)
+    expect(chessTeam(run)[0]?.rank).toBe(2)
+    expect(run.lastEvolution).toBe('Charmeleon')
+    expect(chessTeam(run)[0]?.position).toEqual({ col: 2, row: 4 })
+    run = recruitChess(run, 1)
+    run = recruitChess(run, 3)
+    expect(chessTeam(run)).toHaveLength(3)
+    const coins = run.coins
+    run = rerollChess(run)
+    expect(run.coins).toBe(coins)
+    expect(chessRefreshCost(run)).toBe(1)
+    expect(rerollChess(run).coins).toBe(coins - 1)
+    // Inject a valid shop to isolate the combine rule; all actual replays obtain
+    // offers from the seeded shop, not from client-submitted state.
+    for (let i = 0; i < 3; i++)
+      run = recruitChess({ ...run, coins: 20, shop: ['charmander'] }, 0)
+    const evolved = run.pieces.find((p) => p.family === 'charmander')!
+    expect(evolved.rank).toBe(3)
+    expect(evolved.position).toEqual({ col: 2, row: 4 })
+    expect(chessSellValue(evolved, run)).toBe(11)
+    const selected = chessTeam(run)[0]!
+    run = placeChess(run, selected.id, null)
+    const filled = fillChessTeam(run)
+    expect(chessTeam(filled)).toHaveLength(3)
+    expect(fillChessTeam(filled)).toBe(filled)
+    expect(chessMaxCapacity(run)).toBe(6)
+  })
+  test('shop matching, preview and opponent variation are deterministic; rarity unlocks later', () => {
+    const run = newChessRun(31, false, { ...academy, tutorial: false })
+    expect(run.shop.every((id) => CHESS_FAMILY_MAP.get(id!)!.cost <= 2)).toBe(
+      true,
+    )
+    const recruited = recruitChess(run, 0)
+    const rerolled = rerollChess(recruited)
+    expect(rerolled.shop[1]).toBe(recruited.pieces[0]?.family)
+    expect(rerollChess(recruited)).toEqual(rerolled)
+    expect(chessEnemyPieces(8, run)).toEqual(chessEnemyPieces(8, rerolled))
+    const formations = new Set(
+      Array.from({ length: 12 }, (_, i) =>
+        JSON.stringify(
+          chessEnemyPieces(
+            8,
+            newChessRun(i + 1, false, { ...academy, tutorial: false }),
+          ),
+        ),
+      ),
+    )
+    expect(formations.size).toBeGreaterThan(3)
+    for (let round = 1; round <= 100; round++) {
+      const enemies = chessEnemyPieces(round, run)
+      expect(new Set(enemies.map((p) => JSON.stringify(p.position))).size).toBe(
+        enemies.length,
+      )
+      expect(enemies.every((p) => p.position!.row < 3 && p.rank <= 3)).toBe(
+        true,
+      )
+    }
+  })
+  test('signature mechanics resolve on third attack, status/heal/shields are bounded', () => {
+    // A durable target and charged attacker isolate each signature in one tick.
+    const powers = new Map<
+      string,
+      ReturnType<typeof chessPreviewUnits>[number]
+    >()
+    for (const family of ACADEMY_FAMILIES)
+      for (const rank of [1, 2, 3]) {
+        const p = {
+          id: 'p0',
+          family: family.id,
+          rank,
+          position: { col: 2, row: 3 },
+        }
+        const unit = chessPreviewUnits({
+          ...newChessRun(12, true, academy),
+          pieces: [p],
+        })[0]!
+        powers.set(unit.signatureType!, unit)
+      }
+    for (const [type, attacker] of powers) {
+      const enemy = {
+        ...attacker,
+        id: 'e0',
+        side: 'enemy' as const,
+        position: { col: 2, row: 2 },
+        hp: 9999,
+        maxHp: 9999,
+        damage: 1,
+        cooldown: 8,
+        charge: 0,
+      }
+      const second = { ...enemy, id: 'e1', position: { col: 3, row: 2 } }
+      const friend = {
+        ...attacker,
+        id: 'p1',
+        position: { col: 3, row: 3 },
+        hp: 10,
+        maxHp: 200,
+        cooldown: 99,
+        charge: 0,
+      }
+      const initial = {
+        academy: true as const,
+        units: [
+          { ...attacker, cooldown: 0, charge: 2, synergy: 2 },
+          friend,
+          enemy,
+          second,
+        ],
+        beat: 0,
+        strikes: [],
+        result: null,
+      }
+      const next = tickChess(initial)
+      expect(next).toEqual(tickChess(initial))
+      expect(
+        next.strikes.some((s) => s.power === CHESS_POWERS[type]!.name),
+      ).toBe(true)
+      expect(next.units[0]?.charge).toBe(0)
+      if (type === 'grass' || type === 'fairy')
+        expect(next.units[1]!.hp).toBeGreaterThan(10)
+      if (type === 'steel') expect(next.units[1]!.shield).toBeGreaterThan(0)
+      if (type === 'rock') expect(next.units[0]!.shield).toBeGreaterThan(0)
+      if (type === 'fire' || type === 'poison')
+        expect(next.units[2]!.dot?.ticks).toBe(5)
+      if (type === 'electric' || type === 'ground' || type === 'water')
+        expect(next.units[3]!.hp).toBeLessThan(9999)
+      if (type === 'ice') expect(next.units[2]!.cooldown).toBeGreaterThan(7)
+      expect(
+        next.units.every(
+          (u) =>
+            u.hp >= 0 &&
+            u.hp <= u.maxHp &&
+            (u.shield ?? 0) <= Math.round(u.maxHp * 0.45),
+        ),
+      ).toBe(true)
+    }
+  })
+  test('v2 replay freezes rules, supports resume and rejects mismatched versions', () => {
+    const round = createChessRound(42, true, academy)
+    const proof: ChessProof = {
+      kind: 'auto-chess',
+      version: 2,
+      startTime: 123,
+      actions: [
+        { kind: 'recruit', index: 0 },
+        { kind: 'recruit', index: 2 },
+        { kind: 'recruit', index: 4 },
+        { kind: 'recruit', index: 1 },
+        { kind: 'recruit', index: 3 },
+        { kind: 'battle' },
+      ],
+    }
+    const result = replayChess(round, 123, proof)!
+    expect(result.run.lastResult).toBe('win')
+    expect(result.run.wins).toBe(1)
+    expect(result.run.phase).toBe('result')
+    expect(replayChess(round, 123, { ...proof, version: 1 })).toBeNull()
+    expect(replayChess(createChessRound(42, true), 123, proof)).toBeNull()
+    expect(getVerifiedChessResult(round, 123, proof, true)).toBeNull()
+    expect(
+      getVerifiedChessResult(round, 123, { ...proof, abandoned: true }, false)
+        ?.status,
+    ).toBe('lost')
+    expect(
+      chessRoundLimit(
+        newChessRun(42, false, { ruleset: 'endless', tutorial: false }),
+      ),
+    ).toBe(100)
+    const short = createChessRound(42, true, { ...academy, rounds: 1 })
+    expect(getVerifiedChessResult(short, 123, proof, true)?.status).toBe('won')
+    expect(
+      replayChess(
+        { ...round, rules: { ...academy, rounds: 1000 } },
+        123,
+        proof,
+      ),
+    ).toBeNull()
+  })
+  test('simple purchase-and-deploy strategy reliably survives early rounds; later fights remain challenging', () => {
+    const attempts = Array.from({ length: 40 }, (_, i) => {
+      let run = newChessRun((i + 1) * 7919, false, {
+        ...academy,
+        tutorial: false,
+      })
+      const wins: boolean[] = []
+      while (run.phase !== 'complete') {
+        if (
+          run.round > 1 &&
+          run.capacity < chessMaxCapacity(run) &&
+          run.coins >= chessCapacityCost(run) + 3 &&
+          chessTeam(run).length >= run.capacity
+        )
+          run = expandChess(run)
+        run = fillChessTeam(run)
+        let refreshed = false
+        for (let n = 0; n < 40; n++) {
+          const index = run.shop.findIndex(
+            (id, i) =>
+              !!id &&
+              !run.pieces.some((p) => p.family === id && p.rank === 3) &&
+              (chessTeam(run).length < run.capacity ||
+                chessBench(run).length < 3 ||
+                run.pieces.some((p) => p.family === id)) &&
+              recruitChess(run, i) !== run,
+          )
+          if (index >= 0) {
+            run = fillChessTeam(recruitChess(run, index))
+            continue
+          }
+          if (refreshed) break
+          refreshed = true
+          run = rerollChess(run)
+        }
+        const started = startChess(run)!
+        let combat = started.combat
+        while (!combat.result) combat = tickChess(combat)
+        wins.push(combat.result === 'win')
+        run = finishChess(started.run, combat.result)
+        if (run.phase !== 'complete') run = nextChessRound(run)
+      }
+      return { wins, clear: run.lives > 0 }
+    })
+    expect(
+      attempts.filter((a) => a.wins[0] && a.wins[1]).length,
+    ).toBeGreaterThanOrEqual(36)
+    expect(attempts.filter((a) => a.clear).length).toBeGreaterThanOrEqual(24)
+    expect(attempts.filter((a) => a.wins[7]).length).toBeLessThan(36)
+  })
 })
