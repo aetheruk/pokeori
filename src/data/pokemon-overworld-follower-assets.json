@@ -53,7 +53,9 @@
   },
   "pokemon-follower-normal:OGERPON_8": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/OGERPON_8.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:BULBASAUR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/BULBASAUR.png",
@@ -149,7 +151,9 @@
   },
   "pokemon-follower-normal:YVELTAL": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/YVELTAL.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ZIGZAGOON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZIGZAGOON.png",
@@ -185,7 +189,9 @@
   },
   "pokemon-follower-normal:REGIGIGAS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/REGIGIGAS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:GIBLE_female": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GIBLE_female.png",
@@ -193,7 +199,9 @@
   },
   "pokemon-follower-normal:PALKIA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PALKIA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ZACIAN_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZACIAN_1.png",
@@ -273,7 +281,9 @@
   },
   "pokemon-follower-normal:CALYREX_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CALYREX_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 70,
+    "frameHeight": 70
   },
   "pokemon-follower-normal:ACCELGOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ACCELGOR.png",
@@ -297,7 +307,9 @@
   },
   "pokemon-follower-normal:OGERPON_9": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/OGERPON_9.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:CERULEDGE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CERULEDGE.png",
@@ -345,7 +357,9 @@
   },
   "pokemon-follower-normal:THUNDURUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/THUNDURUS_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:SENTRET": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SENTRET.png",
@@ -377,7 +391,9 @@
   },
   "pokemon-follower-normal:PALKIA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PALKIA_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:YUNGOOS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/YUNGOOS.png",
@@ -569,11 +585,15 @@
   },
   "pokemon-follower-normal:RESHIRAM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RESHIRAM.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:CALYREX_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CALYREX_2.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 70,
+    "frameHeight": 70
   },
   "pokemon-follower-normal:SAWSBUCK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SAWSBUCK.png",
@@ -621,7 +641,9 @@
   },
   "pokemon-follower-normal:ARCEUS_8": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_8.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:TADBULB": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TADBULB.png",
@@ -669,7 +691,9 @@
   },
   "pokemon-follower-normal:ETERNATUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ETERNATUS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:FLETCHLING": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FLETCHLING.png",
@@ -1005,7 +1029,9 @@
   },
   "pokemon-follower-normal:ARCEUS_18": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_18.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SANDYSHOCKS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SANDYSHOCKS.png",
@@ -1041,7 +1067,9 @@
   },
   "pokemon-follower-normal:XERNEAS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/XERNEAS_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:CASCOON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CASCOON.png",
@@ -1153,7 +1181,9 @@
   },
   "pokemon-follower-normal:WEEZING_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WEEZING_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:HATTERENE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HATTERENE.png",
@@ -1225,7 +1255,9 @@
   },
   "pokemon-follower-normal:WAILORD": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WAILORD.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:RHYHORN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RHYHORN.png",
@@ -1329,7 +1361,9 @@
   },
   "pokemon-follower-normal:DIALGA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DIALGA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:DARMANITAN_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DARMANITAN_2.png",
@@ -1657,7 +1691,9 @@
   },
   "pokemon-follower-normal:XERNEAS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/XERNEAS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:LECHONK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/LECHONK.png",
@@ -1713,7 +1749,9 @@
   },
   "pokemon-follower-normal:HOOH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HOOH.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:WATCHOG": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WATCHOG.png",
@@ -1725,7 +1763,9 @@
   },
   "pokemon-follower-normal:EXEGGUTOR_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/EXEGGUTOR_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:PIDGEOTTO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PIDGEOTTO.png",
@@ -1837,7 +1877,9 @@
   },
   "pokemon-follower-normal:DIALGA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DIALGA_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:MASQUERAIN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MASQUERAIN.png",
@@ -1957,7 +1999,9 @@
   },
   "pokemon-follower-normal:KYUREM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KYUREM.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:ROTOM_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ROTOM_1.png",
@@ -1997,7 +2041,9 @@
   },
   "pokemon-follower-normal:NECROZMA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/NECROZMA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:DARMANITAN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DARMANITAN.png",
@@ -2037,7 +2083,9 @@
   },
   "pokemon-follower-normal:RAGINGBOLT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RAGINGBOLT.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:CRABRAWLER": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CRABRAWLER.png",
@@ -2117,7 +2165,9 @@
   },
   "pokemon-follower-normal:KORAIDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KORAIDON.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SMOOCHUM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SMOOCHUM.png",
@@ -2189,7 +2239,9 @@
   },
   "pokemon-follower-normal:KYUREM_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KYUREM_2.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:ALCREMIE_11": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ALCREMIE_11.png",
@@ -2213,7 +2265,9 @@
   },
   "pokemon-follower-normal:PHEROMOSA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PHEROMOSA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:FURFROU_9": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FURFROU_9.png",
@@ -2341,7 +2395,9 @@
   },
   "pokemon-follower-normal:GIRATINA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GIRATINA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:RATTATA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RATTATA.png",
@@ -2365,7 +2421,9 @@
   },
   "pokemon-follower-normal:HOOPA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HOOPA_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:GEODUDE_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GEODUDE_1.png",
@@ -2477,7 +2535,9 @@
   },
   "pokemon-follower-normal:STAKATAKA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/STAKATAKA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:AMBIPOM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/AMBIPOM.png",
@@ -2557,11 +2617,15 @@
   },
   "pokemon-follower-normal:KYUREM_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KYUREM_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:DONDOZO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DONDOZO.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SWANNA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SWANNA.png",
@@ -2653,7 +2717,9 @@
   },
   "pokemon-follower-normal:GROUDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GROUDON.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:WOBBUFFET": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WOBBUFFET.png",
@@ -2793,7 +2859,9 @@
   },
   "pokemon-follower-normal:NECROZMA_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/NECROZMA_2.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:QWILFISH_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/QWILFISH_1.png",
@@ -2857,7 +2925,9 @@
   },
   "pokemon-follower-normal:TERAPAGOS_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TERAPAGOS_2.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:PINCURCHIN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PINCURCHIN.png",
@@ -2897,7 +2967,9 @@
   },
   "pokemon-follower-normal:KYOGRE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KYOGRE.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SHARPEDO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SHARPEDO.png",
@@ -3025,7 +3097,9 @@
   },
   "pokemon-follower-normal:KINGAMBIT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/KINGAMBIT.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:FEAROW": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FEAROW.png",
@@ -3145,7 +3219,9 @@
   },
   "pokemon-follower-normal:MIRAIDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MIRAIDON.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SLOWBRO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SLOWBRO.png",
@@ -3205,7 +3281,9 @@
   },
   "pokemon-follower-normal:ARCEUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:THROH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/THROH.png",
@@ -3229,7 +3307,9 @@
   },
   "pokemon-follower-normal:ENAMORUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ENAMORUS_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:HOPPIP": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HOPPIP.png",
@@ -3353,7 +3433,9 @@
   },
   "pokemon-follower-normal:GIRATINA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GIRATINA_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:FEZANDIPITI": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FEZANDIPITI.png",
@@ -3505,7 +3587,9 @@
   },
   "pokemon-follower-normal:ZEKROM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZEKROM.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:ALCREMIE_31": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ALCREMIE_31.png",
@@ -3633,7 +3717,9 @@
   },
   "pokemon-follower-normal:OGERPON_10": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/OGERPON_10.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ALCREMIE_18": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ALCREMIE_18.png",
@@ -3821,7 +3907,9 @@
   },
   "pokemon-follower-normal:ZYGARDE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZYGARDE.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:MOTHIM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MOTHIM.png",
@@ -3921,7 +4009,9 @@
   },
   "pokemon-follower-normal:ENAMORUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ENAMORUS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:LOUDRED": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/LOUDRED.png",
@@ -3937,7 +4027,9 @@
   },
   "pokemon-follower-normal:STEELIX_female": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/STEELIX_female.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:TOGETIC": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TOGETIC.png",
@@ -4045,7 +4137,9 @@
   },
   "pokemon-follower-normal:HYDRAPPLE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/HYDRAPPLE.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:FARIGIRAF": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FARIGIRAF.png",
@@ -4105,7 +4199,9 @@
   },
   "pokemon-follower-normal:FERROTHORN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FERROTHORN.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:ZORUA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZORUA_1.png",
@@ -4129,7 +4225,9 @@
   },
   "pokemon-follower-normal:RAYQUAZA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/RAYQUAZA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:VIVILLON_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON_2.png",
@@ -4137,7 +4235,9 @@
   },
   "pokemon-follower-normal:ARCEUS_16": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_16.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:PALOSSAND": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PALOSSAND.png",
@@ -4161,7 +4261,9 @@
   },
   "pokemon-follower-normal:ARCEUS_3": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_3.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SKRELP": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SKRELP.png",
@@ -4217,7 +4319,9 @@
   },
   "pokemon-follower-normal:LUGIA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/LUGIA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:TURTONATOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TURTONATOR.png",
@@ -4229,7 +4333,9 @@
   },
   "pokemon-follower-normal:VICTREEBEL_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VICTREEBEL_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ALCREMIE_40": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ALCREMIE_40.png",
@@ -4393,7 +4499,9 @@
   },
   "pokemon-follower-normal:ARCEUS_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_2.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SCATTERBUG": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SCATTERBUG.png",
@@ -4409,7 +4517,9 @@
   },
   "pokemon-follower-normal:ARCEUS_17": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_17.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:GRIMER": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GRIMER.png",
@@ -4421,7 +4531,9 @@
   },
   "pokemon-follower-normal:TORNADUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/TORNADUS_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:PAWMOT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PAWMOT.png",
@@ -4485,7 +4597,9 @@
   },
   "pokemon-follower-normal:ARCEUS_15": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_15.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SWINUB": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SWINUB.png",
@@ -4561,7 +4675,9 @@
   },
   "pokemon-follower-normal:FALINKS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/FALINKS.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:CLEFABLE_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CLEFABLE_1.png",
@@ -4773,7 +4889,9 @@
   },
   "pokemon-follower-normal:ARCEUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:YAMASK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/YAMASK.png",
@@ -4781,7 +4899,9 @@
   },
   "pokemon-follower-normal:ARCEUS_14": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_14.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:JANGMOO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/JANGMOO.png",
@@ -4853,7 +4973,9 @@
   },
   "pokemon-follower-normal:ARCEUS_5": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_5.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:DURANT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DURANT.png",
@@ -4873,7 +4995,9 @@
   },
   "pokemon-follower-normal:ARCEUS_10": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_10.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:GOLEM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/GOLEM.png",
@@ -5073,7 +5197,9 @@
   },
   "pokemon-follower-normal:DUDUNSPARCE_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/DUDUNSPARCE_1.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SILVALLY_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SILVALLY_2.png",
@@ -5109,7 +5235,9 @@
   },
   "pokemon-follower-normal:ARCEUS_11": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_11.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:MINIOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MINIOR.png",
@@ -5145,7 +5273,9 @@
   },
   "pokemon-follower-normal:ARCEUS_4": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_4.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:SAWSBUCK_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/SAWSBUCK_1.png",
@@ -5157,7 +5287,9 @@
   },
   "pokemon-follower-normal:STEELIX": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/STEELIX.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:VIVILLON_5": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/VIVILLON_5.png",
@@ -5241,11 +5373,15 @@
   },
   "pokemon-follower-normal:ARCEUS_6": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_6.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ARCEUS_13": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_13.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:ZORUA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ZORUA.png",
@@ -5285,7 +5421,9 @@
   },
   "pokemon-follower-normal:LUNALA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/LUNALA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:MUDSDALE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/MUDSDALE.png",
@@ -5341,7 +5479,9 @@
   },
   "pokemon-follower-normal:CELESTEELA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CELESTEELA.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-normal:CENTISKORCH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/CENTISKORCH.png",
@@ -5433,7 +5573,9 @@
   },
   "pokemon-follower-normal:ARCEUS_12": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_12.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:BONSLY": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/BONSLY.png",
@@ -5449,7 +5591,9 @@
   },
   "pokemon-follower-normal:ARCEUS_7": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/ARCEUS_7.png",
-    "palette": "normal"
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-normal:OGERPON_5": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/OGERPON_5.png",
@@ -5653,7 +5797,9 @@
   },
   "pokemon-follower-shiny:YVELTAL": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/YVELTAL.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:ZIGZAGOON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZIGZAGOON.png",
@@ -5689,7 +5835,9 @@
   },
   "pokemon-follower-shiny:REGIGIGAS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/REGIGIGAS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:GIBLE_female": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GIBLE_female.png",
@@ -5697,11 +5845,15 @@
   },
   "pokemon-follower-shiny:PALKIA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PALKIA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:OGERPON_8s": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/OGERPON_8s.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:ZACIAN_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZACIAN_1.png",
@@ -5777,7 +5929,9 @@
   },
   "pokemon-follower-shiny:CALYREX_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CALYREX_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 70,
+    "frameHeight": 70
   },
   "pokemon-follower-shiny:ACCELGOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ACCELGOR.png",
@@ -5845,7 +5999,9 @@
   },
   "pokemon-follower-shiny:THUNDURUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/THUNDURUS_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:SENTRET": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SENTRET.png",
@@ -5877,7 +6033,9 @@
   },
   "pokemon-follower-shiny:PALKIA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PALKIA_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:YUNGOOS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/YUNGOOS.png",
@@ -6069,11 +6227,15 @@
   },
   "pokemon-follower-shiny:RESHIRAM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RESHIRAM.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:CALYREX_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CALYREX_2.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 70,
+    "frameHeight": 70
   },
   "pokemon-follower-shiny:SAWSBUCK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SAWSBUCK.png",
@@ -6121,7 +6283,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_8": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_8.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:TADBULB": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TADBULB.png",
@@ -6169,7 +6333,9 @@
   },
   "pokemon-follower-shiny:ETERNATUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ETERNATUS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:FLETCHLING": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FLETCHLING.png",
@@ -6501,7 +6667,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_18": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_18.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SANDYSHOCKS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SANDYSHOCKS.png",
@@ -6537,7 +6705,9 @@
   },
   "pokemon-follower-shiny:XERNEAS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/XERNEAS_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:CASCOON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CASCOON.png",
@@ -6649,7 +6819,9 @@
   },
   "pokemon-follower-shiny:WEEZING_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WEEZING_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:HATTERENE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HATTERENE.png",
@@ -6721,7 +6893,9 @@
   },
   "pokemon-follower-shiny:WAILORD": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WAILORD.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:RHYHORN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RHYHORN.png",
@@ -6729,7 +6903,9 @@
   },
   "pokemon-follower-shiny:OGERPON_9s": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/OGERPON_9s.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:NINJASK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/NINJASK.png",
@@ -6829,7 +7005,9 @@
   },
   "pokemon-follower-shiny:DIALGA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DIALGA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:DARMANITAN_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DARMANITAN_2.png",
@@ -7153,7 +7331,9 @@
   },
   "pokemon-follower-shiny:XERNEAS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/XERNEAS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:LECHONK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/LECHONK.png",
@@ -7209,7 +7389,9 @@
   },
   "pokemon-follower-shiny:HOOH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HOOH.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:WATCHOG": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WATCHOG.png",
@@ -7221,7 +7403,9 @@
   },
   "pokemon-follower-shiny:EXEGGUTOR_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/EXEGGUTOR_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:PIDGEOTTO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PIDGEOTTO.png",
@@ -7333,7 +7517,9 @@
   },
   "pokemon-follower-shiny:DIALGA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DIALGA_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:MASQUERAIN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MASQUERAIN.png",
@@ -7453,7 +7639,9 @@
   },
   "pokemon-follower-shiny:KYUREM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KYUREM.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:ROTOM_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ROTOM_1.png",
@@ -7493,7 +7681,9 @@
   },
   "pokemon-follower-shiny:NECROZMA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/NECROZMA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:DARMANITAN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DARMANITAN.png",
@@ -7533,7 +7723,9 @@
   },
   "pokemon-follower-shiny:RAGINGBOLT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RAGINGBOLT.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:CRABRAWLER": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CRABRAWLER.png",
@@ -7613,7 +7805,9 @@
   },
   "pokemon-follower-shiny:KORAIDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KORAIDON.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SMOOCHUM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SMOOCHUM.png",
@@ -7685,7 +7879,9 @@
   },
   "pokemon-follower-shiny:KYUREM_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KYUREM_2.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:ALCREMIE_11": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ALCREMIE_11.png",
@@ -7709,7 +7905,9 @@
   },
   "pokemon-follower-shiny:PHEROMOSA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PHEROMOSA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:FURFROU_9": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FURFROU_9.png",
@@ -7837,7 +8035,9 @@
   },
   "pokemon-follower-shiny:GIRATINA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GIRATINA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:RATTATA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RATTATA.png",
@@ -7861,7 +8061,9 @@
   },
   "pokemon-follower-shiny:HOOPA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HOOPA_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:GEODUDE_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GEODUDE_1.png",
@@ -7973,7 +8175,9 @@
   },
   "pokemon-follower-shiny:STAKATAKA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/STAKATAKA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:AMBIPOM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/AMBIPOM.png",
@@ -8053,11 +8257,15 @@
   },
   "pokemon-follower-shiny:KYUREM_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KYUREM_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:DONDOZO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DONDOZO.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SWANNA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SWANNA.png",
@@ -8153,7 +8361,9 @@
   },
   "pokemon-follower-shiny:GROUDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GROUDON.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:WOBBUFFET": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WOBBUFFET.png",
@@ -8297,7 +8507,9 @@
   },
   "pokemon-follower-shiny:NECROZMA_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/NECROZMA_2.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:QWILFISH_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/QWILFISH_1.png",
@@ -8397,7 +8609,9 @@
   },
   "pokemon-follower-shiny:KYOGRE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KYOGRE.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SHARPEDO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SHARPEDO.png",
@@ -8493,7 +8707,9 @@
   },
   "pokemon-follower-shiny:OGERPON_10s": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/OGERPON_10s.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:PHIONE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PHIONE.png",
@@ -8529,7 +8745,9 @@
   },
   "pokemon-follower-shiny:KINGAMBIT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/KINGAMBIT.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:FEAROW": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FEAROW.png",
@@ -8645,7 +8863,9 @@
   },
   "pokemon-follower-shiny:MIRAIDON": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MIRAIDON.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SLOWBRO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SLOWBRO.png",
@@ -8705,7 +8925,9 @@
   },
   "pokemon-follower-shiny:ARCEUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:THROH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/THROH.png",
@@ -8729,7 +8951,9 @@
   },
   "pokemon-follower-shiny:ENAMORUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ENAMORUS_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:HOPPIP": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HOPPIP.png",
@@ -8853,7 +9077,9 @@
   },
   "pokemon-follower-shiny:GIRATINA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GIRATINA_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:FEZANDIPITI": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FEZANDIPITI.png",
@@ -9001,7 +9227,9 @@
   },
   "pokemon-follower-shiny:ZEKROM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZEKROM.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:ALCREMIE_31": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ALCREMIE_31.png",
@@ -9313,7 +9541,9 @@
   },
   "pokemon-follower-shiny:ZYGARDE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZYGARDE.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:MOTHIM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MOTHIM.png",
@@ -9413,7 +9643,9 @@
   },
   "pokemon-follower-shiny:ENAMORUS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ENAMORUS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:LOUDRED": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/LOUDRED.png",
@@ -9429,7 +9661,9 @@
   },
   "pokemon-follower-shiny:STEELIX_female": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/STEELIX_female.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:TOGETIC": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TOGETIC.png",
@@ -9537,11 +9771,15 @@
   },
   "pokemon-follower-shiny:TERAPAGOS_2s": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TERAPAGOS_2s.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:HYDRAPPLE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/HYDRAPPLE.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:FARIGIRAF": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FARIGIRAF.png",
@@ -9601,7 +9839,9 @@
   },
   "pokemon-follower-shiny:FERROTHORN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FERROTHORN.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:ZORUA_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZORUA_1.png",
@@ -9625,7 +9865,9 @@
   },
   "pokemon-follower-shiny:RAYQUAZA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/RAYQUAZA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:VIVILLON_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON_2.png",
@@ -9633,7 +9875,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_16": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_16.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:PALOSSAND": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PALOSSAND.png",
@@ -9657,7 +9901,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_3": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_3.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SKRELP": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SKRELP.png",
@@ -9713,7 +9959,9 @@
   },
   "pokemon-follower-shiny:LUGIA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/LUGIA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:TURTONATOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TURTONATOR.png",
@@ -9889,7 +10137,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_2.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SCATTERBUG": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SCATTERBUG.png",
@@ -9905,7 +10155,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_17": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_17.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:GRIMER": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GRIMER.png",
@@ -9917,7 +10169,9 @@
   },
   "pokemon-follower-shiny:TORNADUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/TORNADUS_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:PAWMOT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PAWMOT.png",
@@ -9981,7 +10235,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_15": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_15.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SWINUB": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SWINUB.png",
@@ -10057,7 +10313,9 @@
   },
   "pokemon-follower-shiny:FALINKS": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/FALINKS.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:NINETALES": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/NINETALES.png",
@@ -10261,7 +10519,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:YAMASK": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/YAMASK.png",
@@ -10269,7 +10529,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_14": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_14.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:JANGMOO": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/JANGMOO.png",
@@ -10341,7 +10603,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_5": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_5.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:DURANT": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DURANT.png",
@@ -10357,7 +10621,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_10": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_10.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:GOLEM": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/GOLEM.png",
@@ -10549,7 +10815,9 @@
   },
   "pokemon-follower-shiny:DUDUNSPARCE_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DUDUNSPARCE_1.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SILVALLY_2": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SILVALLY_2.png",
@@ -10585,7 +10853,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_11": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_11.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:MINIOR": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MINIOR.png",
@@ -10617,7 +10887,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_4": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_4.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:SAWSBUCK_1": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/SAWSBUCK_1.png",
@@ -10629,7 +10901,9 @@
   },
   "pokemon-follower-shiny:STEELIX": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/STEELIX.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:VIVILLON_5": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON_5.png",
@@ -10709,11 +10983,15 @@
   },
   "pokemon-follower-shiny:ARCEUS_6": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_6.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:ARCEUS_13": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_13.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:ZORUA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ZORUA.png",
@@ -10753,7 +11031,9 @@
   },
   "pokemon-follower-shiny:LUNALA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/LUNALA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:MUDSDALE": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/MUDSDALE.png",
@@ -10805,7 +11085,9 @@
   },
   "pokemon-follower-shiny:CELESTEELA": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CELESTEELA.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
   },
   "pokemon-follower-shiny:CENTISKORCH": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/CENTISKORCH.png",
@@ -10889,7 +11171,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_12": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_12.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:BONSLY": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/BONSLY.png",
@@ -10905,7 +11189,9 @@
   },
   "pokemon-follower-shiny:ARCEUS_7": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/ARCEUS_7.png",
-    "palette": "shiny"
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
   },
   "pokemon-follower-shiny:DACHSBUN": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/DACHSBUN.png",
@@ -10957,6 +11243,1078 @@
   },
   "pokemon-follower-shiny:VIVILLON_14": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/VIVILLON_14.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10013": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10013.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10014": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10014.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10015": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10015.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10017": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10017.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10026": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10026.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10034": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10034.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10037": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10037.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10038": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10038.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10039": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10039.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10042": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10042.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10044": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10044.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10048": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10048.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10049": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10049.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10051": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10051.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10052": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10052.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10054": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10054.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10055": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10055.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10056": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10056.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10057": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10057.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10059": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10059.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10062": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10062.png",
+    "palette": "normal",
+    "frameWidth": 76,
+    "frameHeight": 76
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10063": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10063.png",
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10065": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10065.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10066": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10066.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10067": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10067.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10068": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10068.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10070": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10070.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10071": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10071.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10072": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10072.png",
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10074": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10074.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10075": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10075.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10077": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10077.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10078": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10078.png",
+    "palette": "normal",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10079": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10079.png",
+    "palette": "normal",
+    "frameWidth": 144,
+    "frameHeight": 144
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10087": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10087.png",
+    "palette": "normal",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10088": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10088.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10120": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10120.png",
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10127": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10127.png",
+    "palette": "normal",
+    "frameWidth": 112,
+    "frameHeight": 112
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10157": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10157.png",
+    "palette": "normal",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10185": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10185.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10190": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10190.png",
+    "palette": "normal",
+    "frameWidth": 124,
+    "frameHeight": 124
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10284": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10284.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10287": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10287.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10289": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10289.png",
+    "palette": "normal",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10290": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10290.png",
+    "palette": "normal",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10296": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10296.png",
+    "palette": "normal",
+    "frameWidth": 76,
+    "frameHeight": 76
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10299": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10299.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10301": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10301.png",
+    "palette": "normal",
+    "frameWidth": 124,
+    "frameHeight": 124
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10302": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10302.png",
+    "palette": "normal",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10312": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10312.png",
+    "palette": "normal",
+    "frameWidth": 100,
+    "frameHeight": 100
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10319": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10319.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_10322": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_10322.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:PMDCOLLAB_421-sunshine": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/PMDCOLLAB_421-sunshine.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10013": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10013.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10014": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10014.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10015": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10015.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10017": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10017.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10026": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10026.png",
+    "palette": "shiny",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10034": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10034.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10037": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10037.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10038": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10038.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10039": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10039.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10042": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10042.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10044": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10044.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10048": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10048.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10051": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10051.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10052": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10052.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10055": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10055.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10056": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10056.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10057": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10057.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10059": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10059.png",
+    "palette": "shiny",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10062": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10062.png",
+    "palette": "shiny",
+    "frameWidth": 76,
+    "frameHeight": 76
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10063": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10063.png",
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10065": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10065.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10066": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10066.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10067": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10067.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10068": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10068.png",
+    "palette": "shiny",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10070": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10070.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10071": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10071.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10072": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10072.png",
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10074": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10074.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10075": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10075.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10077": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10077.png",
+    "palette": "shiny",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10078": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10078.png",
+    "palette": "shiny",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10079": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10079.png",
+    "palette": "shiny",
+    "frameWidth": 144,
+    "frameHeight": 144
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10087": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10087.png",
+    "palette": "shiny",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10088": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10088.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10120": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10120.png",
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10127": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10127.png",
+    "palette": "shiny",
+    "frameWidth": 112,
+    "frameHeight": 112
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10157": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10157.png",
+    "palette": "shiny",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10185": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10185.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10287": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10287.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10289": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10289.png",
+    "palette": "shiny",
+    "frameWidth": 72,
+    "frameHeight": 72
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10290": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10290.png",
+    "palette": "shiny",
+    "frameWidth": 80,
+    "frameHeight": 80
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10296": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10296.png",
+    "palette": "shiny",
+    "frameWidth": 76,
+    "frameHeight": 76
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10299": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10299.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10300": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10300.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10301": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10301.png",
+    "palette": "shiny",
+    "frameWidth": 124,
+    "frameHeight": 124
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10302": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10302.png",
+    "palette": "shiny",
+    "frameWidth": 68,
+    "frameHeight": 68
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10319": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10319.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10322": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10322.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_421-sunshine": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_421-sunshine.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-normal:WILLOW_10033": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10033.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10035": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10035.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10036": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10036.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10040": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10040.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10041": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10041.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10043": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10043.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10045": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10045.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10046": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10046.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10047": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10047.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10050": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10050.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10053": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10053.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10058": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10058.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10060": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10060.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10064": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10064.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10069": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10069.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10073": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10073.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10076": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10076.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10089": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10089.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10090": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10090.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10190": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10190.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10195": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10195.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10196": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10196.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10197": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10197.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10198": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10198.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10199": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10199.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10200": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10200.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10201": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10201.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10202": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10202.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10203": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10203.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10204": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10204.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10205": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10205.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10206": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10206.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10207": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10207.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10208": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10208.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10209": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10209.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10210": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10210.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10211": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10211.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10212": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10212.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10213": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10213.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10214": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10214.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10215": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10215.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10216": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10216.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10217": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10217.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10218": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10218.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10219": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10219.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10220": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10220.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10221": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10221.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10222": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10222.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10223": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10223.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10224": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10224.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10225": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10225.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10226": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10226.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10227": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10227.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10228": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10228.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10283": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10283.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10306": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10306.png",
+    "palette": "normal",
+    "frameWidth": 90,
+    "frameHeight": 90
+  },
+  "pokemon-follower-normal:WILLOW_10309": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10309.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10310": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10310.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10311": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10311.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10033": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10033.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10035": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10035.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10036": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10036.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10040": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10040.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10041": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10041.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10043": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10043.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10045": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10045.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10046": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10046.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10047": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10047.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10049": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10049.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10050": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10050.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10053": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10053.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10054": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10054.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10058": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10058.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10060": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10060.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10064": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10064.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10069": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10069.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10073": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10073.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10076": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10076.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10089": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10089.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10090": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10090.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10190": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10190.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10195": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10195.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10196": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10196.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10197": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10197.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10198": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10198.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10199": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10199.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10200": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10200.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10201": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10201.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10202": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10202.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10203": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10203.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10204": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10204.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10205": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10205.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10206": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10206.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10207": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10207.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10208": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10208.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10209": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10209.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10210": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10210.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10211": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10211.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10212": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10212.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10213": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10213.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10214": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10214.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10215": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10215.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10216": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10216.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10217": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10217.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10218": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10218.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10219": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10219.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10220": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10220.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10221": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10221.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10222": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10222.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10223": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10223.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10224": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10224.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10225": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10225.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10226": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10226.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10227": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10227.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10228": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10228.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10278": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10278.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10279": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10279.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10280": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10280.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10281": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10281.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10297": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10297.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10300": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10300.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10304": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10304.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10305": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10305.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10310": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10310.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-normal:WILLOW_10049": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10049.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10054": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10054.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10233": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10233.png",
     "palette": "shiny"
   }
 }

@@ -528,7 +528,7 @@
   padding: 0 3px;
 }
 .offer {
-  height: 111px;
+  height: 98px;
   position: relative;
   border-radius: 10px;
   border: 1px solid #d5ded9;
@@ -558,21 +558,6 @@
 .offer:disabled.offerFilled .offerPortrait {
   opacity: 0.66;
 }
-.offerTypes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 11px;
-  width: 100%;
-  gap: 2px;
-  margin-top: 1px;
-  flex-shrink: 0;
-}
-.offerTypes .typeIcon {
-  width: 30px;
-  max-width: 48%;
-  height: 10px;
-}
 .offerPortrait {
   width: 72%;
   flex: 1;
@@ -599,7 +584,7 @@
 }
 .ownedDots {
   position: absolute;
-  top: 16px;
+  top: 5px;
   right: 4px;
   display: flex;
   gap: 2px;
@@ -698,7 +683,6 @@
   max-width: 380px;
   padding: 24px;
   border-radius: 15px;
-  position: relative;
   box-shadow: 0 12px 35px #16231f33;
 }
 .helpCard h2 {
@@ -720,8 +704,10 @@
 
 @media (max-height: 740px) {
   .shell {
-    --side: min(100vw - 24px, 400px, 45dvh);
-    gap: 7px;
+    --side: min(100vw - 24px, 400px, 38dvh);
+    gap: 6px;
+    padding-top: max(8px,env(safe-area-inset-top));
+    padding-bottom: max(8px,env(safe-area-inset-bottom));
   }
   .arenaSection {
     margin-top: 0;
@@ -733,7 +719,7 @@
     height: 47px;
   }
   .offer {
-    height: 94px;
+    height: 81px;
   }
   .sectionHeader {
     min-height: 26px;
@@ -761,16 +747,6 @@
 .combatMode .footer {
   margin-top: 0;
 }
-.offerTypes .typeIcon:only-child {
-  width: 38px;
-  max-width: 90%;
-}
-.offerTypes .typeIcon {
-  height: 12px;
-}
-.offerTypes {
-  height: 14px;
-}
 .offerPortrait {
   overflow: hidden;
 }
@@ -780,3 +756,78 @@
 .leaveButton { min-height:44px; border:1px solid #c8d6cf; background:white; color:#26332f; border-radius:9px; }
 .settleError { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:20px; background:#14231f66; }
 .settleError > div { display:grid; gap:12px; background:white; border-radius:14px; padding:20px; max-width:340px; width:100%; box-shadow:0 12px 30px #16231f33; }
+
+.rangeTile { box-shadow: inset 0 0 0 1px #ffe7a6bb !important; }
+.enemyTile:not(:disabled) { cursor: pointer; }
+.firstHint { text-align: center; font-size: 12px; color: #52665c; font-weight: 650; margin: -5px 0 5px; }
+.inspectName { font: inherit; color: inherit; background: transparent; border: 0; padding: 1px 2px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.inspectTitle { display:flex; justify-content:center; align-items:center; gap:8px; }
+.inspectTitle span { color:#b18535; font-size:13px; }
+.inspectSprite { width:100px; height:100px; margin:8px auto 0; }
+.inspectSprite > div { width:100%; height:100%; }
+.inspectCard { gap:12px; text-align:center; }
+.inspectCard .inspectTitle { margin:0; padding:0 18px; }
+.inspectTypes { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:7px; }
+.inspectRole,.inspectTypeChip {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:29px; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:700;
+  border:1px solid #d2dfd8; background:#fff; color:#26332f; box-shadow:0 2px 4px #26332f0e;
+}
+.inspectRole { color:white; background:#26332f; border-color:#26332f; }
+.inspectTypeChip .typeIcon { width:52px; height:18px; }
+.inspectDescription { color:#6b7872; font-size:12px; text-align:center; }
+.inspectAbility { display:grid; gap:8px; padding-top:12px; border-top:1px solid #d9e3de; }
+.inspectMove {
+  min-height:43px; display:grid; grid-template-columns:26px 1fr 26px; align-items:center;
+  gap:9px; border:1px solid #c9dad3; border-radius:9px; background:#fff; padding:7px 11px;
+  color:#26332f; text-align:center; box-shadow:0 2px 5px #26332f0d; font-size:14px;
+}
+.inspectMoveCharge { display:flex; align-items:center; justify-content:flex-end; gap:3px; }
+.inspectMoveCharge i { width:6px; height:6px; border-radius:50%; background:#dbb45c; }
+.inspectAbility p { font-size:12px; color:#6b7872; margin:0; text-align:center; }
+.evolutionPath { display:flex; justify-content:center; gap:12px; align-items:center; padding:0; border:0; margin:0; min-width:0; }
+.evolutionStage { width:52px; height:57px; border:1px solid #dce5df; border-radius:9px; display:flex; flex-direction:column; align-items:center; padding:4px; background:#fff; }
+.evolutionStage > div { width:38px; height:35px; }
+.evolutionStage small { color:#b18535; font-size:10px; font-weight:700; }
+.evolutionCurrent { border-color:#b8a466; background:#fff9e7; box-shadow:0 0 0 1px #eddaa6; }
+.nextEvolutionPath { overflow-x:auto; justify-content:safe center; scrollbar-width:none; }
+.nextEvolutionPath .evolutionStage { flex:0 0 52px; }
+.itemMode:not(.combatMode) { --side:min(100vw - 24px,400px,42dvh); gap:8px; }
+.itemMode .lower { gap:8px; }
+.itemMode .arenaSection { margin-top:2px; }
+.itemShop { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; border:0; padding:0; margin:7px 0 0; min-width:0; }
+.itemOffer { display:flex; align-items:center; justify-content:center; min-height:39px; padding:4px 7px; gap:5px; border:1px solid #c6d7ce; border-radius:8px; background:#fff; color:#26332f; font-weight:700; font-size:11px; cursor:pointer; }
+.itemOffer:disabled { opacity:.52; cursor:default; }
+.chessItemIcon { object-fit:contain; }
+.itemPrice { display:flex; align-items:center; gap:3px; padding-left:4px; margin-left:auto; font-size:13px; }
+.itemPrice .coin,.itemDialogCost .coin { width:16px;height:16px; }
+.itemDialog { gap:12px; text-align:center; }
+.itemTargetGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:52dvh; overflow:auto; padding:1px; }
+.itemTarget { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:92px; border:1px solid #c9dad3; border-radius:10px; background:#fff; padding:6px 4px; min-width:0; cursor:pointer; }
+.itemTarget:disabled { opacity:.43; cursor:default; }
+.itemTargetSprite { width:50px; height:50px; overflow:hidden; }
+.itemTarget b { font-size:11px; line-height:1.15; overflow-wrap:anywhere; color:#26332f; }
+.itemTarget small { color:#51665b; font-size:11px; }
+.itemTargetTypes { display:flex; gap:2px; }
+.itemTargetTypes .typeIcon { width:29px; height:10px; }
+.itemDialogCost { display:flex; justify-content:center; align-items:center; gap:5px; color:#26332f; }
+@media(max-height:740px) { .itemMode:not(.combatMode) { --side:min(100vw - 24px,400px,34dvh); gap:5px; } .itemMode .lower { gap:6px; } .itemOffer { min-height:34px; } }
+.free { color: #397352; }
+.rareOffer { border-color: #a99ac8; background: linear-gradient(160deg,#fff 45%,#efeafa); }
+.rareOffer .offerPrice { background: #eee9f8; color: #5b487d; }
+.rareOffer.upgradeOffer { border-color: #d9b35e; }
+.synergy { cursor: pointer; }
+.synergyRow { justify-content: safe center; }
+.chargeDots {
+  position: absolute; top:10px; z-index:4; display:flex; gap:2px;
+}
+.chargeDots i { width:5px; height:3px; border-radius:3px; background:#273830a8; box-shadow:0 0 0 .5px #f6f4db9c; }
+.chargeDots .charged { background:#f8dc8e; }
+.shielded::after { content:''; position:absolute; inset:10% 12%; border-radius:50%; border:2px solid #c7eeffb5; box-shadow:0 0 10px #91d9ff8c,inset 0 0 8px #91d9ff75; pointer-events:none; }
+.statusAura::before { content:''; position:absolute; inset:20%; background:radial-gradient(ellipse,#e9a05438,transparent 70%); border-radius:50%; pointer-events:none; }
+.evolutionBurst { position:absolute; inset:8%; border-radius:50%; background:radial-gradient(circle,#fff 8%,#ffe8a4a8 40%,transparent 72%); box-shadow:0 0 18px #fff7c4c9; animation:chess-evolve 1s ease-out both; z-index:3; }
+@keyframes chess-evolve { 0% { opacity:0; transform:scale(.3); } 18% { opacity:1; transform:scale(1.4); } 100% { opacity:0; transform:scale(1.9); } }
+.specialImpact { animation: chess-special .23s ease-out both; transform-box:fill-box; transform-origin:center; }
+.powerName { font-size:13px; font-weight:800; animation:damage .23s ease-out both; }
+@keyframes chess-special { from{opacity:1;transform:scale(.50)} to{opacity:.12;transform:scale(1.35)} }
+@media(prefers-reduced-motion:reduce) { .evolutionBurst,.specialImpact{animation:none;opacity:.25} }

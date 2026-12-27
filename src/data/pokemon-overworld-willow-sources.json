@@ -1,0 +1,3969 @@
+{
+  "resource": "https://eeveeexpo.com/resources/1475/",
+  "archive": "https://drive.google.com/drive/folders/1y_haYnjc2m5OuXgHp2ZDj_AmtnKD9cVW",
+  "archiveSha256": "e6467866561d7ae5ae5ddd9d1da2faf4ae376321526315f8d1102f10c78511ff",
+  "version": "1.2",
+  "notice": "Publicly provided overworld graphics pack; use with its named artist credits. No separate open artwork license stated.",
+  "sheets": {
+    "10195": [
+      {
+        "formId": "10195",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/VENUSAUR_gmax.png",
+        "sourceSha256": "b18d44ebbf9a52c6f0ef776f8da064a34797e073d99808e79ba411d00d90b573",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10195.png"
+      },
+      {
+        "formId": "10195",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/VENUSAUR_gmax.png",
+        "sourceSha256": "3e0199e65a5b91c32bea31b5935b840be8e790127e4fb4c3f750c7dea47c6aa2",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10195.png"
+      }
+    ],
+    "10196": [
+      {
+        "formId": "10196",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/CHARIZARD_gmax.png",
+        "sourceSha256": "50daa17c2635c363a29ed9b48a79e02cfd9bc4ba67e23bd183cf6ca132d7b8df",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10196.png"
+      },
+      {
+        "formId": "10196",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/CHARIZARD_gmax.png",
+        "sourceSha256": "14ebeee4d64d2176f877fcfd24d554c250457cac29f48a37152105b273f401e8",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10196.png"
+      }
+    ],
+    "10197": [
+      {
+        "formId": "10197",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/BLASTOISE_gmax.png",
+        "sourceSha256": "d486b38448563cbde8b0cd57c97881c2abd05d39bc2d654798d106011c2ffcfc",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10197.png"
+      },
+      {
+        "formId": "10197",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/BLASTOISE_gmax.png",
+        "sourceSha256": "0624661dbf8911fde1604c77e361716a880c316c4f5afbd0a634a89ae1073445",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10197.png"
+      }
+    ],
+    "10198": [
+      {
+        "formId": "10198",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/BUTTERFREE_gmax.png",
+        "sourceSha256": "511dce886b2896c713df4655945b5d7864b1e31168626b6c8f9367f635311f4d",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10198.png"
+      },
+      {
+        "formId": "10198",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/BUTTERFREE_gmax.png",
+        "sourceSha256": "658fbb59cb85c16dfe206c5c9178d9d1b1442a0367b03061273e2ffcee9309d5",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10198.png"
+      }
+    ],
+    "10199": [
+      {
+        "formId": "10199",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/PIKACHU_gmax.png",
+        "sourceSha256": "e2d7d6c3e7db91786dd9c6d39b9c5e57be404481181d0fa9ec05fc4a3ed0d5b0",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10199.png"
+      },
+      {
+        "formId": "10199",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/PIKACHU_gmax.png",
+        "sourceSha256": "66f4dbca2718097c015de0580e8db4d19f64e42b2f7fea9b84fd2db62fddf6be",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10199.png"
+      }
+    ],
+    "10200": [
+      {
+        "formId": "10200",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/MEOWTH_gmax.png",
+        "sourceSha256": "c9a2ca4aecf79c6ad44e3bea88c09751764a1c4a588f810b6ca066e0536893f4",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10200.png"
+      },
+      {
+        "formId": "10200",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/MEOWTH_gmax.png",
+        "sourceSha256": "7bfb7ecab0678aed4d7716475b349fd31486fe63db827ed242c42f3a6a5af584",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10200.png"
+      }
+    ],
+    "10201": [
+      {
+        "formId": "10201",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/MACHAMP_gmax.png",
+        "sourceSha256": "44cbb32ee5ae94f5a3883dd8605dd141ceb9c7a1b71e9786a2e80c3358131b94",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10201.png"
+      },
+      {
+        "formId": "10201",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/MACHAMP_gmax.png",
+        "sourceSha256": "727acc924158ef7da05896fb7f3d2d6529bfa09114cca3cfefaf4c37e23c287c",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10201.png"
+      }
+    ],
+    "10202": [
+      {
+        "formId": "10202",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/GENGAR_gmax.png",
+        "sourceSha256": "a6fdf1590d395ae7e93658a28899e75142f07c38587b571ebc219028bbdbb020",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10202.png"
+      },
+      {
+        "formId": "10202",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/GENGAR_gmax.png",
+        "sourceSha256": "854fa5f01f74b5a4afcf9b0b03fde28cc7d8b2ead790eb9322bdcd98d47af4da",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10202.png"
+      }
+    ],
+    "10203": [
+      {
+        "formId": "10203",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/KINGLER_gmax.png",
+        "sourceSha256": "b237a969290a2c65d86c52e7bf586021cdcdec1de1e07f110bd5dfc19f272667",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10203.png"
+      },
+      {
+        "formId": "10203",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/KINGLER_gmax.png",
+        "sourceSha256": "9099ac8efef058a51ac253f28980eb08d5a393552117d4eb2cba383dce423e84",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10203.png"
+      }
+    ],
+    "10204": [
+      {
+        "formId": "10204",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/LAPRAS_gmax.png",
+        "sourceSha256": "f9f6302631229a931a8f49f45e2287188095d24e73c7da6de93a003411d76c68",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10204.png"
+      },
+      {
+        "formId": "10204",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/LAPRAS_gmax.png",
+        "sourceSha256": "e6cf82c3028247fa9e1e3b79cfdffdbc861eab5cf35c642e5bc1612ba6ca3dca",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10204.png"
+      }
+    ],
+    "10205": [
+      {
+        "formId": "10205",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/EEVEE_gmax.png",
+        "sourceSha256": "3eb6a0165d29b56db787ed166ec2cfc832a62a402d053a377d49fb6e680b9f1b",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10205.png"
+      },
+      {
+        "formId": "10205",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/EEVEE_gmax.png",
+        "sourceSha256": "ac1d76e0d284f3e141703b98deaeb67452f816d57077ea9f1f58f8723345c821",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10205.png"
+      }
+    ],
+    "10206": [
+      {
+        "formId": "10206",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/Non-Followers/SNORLAX_gmax.png",
+        "sourceSha256": "3fbc3e646f88a768fe8992e3181b1233e20e0ffdae94d82c3930122e957f363d",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10206.png"
+      },
+      {
+        "formId": "10206",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny Non-Followers/SNORLAX_gmax.png",
+        "sourceSha256": "f31e52f051ebfbe76f6a265dce0297cf5043b2345d9aa9bfb56d2775f5b8d769",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10206.png"
+      }
+    ],
+    "10207": [
+      {
+        "formId": "10207",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/GARBODOR_gmax.png",
+        "sourceSha256": "490d9f90e75115d15a814d433e882c02d41e7d9fc4dcd776f4c04602aa29986a",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10207.png"
+      },
+      {
+        "formId": "10207",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/GARBODOR_gmax.png",
+        "sourceSha256": "d05cc142129b28a3a364ef880d980b17467701edb88113d21eae3ab12528e098",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10207.png"
+      }
+    ],
+    "10208": [
+      {
+        "formId": "10208",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/MELMETAL_gmax.png",
+        "sourceSha256": "98a4fdc11f0b57a7aa0a1b317fde996e7760479258ec35e51017c197cbc766ad",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10208.png"
+      },
+      {
+        "formId": "10208",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/MELMETAL_gmax.png",
+        "sourceSha256": "d31624b8d2cfd11508d64918917115056e3837456e28b9c39fe556cbc478cbdc",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10208.png"
+      }
+    ],
+    "10209": [
+      {
+        "formId": "10209",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/Non-Followers/RILLABOOM_gmax.png",
+        "sourceSha256": "476cfaa91b2737fe751f7d1b8572d156e12ba00b42c2b33ac0e97a1d7cefe62d",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10209.png"
+      },
+      {
+        "formId": "10209",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny Non-Followers/RILLABOOM_gmax.png",
+        "sourceSha256": "c7209a1339cab46d9b71daa3119cc4c5006d0424cf0393ed8efddddde2190f4f",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10209.png"
+      }
+    ],
+    "10210": [
+      {
+        "formId": "10210",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/CINDERACE_gmax.png",
+        "sourceSha256": "9faea146ad01c67148cecfce399b32880f81f43313f1e4fd7ceb36414b9f8f2c",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10210.png"
+      },
+      {
+        "formId": "10210",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/CINDERACE_gmax.png",
+        "sourceSha256": "cd319bc1b646663f998991a145b9bb730c2df11a7f315dff4c51292fdbdbcc96",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10210.png"
+      }
+    ],
+    "10211": [
+      {
+        "formId": "10211",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/Non-Followers/INTELEON_gmax.png",
+        "sourceSha256": "4a9d4691c71a15a08e50344efb52f1b78e70ba4e1910afd4b4a08f9e5b1d35c0",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10211.png"
+      },
+      {
+        "formId": "10211",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny Non-Followers/INTELEON_gmax.png",
+        "sourceSha256": "58cf9b2cf9a65b36d11ce7e8970b9fe350a3262739014a962dbb18f8efcdc565",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10211.png"
+      }
+    ],
+    "10212": [
+      {
+        "formId": "10212",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/CORVIKNIGHT_gmax.png",
+        "sourceSha256": "90936db1d809a6a0d943b2b72fb0a2b0bd06d2dca89402e0925a98dc4dc61bd3",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10212.png"
+      },
+      {
+        "formId": "10212",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/CORVINIGHT_gmax.png",
+        "sourceSha256": "09007f928e63eb87933d5d8d7e0df70efed4507f28381e955af059e68fea4f93",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10212.png"
+      }
+    ],
+    "10213": [
+      {
+        "formId": "10213",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/ORBEETLE_gmax.png",
+        "sourceSha256": "be905cbd2b33e7765e7a88e9ed189077997bb43dd2f51ba039117ddde502641c",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10213.png"
+      },
+      {
+        "formId": "10213",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/ORBEETLE_gmax.png",
+        "sourceSha256": "f8dc4c00f1d69dd29003684fb6e3dbe093270d46129b4ef8f6592a194876a542",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10213.png"
+      }
+    ],
+    "10214": [
+      {
+        "formId": "10214",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/DREDNAW_gmax.png",
+        "sourceSha256": "72ff267b17b9ae4a2ed9a8fa085ccd255990d59c9d8488685c6f0d05caad0bd7",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10214.png"
+      },
+      {
+        "formId": "10214",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/DREDNAW_gmax.png",
+        "sourceSha256": "96c4989cb89d61bf0c0b9dda759fca422bfe0e1612605f61707dbf292a13a40d",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10214.png"
+      }
+    ],
+    "10215": [
+      {
+        "formId": "10215",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/COALOSSAL_gmax.png",
+        "sourceSha256": "085422a7fe158be483363cb72ddf44465f2a2f233511decbf54236c153caad5c",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10215.png"
+      },
+      {
+        "formId": "10215",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/COALOSSAL_gmax.png",
+        "sourceSha256": "b0279bc1287a476fa61383142c8c8e26ce7aab26f00f0113161cba2962d40e4b",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10215.png"
+      }
+    ],
+    "10216": [
+      {
+        "formId": "10216",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/FLAPPLE_gmax.png",
+        "sourceSha256": "4968849d8895b663d8dd1448f6f5618416ac789134b293927e4216e397bdfcb5",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10216.png"
+      },
+      {
+        "formId": "10216",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/FLAPPLE_gmax.png",
+        "sourceSha256": "65d36a4c425a32f0c3665f9016284281e5339c29cb64542ec71ef33e7a474cfd",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10216.png"
+      }
+    ],
+    "10217": [
+      {
+        "formId": "10217",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/APPLETUN_gmax.png",
+        "sourceSha256": "4968849d8895b663d8dd1448f6f5618416ac789134b293927e4216e397bdfcb5",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10217.png"
+      },
+      {
+        "formId": "10217",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 256x/Shiny 256x/APPLETUN_gmax.png",
+        "sourceSha256": "65d36a4c425a32f0c3665f9016284281e5339c29cb64542ec71ef33e7a474cfd",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10217.png"
+      }
+    ],
+    "10218": [
+      {
+        "formId": "10218",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/SANDACONDA_gmax.png",
+        "sourceSha256": "11522e3f593f9c9bc2a1b25e224a98f00c645d8a4cce8f4341a8a8968ea07edd",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10218.png"
+      },
+      {
+        "formId": "10218",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/SANDACONDA_gmax.png",
+        "sourceSha256": "52a801ed874984f218480348c6d3d5661430757a0e96d024950a7403f98e10de",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10218.png"
+      }
+    ],
+    "10219": [
+      {
+        "formId": "10219",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/TOXTRICITY_gmax.png",
+        "sourceSha256": "eba6ffde068b1162036b1717482a5744fe7eb43f368d14fdb1c148aca652eed8",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10219.png"
+      },
+      {
+        "formId": "10219",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/TOXTRICITY_gmax.png",
+        "sourceSha256": "ec96431a9da0d1e20e4e71ecbff779daf64a3153d1a03d084fcd86598b86cf02",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10219.png"
+      }
+    ],
+    "10220": [
+      {
+        "formId": "10220",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/CENTISKORCH_gmax.png",
+        "sourceSha256": "9058aa84580039ea6edfc14f9f309278343569e723d21ef7a6a8ae4ad70220f9",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10220.png"
+      },
+      {
+        "formId": "10220",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/CENTISKORCH_gmax.png",
+        "sourceSha256": "c5e2f8f156b709eef6610e16cdd715c89a52fa45833c9f85d8feb8feb19c69e2",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10220.png"
+      }
+    ],
+    "10221": [
+      {
+        "formId": "10221",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/HATTERENE_gmax.png",
+        "sourceSha256": "5c272be181697c36c2c1a21dabfa97155956b09b60f2c858dc0d497f885439b8",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10221.png"
+      },
+      {
+        "formId": "10221",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/HATTERENE_gmax.png",
+        "sourceSha256": "6f60ad9fd3e1ffd5476c2d038a66f0d2a4b2a3af47ced8c200073d884c40b8e6",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10221.png"
+      }
+    ],
+    "10222": [
+      {
+        "formId": "10222",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/GRIMMSNARL_gmax.png",
+        "sourceSha256": "a461630528c04cec3a1cc22a47a532741f17f1c7e57f1ce151d4d885841f9b46",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10222.png"
+      },
+      {
+        "formId": "10222",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/GRIMMSNARL_gmax.png",
+        "sourceSha256": "7c72dce06fcb1802f1642a9e4fcb4f05ad9438228b80efe41146ab9ad7bffc44",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10222.png"
+      }
+    ],
+    "10223": [
+      {
+        "formId": "10223",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/Non-Followers/ALCREMIE_gmax.png",
+        "sourceSha256": "3d98652ee66cdcfc2d60e4f448ed97d7c12bd3c2d606446da5de227ae042c487",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10223.png"
+      },
+      {
+        "formId": "10223",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny Non-Followers/ALCREMIE_gmax.png",
+        "sourceSha256": "72002de33a5ae404e110bb402dedad118e45069ba035ebba3f092d49b9991c5b",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10223.png"
+      }
+    ],
+    "10224": [
+      {
+        "formId": "10224",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/COPPERAJAH_gmax.png",
+        "sourceSha256": "91665efd8a1fabed64cdb496996e51760d17772224437816a85ed2c4d76a8722",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10224.png"
+      },
+      {
+        "formId": "10224",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/COPPERAJAH_gmax.png",
+        "sourceSha256": "038405ca4acda1bb0f5a84c10c1ec5260a5162133e448f58b4c99d370bda5a21",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10224.png"
+      }
+    ],
+    "10225": [
+      {
+        "formId": "10225",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/DURALUDON_gmax.png",
+        "sourceSha256": "1090f86212786ab098b47db37bc6b2e1d8fe817a10f4a5569d7e0b6bc8edf88f",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10225.png"
+      },
+      {
+        "formId": "10225",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/DURALUDON_gmax.png",
+        "sourceSha256": "c663be39d261adb2f38b8ecc975ac7b2e9615417de685f5f6a9008e48cdbb9e8",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10225.png"
+      }
+    ],
+    "10226": [
+      {
+        "formId": "10226",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/URSHIFU_2_gmax.png",
+        "sourceSha256": "5b9f5dd5cd188de37994a1b138c7688a5d0e37489a94e291c3861a74ec2dacfd",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10226.png"
+      },
+      {
+        "formId": "10226",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/URSHIFU_2_gmax.png",
+        "sourceSha256": "ab126dcc7b81e1a928b68e6b3736c4397715ea12f7ff17b0b7e20ca462131a85",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10226.png"
+      }
+    ],
+    "10227": [
+      {
+        "formId": "10227",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/URSHIFU_1_gmax.png",
+        "sourceSha256": "5646e6a3e808fd0ca9a011d9be3a4c4b660ce766da7f14ad9e25118604574589",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10227.png"
+      },
+      {
+        "formId": "10227",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/URSHIFU_1_gmax.png",
+        "sourceSha256": "f66611a32fadbef788cc7badd3eb8265f9d8a121979c2140b5c7afd5643c0d77",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10227.png"
+      }
+    ],
+    "10228": [
+      {
+        "formId": "10228",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 256x/TOXTRICITY_gmax.png",
+        "sourceSha256": "eba6ffde068b1162036b1717482a5744fe7eb43f368d14fdb1c148aca652eed8",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10228.png"
+      },
+      {
+        "formId": "10228",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/TOXTRICITY_gmax.png",
+        "sourceSha256": "ec96431a9da0d1e20e4e71ecbff779daf64a3153d1a03d084fcd86598b86cf02",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10228.png"
+      }
+    ],
+    "10190": [
+      {
+        "formId": "10190",
+        "palette": "normal",
+        "source": "GMAX Sprites/GMAX 512x/ETERNATUS_gmax.png",
+        "sourceSha256": "d6ef3ec2b74ad87c16aad5f418fef6866c9411852f6380add543fbf414b2044d",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10190.png"
+      },
+      {
+        "formId": "10190",
+        "palette": "shiny",
+        "source": "GMAX Sprites/GMAX 512x/Shiny 512x/ETERNATUS_gmax.png",
+        "sourceSha256": "8b90ce5a8429c075d2097843e1a888b201cf1c90d3b695ea8bee0b53500956b3",
+        "artists": [
+          "Will\u00f8w",
+          "SageDeoxys",
+          "Lasse00"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          2,
+          3,
+          1
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10190.png"
+      }
+    ],
+    "10033": [
+      {
+        "formId": "10033",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/VENUSAUR_1.png",
+        "sourceSha256": "2a70ab53b77d05f5535d7d044b5adbab319306377f0e06a0812c7d7bfe6408a4",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10033.png"
+      },
+      {
+        "formId": "10033",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/VENUSAUR_1.png",
+        "sourceSha256": "e15ececf0eddcd72d135262157323cf08dc78b892f5e8671c4ff040feda7f773",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10033.png"
+      }
+    ],
+    "10035": [
+      {
+        "formId": "10035",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/CHARIZARD_2.png",
+        "sourceSha256": "ea81468ec0600710b111dacbec2ae8c2825b44fc49f647ccce9247fe271bceab",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10035.png"
+      },
+      {
+        "formId": "10035",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/CHARIZARD_2.png",
+        "sourceSha256": "8e96c385188e3c159d8596a33bb1190d710f401ec2ab98f442ed68f9de251281",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10035.png"
+      }
+    ],
+    "10036": [
+      {
+        "formId": "10036",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/BLASTOISE_1.png",
+        "sourceSha256": "49d99147f21809602a6f1182f668215ea4980d9070aa8102155e2d514b8d00b9",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10036.png"
+      },
+      {
+        "formId": "10036",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/BLASTOISE_1.png",
+        "sourceSha256": "3287a8c453c8d5268b6c12fa9d04c74124abc3f607e0c2c66e458271d2870cb7",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10036.png"
+      }
+    ],
+    "10090": [
+      {
+        "formId": "10090",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/BEEDRILL_1.png",
+        "sourceSha256": "39917637053ed15611b1d9567d2d05c3555840e93ac7114201e80f2cee901226",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10090.png"
+      },
+      {
+        "formId": "10090",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/BEEDRILL_1.png",
+        "sourceSha256": "a78ebb4de06dd0436f1680238b5562fb5448c14f938a9c01f50a2049aa7ab7b7",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10090.png"
+      }
+    ],
+    "10073": [
+      {
+        "formId": "10073",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/PIDGEOTTO_1.png",
+        "sourceSha256": "09ebe6a291d10fdf0de2b7dac65cf445319da7743b26fba59b0bdd46c4b8f698",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 48,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10073.png"
+      },
+      {
+        "formId": "10073",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/PIDGEOT_1.png",
+        "sourceSha256": "dafaa0f3d54eb2ac2dae0dceb95819f048859f3493f6e0bc5267a5c456675ca1",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 48,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10073.png"
+      }
+    ],
+    "10040": [
+      {
+        "formId": "10040",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/PINSIR_1.png",
+        "sourceSha256": "e15c345508f452581b286324875a06592920b547811c114854b8ffbd74ea56a5",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10040.png"
+      },
+      {
+        "formId": "10040",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/PINSIR_1.png",
+        "sourceSha256": "9d8020ccd573435b1945ca259888024eb7d04f3d01a8b0ef99c9c91a0e884f03",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10040.png"
+      }
+    ],
+    "10041": [
+      {
+        "formId": "10041",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/GYARADOS_1.png",
+        "sourceSha256": "cf4e6a19ec76996dd935102c2b8cd1b208b2e3d5dc3a0022057797c33c32cdb4",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 159,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10041.png"
+      },
+      {
+        "formId": "10041",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/GYARADOS_1.png",
+        "sourceSha256": "589c4b21d250e2c8fa5e3d525d6f4cfb6dbb0d2d6b1f2e654255c2728c5ac0e7",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 122,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10041.png"
+      }
+    ],
+    "10043": [
+      {
+        "formId": "10043",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/MEWTWO_1.png",
+        "sourceSha256": "a2dec4a3ac17aaaf22ca1868c4661a575edcf03e50e27a428e2f4c0a94bf04c7",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10043.png"
+      },
+      {
+        "formId": "10043",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/MEWTWO_1.png",
+        "sourceSha256": "45e4c4bc4ad83eabf7f45f7671f29f04db0fd61f3d8ca54dc75184f815e97191",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10043.png"
+      }
+    ],
+    "10045": [
+      {
+        "formId": "10045",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/AMPHAROS_1.png",
+        "sourceSha256": "4318fb6cbe8df6c7036b1749b576022b2af6f3cd056f0c5d7b9680d3c48e5130",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10045.png"
+      },
+      {
+        "formId": "10045",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/AMPHAROS_1.png",
+        "sourceSha256": "6600cf4104de7fa8fef5e933644f10ed1070d62cccd2b7c4815b6ef83b2b4dd8",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10045.png"
+      }
+    ],
+    "10046": [
+      {
+        "formId": "10046",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/SCIZOR_1.png",
+        "sourceSha256": "ed230edee85a12ae058e124222bc1422bdf60b35f44ed082b67eb64fc2c5ddf2",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10046.png"
+      },
+      {
+        "formId": "10046",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/SCIZOR_1.png",
+        "sourceSha256": "6ac0a78f9b6129bbbd53fc40834e54b5d1d6e059465be8bff7b3e130d070132f",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10046.png"
+      }
+    ],
+    "10047": [
+      {
+        "formId": "10047",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/HERACROSS_1.png",
+        "sourceSha256": "5281af368c00fa1b0dfefcee3daa90d7d890a2872d719a69d51d161ec732debd",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10047.png"
+      },
+      {
+        "formId": "10047",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/HERACROSS_1.png",
+        "sourceSha256": "f8e87f85fdaf00414a713f25d507dcb72f899a9e2fb5c5c3742ea1377efdd6a8",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10047.png"
+      }
+    ],
+    "10049": [
+      {
+        "formId": "10049",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/TYRANITAR_1.png",
+        "sourceSha256": "fa87012f48ea00e49a4412c3f98c760a00e424006e03c904dc03585401215cb6",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10049.png"
+      },
+      {
+        "formId": "10049",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/TYRANITAR_1.png",
+        "sourceSha256": "5b5389bd68123f47773f63eec1237c9e42f9c70da8f3a42aa4ab80b21559698b",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10049.png"
+      }
+    ],
+    "10050": [
+      {
+        "formId": "10050",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/BLAZIKEN_1.png",
+        "sourceSha256": "6df5fca722c0541e966a3ab59d1c2c42d0962e607a0506aa4fb1d9ce72276091",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10050.png"
+      },
+      {
+        "formId": "10050",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/BLAZIKEN_1.png",
+        "sourceSha256": "d100a4356f4dcdc493860f606e129567688045e1f78d0856e5c9f131fffe06a7",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10050.png"
+      }
+    ],
+    "10064": [
+      {
+        "formId": "10064",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/SWAMPERT_1.png",
+        "sourceSha256": "b56783ca947b13040f4c1453bedfaa77d6db606aa39bb87b0e7fa76ffd333a94",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10064.png"
+      },
+      {
+        "formId": "10064",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/SWAMPERT_1.png",
+        "sourceSha256": "c590d1aaae6c1a8a84333469336fbdebf7d5645710cff15941ca4d4c42d4ed80",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10064.png"
+      }
+    ],
+    "10053": [
+      {
+        "formId": "10053",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/AGGRON_1.png",
+        "sourceSha256": "483e9fb7bf5f0324668d541a3e7fe080d56812fc343650b86f5ac860b85f3f22",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10053.png"
+      },
+      {
+        "formId": "10053",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/AGGRON_1.png",
+        "sourceSha256": "ffc3828e26b53ef5a939bb067da938cf14695814fa748cf1dcfe0e97f9266817",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10053.png"
+      }
+    ],
+    "10054": [
+      {
+        "formId": "10054",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/MEDICHAM_1.png",
+        "sourceSha256": "7593dad02ab00229b570a0e511c59855bf0054182402373c797efe4d5fd19fc3",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 20,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10054.png"
+      },
+      {
+        "formId": "10054",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/MEDICHAM_1.png",
+        "sourceSha256": "6f4cd27379effca6adf7a9542799529228a985b781621a1d49973641a6f04dba",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10054.png"
+      }
+    ],
+    "10089": [
+      {
+        "formId": "10089",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/SALAMENCE_1.png",
+        "sourceSha256": "680651f0b6305ceed43ae287b57cc92fb6f9381ca06ce5542884826aa70fc6eb",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10089.png"
+      },
+      {
+        "formId": "10089",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/SALAMENCE_1.png",
+        "sourceSha256": "ba1fc0b636c61016f9c944c875bed418fd02cc83e413d2d321098c6db992780f",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10089.png"
+      }
+    ],
+    "10076": [
+      {
+        "formId": "10076",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/METAGROSS_1.png",
+        "sourceSha256": "1ce676ab572f5740b504ff19c631d2b7e56f7ebc55c8b383a1ddd4dd2382d916",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10076.png"
+      },
+      {
+        "formId": "10076",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/METAGROSS_1.png",
+        "sourceSha256": "b38b8ec9d3f512ac7f64acca6ea83911bfeafc99ba00599e3dbc26d49831a24d",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10076.png"
+      }
+    ],
+    "10058": [
+      {
+        "formId": "10058",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/GARCHOMP_1.png",
+        "sourceSha256": "50f71640cd6dd4411ea0b024d002ea083999fb187865d8f691b635768ad2e107",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 60,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10058.png"
+      },
+      {
+        "formId": "10058",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/GARCHOMP_1.png",
+        "sourceSha256": "0e709a49357a68160137fb3d7d1e3021de92eab2f0b950266da73b49b50687c3",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          2,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 60,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10058.png"
+      }
+    ],
+    "10060": [
+      {
+        "formId": "10060",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/ABOMASNOW_1.png",
+        "sourceSha256": "5cb22c106d6a998449c73e66a62ec0f09ca891ede1d0e0a6d9a0411e6381bc0a",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 24,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10060.png"
+      },
+      {
+        "formId": "10060",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/ABOMASNOW_1.png",
+        "sourceSha256": "e50f20703ab84b737b85c2bbd2414d990b5c6e92e6e0902b26cad20d7fdcafbc",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 32,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10060.png"
+      }
+    ],
+    "10069": [
+      {
+        "formId": "10069",
+        "palette": "normal",
+        "source": "MEGA sprites/OW Mega Sprites/AUDINO_1.png",
+        "sourceSha256": "83135afb858da79392dd40854e417007c06e953e76fa1fabd97ffecae5a44e98",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10069.png"
+      },
+      {
+        "formId": "10069",
+        "palette": "shiny",
+        "source": "MEGA sprites/OW Mega Sprites/Shiny Megas 256x/AUDINO_1.png",
+        "sourceSha256": "1a9b06299e5c9e8835b4dd018f28981676702eee9eb658f4dec841f7d46b6203",
+        "artists": [
+          "Will\u00f8w",
+          "Kidkatt",
+          "Larryturbo",
+          "Princess-Phoenix"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10069.png"
+      }
+    ],
+    "10304": [
+      {
+        "formId": "10304",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/RAICHU_3.png",
+        "sourceSha256": "46b233084ca105bce2475b0cdbade148a82427d2eae82c3e8afe213271ac385d",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10304.png"
+      }
+    ],
+    "10305": [
+      {
+        "formId": "10305",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/RAICHU_4.png",
+        "sourceSha256": "b55e7986b0d59583ac5d818a05143f99b35d07c17c4fa2c2ad603d65728948e3",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10305.png"
+      }
+    ],
+    "10278": [
+      {
+        "formId": "10278",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/CLEFABLE_1.png",
+        "sourceSha256": "97f181a8af2c8f450212aa4e098ea0c2e97e434a8a36e793b51c430fe968fb3f",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10278.png"
+      }
+    ],
+    "10279": [
+      {
+        "formId": "10279",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/VICTREEBEL_1.png",
+        "sourceSha256": "875555bfad06b71677554170baf66121ee0f6dfc618ac4f6997e77e44015dd34",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10279.png"
+      }
+    ],
+    "10280": [
+      {
+        "formId": "10280",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/STARMIE_1.png",
+        "sourceSha256": "157a832c768e16a2e0d5f5e89a73db689fcba682cace8126c48a52e5e9869e2c",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10280.png"
+      }
+    ],
+    "10281": [
+      {
+        "formId": "10281",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/DRAGONITE_1.png",
+        "sourceSha256": "29f8749ffc9dc290f4cc133df32ec5ab5c1d5398fc65f108f7727c0539da7f7a",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10281.png"
+      }
+    ],
+    "10283": [
+      {
+        "formId": "10283",
+        "palette": "normal",
+        "source": "ZA Megas/FERALIGATR_1.png",
+        "sourceSha256": "242c8748e2a02ba0a964c47bfbd69c0594eabe86a7a0ba41919c2d3bb5e767af",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10283.png"
+      }
+    ],
+    "10306": [
+      {
+        "formId": "10306",
+        "palette": "normal",
+        "source": "ZA Megas/CHINGLING_1.png",
+        "sourceSha256": "1668a6060a02d543c7b0a37db321709ff5b09bfc245536c83bc6e012a172b4c4",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          76,
+          90
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 90,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10306.png"
+      }
+    ],
+    "10309": [
+      {
+        "formId": "10309",
+        "palette": "normal",
+        "source": "ZA Megas/GARCHOMP_1.png",
+        "sourceSha256": "b60c4fcd61cba8d2de769e1a850abaef69ec5f560cc01b586ea9c98ac497f29e",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10309.png"
+      }
+    ],
+    "10310": [
+      {
+        "formId": "10310",
+        "palette": "normal",
+        "source": "ZA Megas/LUCARIO_2.png",
+        "sourceSha256": "ca82ecc30b4af37da11057f6f757f095b6a509ec7d6c21f82638ac566332842d",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10310.png"
+      },
+      {
+        "formId": "10310",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/LUCARIO_2.png",
+        "sourceSha256": "5b84e7c8721ab3e589433fb7491e268cfaad37bffd510414d442ac19c94764c6",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10310.png"
+      }
+    ],
+    "10311": [
+      {
+        "formId": "10311",
+        "palette": "normal",
+        "source": "ZA Megas/HEATRAN_1.png",
+        "sourceSha256": "c480d8c72437e9a310a11764def59fb44cb995c2b502afacf003f3d0b763e1fc",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          128,
+          128
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 24,
+        "frameSize": 128,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10311.png"
+      }
+    ],
+    "10297": [
+      {
+        "formId": "10297",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/MALAMAR_1.png",
+        "sourceSha256": "a238ece86f1b981d70d69caed56aa8848a78299a7c89735b48b9f7367824de09",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10297.png"
+      }
+    ],
+    "10300": [
+      {
+        "formId": "10300",
+        "palette": "shiny",
+        "source": "ZA Megas/Shiny/HAWLUCHA_1.png",
+        "sourceSha256": "6f439a34b4bdc7637450631c9b6f7d37c753aba1ba2c52b49e212947866ad250",
+        "artists": [
+          "Will\u00f8w",
+          "DarkusShadow",
+          "BlueBirdDxD"
+        ],
+        "sourceFrameSize": [
+          64,
+          64
+        ],
+        "sourceRows": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "transparentPadding": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "removedIsolatedEdgePixels": 0,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10300.png"
+      }
+    ]
+  }
+}

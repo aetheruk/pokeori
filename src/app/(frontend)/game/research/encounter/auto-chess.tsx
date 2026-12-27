@@ -16,7 +16,8 @@ import {
 import type { GameItem } from '@/data/games'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import {
-  CHESS_MAX_ACTIONS,
+  chessActionLimit,
+  chessRoundLimit,
   replayChess,
   type ChessRound,
   type ChessProof,
@@ -37,7 +38,7 @@ export function AutoChessGame({
   actions?: Actions
 }) {
   const router = useRouter()
-  const { user, refreshUser } = useUser()
+  const { user, refreshUser, gameData } = useUser()
   const start = actions?.start ?? startGame
   const finish = actions?.complete ?? completeGame
   const storageKey = `auto-chess:${user?.id ?? 'guest'}:${encounter.id}`
@@ -52,6 +53,12 @@ export function AutoChessGame({
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<GenericResult | null>(null)
+  const [localBest, setLocalBest] = useState(0)
+  const best = Math.max(
+    localBest,
+    gameData?.gameResults?.find((g) => g.gameId === encounter.id)?.highScore ??
+      0,
+  )
 
   const save = useCallback(() => {
     try {
@@ -77,13 +84,13 @@ export function AutoChessGame({
         if (
           !response.success ||
           round?.kind !== 'auto-chess' ||
-          round.version !== 1 ||
+          (round.version !== 1 && round.version !== 2) ||
           typeof response.startTime !== 'number'
         )
           throw new Error(response.error || 'Could not start Auto Chess.')
         let proof: ChessProof = {
           kind: 'auto-chess',
-          version: 1,
+          version: round.version,
           startTime: response.startTime,
           actions: [],
         }
@@ -122,7 +129,8 @@ export function AutoChessGame({
         busyRef.current ||
         settledRef.current ||
         session.current.proof.abandoned ||
-        session.current.proof.actions.length >= CHESS_MAX_ACTIONS
+        session.current.proof.actions.length >=
+          chessActionLimit(session.current.round)
       )
         return false
       session.current.proof.actions.push(action)
@@ -160,9 +168,14 @@ export function AutoChessGame({
         throw new Error(response.error || 'Could not save the match.')
       settledRef.current = true
       invalidates.current = response.invalidates
+      const record = replay.run.wins > best
+      setLocalBest((prior) => Math.max(prior, replay.run.wins))
       setResult({
         success: won && response.activitySuccess !== false,
-        message: `${replay.run.wins}/8 rounds won`,
+        message:
+          replay.run.ruleset === 'endless'
+            ? `${record ? 'New personal best! · ' : ''}${replay.run.wins} rounds won · Round ${replay.run.round}`
+            : `${replay.run.wins}/${chessRoundLimit(replay.run)} rounds won`,
         rewards: response.summary,
         expeditionProgress: response.expeditionProgress,
       })
@@ -175,7 +188,7 @@ export function AutoChessGame({
       busyRef.current = false
       setBusy(false)
     }
-  }, [encounter.id, finish, storageKey])
+  }, [encounter.id, finish, storageKey, best])
   const terminal = useCallback(() => {
     void settle()
   }, [settle])
@@ -203,6 +216,7 @@ export function AutoChessGame({
           onAction={record}
           onTerminal={terminal}
           onAbandon={abandon}
+          best={best}
         />
       )}
       {result && (

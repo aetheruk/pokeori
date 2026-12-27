@@ -1,7 +1,10 @@
-import { gen1Data } from '@/data/pokemon'
+import { allPokemon } from '@/data/pokemon'
 import type { PokemonForm } from '@/data/pokemon/types'
+import { GENERATED_CHESS_FAMILIES, type ChessRosterConfig } from './catalogue'
+export * from './catalogue'
 
 export type ChessRole = 'guard' | 'striker' | 'caster'
+export type ChessRuleset = 'classic' | 'academy' | 'endless'
 
 export interface ChessFamily {
   id: string
@@ -30,8 +33,42 @@ export const CHESS_FAMILIES: ChessFamily[] = [
   { id: 'magnemite', forms: ['81', '82'], role: 'caster', cost: 2 },
 ]
 
-const formMap = new Map(gen1Data.flatMap((species) => species.forms.map((form) => [form.id, form] as const)))
-export const CHESS_FAMILY_MAP = new Map(CHESS_FAMILIES.map((family) => [family.id, family]))
+// Keep the original catalogue and its order frozen for classic sessions.
+export const ACADEMY_FAMILIES: ChessFamily[] = [
+  ...CHESS_FAMILIES,
+  { id: 'weedle', forms: ['13','14','15'], role: 'striker', cost: 1 },
+  { id: 'rattata', forms: ['19','20'], role: 'striker', cost: 1 },
+  { id: 'sandshrew', forms: ['27','28'], role: 'guard', cost: 1 },
+  { id: 'clefairy', forms: ['35','36'], role: 'caster', cost: 2 },
+  { id: 'zubat', forms: ['41','42','169'], role: 'striker', cost: 1 },
+  { id: 'paras', forms: ['46','47'], role: 'caster', cost: 1 },
+  { id: 'bellsprout', forms: ['69','70','71'], role: 'caster', cost: 1 },
+  { id: 'ponyta', forms: ['77','78'], role: 'striker', cost: 2 },
+  { id: 'slowpoke', forms: ['79','80'], role: 'guard', cost: 2 },
+  { id: 'shellder', forms: ['90','91'], role: 'guard', cost: 2 },
+  { id: 'onix', forms: ['95','208'], role: 'guard', cost: 3 },
+  { id: 'voltorb', forms: ['100','101'], role: 'caster', cost: 2 },
+  { id: 'rhyhorn', forms: ['111','112'], role: 'guard', cost: 3 },
+  { id: 'chansey', forms: ['113','242'], role: 'caster', cost: 3 },
+  { id: 'scyther', forms: ['123','212'], role: 'striker', cost: 4 },
+  { id: 'lapras', forms: ['131'], role: 'guard', cost: 4 },
+  { id: 'snorlax', forms: ['143'], role: 'guard', cost: 4 },
+  { id: 'dratini', forms: ['147','148','149'], role: 'striker', cost: 4 },
+  { id: 'chikorita', forms: ['152','153','154'], role: 'guard', cost: 2 },
+  { id: 'cyndaquil', forms: ['155','156','157'], role: 'caster', cost: 2 },
+  { id: 'totodile', forms: ['158','159','160'], role: 'striker', cost: 2 },
+  { id: 'mareep', forms: ['179','180','181'], role: 'caster', cost: 2 },
+  { id: 'marill', forms: ['183','184'], role: 'guard', cost: 2 },
+  { id: 'hoppip', forms: ['187','188','189'], role: 'caster', cost: 1 },
+  { id: 'wooper', forms: ['194','195'], role: 'guard', cost: 1 },
+  { id: 'murkrow', forms: ['198'], role: 'striker', cost: 2 },
+  { id: 'sneasel', forms: ['215'], role: 'striker', cost: 3 },
+  { id: 'houndour', forms: ['228','229'], role: 'caster', cost: 3 },
+  { id: 'larvitar', forms: ['246','247','248'], role: 'guard', cost: 4 },
+]
+
+const formMap = new Map(allPokemon.flatMap((species) => species.forms.map((form) => [form.id, form] as const)))
+export const CHESS_FAMILY_MAP = new Map([...ACADEMY_FAMILIES, ...GENERATED_CHESS_FAMILIES].map((family) => [family.id, family]))
 
 export function chessForm(familyId: string, rank: number): PokemonForm {
   const family = CHESS_FAMILY_MAP.get(familyId)
@@ -55,6 +92,29 @@ export interface ChessEnemy {
   row: number
 }
 
+/** Signature attacks use the best native attacking type for regular hits,
+ * but a Pokémon's primary type determines its predictable special power. */
+export const CHESS_POWERS: Record<string, { name: string; effect: string; synergy: string }> = {
+  normal: { name: 'Quick Attack', effect: 'Strike twice', synergy: 'Extra strikes' },
+  fire: { name: 'Flame Burst', effect: 'Burn the target', synergy: 'Longer burns' },
+  water: { name: 'Surf', effect: 'Splash nearby foes', synergy: 'Stronger splash' },
+  electric: { name: 'Discharge', effect: 'Chain to another enemy', synergy: 'More chain damage' },
+  grass: { name: 'Giga Drain', effect: 'Heal the weakest ally', synergy: 'Stronger healing' },
+  ice: { name: 'Ice Beam', effect: 'Delay enemy attacks', synergy: 'Longer freeze' },
+  fighting: { name: 'Brick Break', effect: 'Break shields and armour', synergy: 'More armour piercing' },
+  poison: { name: 'Venoshock', effect: 'Poison the target', synergy: 'Longer poison' },
+  ground: { name: 'Earthquake', effect: 'Damage adjacent enemies', synergy: 'Stronger shockwave' },
+  flying: { name: 'Gust', effect: 'Quicken the next attack', synergy: 'Extra damage and speed' },
+  psychic: { name: 'Psyshock', effect: 'Pierce armour', synergy: 'More psychic damage' },
+  bug: { name: 'Fury Cutter', effect: 'Successive attacks grow stronger', synergy: 'Stronger combo' },
+  rock: { name: 'Rock Slide', effect: 'Shield self and stagger target', synergy: 'Stronger shields' },
+  ghost: { name: 'Shadow Ball', effect: 'Extra damage to weakened enemies', synergy: 'Stronger finishing blow' },
+  dragon: { name: 'Dragon Pulse', effect: 'Heavy energy burst', synergy: 'Stronger burst' },
+  dark: { name: 'Night Slash', effect: 'Extra damage to weakened enemies', synergy: 'Stronger finishing blow' },
+  steel: { name: 'Iron Defense', effect: 'Shield the weakest ally', synergy: 'Stronger shields' },
+  fairy: { name: 'Life Dew', effect: 'Heal multiple allies', synergy: 'Stronger healing' },
+}
+
 export const CHESS_WAVES: ChessEnemy[][] = [
   [{ family: 'oddish', rank: 1, col: 1, row: 2 }, { family: 'pidgey', rank: 1, col: 4, row: 1 }],
   [{ family: 'squirtle', rank: 1, col: 2, row: 2 }, { family: 'pikachu', rank: 1, col: 4, row: 0 }, { family: 'caterpie', rank: 1, col: 0, row: 1 }],
@@ -71,8 +131,21 @@ import type { BaseGameConfig } from '../shared'
 /** Versioned ruleset: the classic catalogue and eight fixed waves are immutable
  * for v1 transcripts. A future ruleset can add authored boards and waves. */
 export interface AutoChessSettings {
-  ruleset: 'classic'
+  ruleset: ChessRuleset
   tutorial: boolean
+  /** Academy tournaments can specify a shorter or longer run. Endless
+   * uses an escalating survival ladder with a 100-round safety ceiling. */
+  rounds?: number
+  startingCoins?: number
+  startingLives?: number
+  initialCapacity?: number
+  maxCapacity?: number
+  /** Multiplier for the authored enemy curve, not the player's statistics. */
+  difficulty?: number
+  /** Fixed paths/form IDs or a seeded random, diverse catalogue roster. */
+  roster?: ChessRosterConfig
+  /** Legacy sessions merge copies; item progression levels 1–5 and evolves separately. */
+  progression?: 'merge' | 'items'
 }
 export interface AutoChessGameConfig extends BaseGameConfig {
   gameType: 'auto-chess'
@@ -82,10 +155,19 @@ export const AUTO_CHESS_TEST_ID = 'auto-chess-practice'
 export const autoChessGames: AutoChessGameConfig[] = [{
   id: AUTO_CHESS_TEST_ID, gameType: 'auto-chess',
   name: 'Pokémon Auto Chess',
-  description: 'Recruit Pokémon, evolve three matching recruits and position your team. Battles play automatically. Survive eight rounds using type synergies and clever formations. This practice challenge uses temporary coins and Pokémon only.',
+  description: 'Recruit Pokémon, evolve matching recruits and discover powerful type combinations. Survive eight increasingly tactical rounds. Recruits and coins are temporary.',
   category: 'Kanto', subCategory: 'Test',
   icon: { type: 'pokemon', id: '65' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'classic', tutorial: true } },
+  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'all'}, progression:'items' } },
+}, {
+  id: 'auto-chess-endless-practice', gameType: 'auto-chess',
+  name: 'Pokémon Auto Chess (Endless)',
+  description: 'Build your dream team as opponents become more powerful with every round. Keep going until your lives run out. Recruits and coins are temporary.',
+  category: 'Kanto', subCategory: 'Test',
+  icon: { type: 'pokemon', id: '149' },
+  background: '/backgrounds/forest.avif',
+  requirements: [], rewards: [], isEligibleForReplay: true,
+  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'all'}, progression:'items' } },
 }]
