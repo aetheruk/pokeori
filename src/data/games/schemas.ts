@@ -1748,6 +1748,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     .strict()
     .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
   'brick-breaker': brickBreakerSettingsSchema,
+  'auto-chess': z.object({autoChess:z.object({ruleset:z.literal('classic'),tutorial:z.boolean()}).strict()}).strict(),
   'ring-battle': z.object({
     timeLimit:z.number().int().min(10).max(300),
     ringBattle:z.object({

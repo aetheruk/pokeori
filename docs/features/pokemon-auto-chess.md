@@ -1,6 +1,6 @@
-# Pokémon Auto Chess proof of concept
+# Pokémon Auto Chess
 
-**Development-only prototype**. The isolated `/ui-test/auto-chess` route requires the existing `POKEORI_UI_TEST=1` flag and is unavailable in production. It does not register an Explore encounter, grant rewards, consume actual items/Pokémon, or write any player state. The core engine is pure and can be reused by a future authenticated encounter, but client-only results must never award game-economy rewards.
+**Live practice encounter (0.69.219).** Find Pokémon Auto Chess in Explore → Kanto → Test. It is free to launch and replay, uses temporary recruits and coins, and pays no rewards or skill XP. It does not require space in the Box. First entry uses the teaching shop and fixed seed; Play Again starts a fresh seeded shop. The original development-only route remains available for isolated UI checks.
 
 ## Play loop
 
@@ -11,13 +11,15 @@
 - Press Battle. Combat resolves automatically with 230 ms deterministic simulation ticks, movement through unoccupied cells, speed-based attack cooldowns, actual Pokémon type advantages (clamped to 0.35–2× for the prototype), melee guard/striker or ranged caster roles, dual-type best attack, and visible attack trails and damage. Damage applies simultaneously each tick. All opponents defeated is a win; all teammates defeated or the tick limit is a loss.
 - Win earns two bonus coins; each round grants five coins, plus savings interest of one per five unspent coins capped at two. Losing costs one life. Teams recover to their full health each round. Fight through eight authored escalating CPU rounds or until all lives are exhausted. Replay randomises the starting shop.
 
-## Future production work
+## Runtime and verification
 
-Introduce a data-backed encounter schema for authored waves, map/terrain, offer pools, prices, starting life/coin/slot rules, difficulty and reward thresholds. Server-generated seed and authenticated entry snapshot must freeze the configuration. Verify a bounded sequence of recruitment, sale, reroll, placement and round-start actions by replaying the deterministic engine server-side. Add session recovery, normal results/reward flow, a rewardless test encounter and mobile balance/playability testing. Expand synergy effects and roles only after evaluating the prototype's basic play loop.
+The authenticated game session stores the versioned classic ruleset, a server-owned seed and entry timestamp in the normal game activity state. The client records up to 1,024 valid decisions (recruit, reroll, expand, place, sell, battle and next round); the complete server replay derives all coins, evolution, positioning, HP, wins and losses. Only a terminal result or explicit abandonment can settle. No client score is accepted. The same transcript supports sessionStorage reload recovery, including a battle already launched; a 2-hour session lifetime allows paused play. Completion uses the existing idempotent activity settlement and standard result overlay. Test completions do not award skill XP, ability bonuses or daily progress. Both rewards and requirements are empty. The help modal has a Leave run action.
+
+The classic v1 catalogue and eight waves are fixed for transcript compatibility. Future rulesets can add authored waves, offer pools, costs, board dimensions, difficulty and reward thresholds without changing already-started classic runs. Expand synergy effects and roles after evaluating the practice encounter.
 
 ## Tests
 
-`bun test tests/auto-chess.test.ts` verifies shop/evolution, placement/bench/capacity boundaries, type bonuses and bounded deterministic full-wave simulation. `e2e/auto-chess.pw.ts` drives mobile recruitment, evolution, movement, two rounds, and a Fire synergy.
+`bun test tests/auto-chess.test.ts` verifies shop/evolution, placement/bench/capacity boundaries, type bonuses and bounded deterministic full-wave simulation. `e2e/auto-chess.pw.ts` drives mobile recruitment, evolution, movement, two rounds, and a Fire synergy. A recorded legal 98-action transcript wins all eight rounds without losing a life. The production fixture in `e2e/auto-chess-live.pw.ts` tests preparation reload, battle-result reload, verified abandonment and replay.
 
 ## Mobile presentation
 

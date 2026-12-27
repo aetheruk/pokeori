@@ -209,7 +209,7 @@ export default async function GamePage({
     checkUserAuth(),
   ])
   if (!authUser) redirect('/auth')
-  if ((gameType === 'tower-defence'||gameType==='ring-battle') && state && state.expiry <= Date.now()) state = null
+  if ((gameType === 'tower-defence'||gameType==='ring-battle'||gameType==='auto-chess') && state && state.expiry <= Date.now()) state = null
   if (!state && gameType === 'tower-defence' && await recoverDefenceEntry()) state = await getGameState()
   if (!state && gameType === 'ring-battle' && await recoverRingEntry()) state = await getGameState()
   if (!state) redirect('/game/explore')

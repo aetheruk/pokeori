@@ -134,3 +134,169 @@ describe('Auto Chess proof of concept', () => {
     }
   })
 })
+
+import { autoChessGames, AUTO_CHESS_TEST_ID } from '@/data/games/auto-chess'
+import { getGameById } from '@/data/games'
+import { getGameActivityRouteForId } from '@/utilities/games/activity-domain'
+import { validateGameItem } from '@/data/games/schemas'
+import { getRequiredResearchWins } from '@/utilities/research/required-wins'
+import {
+  createChessRound,
+  replayChess,
+  getVerifiedChessResult,
+  CHESS_MAX_ACTIONS,
+  type ChessAction,
+  type ChessProof,
+} from '@/utilities/research/auto-chess'
+
+describe('Live Auto Chess test encounter', () => {
+  const started = 12345
+  const round = createChessRound(42, true)
+  const prefix: ChessAction[] = [
+    { kind: 'recruit', index: 0 },
+    { kind: 'place', id: 'p0', position: { col: 2, row: 3 } },
+    { kind: 'recruit', index: 3 },
+    { kind: 'recruit', index: 1 },
+    { kind: 'reroll' },
+    { kind: 'recruit', index: 1 },
+    { kind: 'place', id: 'p2', position: { col: 3, row: 3 } },
+  ]
+  const proof = (actions: ChessAction[], abandoned?: true): ChessProof => ({
+    kind: 'auto-chess',
+    version: 1,
+    startTime: started,
+    actions,
+    ...(abandoned ? { abandoned: true as const } : {}),
+  })
+  test('catalogue, route and reward-free Test settings', () => {
+    const game = getGameById(AUTO_CHESS_TEST_ID)!
+    expect(game).toEqual(autoChessGames[0]!)
+    expect(game.subCategory).toBe('Test')
+    expect(game.rewards).toEqual([])
+    expect(game.requirements).toEqual([])
+    expect(game.isEligibleForReplay).toBe(true)
+    expect(validateGameItem(game).success).toBe(true)
+    expect(getRequiredResearchWins(game)).toBe(1)
+    expect(getGameActivityRouteForId(game.id)).toBe('/game/games/auto-chess')
+  })
+  test('reconstructs exact preparation and battle on resume, no client outcome accepted', () => {
+    const restored = replayChess(round, started, proof(prefix))!
+    expect(restored.run.pieces.find((p) => p.id === 'p0')?.rank).toBe(2)
+    expect(restored.run.coins).toBe(1)
+    const live = startChess(restored.run)!
+    let combat = live.combat
+    while (!combat.result) combat = tickChess(combat)
+    const replayed = replayChess(
+      round,
+      started,
+      proof([...prefix, { kind: 'battle' }]),
+    )!
+    expect(replayed.combat).toEqual(combat)
+    expect(replayed.run).toEqual(finishChess(live.run, combat.result))
+    expect(
+      getVerifiedChessResult(
+        round,
+        started,
+        proof([...prefix, { kind: 'battle' }]),
+        true,
+      ),
+    ).toBeNull()
+    expect(
+      getVerifiedChessResult(
+        round,
+        started,
+        proof([...prefix, { kind: 'battle' }]),
+        false,
+      ),
+    ).toBeNull()
+    expect(
+      getVerifiedChessResult(round, started, proof(prefix, true), false)
+        ?.status,
+    ).toBe('lost')
+    expect(
+      getVerifiedChessResult(round, started, proof(prefix, true), true),
+    ).toBeNull()
+    expect(replayChess(round, started + 1, proof(prefix))).toBeNull()
+  })
+  test('rejects forged or out-of-order actions and oversized transcripts', () => {
+    for (const bad of [
+      { kind: 'battle' },
+      { kind: 'next' },
+      { kind: 'sell', id: 'p999' },
+      { kind: 'recruit', index: 99 },
+      { kind: 'recruit', index: 1.5 },
+      { kind: 'place', id: 'p0', position: { col: 99, row: 3 } },
+      { kind: 'place', id: 'p0', position: { col: 0, row: 0 } },
+      { kind: 'place', id: 'p0', position: undefined },
+      { kind: 'unknown' },
+      { kind: 'recruit', index: '0' },
+    ]) {
+      expect(
+        replayChess(round, started, proof([bad as ChessAction])),
+      ).toBeNull()
+    }
+    expect(
+      replayChess(
+        round,
+        started,
+        proof(
+          Array.from({ length: CHESS_MAX_ACTIONS + 1 }, () => ({
+            kind: 'reroll',
+          })),
+        ),
+      ),
+    ).toBeNull()
+    expect(
+      replayChess(round, started, { ...proof(prefix), version: 2 }),
+    ).toBeNull()
+    expect(
+      replayChess(round, started, { ...proof(prefix), abandoned: false }),
+    ).toBeNull()
+  })
+  test('complete loss is verified but cannot become a victory or continue', () => {
+    let actions: ChessAction[] = [
+      { kind: 'recruit', index: 1 },
+      { kind: 'place', id: 'p0', position: { col: 2, row: 5 } },
+    ]
+    let restored = replayChess(round, started, proof(actions))!
+    while (restored.run.phase !== 'complete') {
+      actions = [
+        ...actions,
+        { kind: restored.run.phase === 'prepare' ? 'battle' : 'next' },
+      ]
+      restored = replayChess(round, started, proof(actions))!
+    }
+    expect(restored.run.lives).toBe(0)
+    expect(
+      getVerifiedChessResult(round, started, proof(actions), false)?.status,
+    ).toBe('lost')
+    expect(
+      getVerifiedChessResult(round, started, proof(actions), true),
+    ).toBeNull()
+    expect(
+      replayChess(round, started, proof([...actions, { kind: 'next' }])),
+    ).toBeNull()
+  })
+})
+
+import winningActions from './fixtures/auto-chess-winning-actions.json'
+test('the first practice seed has a legal perfect eight-round victory', () => {
+  const round = createChessRound(42, true),
+    startTime = 5678
+  const proof: ChessProof = {
+    kind: 'auto-chess',
+    version: 1,
+    startTime,
+    actions: winningActions as ChessAction[],
+  }
+  const replay = replayChess(round, startTime, proof)!
+  expect(replay.run.phase).toBe('complete')
+  expect(replay.run.wins).toBe(8)
+  expect(replay.run.lives).toBe(3)
+  expect(getVerifiedChessResult(round, startTime, proof, true)).toEqual({
+    status: 'won',
+    score: 8,
+    round: 8,
+  })
+  expect(getVerifiedChessResult(round, startTime, proof, false)).toBeNull()
+})

@@ -483,3 +483,150 @@ export function nextChessRound(run: ChessRun): ChessRun {
     lastEvolution: null,
   }
 }
+
+/** An entry seed and a bounded sequence of player decisions are sufficient to
+ * reconstruct the full match; client HP, coins, win flags and damage are never
+ * authoritative. The ruleset is versioned rather than time-dependent. */
+export interface ChessRound {
+  kind: 'auto-chess'
+  version: 1
+  seed: number
+  tutorial: boolean
+}
+export type ChessAction =
+  | { kind: 'recruit'; index: number }
+  | { kind: 'reroll' | 'expand' | 'battle' | 'next' }
+  | { kind: 'place'; id: string; position: ChessPosition | null }
+  | { kind: 'sell'; id: string }
+export interface ChessProof {
+  kind: 'auto-chess'
+  version: 1
+  startTime: number
+  actions: ChessAction[]
+  abandoned?: true
+}
+export const CHESS_MAX_ACTIONS = 1024
+export function createChessRound(seed: number, tutorial: boolean): ChessRound {
+  return {
+    kind: 'auto-chess',
+    version: 1,
+    seed: tutorial ? 41923 : seed >>> 0 || 1,
+    tutorial,
+  }
+}
+export function replayChess(
+  round: ChessRound,
+  startTime: number,
+  input: unknown,
+): {
+  run: ChessRun
+  combat: ChessCombat | null
+  abandoned: boolean
+  proof: ChessProof
+} | null {
+  if (
+    round?.kind !== 'auto-chess' ||
+    round.version !== 1 ||
+    !Number.isInteger(round.seed) ||
+    round.seed < 1 ||
+    round.seed > 0xffffffff ||
+    typeof round.tutorial !== 'boolean' ||
+    !input ||
+    typeof input !== 'object'
+  )
+    return null
+  const p = input as Partial<ChessProof>
+  if (
+    p.kind !== 'auto-chess' ||
+    p.version !== 1 ||
+    p.startTime !== startTime ||
+    !Array.isArray(p.actions) ||
+    p.actions.length > CHESS_MAX_ACTIONS ||
+    (p.abandoned !== undefined && p.abandoned !== true)
+  )
+    return null
+  let run = newChessRun(round.seed, round.tutorial)
+  let combat: ChessCombat | null = null
+  for (const action of p.actions) {
+    if (!action || typeof action !== 'object' || run.phase === 'complete')
+      return null
+    let next: ChessRun
+    switch (action.kind) {
+      case 'recruit':
+        if (
+          !Number.isInteger(action.index) ||
+          action.index < 0 ||
+          action.index >= R.shopSize
+        )
+          return null
+        next = recruitChess(run, action.index)
+        break
+      case 'reroll':
+        next = rerollChess(run)
+        break
+      case 'expand':
+        next = expandChess(run)
+        break
+      case 'sell':
+        if (typeof action.id !== 'string' || !/^p\d{1,4}$/.test(action.id))
+          return null
+        next = sellChess(run, action.id)
+        break
+      case 'place':
+        if (
+          typeof action.id !== 'string' ||
+          !/^p\d{1,4}$/.test(action.id) ||
+          (action.position !== null &&
+            (!action.position ||
+              typeof action.position !== 'object' ||
+              !validPlayer(action.position)))
+        )
+          return null
+        next = placeChess(run, action.id, action.position)
+        break
+      case 'battle': {
+        const started = startChess(run)
+        if (!started) return null
+        combat = started.combat
+        for (let i = 0; i < R.maxBeats && !combat.result; i++)
+          combat = tickChess(combat)
+        if (!combat.result) return null
+        next = finishChess(started.run, combat.result)
+        break
+      }
+      case 'next':
+        next = nextChessRound(run)
+        combat = null
+        break
+      default:
+        return null
+    }
+    if (next === run) return null
+    run = next
+  }
+  if (p.abandoned === true && run.phase === 'complete') return null
+  return {
+    run,
+    combat,
+    abandoned: p.abandoned === true,
+    proof: p as ChessProof,
+  }
+}
+export function getVerifiedChessResult(
+  round: ChessRound,
+  startTime: number,
+  input: unknown,
+  success: boolean,
+) {
+  const replay = replayChess(round, startTime, input)
+  if (!replay || (!replay.abandoned && replay.run.phase !== 'complete'))
+    return null
+  const won =
+    !replay.abandoned && replay.run.phase === 'complete' && replay.run.lives > 0
+  if (success !== won) return null
+  return {
+    status: won ? ('won' as const) : ('lost' as const),
+    score: replay.run.wins,
+    round: replay.run.round,
+  }
+}

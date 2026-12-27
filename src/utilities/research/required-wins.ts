@@ -22,6 +22,7 @@ export function getRequiredResearchWins(encounter: ResearchGameConfig): number {
     encounter.gameType === 'maze-chase' ||
     encounter.gameType === 'survival' ||
     encounter.gameType === 'ring-battle' ||
+    encounter.gameType === 'auto-chess' ||
     encounter.gameType === 'pinball'
   ) {
     return 1

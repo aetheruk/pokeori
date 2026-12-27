@@ -220,6 +220,7 @@ import { towerDefenceGames } from './tower-defence'
 import { mazeChaseGames } from './maze-chase'
 import { survivalGames } from './survival'
 import { ringBattleGames } from './ring-battle'
+import { autoChessGames } from './auto-chess'
 export * from './ring-battle/types'
 import { pinballGames } from './pinball'
 export * from './pinball/types'
@@ -265,6 +266,7 @@ export type GameType =
   | 'survival'
   | 'pinball'
   | 'ring-battle'
+  | 'auto-chess'
 
 export type FieldResearchGameType = Extract<GameType, 'field-observation'>
 export type MiniGameType = Exclude<GameType, FieldResearchGameType>
@@ -272,6 +274,7 @@ export type MiniGameType = Exclude<GameType, FieldResearchGameType>
 // Unified settings type that covers all game settings
 export interface GameSettings {
   scoreRewards?: import('./shared').VerifiedScoreRewards
+  autoChess?: import('./auto-chess').AutoChessSettings
   ringBattle?: import('./ring-battle/types').RingBattleSettings
   pinball?: import('./pinball/types').PinballSettings
   survival?: import('./survival/types').SurvivalSettings
@@ -555,6 +558,7 @@ export const allGames: GameItem[] = [
   ...survivalGames,
   ...pinballGames,
   ...ringBattleGames,
+  ...autoChessGames,
 ]
 
 export const fieldResearchGames = allGames.filter(

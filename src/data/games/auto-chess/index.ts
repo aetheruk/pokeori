@@ -65,3 +65,27 @@ export const CHESS_WAVES: ChessEnemy[][] = [
   [{ family: 'machop', rank: 3, col: 2, row: 2 }, { family: 'poliwag', rank: 2, col: 4, row: 2 }, { family: 'bulbasaur', rank: 2, col: 0, row: 0 }, { family: 'gastly', rank: 2, col: 5, row: 0 }, { family: 'caterpie', rank: 2, col: 1, row: 0 }],
   [{ family: 'squirtle', rank: 3, col: 2, row: 2 }, { family: 'growlithe', rank: 2, col: 4, row: 2 }, { family: 'abra', rank: 3, col: 3, row: 0 }, { family: 'pikachu', rank: 2, col: 5, row: 0 }, { family: 'oddish', rank: 2, col: 0, row: 0 }],
 ]
+
+import type { BaseGameConfig } from '../shared'
+
+/** Versioned ruleset: the classic catalogue and eight fixed waves are immutable
+ * for v1 transcripts. A future ruleset can add authored boards and waves. */
+export interface AutoChessSettings {
+  ruleset: 'classic'
+  tutorial: boolean
+}
+export interface AutoChessGameConfig extends BaseGameConfig {
+  gameType: 'auto-chess'
+  settings: { autoChess: AutoChessSettings }
+}
+export const AUTO_CHESS_TEST_ID = 'auto-chess-practice'
+export const autoChessGames: AutoChessGameConfig[] = [{
+  id: AUTO_CHESS_TEST_ID, gameType: 'auto-chess',
+  name: 'Pokémon Auto Chess',
+  description: 'Recruit Pokémon, evolve three matching recruits and position your team. Battles play automatically. Survive eight rounds using type synergies and clever formations. This practice challenge uses temporary coins and Pokémon only.',
+  category: 'Kanto', subCategory: 'Test',
+  icon: { type: 'pokemon', id: '65' },
+  background: '/backgrounds/forest.avif',
+  requirements: [], rewards: [], isEligibleForReplay: true,
+  settings: { autoChess: { ruleset: 'classic', tutorial: true } },
+}]

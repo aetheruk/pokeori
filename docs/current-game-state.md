@@ -4011,3 +4011,7 @@ The former Ring Battle prototype is now Pokémon Rumble. Kanto → Test offers f
 
 ### v0.69.218 — Collection inventory organisation
 The TCG inventory pocket is now Collections, with Binders, Booster Packs (including Rumble Packs), and Rumble figures. Empty Foil Packs remain crafting materials; their recipe moves to Artisan → Materials without a dedicated Foil Packs filter. Artisan TCG recipes now display under Collections. No item IDs, quantities, pack odds, or crafting costs change.
+
+
+### v0.69.219 — Pokémon Auto Chess practice
+Explore → Kanto → Test now offers free Pokémon Auto Chess: temporary coins and recruits, three lives, three initial deployment slots (upgradable to five), 16 evolution families, eight escalating CPU rounds, three-copy evolution, shared-type synergy and deterministic automatic battle. The mobile board, bench and shop use the revised sprite-led spacing. Entry is free, no Box Pokémon or items are consumed, no rewards or XP are paid, and daily progress is excluded. Verified decision transcripts settle through the standard results/replay flow and restore on reload. See [Pokémon Auto Chess](features/pokemon-auto-chess.md).
