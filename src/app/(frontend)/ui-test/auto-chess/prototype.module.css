@@ -345,7 +345,7 @@
 }
 
 .unitBody .sprite {
-  transform: scale(1.45) translateY(-2px);
+  transform: scale(1.28) translateY(-2px);
 }
 .hp {
   height: 5px;
@@ -450,7 +450,7 @@
 .shop {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 .benchSlot {
   height: 58px;
@@ -469,8 +469,8 @@
   box-shadow: 0 2px 4px #26332f0d;
 }
 .benchSlot .portrait {
-  width: 100%;
-  height: 100%;
+  width: 74%;
+  height: 74%;
 }
 .benchRank {
   font-size: 12px;
@@ -574,7 +574,7 @@
   height: 10px;
 }
 .offerPortrait {
-  width: 100%;
+  width: 72%;
   flex: 1;
   min-height: 0;
   aspect-ratio: 1;
