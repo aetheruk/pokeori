@@ -2991,6 +2991,37 @@
         "frameSize": 64,
         "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10319.png"
       }
+    ],
+    "10233": [
+      {
+        "formId": "10233",
+        "palette": "shiny",
+        "source": "sprite/0157/0001/0001/Walk-Anim.png",
+        "sourceSha256": "50cbe0a2e0efdc3a9d23ff9f70661c12637df07ad5e6ec1a4b32d0542fe2dbb6",
+        "artists": [
+          "Caitemis",
+          "Deeshura"
+        ],
+        "sourceFrameSize": [
+          32,
+          40
+        ],
+        "sourceColumns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "sourceRows": [
+          0,
+          2,
+          6,
+          4
+        ],
+        "scale": 2,
+        "frameSize": 64,
+        "output": "public/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10233.png"
+      }
     ]
   }
 }

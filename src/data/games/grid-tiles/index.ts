@@ -703,6 +703,13 @@ export function getGridTilePackCredits(options?: { externalOnly?: boolean }): Gr
     external: true,
   })
   filtered.push({
+    label: 'Gmax, Mega and Primal OW Sprites Pack + ZA Mega 1.2 — Willow',
+    creator: 'Willøw; Kidkatt, Larryturbo, Princess-Phoenix (Mega/Primal); SageDeoxys and Lasse00 (Gigantamax); DarkusShadow and BlueBirdDxD (Z-A Megas)',
+    href: 'https://eeveeexpo.com/resources/1475/',
+    notice: 'Public fan resource with named artist credits. Original normal and shiny sprites retained, with cardinal row order and transparent dimensions normalized. Per-sheet provenance in src/data/pokemon-overworld-willow-sources.json. Pokémon artwork remains owned by its respective rights holders.',
+    external: true,
+  })
+  filtered.push({
     label: 'Essentials FRLG — Red and Leaf player walking sheets',
     creator: 'TheTinfoilTemplar and the Pokémon Essentials development team',
     href: 'https://eeveeexpo.com/resources/1797/',

@@ -858,7 +858,10 @@ describe('shared grid sprite sets', () => {
       credit.href === 'https://eeveeexpo.com/resources/1797/',
     )
     const spriteCollabCredit = credits.find((credit) => credit.label.includes('SpriteCollab'))
-    expect(credits).toHaveLength(7)
+    const willowCredit = credits.find((credit) => credit.href === 'https://eeveeexpo.com/resources/1475/')
+    expect(credits).toHaveLength(8)
+    expect(willowCredit?.creator).toContain('SageDeoxys')
+    expect(willowCredit?.creator).toContain('BlueBirdDxD')
     expect(spriteCollabCredit?.license).toBe('CC BY-NC 4.0')
     expect(spriteCollabCredit?.creator).toContain('Kevin0itachi')
     expect(followingPokemonCredit?.creator).toContain('Golisopod User')

@@ -11730,5 +11730,591 @@
   "pokemon-follower-shiny:PMDCOLLAB_421-sunshine": {
     "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_421-sunshine.png",
     "palette": "shiny"
+  },
+  "pokemon-follower-normal:WILLOW_10033": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10033.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10035": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10035.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10036": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10036.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10040": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10040.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10041": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10041.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10043": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10043.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10045": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10045.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10046": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10046.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10047": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10047.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10050": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10050.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10053": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10053.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10058": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10058.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10060": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10060.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10064": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10064.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10069": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10069.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10073": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10073.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10076": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10076.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10089": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10089.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10090": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10090.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10190": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10190.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10195": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10195.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10196": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10196.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10197": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10197.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10198": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10198.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10199": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10199.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10200": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10200.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10201": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10201.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10202": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10202.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10203": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10203.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10204": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10204.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10205": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10205.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10206": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10206.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10207": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10207.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10208": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10208.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10209": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10209.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10210": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10210.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10211": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10211.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10212": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10212.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10213": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10213.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10214": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10214.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10215": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10215.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10216": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10216.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10217": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10217.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10218": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10218.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10219": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10219.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10220": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10220.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10221": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10221.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10222": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10222.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10223": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10223.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10224": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10224.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10225": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10225.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10226": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10226.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10227": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10227.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-normal:WILLOW_10228": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10228.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10283": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10283.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10306": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10306.png",
+    "palette": "normal",
+    "frameWidth": 90,
+    "frameHeight": 90
+  },
+  "pokemon-follower-normal:WILLOW_10309": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10309.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10310": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10310.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10311": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10311.png",
+    "palette": "normal",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10033": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10033.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10035": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10035.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10036": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10036.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10040": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10040.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10041": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10041.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10043": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10043.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10045": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10045.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10046": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10046.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10047": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10047.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10049": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10049.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10050": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10050.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10053": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10053.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10054": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10054.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10058": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10058.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10060": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10060.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10064": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10064.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10069": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10069.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10073": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10073.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10076": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10076.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10089": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10089.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10090": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10090.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10190": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10190.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10195": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10195.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10196": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10196.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10197": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10197.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10198": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10198.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10199": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10199.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10200": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10200.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10201": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10201.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10202": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10202.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10203": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10203.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10204": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10204.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10205": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10205.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10206": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10206.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10207": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10207.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10208": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10208.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10209": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10209.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10210": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10210.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10211": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10211.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10212": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10212.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10213": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10213.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10214": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10214.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10215": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10215.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10216": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10216.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10217": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10217.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10218": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10218.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10219": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10219.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10220": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10220.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10221": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10221.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10222": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10222.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10223": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10223.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10224": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10224.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10225": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10225.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10226": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10226.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10227": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10227.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10228": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10228.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10278": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10278.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10279": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10279.png",
+    "palette": "shiny",
+    "frameWidth": 128,
+    "frameHeight": 128
+  },
+  "pokemon-follower-shiny:WILLOW_10280": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10280.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10281": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10281.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10297": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10297.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10300": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10300.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10304": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10304.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10305": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10305.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-shiny:WILLOW_10310": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/WILLOW_10310.png",
+    "palette": "shiny"
+  },
+  "pokemon-follower-normal:WILLOW_10049": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10049.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-normal:WILLOW_10054": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers/WILLOW_10054.png",
+    "palette": "normal"
+  },
+  "pokemon-follower-shiny:PMDCOLLAB_10233": {
+    "src": "/games/overworld/pokemon-pack/Graphics/Characters/Followers-shiny/PMDCOLLAB_10233.png",
+    "palette": "shiny"
   }
 }
