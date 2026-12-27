@@ -5,10 +5,18 @@ import {
   CHESS_WAVES,
   ACADEMY_FAMILIES,
   CHESS_POWERS,
+  generateChessRoster,
+  getGeneratedChessFamily,
+  generatedChessRole,
+  generatedChessFamilyStats,
+  chessFormName,
+  validChessRoster,
+  validChessRosterSnapshot,
   chessForm,
   type ChessRole,
   type ChessRuleset,
   type AutoChessSettings,
+  type ChessRosterConfig,
 } from '@/data/games/auto-chess'
 import { getDualTypeEffectiveness } from '@/utilities/battle/type-chart'
 
@@ -29,6 +37,8 @@ export interface ChessRun {
   maxCapacity?: number
   difficulty?: number
   freeRefresh?: boolean
+  roster?: string[]
+  rosterConfig?: ChessRosterConfig
   seed: number
   round: number
   coins: number
@@ -104,11 +114,24 @@ export const chessMaxCapacity = (run: ChessRun) =>
 export const chessRefreshCost = (run: ChessRun) =>
   run.freeRefresh ? 0 : R.rerollCost
 
-function academyShop(seed: number, round: number, pieces: ChessPiece[]) {
+function academyShop(
+  seed: number,
+  round: number,
+  pieces: ChessPiece[],
+  roster?: string[],
+) {
   const shop: string[] = []
-  const available = ACADEMY_FAMILIES.filter(
+  const catalogue = roster
+    ? roster.map((id) => CHESS_FAMILY_MAP.get(id)!)
+    : ACADEMY_FAMILIES
+  const eligible = catalogue.filter(
     (f) => f.cost <= (round >= 4 ? 4 : round >= 2 ? 3 : 2),
   )
+  const available = eligible.length
+    ? eligible
+    : catalogue.filter(
+        (f) => f.cost === Math.min(...catalogue.map((x) => x.cost)),
+      )
   const nextRoll = () => {
     const [next, value] = roll(seed)
     seed = next
@@ -140,21 +163,43 @@ export function newChessRun(
   seed = 41923,
   tutorial = true,
   settings?: AutoChessSettings,
+  frozenRoster?: string[],
 ): ChessRun {
   if (settings && settings.ruleset !== 'classic') {
     const matchSeed = seed >>> 0 || 1
+    const roster = settings.roster
+      ? (frozenRoster ?? generateChessRoster(matchSeed, settings.roster))
+      : undefined
+    const draft = academyShop(matchSeed, 1, [], roster)
+    const teachingShop = () => {
+      if (!roster)
+        return ['charmander', 'squirtle', 'charmander', 'vulpix', 'charmander']
+      const choices = roster
+        .map((id) => CHESS_FAMILY_MAP.get(id)!)
+        .filter((f) => f.cost <= 2)
+      const available = choices.length
+        ? choices
+        : roster.map((id) => CHESS_FAMILY_MAP.get(id)!)
+      const main =
+        available.find((f) => f.id === draft.shop[0]) ?? available[0]!
+      const guard =
+        available.find((f) => f.role === 'guard' && f.id !== main.id) ??
+        available.find((f) => f.id !== main.id) ??
+        main
+      const caster =
+        available.find(
+          (f) => f.role === 'caster' && f.id !== main.id && f.id !== guard.id,
+        ) ??
+        available.find((f) => f.id !== main.id && f.id !== guard.id) ??
+        main
+      return [main.id, guard.id, main.id, caster.id, main.id]
+    }
     const initial = tutorial
       ? {
           seed: matchSeed,
-          shop: [
-            'charmander',
-            'squirtle',
-            'charmander',
-            'vulpix',
-            'charmander',
-          ],
+          shop: teachingShop(),
         }
-      : academyShop(matchSeed, 1, [])
+      : draft
     return {
       ...initial,
       ruleset: settings.ruleset,
@@ -166,6 +211,7 @@ export function newChessRun(
       maxCapacity: settings.maxCapacity ?? 6,
       difficulty: settings.difficulty ?? 1,
       freeRefresh: true,
+      ...(roster ? { roster, rosterConfig: settings.roster } : {}),
       round: 1,
       coins: settings.startingCoins ?? 14,
       lives: settings.startingLives ?? 3,
@@ -229,7 +275,10 @@ function evolvePieces(
   let pieces = [...input]
   let lastEvolution: string | null = null
   for (let rank = 1; rank < 3; rank++) {
-    for (const family of ACADEMY_FAMILIES) {
+    const families = [...new Set(pieces.map((p) => p.family))].map(
+      (id) => CHESS_FAMILY_MAP.get(id)!,
+    )
+    for (const family of families) {
       for (;;) {
         const matches = pieces
           .filter((piece) => piece.family === family.id && piece.rank === rank)
@@ -241,7 +290,7 @@ function evolvePieces(
         pieces = pieces
           .filter((p) => !removeIds.has(p.id))
           .map((p) => (p.id === keep!.id ? { ...p, rank: rank + 1 } : p))
-        lastEvolution = chessForm(family.id, rank + 1).name
+        lastEvolution = chessFormName(chessForm(family.id, rank + 1))
       }
     }
   }
@@ -282,7 +331,10 @@ export function rerollChess(run: ChessRun): ChessRun {
   return {
     ...run,
     ...(isAcademy(run)
-      ? { ...academyShop(run.seed, run.round, run.pieces), freeRefresh: false }
+      ? {
+          ...academyShop(run.seed, run.round, run.pieces, run.roster),
+          freeRefresh: false,
+        }
       : shopFor(run.seed)),
     coins: run.coins - cost,
     lastEvolution: null,
@@ -313,7 +365,7 @@ function deploymentPosition(
   pieces: ChessPiece[],
   piece: ChessPiece,
 ): ChessPosition {
-  const role = CHESS_FAMILY_MAP.get(piece.family)!.role
+  const role = chessRole(piece)
   const rows =
     role === 'caster' ? [5, 4, 3] : role === 'guard' ? [3, 4, 5] : [4, 3, 5]
   for (const row of rows)
@@ -403,7 +455,7 @@ export function chessSynergies(team: ChessPiece[]) {
       t.toLowerCase(),
     )) {
       const families = counts.get(type) ?? new Set<string>()
-      families.add(unit.family)
+      families.add(getGeneratedChessFamily(unit.family)?.lineage ?? unit.family)
       counts.set(type, families)
     }
   return [...counts]
@@ -443,6 +495,22 @@ export function chessUnit(
 ): ChessUnit {
   const form = chessForm(piece.family, piece.rank)
   const family = CHESS_FAMILY_MAP.get(piece.family)!
+  const generated = getGeneratedChessFamily(piece.family)
+  if (generated) {
+    const profile = generatedChessFamilyStats(generated, piece.rank)
+    const maxHp = Math.round(profile.maxHp * (1 + tier * 0.075))
+    return {
+      ...piece,
+      position: piece.position!,
+      side,
+      ...profile,
+      hp: maxHp,
+      maxHp,
+      damage: Math.round(profile.damage * (1 + tier * 0.12)),
+      types: form.types.map((t) => t.toLowerCase()),
+      cooldown: 1,
+    }
+  }
   const s = form.stats
   const maxHp = Math.round(
     (48 + s.hp * 0.95 + piece.rank * 11) *
@@ -466,6 +534,13 @@ export function chessUnit(
     speed: s.speed,
     cooldown: 1,
   }
+}
+export function chessRole(
+  piece: Pick<ChessPiece, 'family' | 'rank'>,
+): ChessRole {
+  return getGeneratedChessFamily(piece.family)
+    ? generatedChessRole(chessForm(piece.family, piece.rank))
+    : CHESS_FAMILY_MAP.get(piece.family)!.role
 }
 const ACADEMY_WAVES = [
   ['weedle', 'rattata'],
@@ -501,7 +576,34 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
     // roles and types from the catalogue, independently of shop refreshes.
     const families = [...ACADEMY_WAVES[level]!]
     const ranks = [...ACADEMY_RANKS[level]!]
-    if (round >= 3)
+    if (run.roster) {
+      const roster = run.roster.map((id) => CHESS_FAMILY_MAP.get(id)!)
+      const maxCost = round >= 4 ? 4 : round >= 2 ? 3 : 2
+      const eligible = roster.filter((f) => f.cost <= maxCost)
+      const available = eligible.length ? eligible : roster
+      const chosen: string[] = []
+      for (let i = 0; i < families.length; i++) {
+        const base = CHESS_FAMILY_MAP.get(families[i]!)!
+        const candidates = available.filter((f) => !chosen.includes(f.id))
+        const pool = candidates.length ? candidates : available
+        // Match the authored wave's role and cost profile where possible. All
+        // opponents remain in the exact same encounter pool as the shop.
+        const scored = pool
+          .map((f) => ({
+            id: f.id,
+            score:
+              Math.abs(f.cost - base.cost) * 2 +
+              Number(
+                chessRole({ family: f.id, rank: ranks[i]! }) !== base.role,
+              ) *
+                2 +
+              rnd(),
+          }))
+          .sort((a, b) => a.score - b.score)
+        families[i] = scored[0]!.id
+        chosen.push(families[i]!)
+      }
+    } else if (round >= 3)
       for (let i = 0; i < families.length; i++) {
         if (rnd() < (round > 8 ? 0.85 : 0.4)) {
           const base = CHESS_FAMILY_MAP.get(families[i]!)!
@@ -515,7 +617,12 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
             families[i] = choices[Math.floor(rnd() * choices.length)]!.id
         }
       }
-    if (round >= 10) {
+    if (round >= 10 && run.roster) {
+      const pool = run.roster.filter((id) => !families.includes(id))
+      const available = pool.length ? pool : run.roster
+      families.push(available[Math.floor(rnd() * available.length)]!)
+      ranks.push(2)
+    } else if (round >= 10) {
       families.push(
         ACADEMY_FAMILIES.filter((f) => f.cost >= 2)[
           Math.floor(rnd() * ACADEMY_FAMILIES.filter((f) => f.cost >= 2).length)
@@ -527,7 +634,11 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
     const pieces: ChessPiece[] = []
     for (let i = 0; i < families.length; i++) {
       const family = families[i]!
-      const role = CHESS_FAMILY_MAP.get(family)!.role
+      const rank = Math.min(
+        3,
+        ranks[i]! + Math.floor(Math.max(0, round - 8) / 5),
+      )
+      const role = chessRole({ family, rank })
       const rows =
         role === 'caster' ? [0, 1, 2] : role === 'guard' ? [2, 1, 0] : [1, 2, 0]
       let position: ChessPosition | undefined
@@ -547,7 +658,7 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
       pieces.push({
         id: `e${i}`,
         family,
-        rank: Math.min(3, ranks[i]! + Math.floor(Math.max(0, round - 8) / 5)),
+        rank,
         position: position!,
       })
     }
@@ -581,12 +692,13 @@ function makeUnits(
     if (!run || !isAcademy(run)) return unit
     const scale =
       side === 'enemy'
-        ? [0.65, 0.74, 0.86, 1.0, 1.08, 1.12, 1.17, 1.22][
+        ? [0.65, 0.74, 0.86, 1.0, 1.08, 1.12, 1.17, run.roster ? 1.15 : 1.22][
             Math.min(run.round, 8) - 1
           ]! *
           (1 + Math.max(0, run.round - 8) * 0.14) *
           (run.difficulty ?? 1)
         : 1
+    const generated = !!getGeneratedChessFamily(p.family)
     // Give inexpensive Pokémon a meaningful rank upgrade and soften expensive
     // raw BST advantages. Guards hold the front, casters prefer the back.
     const hp = Math.max(
@@ -594,8 +706,14 @@ function makeUnits(
       Math.round(
         unit.maxHp *
           scale *
-          (1 + (p.rank - 1) * 0.12) *
-          (unit.role === 'guard' ? 1.14 : unit.role === 'caster' ? 0.94 : 1),
+          (generated
+            ? 1
+            : (1 + (p.rank - 1) * 0.12) *
+              (unit.role === 'guard'
+                ? 1.14
+                : unit.role === 'caster'
+                  ? 0.94
+                  : 1)),
       ),
     )
     const signatureType = chessSignatureType(p, pieces)
@@ -605,9 +723,11 @@ function makeUnits(
       maxHp: hp,
       damage: Math.max(
         1,
-        Math.round(unit.damage * scale * (1 + (p.rank - 1) * 0.12)),
+        Math.round(
+          unit.damage * scale * (generated ? 1 : 1 + (p.rank - 1) * 0.12),
+        ),
       ),
-      defence: unit.defence * (unit.role === 'guard' ? 1.18 : 1),
+      defence: unit.defence * (unit.role === 'guard' && !generated ? 1.18 : 1),
       charge: 0,
       shield: 0,
       signatureType,
@@ -1005,7 +1125,7 @@ export function nextChessRound(run: ChessRun): ChessRun {
     ...run,
     ...(isAcademy(run)
       ? {
-          ...academyShop(run.seed, run.round + 1, run.pieces),
+          ...academyShop(run.seed, run.round + 1, run.pieces, run.roster),
           freeRefresh: true,
         }
       : shopFor(run.seed)),
@@ -1026,6 +1146,7 @@ export interface ChessRound {
   seed: number
   tutorial: boolean
   rules?: AutoChessSettings
+  roster?: string[]
 }
 export type ChessAction =
   | { kind: 'recruit'; index: number }
@@ -1062,6 +1183,7 @@ function validAcademyRules(
     int(rules.initialCapacity, 1, 6) &&
     int(rules.maxCapacity, 1, 6) &&
     (rules.initialCapacity ?? 3) <= (rules.maxCapacity ?? 6) &&
+    validChessRoster(rules.roster) &&
     (rules.difficulty === undefined ||
       (Number.isFinite(rules.difficulty) &&
         rules.difficulty >= 0.5 &&
@@ -1073,13 +1195,25 @@ export function createChessRound(
   tutorial: boolean,
   settings?: AutoChessSettings,
 ): ChessRound {
+  const matchSeed = tutorial && !settings?.roster ? 41923 : seed >>> 0 || 1
   return {
     kind: 'auto-chess',
     version: settings && settings.ruleset !== 'classic' ? 2 : 1,
-    seed: tutorial ? 41923 : seed >>> 0 || 1,
+    seed: matchSeed,
     tutorial,
     ...(settings && settings.ruleset !== 'classic'
-      ? { rules: { ...settings, tutorial } }
+      ? {
+          rules: {
+            ...settings,
+            tutorial,
+            ...(settings.roster
+              ? { roster: structuredClone(settings.roster) }
+              : {}),
+          },
+        }
+      : {}),
+    ...(settings?.roster && settings.ruleset !== 'classic'
+      ? { roster: generateChessRoster(matchSeed, settings.roster) }
       : {}),
   }
 }
@@ -1097,6 +1231,9 @@ export function replayChess(
     round?.kind !== 'auto-chess' ||
     (round.version !== 1 && round.version !== 2) ||
     (round.version === 2 && !validAcademyRules(round.rules, round.tutorial)) ||
+    (round.version === 2 &&
+      round.rules?.roster &&
+      !validChessRosterSnapshot(round.rules.roster, round.roster)) ||
     !Number.isInteger(round.seed) ||
     round.seed < 1 ||
     round.seed > 0xffffffff ||
@@ -1119,6 +1256,7 @@ export function replayChess(
     round.seed,
     round.tutorial,
     round.version === 2 ? round.rules : undefined,
+    round.version === 2 ? round.roster : undefined,
   )
   let combat: ChessCombat | null = null
   for (const action of p.actions) {

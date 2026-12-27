@@ -13,7 +13,11 @@ export default async function AutoChessLiveTestPage({
   const mode = (await searchParams).mode
   return (
     <AutoChessLiveFixture
-      mode={mode === 'academy' || mode === 'endless' ? mode : 'classic'}
+      mode={
+        mode === 'academy' || mode === 'endless' || mode === 'catalogue'
+          ? mode
+          : 'classic'
+      }
     />
   )
 }

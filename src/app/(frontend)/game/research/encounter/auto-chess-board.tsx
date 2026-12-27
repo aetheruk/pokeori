@@ -18,6 +18,8 @@ import {
   CHESS_FAMILY_MAP,
   CHESS_POWERS,
   chessForm,
+  chessFormName,
+  getGeneratedChessFamily,
 } from '@/data/games/auto-chess'
 import {
   newChessRun,
@@ -36,6 +38,7 @@ import {
   chessMaxCapacity,
   chessRefreshCost,
   chessSignatureType,
+  chessRole,
   fillChessTeam,
   startChess,
   tickChess,
@@ -352,7 +355,8 @@ const cells = Array.from({ length: R.rows * R.columns }, (_, i) => ({
   col: i % R.columns,
   row: Math.floor(i / R.columns),
 }))
-const fmt = (family: string, rank: number) => chessForm(family, rank).name
+const fmt = (family: string, rank: number) =>
+  chessFormName(chessForm(family, rank))
 
 export function AutoChessBoard({
   initialRun,
@@ -481,6 +485,7 @@ export function AutoChessBoard({
                 ruleset: run.ruleset,
                 tutorial: false,
                 ...(!endless ? { rounds } : {}),
+                ...(run.rosterConfig ? { roster: run.rosterConfig } : {}),
               }
             : undefined,
         ),
@@ -1058,10 +1063,10 @@ export function AutoChessBoard({
                   <button
                     type="button"
                     key={i}
-                    title={form?.name}
+                    title={form ? chessFormName(form) : undefined}
                     aria-label={
                       id
-                        ? `Recruit ${form?.name} slot ${i + 1}`
+                        ? `Recruit ${form ? chessFormName(form) : id} slot ${i + 1}`
                         : `Sold slot ${i + 1}`
                     }
                     disabled={!preparing || !family || run.coins < family.cost}
@@ -1242,21 +1247,21 @@ export function AutoChessBoard({
               inspectedUnit ?? run.pieces.find((p) => p.id === inspect)
             if (!piece) return <DialogTitle>Pokémon</DialogTitle>
             const form = chessForm(piece.family, piece.rank)
-            const role = CHESS_FAMILY_MAP.get(piece.family)!.role
+            const role = chessRole(piece)
             const signatureType =
               inspectedUnit?.signatureType ?? chessSignatureType(piece, team)
             const power = CHESS_POWERS[signatureType]
             return (
               <>
                 <DialogTitle className={styles.inspectTitle}>
-                  {form.name} <span>{'★'.repeat(piece.rank)}</span>
+                  {chessFormName(form)} <span>{'★'.repeat(piece.rank)}</span>
                 </DialogTitle>
                 <div className={styles.inspectSprite}>
                   <PokemonRaritySprite
                     formId={form.id}
                     view="front"
                     normalizeVisibleBounds
-                    alt={form.name}
+                    alt={chessFormName(form)}
                     sizes="96px"
                   />
                 </div>
@@ -1281,6 +1286,38 @@ export function AutoChessBoard({
                       ? 'Backline · 3-tile range'
                       : 'Close-range damage'}
                 </DialogDescription>
+                {getGeneratedChessFamily(piece.family) &&
+                  CHESS_FAMILY_MAP.get(piece.family)!.forms.length > 1 && (
+                    <fieldset
+                      className={styles.evolutionPath}
+                      aria-label="Evolution path"
+                    >
+                      {CHESS_FAMILY_MAP.get(piece.family)!.forms.map(
+                        (id, i) => (
+                          <div
+                            className={cn(
+                              styles.evolutionStage,
+                              Math.min(
+                                piece.rank - 1,
+                                CHESS_FAMILY_MAP.get(piece.family)!.forms
+                                  .length - 1,
+                              ) === i && styles.evolutionCurrent,
+                            )}
+                            key={id}
+                          >
+                            <PokemonRaritySprite
+                              formId={id}
+                              view="front"
+                              alt={fmt(piece.family, i + 1)}
+                              normalizeVisibleBounds
+                              sizes="40px"
+                            />
+                            <small>{'★'.repeat(i + 1)}</small>
+                          </div>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
                 {academy && power && (
                   <div className={styles.inspectAbility}>
                     <div className={styles.inspectMove} data-signature-move>
@@ -1293,6 +1330,7 @@ export function AutoChessBoard({
                       <b>{power.name}</b>
                       <span
                         className={styles.inspectMoveCharge}
+                        role="img"
                         aria-label="Every third attack"
                       >
                         <i />

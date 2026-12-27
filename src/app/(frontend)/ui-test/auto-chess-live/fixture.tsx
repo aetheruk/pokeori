@@ -14,28 +14,24 @@ import type { RequirementData } from '@/utilities/requirements'
 export function AutoChessLiveFixture({
   mode = 'classic',
 }: {
-  mode?: ChessRuleset
+  mode?: ChessRuleset | 'catalogue'
 }) {
   const [verified, setVerified] = useState('')
   const actions = useMemo(() => {
+    const settings =
+      mode === 'catalogue'
+        ? autoChessGames[0]!.settings.autoChess
+        : mode === 'classic'
+          ? undefined
+          : { ruleset: mode, tutorial: mode !== 'endless' }
     // Deliberately stable first fixture entry across page reload, to test local resume.
     let startTime = 12345,
-      round = createChessRound(
-        42,
-        mode !== 'endless',
-        mode === 'classic'
-          ? undefined
-          : { ruleset: mode, tutorial: mode !== 'endless' },
-      )
+      round = createChessRound(42, mode !== 'endless', settings)
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
           startTime = Date.now()
-          round = createChessRound(
-            43,
-            false,
-            mode === 'classic' ? undefined : { ruleset: mode, tutorial: false },
-          )
+          round = createChessRound(43, false, settings)
         }
         return {
           success: true,

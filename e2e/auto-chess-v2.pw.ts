@@ -1,6 +1,7 @@
 import { expect,test } from '@playwright/test'
 
 test.use({viewport:{width:390,height:844}})
+test.setTimeout(75000)
 
 test('academy visual recruitment, auto-deploy, evolution, combat, and verified reload',async({page},info)=>{
   await page.route(/\.(mp3|wav|ogg|m4a)(\?|$)/i,route=>route.abort())
@@ -75,4 +76,35 @@ test('endless preview on a short mobile screen',async({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(667)
   await page.getByRole('button',{name:/Recruit .* slot 1/}).click()
   await expect(page.getByRole('button',{name:'Battle',exact:true})).toBeEnabled()
+})
+
+test('full catalogue encounter uses real generated roster and evolution preview',async({page},info)=>{
+  await page.route(/\.(mp3|wav|ogg|m4a)(\?|$)/i,route=>route.abort())
+  await page.goto('/ui-test/auto-chess-live?mode=catalogue')
+  await page.locator('nextjs-portal').evaluateAll(els=>els.forEach(el=>{(el as HTMLElement).style.display='none'}))
+  await expect(page.getByRole('button',{name:'Recruit Vullaby slot 1'})).toBeVisible()
+  for(const slot of [1,3,5])await page.getByRole('button',{name:`Recruit Vullaby slot ${slot}`}).click()
+  await expect(page.getByText('Mandibuzz evolved!',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Recruit Kakuna slot 2'}).click()
+  await page.getByRole('button',{name:'Recruit Vulpix slot 4'}).click()
+  await page.getByRole('button',{name:/Tile .*: Mandibuzz$/}).click()
+  await page.getByRole('button',{name:'Mandibuzz',exact:true}).click()
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByLabel('Evolution path')).toBeVisible()
+  await expect(dialog.getByRole('img',{name:'Vullaby',exact:true})).toBeVisible()
+  await page.waitForTimeout(650)
+  await page.screenshot({path:info.outputPath('catalogue-evolution-path.png')})
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect(page.getByRole('button',{name:/Tile .*: Mandibuzz$/})).toBeVisible()
+  await page.getByRole('button',{name:'Battle',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Next round'})).toBeVisible({timeout:30000})
+  await expect(page.getByText('Victory',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Next round'}).click()
+  await page.getByRole('button',{name:'How to play'}).click()
+  await page.getByRole('button',{name:'Leave run'}).click()
+  await expect(page.getByLabel('Auto Chess result')).toHaveText('Verified lost')
+  await page.getByRole('button',{name:'Play Again'}).click()
+  await expect(page.getByRole('button',{name:'Reroll shop'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Battle',exact:true})).toBeDisabled()
 })

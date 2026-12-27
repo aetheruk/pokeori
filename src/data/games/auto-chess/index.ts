@@ -1,5 +1,7 @@
-import { gen1Data, gen2Data } from '@/data/pokemon'
+import { allPokemon } from '@/data/pokemon'
 import type { PokemonForm } from '@/data/pokemon/types'
+import { GENERATED_CHESS_FAMILIES, type ChessRosterConfig } from './catalogue'
+export * from './catalogue'
 
 export type ChessRole = 'guard' | 'striker' | 'caster'
 export type ChessRuleset = 'classic' | 'academy' | 'endless'
@@ -65,8 +67,8 @@ export const ACADEMY_FAMILIES: ChessFamily[] = [
   { id: 'larvitar', forms: ['246','247','248'], role: 'guard', cost: 4 },
 ]
 
-const formMap = new Map([...gen1Data, ...gen2Data].flatMap((species) => species.forms.map((form) => [form.id, form] as const)))
-export const CHESS_FAMILY_MAP = new Map(ACADEMY_FAMILIES.map((family) => [family.id, family]))
+const formMap = new Map(allPokemon.flatMap((species) => species.forms.map((form) => [form.id, form] as const)))
+export const CHESS_FAMILY_MAP = new Map([...ACADEMY_FAMILIES, ...GENERATED_CHESS_FAMILIES].map((family) => [family.id, family]))
 
 export function chessForm(familyId: string, rank: number): PokemonForm {
   const family = CHESS_FAMILY_MAP.get(familyId)
@@ -140,6 +142,8 @@ export interface AutoChessSettings {
   maxCapacity?: number
   /** Multiplier for the authored enemy curve, not the player's statistics. */
   difficulty?: number
+  /** Fixed paths/form IDs or a seeded random, diverse catalogue roster. */
+  roster?: ChessRosterConfig
 }
 export interface AutoChessGameConfig extends BaseGameConfig {
   gameType: 'auto-chess'
@@ -154,7 +158,7 @@ export const autoChessGames: AutoChessGameConfig[] = [{
   icon: { type: 'pokemon', id: '65' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8 } },
+  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'random',size:36} } },
 }, {
   id: 'auto-chess-endless-practice', gameType: 'auto-chess',
   name: 'Pokémon Auto Chess (Endless)',
@@ -163,5 +167,5 @@ export const autoChessGames: AutoChessGameConfig[] = [{
   icon: { type: 'pokemon', id: '149' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'endless', tutorial: false } },
+  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'random',size:36} } },
 }]
