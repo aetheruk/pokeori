@@ -135,5 +135,5 @@ test('reward bubbles show item sprites, freeze during pause and cannot be tapped
   await page.clock.runFor(12000)
   await expect(page.getByLabel('Pinball result')).toHaveText(/Verified won: [1-9][0-9]*/)
   await expect(page.getByText(/[1-9][0-9]* bubbles popped/)).toBeVisible()
-  await expect(page.getByText('Poké Ball',{exact:true})).toBeVisible()
+  await expect(page.getByText('Oran Berry',{exact:true})).toBeVisible()
 })

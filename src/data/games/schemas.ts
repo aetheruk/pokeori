@@ -1784,7 +1784,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       capturePool:z.array(z.string().refine(id=>Boolean(getPokemonForm(id)))).min(1).max(24),
       evolutionPool:z.array(z.object({base:z.string().refine(id=>Boolean(getPokemonForm(id))),evolved:z.string().refine(id=>Boolean(getPokemonForm(id)))}).strict()).max(24),
       balls:z.number().int().min(1).max(5),ballSaveSeconds:z.number().int().min(0).max(15),
-      gravity:z.number().min(300).max(900),rampLocks:z.number().int().min(1).max(5),multiballSaveSeconds:z.number().int().min(0).max(12),
+      gravity:z.number().min(300).max(900),bounceScale:z.number().min(0.65).max(1).optional(),rampLocks:z.number().int().min(1).max(5),multiballSaveSeconds:z.number().int().min(0).max(12),
       catchBonus:z.number().int().positive().max(100000),evolutionBonus:z.number().int().positive().max(100000),jackpot:z.number().int().positive().max(100000),
       targetScore:z.number().int().positive().max(100000000).optional(),
       bubbles:z.object({

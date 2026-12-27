@@ -140,6 +140,7 @@ export function validatePinballSettings(s: PinballSettings, timeLimit: number) {
     !Number.isFinite(s.gravity) ||
     s.gravity < 300 ||
     s.gravity > 900 ||
+    (s.bounceScale !== undefined && (!Number.isFinite(s.bounceScale) || s.bounceScale < 0.65 || s.bounceScale > 1)) ||
     s.ballSaveSeconds < 0 ||
     s.ballSaveSeconds > 15 ||
     !Number.isFinite(s.ballSaveSeconds) ||
@@ -454,11 +455,11 @@ function boost(ball: PinballBall, p: PinballPoint, speed: number) {
   ball.vx += (dx / d) * add
   ball.vy += (dy / d) * add
 }
-function railContact(ball: PinballBall, r: PinballRail, s: PinballState, i: number) {
-  const hit = capsule(ball, r.a, r.b, r.radius, r.kind === 'sling' ? 0.92 : 0.76)
+function railContact(ball: PinballBall, r: PinballRail, s: PinballState, i: number, bounceScale: number) {
+  const hit = capsule(ball, r.a, r.b, r.radius, (r.kind === 'sling' ? 0.92 : 0.76) * bounceScale)
   if (r.kind === 'sling' && hit.impulse > 65 && ball.cooldown === 0) {
     const centre = { x: (r.a.x + r.b.x) / 2, y: (r.a.y + r.b.y) / 2 }
-    boost(ball, centre, 365)
+    boost(ball, centre, 365 * bounceScale)
     ball.cooldown = 8
     award(s, 'sling-' + i, centre, 40, false)
   }
@@ -546,6 +547,8 @@ function freeBall(
   angular: [number, number],
 ) {
   const cfg = roundData.rules
+  // Frozen round settings preserve the exact old physics for in-flight legacy replays.
+  const bounceScale = cfg.bounceScale ?? 1
   ball.vy += cfg.gravity * DT
   ball.vx *= 0.9994
   ball.vy *= 0.9994
@@ -557,31 +560,32 @@ function freeBall(
   ball.x += ball.vx * DT
   ball.y += ball.vy * DT
   if (ball.cooldown > 0) ball.cooldown--
-  for (let i = 0; i < cfg.rails.length; i++) railContact(ball, cfg.rails[i]!, state, i)
+  for (let i = 0; i < cfg.rails.length; i++) railContact(ball, cfg.rails[i]!, state, i, bounceScale)
   for (const [i, f] of [cfg.flippers.left, cfg.flippers.right].entries()) {
     const angle = state.angles[i]!,
       tip = flipperTip(f, angle)
-    const hit = capsule(ball, f, tip, f.radius, 0.72, angular[i]!)
+    const powered = i === 0 ? angular[i]! < 0 : angular[i]! > 0
+    const hit = capsule(ball, f, tip, f.radius, 0.72 * (powered ? 1 : bounceScale), angular[i]!)
     // Only a powered upstroke adds a kick; holding a flipper catches/deflects.
-    if (hit.impulse > 35 && (i === 0 ? angular[i]! < 0 : angular[i]! > 0) && ball.y < f.y + 10) {
+    if (hit.impulse > 35 && powered && ball.y < f.y + 10) {
       ball.vy = Math.min(ball.vy, -430)
       pulse(state, i === 0 ? 'flipper-left' : 'flipper-right', ball, 0)
     }
   }
   for (const b of cfg.bumpers) {
-    const hit = capsule(ball, b, b, b.radius, 0.98)
+    const hit = capsule(ball, b, b, b.radius, 0.98 * bounceScale)
     if (hit.impulse > 18 && ball.cooldown === 0) {
-      boost(ball, b, 490)
+      boost(ball, b, 490 * bounceScale)
       ball.cooldown = 8
       state.hits++
       award(state, 'bumper-' + b.id, b, b.points)
     }
   }
   for (const t of cfg.targets) {
-    const hit = capsule(ball, t, t, t.radius, 0.8)
+    const hit = capsule(ball, t, t, t.radius, 0.8 * bounceScale)
     if (hit.impulse > 25 && ball.cooldown === 0) {
       ball.cooldown = 8
-      boost(ball, t, 250)
+      boost(ball, t, 250 * bounceScale)
       state.hits++
       if (!state.targets.includes(t.id)) {
         state.targets.push(t.id)
@@ -797,7 +801,7 @@ export function stepPinball(
         b.y = round(b.y + ny * overlap)
         const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
         if (relative < 0) {
-          const impulse = -relative * 0.94
+          const impulse = -relative * ((cfg.bounceScale ?? 1) === 1 ? 0.94 : (1 + 0.88 * cfg.bounceScale!) / 2)
           a.vx = round(a.vx - impulse * nx)
           a.vy = round(a.vy - impulse * ny)
           b.vx = round(b.vx + impulse * nx)

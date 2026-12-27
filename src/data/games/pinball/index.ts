@@ -132,6 +132,7 @@ export const viridianPinball: PinballSettings = {
   balls: 3,
   ballSaveSeconds: 7,
   gravity: 455,
+  bounceScale: 0.88,
   rampLocks: 2,
   multiballSaveSeconds: 6,
   catchBonus: 2000,
