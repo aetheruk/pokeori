@@ -329,7 +329,7 @@ describe('Pinball reward bubbles', () => {
     expect(successes).toBeLessThan(40)
   })
   test('real control replay reconstructs collected items on loss and ignores forged collections', () => {
-    const r = createPinballRound({ ...viridianPinball, targetScore: 100000000 }, 12, 0)
+    const r = createPinballRound({ ...viridianPinball, targetScore: 100000000 }, 12, 2)
     const s = createPinballState(r),
       inputs: PinballInput[] = []
     let mask = 0
@@ -477,5 +477,64 @@ describe('Viridian Garden lower playfield regression', () => {
     expect(trials).toBeGreaterThan(2500)
     expect(worst).toBeLessThan(8 * PINBALL_HZ)
     expect(ticks / trials / PINBALL_HZ).toBeLessThan(2.2)
+  })
+})
+
+describe('Calmer pinball rebounds', () => {
+  test('new practice rounds reduce passive rebound and bumper recoil without weakening powered flippers', () => {
+    const { bounceScale, ...legacySettings } = viridianPinball
+    const legacy = createPinballRound(legacySettings, 180, 42)
+    const tuned = round()
+    expect(bounceScale).toBe(0.88)
+    const impact = (r: ReturnType<typeof round>, bumper = false) => {
+      const s = createPinballState(r)
+      const b = bumper
+        ? fly(
+            s,
+            r.rules.bumpers[0]!.x,
+            r.rules.bumpers[0]!.y + r.rules.bumpers[0]!.radius + 8,
+            0,
+            -500,
+          )
+        : fly(s, 24, 320, -500, 0)
+      advance(r, s, 2)
+      return bumper ? b.vy : b.vx
+    }
+    for (const bumper of [false, true]) {
+      const before = impact(legacy, bumper)
+      const after = impact(tuned, bumper)
+      expect(after).toBeGreaterThan(0)
+      expect(after / before).toBeLessThan(0.92)
+      expect(after / before).toBeGreaterThan(0.84)
+    }
+    const upstroke = (r: ReturnType<typeof round>) => {
+      const s = createPinballState(r),
+        f = r.rules.flippers.left,
+        tip = flipperTip(f, s.angles[0])
+      const b = fly(s, (f.x + tip.x) / 2, (f.y + tip.y) / 2 - 13, 0, 70)
+      advance(r, s, 8, 1)
+      return b.vy
+    }
+    expect(upstroke(tuned)).toBe(upstroke(legacy))
+    const invalid = structuredClone(pinballGames[0]!)
+    invalid.settings.pinball.bounceScale = 1.2
+    expect(validateGameItem(invalid).success).toBe(false)
+  })
+  test('pre-adjustment session snapshots retain identical historical outcomes', () => {
+    const { bounceScale: _omitted, ...legacySettings } = viridianPinball
+    const r = createPinballRound(
+      { ...legacySettings, targetScore: 100000000 },
+      12,
+      0,
+    )
+    const s = createPinballState(r)
+    while (s.status === 'playing')
+      stepPinball(r, s, s.tick < 60 ? 4 : s.tick > 600 && s.tick < 640 ? 3 : 0)
+    // Captured from the unchanged production engine, then compared at every tick.
+    expect(s.tick).toBe(1440)
+    expect(s.score).toBe(3100)
+    expect(s.bubbleCollections).toEqual({ '1': 1 })
+    expect(s.ballsLeft).toBe(3)
+    expect(s.status).toBe('lost')
   })
 })

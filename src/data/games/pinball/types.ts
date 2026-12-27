@@ -71,6 +71,8 @@ export interface PinballSettings {
   balls: number
   ballSaveSeconds: number
   gravity: number
+  /** Passive rebound and bumper recoil multiplier. Omitted legacy snapshots use 1. */
+  bounceScale?: number
   rampLocks: number
   /** Each multiball has a short limited ball-save window. */
   multiballSaveSeconds: number

@@ -44,7 +44,7 @@ export function PinballFixture({
   const [savedProof, setSavedProof] = useState<unknown>(undefined)
   const actions = useMemo(() => {
     let startTime = Date.now(),
-      seed = demo || quick || bubbleDemo ? 0 : 42
+      seed = bubbleDemo ? 2 : demo || quick ? 0 : 42
     let round = createPinballRound(encounter.settings.pinball, encounter.settings.timeLimit, seed)
     return {
       start: async (_id: string, reset?: boolean) => {

@@ -554,7 +554,7 @@ export function getFormattedProperties(selectedItem: any) {
       repeatingRewards.filter((reward: any) => !reward.random || reward.randomPool === 'research-forage'),
     )
 
-    const timeLimit = res.gameType === 'ring-battle' || res.settings?.survival?.endless || res.settings?.mazeChase?.objective === 'endless'
+    const timeLimit = res.gameType === 'ring-battle' || res.gameType === 'auto-chess' || res.settings?.survival?.endless || res.settings?.mazeChase?.objective === 'endless'
       ? null : formatSeconds(res.settings?.timeLimit)
     if (timeLimit) {
       props.push({
@@ -563,6 +563,7 @@ export function getFormattedProperties(selectedItem: any) {
         value: timeLimit,
       })
     }
+    if(res.gameType==='auto-chess')props.push({icon:<CircleDot className="w-4 h-4"/>,label:'Rounds',value:8})
     if(res.gameType==='ring-battle'&&res.settings?.ringBattle)props.push({
       icon:<CircleDot className="w-4 h-4"/>,label:'Maximum Rounds',value:res.settings.ringBattle.maxTurns,
     })
@@ -1455,7 +1456,7 @@ export function ActionButton({
   }
 
   const ringSelection = item.originalData?.gameType === 'ring-battle' ? item.originalData.settings?.ringBattle?.rosterSelection : undefined
-  const isBoxFull = item.originalData?.gameType !== 'tower-defence' && item.originalData?.gameType !== 'ring-battle' && userData.pokemon.length >= (userData.user.maxPokemon || 50)
+  const isBoxFull = item.originalData?.gameType !== 'tower-defence' && item.originalData?.gameType !== 'ring-battle' && item.originalData?.gameType !== 'auto-chess' && userData.pokemon.length >= (userData.user.maxPokemon || 50)
   const isEncounterType =
     item.type === 'location' ||
     item.type === 'game' ||

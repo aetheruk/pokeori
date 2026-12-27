@@ -28,6 +28,7 @@ Pokémon Pinball is a deterministic portrait-table arcade activity. The first au
 | `shooterPath` | Guided right-hand shooter lane; final point should have a clear leftward entry into top lanes |
 | `capturePool`, `evolutionPool` | Pokémon display forms and optional table-local evolution transitions |
 | `balls`, `gravity`, `ballSaveSeconds`, `rampLocks`, `multiballSaveSeconds` | Difficulty, ball rules and multiball cadence |
+| `bounceScale` | Optional 0.65–1 rebound strength multiplier for passive surfaces and bumper/sling recoil, preserving powered flipper kick. Omitted legacy round snapshots use 1. |
 | `catchBonus`, `evolutionBonus`, `jackpot`, `targetScore` | Scoring and optional immediate completion |
 
 The engine uses fixed 120Hz ticks, bounded ball speed, moving capsule collisions with relative surface velocity, circle collisions, solid walls, rubber sling impulses, elevated ramp/shooter transit and equal-mass multiball contacts. Physics and render coordinates share the same authored layout. Dynamic ball trails, limited score pulses and illuminated targets do not change the simulation. No background audio or new music assets are bundled.
@@ -62,3 +63,5 @@ Optional `pinball.bubbles` defines safe, non-overlapping playfield `slots` and i
 Start freezes the authored table/time cap and seed in the server-owned round. The client records only timestamped mask changes (left/right/plunger) and terminal tick, not its claimed score. Server replay checks session start time, input order, maximum simulation tick, real elapsed time, terminal state and outcome before any score, win, reward or milestone settlement. The existing activity completion locks/idempotency and verified score reward helper handle reward settlement. Sessions can resume from saved input histories, paused; proof replay is identical to play, not a trusted cached score. The Test table has no authored rewards, generated skill XP or daily game win credit. No Pokémon are added to, consumed from or evolved in the player's Box.
 
 Tests: `bun test tests/pinball.test.ts` checks schema, launch, flipper contact, tunneling, capture/evolution and jackpot, ball saves, adaptive play versus idle, replay and deliberately invalid inputs. The local-only Playwright fixture tests the actual mobile component with real controls and verified settlement, compact layout, and two simultaneous touchscreen flippers in Chromium.
+
+**v0.69.219:** Viridian Garden uses `bounceScale: 0.88` for 12% gentler passive/bumper rebounds. Powered flipper upstrokes and launch speed, geometry, gravity and rewards are unchanged. Already-started rounds without this setting replay with their original physics.
