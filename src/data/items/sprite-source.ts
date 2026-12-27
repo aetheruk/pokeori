@@ -56,6 +56,7 @@ function getExpectedItemSpritePath(itemId: string, targetId: string): string {
 }
 
 export function getItemSpriteUrl(itemId: string): string {
+  if (itemId.startsWith("rumble-fig-")) return "/sprites/items/rumble-figure.avif"
   const item = itemsById.get(itemId)
   const targetId = sanitizeSpriteId(item?.spriteId || itemId)
   const expectedPath = getExpectedItemSpritePath(itemId, targetId)

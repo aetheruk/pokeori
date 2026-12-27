@@ -1,3 +1,7 @@
+import {
+  getRumbleFigure,
+  RUMBLE_FIG_PREFIX,
+} from '@/data/items/entries/rumble-figures'
 import type {
   RingBattleSettings,
   RingPokemon,
@@ -46,6 +50,38 @@ export function withRingRoster(
     player: owned.map((p, i) => ({
       ...getRingRosterPokemon(p)!,
       spawn: settings.player[i]?.spawn,
+    })),
+  }
+}
+
+/** Figure IDs are item IDs, not Box Pokémon IDs. Neither inventory nor Box is mutated. */
+export function withRumbleFigureRoster(
+  settings: RingBattleSettings,
+  inventory: Record<string, number>,
+  ids: string[],
+): RingBattleSettings | null {
+  const selection = settings.rosterSelection
+  if (
+    !selection?.figures ||
+    selection.consume ||
+    ids.length !== selection.count ||
+    new Set(ids).size !== ids.length
+  )
+    return null
+  const chosen = ids.map((id) =>
+    inventory[id] > 0 ? getRumbleFigure(id) : undefined,
+  )
+  if (chosen.some((f) => !f)) return null
+  return {
+    ...settings,
+    player: chosen.map((f, i) => ({
+      formId: f!.formId,
+      stars: f!.stars,
+      spawn: settings.player[i]?.spawn,
+    })),
+    opponent: settings.opponent.map((p) => ({
+      ...p,
+      stars: getRumbleFigure(RUMBLE_FIG_PREFIX + p.formId)?.stars ?? 1,
     })),
   }
 }

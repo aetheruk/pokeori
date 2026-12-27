@@ -167,6 +167,7 @@ export interface Item {
     | 'booster-pack'
     | 'books'
     | 'misc'
+  rumbleFigure?: {formId:string;stars:1|2|3|4|5}
   berryPower?: number
   /** null means no published classic profile (Hopo and Hyperspace berries). */
   berryFlavor?: BerryFlavorProfile | null
@@ -329,6 +330,7 @@ export type InventoryDisplaySubCategory =
   | 'trainer'
   | 'scratch-cards'
   | 'books'
+  | 'rumble-figures'
 
 export const INVENTORY_GROUP_LABELS: Record<InventoryDisplayGroup, string> = {
   encounter: 'Encounter',
@@ -361,6 +363,7 @@ export const INVENTORY_SUBCATEGORY_LABELS: Record<InventoryDisplaySubCategory, s
   trainer: 'Trainer',
   'scratch-cards': 'Scratch Cards',
   books: 'Books',
+  'rumble-figures': 'Rumble',
 }
 
 export const INVENTORY_GROUP_ORDER: InventoryDisplayGroup[] = [
@@ -379,7 +382,7 @@ export const INVENTORY_SUBCATEGORY_ORDER: Record<
   encounter: ['capture-tools', 'battle-kit', 'encounter-tools'],
   crafting: ['materials', 'dyes', 'gems', 'powder', 'berries'],
   tcg: ['binders', 'booster-packs'],
-  'key-items': ['currency', 'key-items', 'badges', 'books', 'scratch-cards'],
+  'key-items': ['currency', 'key-items', 'badges', 'books', 'scratch-cards', 'rumble-figures'],
   tms: ['tms'],
   training: [
     'candies',
@@ -556,6 +559,7 @@ export function getInventoryDisplayPlacement(item: Item): {
   group: InventoryDisplayGroup
   subCategory: InventoryDisplaySubCategory
 } {
+  if (item.id === 'rumble-pack' || item.id.startsWith('rumble-fig-')) return { group: 'key-items', subCategory: 'rumble-figures' }
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||

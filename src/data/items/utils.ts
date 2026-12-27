@@ -9,6 +9,7 @@ const hues = spriteIndex.hues as Record<string, number>
 const filters = (spriteIndex as typeof spriteIndex & { filters?: Record<string, string> }).filters || {}
 
 export function getItemSpriteUrl(itemId: string): string {
+  if (itemId.startsWith("rumble-fig-")) return "/sprites/items/rumble-figure.avif"
   const known = paths.get(itemId)
   if (known) return known
   const target = itemId.replace(/^\/+/, '')

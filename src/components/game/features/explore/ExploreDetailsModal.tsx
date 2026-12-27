@@ -98,6 +98,8 @@ interface ExploreDetailsModalProps {
     encounter: any,
     totalRequired: number,
     type?: string,
+    confirmed?: boolean,
+    explicitSelection?: string[],
   ) => void
   loadingId: string | null
   handleAction: (item: ExploreItem) => void
@@ -464,7 +466,7 @@ export function ExploreDetailsModal({
             </Button>
           </div>
         )}
-        <ExploreModalContent item={itemForModal} userData={userData} />
+        <ExploreModalContent item={itemForModal} userData={userData} loadingId={loadingId} />
       </Suspense>
     </GameInfoModal>
   )

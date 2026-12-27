@@ -11,6 +11,7 @@ const paths: Record<string, string[]> = {}
 const hues: Record<string, number> = {}
 const filters: Record<string, string> = {}
 for (const id of [...ids].sort()) {
+  if (id.startsWith("rumble-fig-")) continue
   const path = getItemSpriteUrl(id)
   const pathIds = paths[path.replace('/sprites/items/', '')] ??= []
   pathIds.push(id)

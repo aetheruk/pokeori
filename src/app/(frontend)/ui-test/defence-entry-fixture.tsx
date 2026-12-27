@@ -9,7 +9,7 @@ import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
 import { ringBattleGames } from '@/data/games/ring-battle'
 import type { RingBattleGameConfig } from '@/data/games/ring-battle/types'
-import { withRingRoster } from '@/utilities/research/ring-battle-roster'
+import { withRumbleFigureRoster, withRingRoster } from '@/utilities/research/ring-battle-roster'
 import { RingBattleFixture } from './ring-battle-fixture'
 import { towerDefenceGames } from '@/data/games/tower-defence'
 import type { RequirementData } from '@/utilities/requirements'
@@ -69,13 +69,14 @@ const paidRingGame: RingBattleGameConfig = {
     },
   },
 }
-const ringEntries: ExploreItem[] = [ringGame, paidRingGame].map((game) => ({
+const ringEntries: ExploreItem[] = [...ringBattleGames, paidRingGame].map((game) => ({
   ...game,
   type: 'game',
   originalData: game.id===ringGame.id?{...game,settings:{},deferredActivity:true}:game,
 }))
 const ringData = {
   ...data,
+  inventory: ['25','1','74','7','150','151'].map(formId=>({itemId:'rumble-fig-'+formId,quantity:1})),
   user: { ...data.user, maxPokemon: pokemon.length },
 } as RequirementData
 export function DefenceEntryFixture({ ring = false }: { ring?: boolean } = {}) {
@@ -135,15 +136,14 @@ export function DefenceEntryFixture({ ring = false }: { ring?: boolean } = {}) {
               handleConfirmTaskWithSelection={noop}
               handleConfirmEncounterWithSelection={
                 ring
-                  ? (e) => {
+                  ? (e,_count,_type,_confirmed,explicit) => {
                       const encounter = e as RingBattleGameConfig
-                      const selected = ids.map(
+                      const choice=explicit??ids
+                      if(explicit)setIds(explicit)
+                      const selected = choice.map(
                         (id) => pokemon.find((p) => p.id === id)!,
                       )
-                      const rules = withRingRoster(
-                        encounter.settings.ringBattle,
-                        selected,
-                      )
+                      const rules = encounter.settings.ringBattle.rosterSelection?.figures ? withRumbleFigureRoster(encounter.settings.ringBattle,Object.fromEntries(ringData.inventory.map(i=>[i.itemId,i.quantity])),choice) : withRingRoster(encounter.settings.ringBattle,selected)
                       if (rules)
                         setEntered({
                           ...encounter,

@@ -2,6 +2,7 @@ import type {
   RingBattleSettings,
   RingPokemon,
   RingPoint,
+  RumbleArena,
 } from '@/data/games/ring-battle/types'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { getDualTypeEffectiveness } from '@/utilities/battle/type-chart'
@@ -9,6 +10,68 @@ import { getDualTypeEffectiveness } from '@/utilities/battle/type-chart'
 export const RING_HZ = 120
 export const RING_CENTER = 180
 const MAX_TICKS = 600
+/** Six equidistant outer points, alternating with a broad inner hexagon. */
+export function ringArenaVertices(
+  shape: RumbleArena = 'circle',
+  radius: number,
+): RingPoint[] {
+  if (shape === 'square')
+    return [
+      { x: 180 - radius, y: 180 - radius },
+      { x: 180 + radius, y: 180 - radius },
+      { x: 180 + radius, y: 180 + radius },
+      { x: 180 - radius, y: 180 + radius },
+    ]
+  if (shape !== 'star') return []
+  return Array.from({ length: 12 }, (_, i) => {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 6,
+      r = radius * (i % 2 === 0 ? 1 : 0.64)
+    return { x: 180 + Math.cos(angle) * r, y: 180 + Math.sin(angle) * r }
+  })
+}
+export function ringArenaRatio(
+  shape: RumbleArena = 'circle',
+  x: number,
+  y: number,
+  radius: number,
+) {
+  const dx = x - 180,
+    dy = y - 180
+  if (shape === 'circle') return Math.hypot(dx, dy) / radius
+  if (shape === 'square') return Math.max(Math.abs(dx), Math.abs(dy)) / radius
+  // Ray/edge intersection in the current angular sector.
+  const angle =
+    (((Math.atan2(dy, dx) + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) %
+    (2 * Math.PI)
+  const sector = Math.floor(angle / (Math.PI / 6)),
+    delta = angle - (sector * Math.PI) / 6
+  const a = sector % 2 === 0 ? 1 : 0.64,
+    b = sector % 2 === 0 ? 0.64 : 1
+  const edgeRadius =
+    (a * b * Math.sin(Math.PI / 6)) /
+    (b * Math.sin(Math.PI / 6 - delta) + a * Math.sin(delta))
+  return Math.hypot(dx, dy) / (radius * edgeRadius)
+}
+function spawnClearance(
+  shape: RumbleArena | undefined,
+  b: RingBody,
+  r: number,
+) {
+  if (ringArenaRatio(shape, b.x, b.y, r) >= 1) return false
+  if (!shape || shape === 'circle')
+    return Math.hypot(b.x - 180, b.y - 180) + b.radius < r
+  const points = ringArenaVertices(shape, r)
+  return points.every((p, i) => {
+    const q = points[(i + 1) % points.length]!,
+      dx = q.x - p.x,
+      dy = q.y - p.y
+    const t = Math.max(
+      0,
+      Math.min(1, ((b.x - p.x) * dx + (b.y - p.y) * dy) / (dx * dx + dy * dy)),
+    )
+    return Math.hypot(b.x - p.x - t * dx, b.y - p.y - t * dy) > b.radius
+  })
+}
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const quant = (v: number) => Math.round(v * 10000) / 10000
 export interface RingBody extends RingPokemon {
@@ -79,20 +142,27 @@ function spawn(
   n: number,
   side: 0 | 1,
   radius: number,
+  shape?: RumbleArena,
 ): RingBody {
   const f = getPokemonForm(p.formId)
   if (!f) throw new Error('Unknown ring Pokémon')
   // Logarithmic, tightly bounded mass: extremes are readable rather than auto-wins.
-  const mass = clamp(
+  const baseMass = clamp(
     0.82 + Math.log10(Math.max(1, f.weight)) * 0.16,
     0.85,
     1.45,
   )
+  const mass = baseMass * (1 + 0.025 * ((p.stars ?? 1) - 1))
   const t =
     (i - (n - 1) / 2) * Math.min(64, (radius * 1.35) / Math.max(n - 1, 1))
   const x = RING_CENTER + t,
     y =
       RING_CENTER + (side === 0 ? 1 : -1) * (radius * 0.61 - Math.abs(t) * 0.25)
+  const angle = -Math.PI / 2 + ((2 * i + side) * Math.PI) / 3
+  const starTip = shape === 'star' && n === 3
+  const bodyRadius = quant(13 + (3 * (baseMass - 0.85)) / 0.6)
+  // Smaller authored stars inset heavy figures enough to clear the tip edges.
+  const tipFraction = Math.min(.74, 1 - (bodyRadius + 2) / (radius * .58))
   return {
     ...p,
     id: `${side}:${i}`,
@@ -100,9 +170,9 @@ function spawn(
     name: f.name,
     types: f.types.map((t) => t.toLowerCase()),
     mass: quant(mass),
-    radius: quant(13 + (3 * (mass - 0.85)) / 0.6),
-    x: p.spawn?.x ?? x,
-    y: p.spawn?.y ?? y,
+    radius: bodyRadius,
+    x: p.spawn?.x ?? (starTip ? 180 + Math.cos(angle) * radius * tipFraction : x),
+    y: p.spawn?.y ?? (starTip ? 180 + Math.sin(angle) * radius * tipFraction : y),
     vx: 0,
     vy: 0,
     out: false,
@@ -119,7 +189,8 @@ export function validateRingSettings(s: RingBattleSettings): boolean {
       (s.rosterSelection !== undefined &&
         (!Number.isInteger(s.rosterSelection.count) ||
           s.rosterSelection.count !== s.player.length ||
-          typeof s.rosterSelection.consume !== 'boolean')) ||
+          typeof s.rosterSelection.consume !== 'boolean' ||
+          (s.rosterSelection.figures === true && s.rosterSelection.consume))) ||
       s.opponent.length < 1 ||
       s.opponent.length > 4 ||
       !Number.isFinite(s.arenaRadius) ||
@@ -147,20 +218,31 @@ export function validateRingSettings(s: RingBattleSettings): boolean {
       !Number.isFinite(s.minimumRadius) ||
       s.minimumRadius < 45 ||
       s.minimumRadius > s.arenaRadius ||
-      !['stone', 'grass', 'wood'].includes(s.surface)
+      !['stone', 'grass', 'wood'].includes(s.surface) ||
+      (s.arenaShape !== undefined &&
+        !['circle', 'square', 'star'].includes(s.arenaShape)) ||
+      (s.arenaShape === 'star' &&
+        (s.player.length !== 3 || s.opponent.length !== 3)) ||
+      [...s.player, ...s.opponent].some(
+        (p) =>
+          p.stars !== undefined &&
+          (!Number.isInteger(p.stars) || p.stars < 1 || p.stars > 5),
+      )
     )
       return false
     const bodies = [
-      ...s.player.map((p, i) => spawn(p, i, s.player.length, 0, s.arenaRadius)),
+      ...s.player.map((p, i) =>
+        spawn(p, i, s.player.length, 0, s.arenaRadius, s.arenaShape),
+      ),
       ...s.opponent.map((p, i) =>
-        spawn(p, i, s.opponent.length, 1, s.arenaRadius),
+        spawn(p, i, s.opponent.length, 1, s.arenaRadius, s.arenaShape),
       ),
     ]
     return bodies.every(
       (b, i) =>
         Number.isFinite(b.x) &&
         Number.isFinite(b.y) &&
-        Math.hypot(b.x - 180, b.y - 180) + b.radius < s.arenaRadius &&
+        spawnClearance(s.arenaShape, b, s.arenaRadius) &&
         bodies
           .slice(i + 1)
           .every(
@@ -183,10 +265,24 @@ export function createRingRound(
     rules: structuredClone(rules),
     initial: [
       ...rules.player.map((p, i) =>
-        spawn(p, i, rules.player.length, 0, rules.arenaRadius),
+        spawn(
+          p,
+          i,
+          rules.player.length,
+          0,
+          rules.arenaRadius,
+          rules.arenaShape,
+        ),
       ),
       ...rules.opponent.map((p, i) =>
-        spawn(p, i, rules.opponent.length, 1, rules.arenaRadius),
+        spawn(
+          p,
+          i,
+          rules.opponent.length,
+          1,
+          rules.arenaRadius,
+          rules.arenaShape,
+        ),
       ),
     ],
   }
@@ -301,7 +397,7 @@ export function simulateRingTurn(
   }
   const markOut = (impacts: RingImpact[]) => {
     for (const b of active)
-      if (!b.out && Math.hypot(b.x - 180, b.y - 180) > s.radius) {
+      if (!b.out && ringArenaRatio(r.arenaShape, b.x, b.y, s.radius) > 1) {
         b.out = true
         b.vx = 0
         b.vy = 0
@@ -364,11 +460,9 @@ export function simulateRingTurn(
               return { mult: 1, type: undefined }
             used.add(key)
             return {
-              mult: ringTypeMultiplier(
-                sh.type,
-                defender.types,
-                r.typeInfluence,
-              ),
+              mult:
+                (1 + 0.025 * ((attacker.stars ?? 1) - 1)) *
+                ringTypeMultiplier(sh.type, defender.types, r.typeInfluence),
               type: sh.type,
             }
           }
@@ -419,15 +513,13 @@ export function simulateRingTurn(
   } else record([])
   return { state: s, frames: animation }
 }
-function heuristic(state: RingState) {
+function heuristic(state: RingState, shape?: RumbleArena) {
   return state.bodies.reduce((score, b) => {
     const sign = b.side === 1 ? 1 : -1
     return (
       score +
       sign *
-        (b.out
-          ? -100
-          : 20 - (20 * Math.hypot(b.x - 180, b.y - 180)) / state.radius)
+        (b.out ? -100 : 20 - 20 * ringArenaRatio(shape, b.x, b.y, state.radius))
     )
   }, 0)
 }
@@ -461,7 +553,10 @@ export function chooseRingCpu(round: RingRound, s: RingState): RingShot {
     .map((shot) => ({
       shot,
       value:
-        heuristic(simulateRingTurn(round, s, null, shot).state) +
+        heuristic(
+          simulateRingTurn(round, s, null, shot).state,
+          round.rules.arenaShape,
+        ) +
         rng() * (difficulty === 1 ? 32 : difficulty === 2 ? 12 : 3),
     }))
     .sort((a, b) => b.value - a.value)

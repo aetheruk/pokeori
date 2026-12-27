@@ -23,6 +23,8 @@ import { CarddexDuplicateFixture } from './carddex-duplicate-fixture'
 import { SyncFixture } from './sync-fixture'
 import { SnakeFixture } from './snake-fixture'
 import { DefenceFixture, DefenceEffectsFixture } from './defence-fixture'
+import { RumblePackReveal } from '@/components/game/shared/RumblePackReveal'
+import { getRumbleFigure } from '@/data/items/entries/rumble-figures'
 import { RingBattleFixture } from './ring-battle-fixture'
 import { PinballFixture } from './pinball-fixture'
 import { MazeFixture } from './maze-fixture'
@@ -58,6 +60,7 @@ export function UiTestFixture() {
   const [survival, setSurvival] = useState<false | 'full' | 'quick' | 'evolution' | 'endless' | 'rarity' | 'v3' | 'v3-quick' | 'v3-geometry' | 'v3-endless' | 'v3-build' | 'v3-stress' | 'v3-stress-pickups'>(false)
   const [survivalV4, setSurvivalV4] = useState<SurvivalV4FixtureMode>(false)
   const [ringBattle,setRingBattle]=useState(false)
+  const [rumblePack,setRumblePack]=useState(false)
   const [pinball,setPinball]=useState<false|'full'|'quick'|'demo'|'bubble'>(false)
   const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
   const [circuit, setCircuit] = useState(false)
@@ -114,6 +117,7 @@ export function UiTestFixture() {
   if (defenceEffects) return <DefenceEffectsFixture />
   if (survivalV4) return <SurvivalFixture v4={survivalV4}/>
   if (survival) return <SurvivalFixture quick={survival === 'quick'} evolution={survival === 'evolution'} endless={survival === 'endless'} rarity={survival === 'rarity'} v3={survival === 'v3' ? 'full' : survival === 'v3-quick' ? 'quick' : survival === 'v3-geometry' ? 'geometry' : survival === 'v3-endless' ? 'endless' : survival === 'v3-build' ? 'build' : survival === 'v3-stress' ? 'stress' : survival === 'v3-stress-pickups' ? 'stress-pickups' : false}/>
+  if (rumblePack) return <RumblePackReveal draws={[{figure:getRumbleFigure('rumble-fig-25')!,duplicate:false},{figure:getRumbleFigure('rumble-fig-1')!,duplicate:true},{figure:getRumbleFigure('rumble-fig-151')!,duplicate:false}]} onComplete={()=>setRumblePack(false)}/>
   if (ringBattle) return <RingBattleFixture/>
   if (pinball) return <PinballFixture quick={pinball==='quick'} demo={pinball==='demo'} bubbleDemo={pinball==='bubble'}/>
   if (maze) return <MazeFixture mode={maze} />
@@ -154,6 +158,7 @@ export function UiTestFixture() {
       <Button onClick={() => setSurvivalV4('build')}>Test Survival V4 Build</Button>
       <Button onClick={() => setSurvivalV4('shadow-stress')}>Test Survival V4 Shadow Stress</Button>
       <Button onClick={() => setRingBattle(true)}>Test Pokémon Ring Battle</Button>
+      <Button onClick={() => setRumblePack(true)}>Test Rumble Pack</Button>
       <Button onClick={() => setPinball('full')}>Test Pokémon Pinball</Button>
       <Button onClick={() => setPinball('quick')}>Test Pinball Quick</Button>
       <Button onClick={() => setPinball('demo')}>Test Pinball Multiball</Button>

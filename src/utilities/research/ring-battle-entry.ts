@@ -10,7 +10,8 @@ import {
 } from '@/utilities/economy/transactions'
 import { redis } from '@/utilities/redis'
 import { createRingRound, validateRingSettings } from './ring-battle'
-import { withRingRoster } from './ring-battle-roster'
+import { getUserInventoryMap } from '@/utilities/user-state'
+import { withRumbleFigureRoster, withRingRoster } from './ring-battle-roster'
 
 const ACTION = 'start-ring-battle'
 const SESSION_SECONDS = 7200
@@ -65,6 +66,7 @@ const defaultDeps = {
   readPending: readUnsettledRingEntry,
   runTransaction: runEconomyAction,
   settled,
+  readInventory: getUserInventoryMap,
 }
 export async function beginRingEntry(
   payload: Payload,
@@ -96,24 +98,32 @@ export async function beginRingEntry(
     p: Payload,
     req?: Partial<PayloadRequest>,
   ): Promise<RingEntryResult> => {
-    const { docs } = await p.find({
-      collection: 'pokemon',
-      where: {
-        and: [{ user: { equals: userId } }, { id: { in: selectedIds } }],
-      },
-      limit: selection.count,
-      depth: 0,
-      req,
-    })
-    if (docs.length !== selection.count)
-      throw new InvalidRosterError('Choose Pokémon you own.')
-    const ordered = selectedIds.map((id) => docs.find((p) => p.id === id)!)
-    const chosen = withRingRoster(rules, ordered)
+    let chosen: ReturnType<typeof withRingRoster>
+    if (selection.figures) {
+      const inventory = await deps.readInventory(p, userId)
+      chosen = withRumbleFigureRoster(rules, inventory, selectedIds)
+    } else {
+      const { docs } = await p.find({
+        collection: 'pokemon',
+        where: {
+          and: [{ user: { equals: userId } }, { id: { in: selectedIds } }],
+        },
+        limit: selection.count,
+        depth: 0,
+        req,
+      })
+      if (docs.length !== selection.count)
+        throw new InvalidRosterError('Choose Pokémon you own.')
+      const ordered = selectedIds.map((id) => docs.find((p) => p.id === id)!)
+      chosen = withRingRoster(rules, ordered)
+    }
     if (!chosen || !validateRingSettings(chosen))
       throw new InvalidRosterError(
-        selection.consume
-          ? 'Choose eligible reserve Pokémon. Locked, named, partner, active, fused and held-item Pokémon are protected.'
-          : 'Choose eligible Pokémon for the arena.',
+        selection.figures
+          ? 'Choose Rumble Figures you own.'
+          : selection.consume
+            ? 'Choose eligible reserve Pokémon. Locked, named, partner, active, fused and held-item Pokémon are protected.'
+            : 'Choose eligible Pokémon for the arena.',
       )
     const startTime = Date.now()
     const state: GameActivityState = {
@@ -130,12 +140,14 @@ export async function beginRingEntry(
         ...(!selection.consume ? { selectedPokemonIds: [...selectedIds] } : {}),
       },
     }
-    if (selection.consume)
+    if (selection.consume && !selection.figures)
       for (const id of selectedIds)
         await p.delete({ collection: 'pokemon', id, req })
     return { success: true, state }
   }
   try {
+    if (selection.figures && selection.consume)
+      return { success: false, error: 'Figures cannot be consumed.' }
     if (!selection.consume) return await build(payload)
     // The permanent deletion and frozen round are one transaction/receipt.
     // Retrying the same set (even reordered) cannot charge twice.

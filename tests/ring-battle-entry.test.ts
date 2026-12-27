@@ -103,7 +103,7 @@ function harness() {
     },
     begin: (ids: string[] | undefined, consume = false) => {
       const game = structuredClone(getGameById(RING_BATTLE_TEST_ID)!)
-      game.settings.ringBattle!.rosterSelection!.consume = consume
+      game.settings.ringBattle!.rosterSelection = {count:3,consume}
       return beginRingEntry(payload, 'player', game, ids, deps)
     },
   }

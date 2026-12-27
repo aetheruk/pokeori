@@ -1751,9 +1751,10 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   'ring-battle': z.object({
     timeLimit:z.number().int().min(10).max(300),
     ringBattle:z.object({
-      rosterSelection:z.object({count:z.number().int().min(1).max(4),consume:z.boolean()}).strict().optional(),
-      player:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
-      opponent:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
+      rosterSelection:z.object({count:z.number().int().min(1).max(4),consume:z.boolean(),figures:z.boolean().optional()}).strict().optional(),
+      arenaShape:z.enum(["circle","square","star"]).optional(),
+      player:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional(),stars:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]).optional()}).strict()).min(1).max(4),
+      opponent:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional(),stars:z.union([z.literal(1),z.literal(2),z.literal(3),z.literal(4),z.literal(5)]).optional()}).strict()).min(1).max(4),
       arenaRadius:z.number().min(100).max(152),
       friction:z.number().min(100).max(250),
       launchSpeed:z.number().min(180).max(300),

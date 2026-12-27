@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 import Image from 'next/image'
+import { RumbleFigureSprite } from '@/components/game/shared/RumbleFigureSprite'
 import { StaticPokemonRaritySprite } from '@/components/game/shared/StaticPokemonRaritySprite'
 import {
   getItemHueRotate,
@@ -86,6 +87,7 @@ export function ItemSprite({
     )
   }
 
+  if (itemId.startsWith('rumble-fig-')) return <RumbleFigureSprite formId={itemId.slice('rumble-fig-'.length)} alt={alt} size={width} className={className} style={style}/>
   const src = getItemSpriteUrl(itemId)
   const rarity = denseCrystalRarities.get(itemId)
 

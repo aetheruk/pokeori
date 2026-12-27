@@ -1,3 +1,4 @@
+import { rumbleFigureItems } from './entries/rumble-figures'
 import { Item } from './types'
 import { ballItems } from './entries/balls'
 import { healingItems } from './entries/healing'
@@ -44,6 +45,7 @@ export const items: Item[] = [
   ...researchItems,
   ...boosterPackItems,
   ...artisanItems,
+  ...rumbleFigureItems,
 ]
 
 export const itemsById: ReadonlyMap<string, Item> = new Map(

@@ -1129,15 +1129,17 @@ export function useExploreActions(
     totalRequired: number,
     type?: string,
     confirmed = false,
+    explicitSelection?: string[],
   ) => {
-    if (selectedPokemonIds.length !== totalRequired) {
+    const choice=explicitSelection??selectedPokemonIds
+    if (choice.length !== totalRequired) {
       toast.error(`Please select exactly ${totalRequired} Pokemon.`)
       return
     }
     const ringSelection=encounter.gameType==='ring-battle'?encounter.settings?.ringBattle?.rosterSelection:undefined
     if (!confirmed && (!ringSelection || ringSelection.consume)) {
-      confirmPermanentLoss(selectedPokemonIds, userData?.pokemon || [], () => {
-        void handleConfirmEncounterWithSelection(encounter, totalRequired, type, true)
+      confirmPermanentLoss(choice, userData?.pokemon || [], () => {
+        void handleConfirmEncounterWithSelection(encounter, totalRequired, type, true, choice)
       })
       return
     }
@@ -1150,7 +1152,7 @@ export function useExploreActions(
       if (type === 'location') {
         result = await startEncounter(
           encounter.id,
-          selectedPokemonIds,
+          choice,
           encounter.selectedEncounterItemId
             ? { encounterItemId: encounter.selectedEncounterItemId }
             : undefined,
@@ -1161,17 +1163,17 @@ export function useExploreActions(
       } else if (type === 'battle') {
         result = await startBattle(
           encounter.id,
-          selectedPokemonIds,
+          choice,
           encounter.selectedEncounterItemId
             ? { encounterItemId: encounter.selectedEncounterItemId }
             : undefined,
         )
         redirectPath = '/game/battles/encounter'
       } else if (type === 'field-research') {
-        result = await startFieldResearch(encounter.id, false, undefined, selectedPokemonIds)
+        result = await startFieldResearch(encounter.id, false, undefined, choice)
         redirectPath = '/game/field-research'
       } else {
-        result = await startGame(encounter.id, Boolean(ringSelection && !ringSelection.consume), selectedPokemonIds)
+        result = await startGame(encounter.id, Boolean(ringSelection && !ringSelection.consume), choice)
         redirectPath =
           getGameActivityRouteForId(encounter.id) ||
           getGameActivityRoute(encounter.gameType)
