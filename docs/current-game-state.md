@@ -4002,5 +4002,5 @@ Viridian Garden's flipper opening is widened to 32 logical units (from ~16), wit
 
 ### v0.69.216 — Pokémon Ring Battle prototype
 
-- Kanto → Test adds a repeatable, reward-free 3v3 circular arena (loaned Charmander, Squirtle and Bulbasaur vs Oddish, Growlithe and Poliwag). Pull back and release; the CPU commits independently and both launch simultaneously.
-- Bounded weight-based collisions, selectable native attack types, 35% elemental knockback, friendly collisions and self-ring-outs; the arena shrinks between rounds. Server verifies the whole seeded match replay. No actual Pokémon are consumed or altered. See [Pokémon Ring Battle](features/pokemon-ring-battle.md) for configuration.
+- Kanto → Test adds a repeatable, reward-free 3v3 circular arena (choose three owned Pokémon, without consumption, vs Oddish, Growlithe and Poliwag). Pull back and release; the CPU commits independently and both launch simultaneously.
+- Bounded weight-based collisions, selectable native attack types, 35% elemental knockback, friendly collisions and self-ring-outs; the arena shrinks between rounds. Server verifies the whole seeded match replay. Practice never consumes or alters Pokémon; future encounters may explicitly configure atomic reserve consumption. See [Pokémon Ring Battle](features/pokemon-ring-battle.md) for configuration.

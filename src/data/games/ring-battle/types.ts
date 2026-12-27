@@ -7,6 +7,8 @@ export interface RingPokemon extends GridPokemonAppearance {
   spawn?: RingPoint
 }
 export interface RingBattleSettings {
+  /** If present, selected owned Pokémon replace these authored team slots. */
+  rosterSelection?: { count: number; consume: boolean }
   player: RingPokemon[]
   opponent: RingPokemon[]
   arenaRadius: number

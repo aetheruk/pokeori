@@ -51,12 +51,15 @@ export interface RingRound {
   seed: number
   rules: RingBattleSettings
   initial: RingBody[]
+  /** Only for free replay; paid entries never retain consumed IDs publicly. */
+  selectedPokemonIds?: string[]
 }
 export interface RingProof {
   kind: 'ring-battle'
   version: 1
   startTime: number
   shots: RingShot[]
+  abandoned?: true
 }
 export interface RingFrame {
   bodies: RingBody[]
@@ -113,6 +116,10 @@ export function validateRingSettings(s: RingBattleSettings): boolean {
       !Array.isArray(s.opponent) ||
       s.player.length < 1 ||
       s.player.length > 4 ||
+      (s.rosterSelection !== undefined &&
+        (!Number.isInteger(s.rosterSelection.count) ||
+          s.rosterSelection.count !== s.player.length ||
+          typeof s.rosterSelection.consume !== 'boolean')) ||
       s.opponent.length < 1 ||
       s.opponent.length > 4 ||
       !Number.isFinite(s.arenaRadius) ||
@@ -487,6 +494,7 @@ export function replayRing(
     p.version !== 1 ||
     p.startTime !== startTime ||
     !Array.isArray(p.shots) ||
+    (p.abandoned !== undefined && p.abandoned !== true) ||
     p.shots.length > round.rules.maxTurns
   )
     return null
@@ -494,6 +502,10 @@ export function replayRing(
   for (const shot of p.shots) {
     if (s.status !== 'playing' || !validRingShot(s, shot, 0)) return null
     s = simulateRingTurn(round, s, shot, chooseRingCpu(round, s)).state
+  }
+  if (p.abandoned) {
+    if (s.status !== 'playing') return null
+    s.status = 'lost'
   }
   return s
 }

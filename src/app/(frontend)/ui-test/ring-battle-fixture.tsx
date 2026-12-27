@@ -4,24 +4,43 @@ import { SWRConfig } from 'swr'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
 import { RingBattleGame } from '@/app/(frontend)/game/research/encounter/ring-battle'
+import type { RingBattleGameConfig } from '@/data/games/ring-battle/types'
 import { ringBattleGames } from '@/data/games/ring-battle'
 import {
   createRingRound,
   getVerifiedRingResult,
 } from '@/utilities/research/ring-battle'
 import type { RequirementData } from '@/utilities/requirements'
-export function RingBattleFixture() {
+const defaultIds = ['fixture-a', 'fixture-b', 'fixture-c']
+export function RingBattleFixture({
+  fixtureEncounter,
+  selectedIds = defaultIds,
+}: {
+  fixtureEncounter?: RingBattleGameConfig
+  selectedIds?: string[]
+} = {}) {
   const [verified, setVerified] = useState('')
-  const encounter = ringBattleGames[0]!
+  const encounter = fixtureEncounter ?? ringBattleGames[0]!
   const actions = useMemo(() => {
     let seed = 42,
       startTime = Date.now(),
-      round = createRingRound(encounter.settings.ringBattle, seed)
+      round = {
+        ...createRingRound(encounter.settings.ringBattle, seed),
+        selectedPokemonIds: selectedIds,
+      }
     return {
-      start: async (_id: string, reset?: boolean) => {
+      start: async (_id: string, reset?: boolean, ids?: string[]) => {
         if (reset) {
           startTime = Date.now()
-          round = createRingRound(encounter.settings.ringBattle, ++seed)
+          if (JSON.stringify(ids) !== JSON.stringify(selectedIds))
+            return {
+              success: false,
+              error: 'Replay must reuse selected owned roster',
+            }
+          round = {
+            ...createRingRound(encounter.settings.ringBattle, ++seed),
+            selectedPokemonIds: selectedIds,
+          }
         }
         return {
           success: true,
@@ -55,7 +74,7 @@ export function RingBattleFixture() {
         }
       },
     }
-  }, [encounter])
+  }, [encounter, selectedIds])
   return (
     <SWRConfig value={{ isPaused: () => true }}>
       <UserProvider

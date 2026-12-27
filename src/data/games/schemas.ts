@@ -1751,6 +1751,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   'ring-battle': z.object({
     timeLimit:z.number().int().min(10).max(300),
     ringBattle:z.object({
+      rosterSelection:z.object({count:z.number().int().min(1).max(4),consume:z.boolean()}).strict().optional(),
       player:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
       opponent:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number(),y:z.number()}).strict().optional()}).strict()).min(1).max(4),
       arenaRadius:z.number().min(100).max(152),

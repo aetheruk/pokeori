@@ -23,6 +23,7 @@ import { useMemo, useState } from 'react'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
+import { isRingRosterEligible } from '@/utilities/research/ring-battle-roster'
 import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
 import { DefenceEnergyIcon } from '@/components/game/shared/DefenceEnergyIcon'
@@ -550,7 +551,7 @@ export function getFormattedProperties(selectedItem: any) {
       repeatingRewards.filter((reward: any) => !reward.random || reward.randomPool === 'research-forage'),
     )
 
-    const timeLimit = res.settings?.survival?.endless || res.settings?.mazeChase?.objective === 'endless'
+    const timeLimit = res.gameType === 'ring-battle' || res.settings?.survival?.endless || res.settings?.mazeChase?.objective === 'endless'
       ? null : formatSeconds(res.settings?.timeLimit)
     if (timeLimit) {
       props.push({
@@ -559,6 +560,9 @@ export function getFormattedProperties(selectedItem: any) {
         value: timeLimit,
       })
     }
+    if(res.gameType==='ring-battle'&&res.settings?.ringBattle)props.push({
+      icon:<CircleDot className="w-4 h-4"/>,label:'Maximum Rounds',value:res.settings.ringBattle.maxTurns,
+    })
     const answerTimeLimit = formatSeconds(res.settings?.answerTimeLimit)
     if (answerTimeLimit) {
       props.push({
@@ -1447,7 +1451,8 @@ export function ActionButton({
     )
   }
 
-  const isBoxFull = item.originalData?.gameType !== 'tower-defence' && userData.pokemon.length >= (userData.user.maxPokemon || 50)
+  const ringSelection = item.originalData?.gameType === 'ring-battle' ? item.originalData.settings?.ringBattle?.rosterSelection : undefined
+  const isBoxFull = item.originalData?.gameType !== 'tower-defence' && item.originalData?.gameType !== 'ring-battle' && userData.pokemon.length >= (userData.user.maxPokemon || 50)
   const isEncounterType =
     item.type === 'location' ||
     item.type === 'game' ||
@@ -1461,9 +1466,8 @@ export function ActionButton({
   const consumePokemonCriteria = item.originalData.criteria?.filter(
     (c: any) => c.type === 'pokemon_owned' && c.consume,
   )
-  const needsSelection =
-    consumePokemonCriteria && consumePokemonCriteria.length > 0
-  const totalRequired = consumePokemonCriteria?.reduce(
+  const needsSelection = Boolean(ringSelection || consumePokemonCriteria?.length)
+  const totalRequired = ringSelection?.count ?? consumePokemonCriteria?.reduce(
     (sum: number, c: any) => sum + (c.count || 1),
     0,
   )
@@ -1483,7 +1487,7 @@ export function ActionButton({
             item.type,
           )
         }
-        disabled={!isSelectionComplete || loadingId === item.id}
+        disabled={!isSelectionComplete || loadingId === item.id || (Boolean(ringSelection) && !criteriaMet)}
         className="w-full border border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong"
       >
         {loadingId === item.id ? (
@@ -1491,7 +1495,7 @@ export function ActionButton({
         ) : (
           getTypeIcon(item)
         )}
-        Confirm & Start ({item.selectedPokemonIds?.length || 0} /{' '}
+        {ringSelection?.consume ? 'Consume & Start' : 'Confirm & Start'} ({item.selectedPokemonIds?.length || 0} /{' '}
         {totalRequired})
       </Button>
     )
@@ -2113,6 +2117,20 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
   // Show pokemon selection for anything that consumes them
   const encounterData = item.originalData
   if (encounterData) {
+    const ringSelection=encounterData.gameType==='ring-battle'?encounterData.settings?.ringBattle?.rosterSelection:undefined
+    if (ringSelection) {
+      const eligiblePokemon=userData.pokemon.filter(p=>isRingRosterEligible(p,ringSelection.consume))
+      return <div className="space-y-4">
+        <SectionDivider>ASSEMBLE TEAM</SectionDivider>
+        {ringSelection.consume&&<div className="flex items-start gap-3 rounded-md border border-game-clay/35 bg-game-clay/10 p-4">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-game-clay-strong"/>
+          <p className="text-[11px] font-medium leading-relaxed text-game-clay-strong">Selected Pokémon are permanently consumed when Ring Battle starts, even if you lose or leave.</p>
+        </div>}
+        <PokemonRosterCarousel eligiblePokemon={eligiblePokemon} selectedPokemonIds={item.selectedPokemonIds||[]}
+          onToggle={id=>item.togglePokemonSelection(id,ringSelection.count)} renderDetails={p=>{const form=getPokemonForm(p.formId)||getPokemonSpecies(p.speciesId);return form?`${(form.weight/10).toFixed(1)} kg`:null}}/>
+        {ringSelection.consume&&<Link className="text-xs font-bold underline text-game-moss-strong" href="/game/games/ring-battle">Resume an existing Ring Battle</Link>}
+      </div>
+    }
     const consumePokemonCriteria = encounterData.criteria?.filter(
       (c: any) => c.type === 'pokemon_owned' && c.consume,
     )

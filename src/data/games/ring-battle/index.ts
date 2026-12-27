@@ -13,5 +13,5 @@ export const ringBattleGames: RingBattleGameConfig[] = [{
   description:'Pull back one Pokémon and release. Both teams launch together. Knock every rival out of the ring, but watch your own momentum! Type advantages increase knockback.',
   category:'Kanto', subCategory:'Test', icon:{type:'pokemon',id:'62'},
   background:'/backgrounds/forest.avif', isEligibleForReplay:true, requirements:[], rewards:[],
-  settings:{timeLimit:180,ringBattle:ringBattlePractice},
+  settings:{timeLimit:180,ringBattle:{...ringBattlePractice,rosterSelection:{count:3,consume:false}}},
 }]

@@ -217,6 +217,7 @@ import {
   getResearchRequestFormId,
   researchRequestProgress,
 } from '@/utilities/research/research-requests'
+import { beginRingEntry, persistRingEntry, readUnsettledRingEntry } from '@/utilities/research/ring-battle-entry'
 import { beginDefenceEntry, persistDefenceEntry } from '@/utilities/research/tower-defence-entry'
 import { createArcadeRound, getArcadeSessionSettings, normalizeArcadeRound, isArcadeGameType, verifyArcadeCheckpoint } from '@/utilities/research/arcade-authority'
 import {
@@ -1757,7 +1758,18 @@ export async function startGameActivity(
       }
 
       // Check for existing session first
-      const existingState = await getGameActivityStateForUser(user.id, domain)
+      let existingState = await getGameActivityStateForUser(user.id, domain)
+      // Restore a durable paid Ring Battle receipt if Redis was lost before
+      // the start response. Never allow a different activity to discard it.
+      if (domain === 'game' && (!existingState || existingState.expiry <= Date.now()) && encounter.gameType === 'ring-battle') {
+        const pending = await readUnsettledRingEntry(payload, user.id)
+        if (pending) { await persistRingEntry(pending); existingState = pending }
+      }
+      const activePaidRing = existingState?.roundData?.kind === 'ring-battle' &&
+        existingState.roundData.rules?.rosterSelection?.consume === true && existingState.expiry > Date.now()
+      if (activePaidRing && existingState?.encounterId !== validatedEncounterId && domain === 'game') {
+        return {success:false,error:'Finish or leave your active Ring Battle first.'}
+      }
       if (existingState?.roundData?.kind === 'tower-defence' && existingState.expiry > Date.now() &&
           existingState.encounterId !== validatedEncounterId && domain === 'game') {
         return { success: false, error: 'Finish or leave your active Pokémon Defence run first.' }
@@ -1780,7 +1792,7 @@ export async function startGameActivity(
         shouldRestoreExistingGameActivity({
           existingEncounterId: existingState.encounterId,
           requestedEncounterId: validatedEncounterId,
-          forceReset: encounter.gameType === 'tower-defence' ? false : validatedForceReset ?? false,
+          forceReset: encounter.gameType === 'tower-defence' || activePaidRing ? false : validatedForceReset ?? false,
         })
       if (
         existingState &&
@@ -1985,6 +1997,18 @@ export async function startGameActivity(
         prizeWheelSlots?.length === 0
       ) {
         return { success: false, error: 'No eligible prize wheel slots' }
+      }
+
+      if (encounter.gameType === 'ring-battle' && encounter.settings.ringBattle?.rosterSelection) {
+        if (activityCriteria.some(req=>req.consume||!checkRequirement(userData,req,{
+          category:encounter.category,subCategory:encounter.subCategory,weather:weatherSnapshot.weather,
+        }))) return {success:false,error:'Ring Battle entry criteria not met.'}
+        const entry = await beginRingEntry(payload,user.id,encounter,validatedConsumedPokemonIds)
+        if (!entry.success) return entry
+        await persistRingEntry(entry.state)
+        await interruptCatchStreak(payload,user.id)
+        return {success:true,encounterId:entry.state.encounterId,startTime:entry.state.startTime,
+          expiry:entry.state.expiry,roundData:entry.state.roundData,wins:0}
       }
 
       // Defence entry owns its own atomic deletion + immutable roster receipt.

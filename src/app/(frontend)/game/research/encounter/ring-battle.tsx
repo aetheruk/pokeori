@@ -138,6 +138,8 @@ export function RingBattleGame({
     [playing, setPlaying] = useState(false),
     [error, setError] = useState<string | null>(null),
     [result, setResult] = useState<GenericResult | null>(null)
+  const [leaveConfirm, setLeaveConfirm] = useState(false)
+  const abandoned = useRef(false)
   const [effects, setEffects] = useState<(RingImpact & { id: number })[]>([])
   const session = useRef<{ round: RingRound; startTime: number } | null>(null),
     shots = useRef<RingShot[]>([]),
@@ -166,6 +168,7 @@ export function RingBattleGame({
             version: 1,
             startTime: session.current.startTime,
             shots: shots.current,
+            ...(abandoned.current ? { abandoned: true as const } : {}),
           } satisfies RingProof),
         )
       } catch {}
@@ -181,9 +184,16 @@ export function RingBattleGame({
       setEffects([])
       setError(null)
       setResult(null)
+      setLeaveConfirm(false)
+      abandoned.current = false
       setBusy(true)
       try {
-        if (force) cachedStart.current = start(encounter.id, true)
+        if (force)
+          cachedStart.current = start(
+            encounter.id,
+            true,
+            session.current?.round.selectedPokemonIds,
+          )
         else cachedStart.current ??= start(encounter.id)
         const response = await cachedStart.current,
           r = response.roundData as RingRound
@@ -206,6 +216,7 @@ export function RingBattleGame({
             if (restored) {
               s = restored
               shots.current = p.shots
+              abandoned.current = p.abandoned === true
             }
           } catch {}
         setRound(r)
@@ -244,6 +255,7 @@ export function RingBattleGame({
         version: 1,
         startTime: session.current.startTime,
         shots: shots.current,
+        ...(abandoned.current ? { abandoned: true as const } : {}),
       }
       const response = await finish(
         encounter.id,
@@ -684,18 +696,6 @@ export function RingBattleGame({
             </span>
           ))}
         </div>
-        <div className={styles.caption}>
-          <span>
-            {playing
-              ? 'Launching…'
-              : state?.status !== 'playing'
-                ? 'Match complete'
-                : 'Pull back & release'}
-          </span>
-          {!playing && state?.status === 'playing' && (
-            <span className={styles.locked}>CPU locked ✓</span>
-          )}
-        </div>
       </div>
       <div className={styles.controls}>
         {current && (
@@ -744,17 +744,45 @@ export function RingBattleGame({
             </div>
           </>
         )}
+        {round?.rules.rosterSelection?.consume &&
+          state?.status === 'playing' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={playing || busy}
+              onClick={() => setLeaveConfirm(true)}
+            >
+              Leave
+            </Button>
+          )}
         {aim && !drag.current && (
           <Button onClick={() => launch(aim)}>Launch</Button>
         )}
-        <div className={styles.hint}>
-          {risk
-            ? 'Full power may send you out!'
-            : state && state.turn >= (round?.rules.shrinkAfter ?? 6)
-              ? 'The ring shrinks after this turn.'
-              : 'Both sides launch together.'}
-        </div>
       </div>
+      {leaveConfirm && (
+        <div
+          className={styles.error}
+          role="alertdialog"
+          aria-label="Leave Ring Battle?"
+        >
+          <strong>Leave Ring Battle?</strong>
+          <p>Your selected Pokémon will not be returned.</p>
+          <Button variant="outline" onClick={() => setLeaveConfirm(false)}>
+            Keep playing
+          </Button>
+          <Button
+            onClick={() => {
+              if (!state || playing || busy) return
+              abandoned.current = true
+              save()
+              setLeaveConfirm(false)
+              setState({ ...state, status: 'lost' })
+            }}
+          >
+            Leave
+          </Button>
+        </div>
+      )}
       {error && (
         <div className={styles.error} role="alert">
           <p>{error}</p>
@@ -781,7 +809,8 @@ export function RingBattleGame({
           iconAlt={encounter.name}
           onClose={close}
           secondaryAction={
-            encounter.isEligibleForReplay ? (
+            encounter.isEligibleForReplay &&
+            !round?.rules.rosterSelection?.consume ? (
               <Button
                 className="w-full"
                 size="lg"

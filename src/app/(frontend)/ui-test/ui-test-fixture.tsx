@@ -63,6 +63,7 @@ export function UiTestFixture() {
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
   const [defenceEntry, setDefenceEntry] = useState(false)
+  const [ringEntry,setRingEntry]=useState(false)
   const [sideScroller, setSideScroller] = useState<'run' | 'flap' | null>(null)
   const [ufo, setUfo] = useState(false)
   const [inspector, setInspector] = useState(false)
@@ -117,6 +118,7 @@ export function UiTestFixture() {
   if (pinball) return <PinballFixture quick={pinball==='quick'} demo={pinball==='demo'} bubbleDemo={pinball==='bubble'}/>
   if (maze) return <MazeFixture mode={maze} />
   if (circuit) return <CircuitFixture />
+  if (ringEntry) return <DefenceEntryFixture ring/>
   if (defenceEntry) return <DefenceEntryFixture />
   if (carddexDuplicates) return <CarddexDuplicateFixture />
   if (artisanBalance) return <ArtisanBalanceFixture />
@@ -163,6 +165,7 @@ export function UiTestFixture() {
       <Button onClick={() => setCircuit(true)}>Test Magnemite Circuit</Button>
       <Button onClick={() => setDefenceEffects(true)}>Test Defence effects</Button>
       <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>
+      <Button onClick={()=>setRingEntry(true)}>Test Ring Battle entry</Button>
       <Button onClick={() => setSideScroller('run')}>Test Rattata canvas</Button>
       <Button onClick={() => setSideScroller('flap')}>Test Flap canvas</Button>
       <Button onClick={() => setUfo(true)}>Test UFO Catcher</Button>
