@@ -81,7 +81,7 @@ const categoryLabels: Record<ArtisanRecipeCategory | 'all', string> = {
   held: 'Held Items',
   items: 'Items',
   quests: 'Special',
-  tcg: 'TCG',
+  tcg: 'Collections',
 }
 
 type RecipeSubcategoryId =
@@ -101,7 +101,6 @@ type RecipeSubcategoryId =
   | 'medicine'
   | 'relic-fusions'
   | 'quest-gear'
-  | 'foil-packs'
   | 'booster-packs'
 
 type RecipeSubcategoryDefinition = {
@@ -218,12 +217,6 @@ const RECIPE_SUBCATEGORIES: RecipeSubcategoryDefinition[] = [
     iconItemId: 'tiny-bug-armour',
   },
   {
-    id: 'foil-packs',
-    category: 'tcg',
-    label: 'Foil Packs',
-    iconItemId: 'empty-foil-pack',
-  },
-  {
     id: 'booster-packs',
     category: 'tcg',
     label: 'Booster Packs',
@@ -261,9 +254,10 @@ function getOutputItemId(recipe: ArtisanRecipe) {
   )
 }
 
-function getRecipeSubcategoryId(recipe: ArtisanRecipe): RecipeSubcategoryId {
+function getRecipeSubcategoryId(recipe: ArtisanRecipe): RecipeSubcategoryId | null {
   switch (recipe.category) {
     case 'materials':
+      if (recipe.id === 'craft-tcg-foil-pack') return null
       return recipe.id.startsWith('craft-poke-powder-') ? 'powder' : 'dyes'
     case 'balls': {
       const itemId = recipe.rewards
@@ -300,7 +294,7 @@ function getRecipeSubcategoryId(recipe: ArtisanRecipe): RecipeSubcategoryId {
         ? 'relic-fusions'
         : 'quest-gear'
     case 'tcg':
-      return recipe.id === 'craft-tcg-foil-pack' ? 'foil-packs' : 'booster-packs'
+      return 'booster-packs'
     default: {
       const category: never = recipe.category
       return category
@@ -1823,7 +1817,8 @@ export function ArtisanPanel({
     ) as Record<RecipeSubcategoryId, number>
 
     for (const recipe of visibleRecipePool) {
-      next[getRecipeSubcategoryId(recipe)] += 1
+      const subcategory = getRecipeSubcategoryId(recipe)
+      if (subcategory) next[subcategory] += 1
     }
     return next
   }, [visibleRecipePool])

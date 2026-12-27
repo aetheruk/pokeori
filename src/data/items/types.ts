@@ -335,7 +335,7 @@ export type InventoryDisplaySubCategory =
 export const INVENTORY_GROUP_LABELS: Record<InventoryDisplayGroup, string> = {
   encounter: 'Encounter',
   crafting: 'Crafting',
-  tcg: 'TCG',
+  tcg: 'Collections',
   'key-items': 'Key Items',
   tms: 'TMs/HMs',
   training: 'Training',
@@ -381,8 +381,8 @@ export const INVENTORY_SUBCATEGORY_ORDER: Record<
 > = {
   encounter: ['capture-tools', 'battle-kit', 'encounter-tools'],
   crafting: ['materials', 'dyes', 'gems', 'powder', 'berries'],
-  tcg: ['binders', 'booster-packs'],
-  'key-items': ['currency', 'key-items', 'badges', 'books', 'scratch-cards', 'rumble-figures'],
+  tcg: ['binders', 'booster-packs', 'rumble-figures'],
+  'key-items': ['currency', 'key-items', 'badges', 'books', 'scratch-cards'],
   tms: ['tms'],
   training: [
     'candies',
@@ -551,6 +551,7 @@ export function isEncounterItemUsableForPokemon(
 
 export function isCraftingMaterialItem(item: Pick<Item, 'id' | 'category'>): boolean {
   if (item.category === 'tm') return false
+  if (item.id === 'empty-foil-pack') return true
   if (item.id.endsWith('-gem')) return true
   return ARTISAN_MATERIAL_PREFIXES.some((prefix) => item.id.startsWith(prefix))
 }
@@ -559,7 +560,8 @@ export function getInventoryDisplayPlacement(item: Item): {
   group: InventoryDisplayGroup
   subCategory: InventoryDisplaySubCategory
 } {
-  if (item.id === 'rumble-pack' || item.id.startsWith('rumble-fig-')) return { group: 'key-items', subCategory: 'rumble-figures' }
+  if (item.id === 'rumble-pack') return { group: 'tcg', subCategory: 'booster-packs' }
+  if (item.rumbleFigure) return { group: 'tcg', subCategory: 'rumble-figures' }
   if (
     item.effects?.grantSkillXp ||
     item.effects?.grantPokemonResearchXp ||
@@ -593,7 +595,7 @@ export function getInventoryDisplayPlacement(item: Item): {
     return { group: 'key-items', subCategory: 'key-items' }
   }
 
-  if (item.id === 'neutral-stone' || item.id === 'empty-foil-pack') {
+  if (item.id === 'neutral-stone') {
     return { group: 'crafting', subCategory: 'materials' }
   }
 
