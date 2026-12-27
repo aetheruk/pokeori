@@ -38,6 +38,23 @@ function getItemDefinition(itemId: string) {
   return item?.battleEffect ? item : undefined
 }
 
+/** Only revive a fainted reserve while the trainer still has a living fighter. */
+export function selectTrainerReviveTarget(state: BattleState): BattlePokemon | undefined {
+  if (state.status !== 'ongoing' || !state.enemyTeam.some((pokemon) => pokemon.currentHp > 0)) return undefined
+  const activeIndices = state.format === 'double'
+    ? state.activeEnemySlots ?? [state.activeEnemyIndex]
+    : [state.activeEnemyIndex]
+  return state.enemyTeam
+    .filter((pokemon, index) =>
+      !activeIndices.includes(index) &&
+      pokemon.currentHp <= 0 &&
+      !pokemon.disqualifiedByGymRule &&
+      !getBattleItemRarityRestriction(pokemon, 'revive'),
+    )
+    .reduce<BattlePokemon | undefined>((best, pokemon) =>
+      !best || pokemon.maxHp > best.maxHp ? pokemon : best, undefined)
+}
+
 function statusMatches(
   status: string,
   clearStatus: NonNullable<BattleEffect['clearStatus']>,
@@ -138,15 +155,17 @@ export function applyTrainerBattleItemById(
   )
   if (!entry) return { used: false }
 
-  const activeEnemy = state.enemyTeam[state.activeEnemyIndex]
-  if (!activeEnemy) return { used: false }
-
   const item = getItemDefinition(itemId)
   if (!item?.battleEffect) return { used: false }
 
+  const target = item.battleEffect.type === 'revive'
+    ? selectTrainerReviveTarget(state)
+    : state.enemyTeam[state.activeEnemyIndex]
+  if (!target) return { used: false }
+
   const result = applyTrainerBattleItem({
     state,
-    pokemon: activeEnemy,
+    pokemon: target,
     itemName: item.name,
     effect: item.battleEffect,
   })
@@ -174,6 +193,13 @@ export function applyTrainerItemIfTriggered(
 
     const item = getItemDefinition(entry.itemId)
     if (!item?.battleEffect) continue
+
+    if (item.battleEffect.type === 'revive') {
+      if (context !== 'enemy-action') continue
+      const result = applyTrainerBattleItemById(state, entry.itemId)
+      if (result.used) return result
+      continue
+    }
 
     if (
       !shouldTryTrainerItem({

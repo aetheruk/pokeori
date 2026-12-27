@@ -17,6 +17,7 @@ import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JO
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
+import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID } from '../route-33'
 import { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../tasks/entries/union-cave'
 import { UNION_CAVE_EXIT_TASK_ID } from '../union-cave'
 import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
@@ -467,5 +468,13 @@ export const journalEntries = [
   {
     taskId: UNION_CAVE_EXIT_TASK_ID,
     message: 'I made it through Union Cave. There’s another passage below the water, but for now Azalea Town should be just ahead.',
+  },
+  {
+    taskId: EXPLORE_AZALEA_TOWN_TASK_ID,
+    message: 'I made it to Azalea Town after a short walk from Union Cave. It feels like stepping back in time, with trees everywhere and Slowpoke just wandering around. Something caught my eye…',
+  },
+  {
+    taskId: AZALEA_SILVER_TASK_ID,
+    message: 'I ran into the red-haired boy again. He’s called Silver, and he’s looking for his dad. He was arguing with a man who claims to be out of whatever he used to do. Silver challenged me again and promised he won’t lose next time.',
   },
 ] as const
