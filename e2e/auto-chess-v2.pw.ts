@@ -117,7 +117,7 @@ test('full catalogue item shop applies Candy and Catalyst separately and restore
   await expect(page.getByRole('button',{name:'Buy Rare Candy slot 1'})).toBeDisabled()
   await page.waitForTimeout(700)
   await page.screenshot({path:info.outputPath('item-shop.png')})
-  for(const name of ['Squirtle slot 1','Sandile slot 2','Gastly slot 3'])await page.getByRole('button',{name:`Recruit ${name}`}).click()
+  for(const name of ['Squirtle slot 1','Deerling slot 2','Voltorb slot 3'])await page.getByRole('button',{name:`Recruit ${name}`}).click()
   await page.getByRole('button',{name:'Buy Rare Candy slot 1'}).click()
   await expect(page.getByRole('dialog',{name:'Rare Candy'})).toBeVisible()
   await page.waitForTimeout(400)

@@ -69,6 +69,18 @@ function pathsFrom(id:string,path:string[]=[]):string[][] {
 }
 const evolutionTargets=new Map([...forms.keys()].map(id=>[id,validTargets(forms.get(id)!.form)]))
 const incomingForms=new Set([...evolutionTargets.values()].flat())
+// A species with any natural pre-evolution is never a starting recruit,
+// even if its particular cosmetic form has no authored incoming edge.
+// Shedinja is the bonus result of Nincada's evolution, outside EVOLUTIONS.
+const incomingSpecies=new Set(Object.values(EVOLUTIONS).flat().map(edge=>edge.speciesId))
+incomingSpecies.add(292)
+export function isUnevolvedChessRecruit(formId:string):boolean {
+  const entry=forms.get(formId)
+  if(!entry||incomingSpecies.has(entry.species.id))return false
+  // Battle transformations are not unevolved recruits. Their catalogue entries
+  // stay available to explicitly unrestricted/custom encounters.
+  return !/^(Mega|Gigantamax|Primal Reversion|Eternamax)/i.test(entry.form.form)
+}
 export const chessCanonicalForm=(id:string)=>forms.get(id)?.form
 export const chessEvolutionTargets=(id:string)=>evolutionTargets.get(id)??[]
 export function generatedChessRole(form:PokemonForm):ChessRole {
@@ -107,10 +119,14 @@ for(const f of GENERATED_CHESS_FAMILIES){
   const list=familiesByForm.get(f.startFormId)??[]
   list.push(f);familiesByForm.set(f.startFormId,list)
 }
-export type ChessRosterConfig =
+export type ChessRosterConfig = (
   | {mode:'all'}
   | {mode:'random';size?:number}
   | {mode:'fixed';familyIds:string[]}
+) & {
+  /** Frozen with the round. Omitted means the legacy unrestricted roster. */
+  recruitment?:'unevolved'
+}
 
 export const getGeneratedChessFamily=(id:string)=>familiesById.get(id)
 export function chessFormName(form:PokemonForm){
@@ -163,6 +179,7 @@ export function generatedItemChessStats(form:PokemonForm,level:number){
 export function validChessRoster(config:ChessRosterConfig|undefined){
   if(config===undefined)return true
   if(!config||typeof config!=='object')return false
+  if(config.recruitment!==undefined&&config.recruitment!=='unevolved')return false
   if(config.mode==='all')return true
   if(config.mode==='random')return config.size===undefined||(Number.isInteger(config.size)&&config.size>=12&&config.size<=60)
   if(config.mode!=='fixed'||!Array.isArray(config.familyIds)||config.familyIds.length<1||config.familyIds.length>60)return false
@@ -170,7 +187,7 @@ export function validChessRoster(config:ChessRosterConfig|undefined){
   for(const id of config.familyIds){
     if(typeof id!=='string')return false
     const f=familiesById.get(id)??familiesByForm.get(id)?.[0]
-    if(!f||starts.has(f.startFormId))return false
+    if(!f||starts.has(f.startFormId)||(config.recruitment==='unevolved'&&!isUnevolvedChessRecruit(f.startFormId)))return false
     starts.add(f.startFormId)
   }
   return true
@@ -181,7 +198,9 @@ function seeded(seed:number){
 }
 export function generateChessRoster(seed:number,config:ChessRosterConfig):string[]{
   if(!validChessRoster(config))throw new Error('Invalid Auto Chess recruitment pool')
-  if(config.mode==='all')return [...familiesByForm.values()].map(paths=>paths[0]!.id)
+  if(config.mode==='all')return [...familiesByForm.values()]
+    .filter(paths=>config.recruitment!=='unevolved'||isUnevolvedChessRecruit(paths[0]!.startFormId))
+    .map(paths=>paths[0]!.id)
   const rand=seeded((seed^0x4b1d1234)>>>0)
   const pick=<T>(arr:T[])=>arr[Math.floor(rand()*arr.length)]!
   if(config.mode==='fixed')return config.familyIds.map(id=>familiesById.get(id)?.id??pick(familiesByForm.get(id)!).id)
@@ -189,7 +208,7 @@ export function generateChessRoster(seed:number,config:ChessRosterConfig):string
   // Sample form paths (not raw species IDs) so every variant is eligible.
   // Reserve diverse types/roles/costs, then fill randomly, avoiding repeated
   // species lineages and indistinguishable branch starts in one tournament.
-  const candidates=[...GENERATED_CHESS_FAMILIES]
+  const candidates=GENERATED_CHESS_FAMILIES.filter(f=>config.recruitment!=='unevolved'||isUnevolvedChessRecruit(f.startFormId))
   const selected:GeneratedChessFamily[]=[]
   const used=new Set<string>()
   function add(filter:(f:GeneratedChessFamily)=>boolean){
@@ -223,12 +242,13 @@ export function generateChessRoster(seed:number,config:ChessRosterConfig):string
 
 export function validChessRosterSnapshot(config:ChessRosterConfig,ids:unknown):ids is string[]{
   if(!validChessRoster(config)||!Array.isArray(ids))return false
-  const count=config.mode==='all'?forms.size:config.mode==='random'?config.size??36:config.familyIds.length
+  const count=config.mode==='all'?(config.recruitment==='unevolved'?[...forms.keys()].filter(isUnevolvedChessRecruit).length:forms.size):config.mode==='random'?config.size??36:config.familyIds.length
   if(ids.length!==count||new Set(ids).size!==ids.length)return false
   const roster=ids.map(id=>typeof id==='string'?familiesById.get(id):undefined)
   if(roster.some(f=>!f))return false
   const resolved=roster as GeneratedChessFamily[]
   if(new Set(resolved.map(f=>f.startFormId)).size!==count)return false
+  if(config.recruitment==='unevolved'&&resolved.some(f=>!isUnevolvedChessRecruit(f.startFormId)))return false
   if(config.mode==='all')return true
   if(config.mode==='random')return new Set(resolved.map(f=>f.lineage)).size===count
   return resolved.every((f,i)=>config.familyIds[i]===f.id||config.familyIds[i]===f.startFormId)

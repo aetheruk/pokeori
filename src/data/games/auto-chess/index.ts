@@ -155,12 +155,12 @@ export const AUTO_CHESS_TEST_ID = 'auto-chess-practice'
 export const autoChessGames: AutoChessGameConfig[] = [{
   id: AUTO_CHESS_TEST_ID, gameType: 'auto-chess',
   name: 'Pokémon Auto Chess',
-  description: 'Recruit Pokémon, evolve matching recruits and discover powerful type combinations. Survive eight increasingly tactical rounds. Recruits and coins are temporary.',
+  description: 'Recruit unevolved Pokémon, level them up and evolve them with catalysts to discover powerful type combinations. Survive eight increasingly tactical rounds. Recruits and coins are temporary.',
   category: 'Kanto', subCategory: 'Test',
   icon: { type: 'pokemon', id: '65' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'all'}, progression:'items' } },
+  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'all', recruitment:'unevolved'}, progression:'items' } },
 }, {
   id: 'auto-chess-endless-practice', gameType: 'auto-chess',
   name: 'Pokémon Auto Chess (Endless)',
@@ -169,5 +169,5 @@ export const autoChessGames: AutoChessGameConfig[] = [{
   icon: { type: 'pokemon', id: '149' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'all'}, progression:'items' } },
+  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'all', recruitment:'unevolved'}, progression:'items' } },
 }]
