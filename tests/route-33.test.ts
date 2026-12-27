@@ -4,7 +4,8 @@ import type { ExploreItem } from '@/components/game/features/explore/types'
 import { getBattleById } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { getLocationById } from '@/data/locations'
-import { ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
+import { EXPLORE_AZALEA_TOWN_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
+import { journalEntries } from '@/data/journal/journey-journal'
 import { subCategories } from '@/data/sub-region-map'
 import { getTaskById } from '@/data/tasks'
 import { UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_TINY_FLICKER_TASK_ID } from '@/data/union-cave'
@@ -78,5 +79,20 @@ describe('Route 33 in Azalea Town', () => {
       expect(enemy.evs?.attack).toBe(252)
       expect(Object.values(enemy.evs ?? {}).reduce((total, value) => total + value, 0)).toBe(508)
     }
+  })
+  test('Explore Azalea Town follows Anthony’s win, rewards Explorer XP, and records the mainline checkpoint', () => {
+    const task = getTaskById(EXPLORE_AZALEA_TOWN_TASK_ID)!
+    expect(task).toMatchObject({
+      ...area, name: 'Explore Azalea Town', background: '/backgrounds/johto-azalea-town.avif',
+      completionTrigger: 'manual', completeButtonText: 'Explore', repeatable: false, secret: false,
+      requirements: [{ type: 'battle_result', targetId: anthony.id, battleStatus: 'win', count: 1 }],
+      rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+      exitModal: { title: 'Azalea Town', message: expect.stringContaining('stepping back in time') },
+    })
+    const completedTasks = [stamp(UNION_CAVE_EXIT_TASK_ID), stamp(ROUTE_33_ANTHONY_TASK_ID)]
+    expect(check(task.requirements, {completedTasks})).toBe(false)
+    expect(check(task.requirements, {completedTasks, battleResults: [{battleId: anthony.id, wins: 0, losses: 1}]})).toBe(false)
+    expect(check(task.requirements, {completedTasks, battleResults: [{battleId: anthony.id, wins: 1, losses: 1}]})).toBe(true)
+    expect(journalEntries.findIndex(entry => entry.taskId === EXPLORE_AZALEA_TOWN_TASK_ID)).toBeGreaterThan(journalEntries.findIndex(entry => entry.taskId === UNION_CAVE_EXIT_TASK_ID))
   })
 })

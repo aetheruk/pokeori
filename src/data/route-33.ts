@@ -2,6 +2,7 @@ import { route32LevelRange } from './route-32'
 import { UNION_CAVE_EXIT_TASK_ID } from './union-cave'
 import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types'
 
+export const EXPLORE_AZALEA_TOWN_TASK_ID = 'explore-azalea-town'
 export const ROUTE_33_ANTHONY_TASK_ID = 'route-33-approach-hiker-anthony'
 export const ROUTE_33_ANTHONY_BATTLE_ID = 'route-33-hiker-anthony'
 
