@@ -7,6 +7,8 @@ import { useMenuScroll } from '@/hooks/use-menu-session'
 import { useHaptics } from '@haptics/react'
 import { Flame, Hammer, PackageOpen, Sparkles, Wand2 } from 'lucide-react'
 import Image from 'next/image'
+import { RUMBLE_PACK_ID, type RumbleDraw } from '@/data/items/entries/rumble-figures'
+import { RumblePackReveal } from '@/components/game/shared/RumblePackReveal'
 import { useRouter } from 'next/navigation'
 import {
   lazy,
@@ -15,6 +17,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { toast } from 'sonner'
@@ -59,6 +62,7 @@ import {
   useBoosterPack as applyBoosterPack,
   useConsumable as applyConsumable,
   useScratchCard as applyScratchCard,
+  useRumblePack as applyRumblePack,
 } from '../actions'
 
 const StampCardInventoryModal = lazy(() =>
@@ -221,6 +225,7 @@ function getItemActionLabel(
   item: (typeof items)[number],
   canChannel = false,
 ): string | null {
+  if (item.id===RUMBLE_PACK_ID) return 'Open'
   if (canChannel) return 'Channel'
   if (
     item.effects?.grantRandomPokemonMaterials ||
@@ -348,6 +353,8 @@ function getEmptyMessage(
       return 'No training items yet. These usually come from tougher shops and rewards.'
     case 'trainer':
       return 'No Trainer items yet. Journals and research supplies can grant skill experience.'
+    case 'rumble-figures':
+      return 'No Rumble figures yet. Open a Rumble Pack to start your collection.'
     case 'key-items':
       return 'No key items yet. Complete tasks and explore to find useful keepsakes.'
     case 'currency':
@@ -415,6 +422,8 @@ export function InventoryList() {
     (typeof items)[number] | null
   >(null)
   const [isUsing, setIsUsing] = useState(false)
+  const rumbleRequestId=useRef<string|null>(null)
+  const [rumbleDraws,setRumbleDraws]=useState<RumbleDraw[]|null>(null)
   const [scratchData, setScratchData] = useState<{
     open: boolean
     background: string
@@ -754,6 +763,13 @@ export function InventoryList() {
 
       setIsUsing(true)
       try {
+        if (item.id===RUMBLE_PACK_ID) {
+          rumbleRequestId.current ??= crypto.randomUUID()
+          const result=await applyRumblePack(rumbleRequestId.current)
+          if(result.success){rumbleRequestId.current=null;setSelectedItem(null);setRumbleDraws(result.draws);void refreshUser(true,['inventory'])}
+          else {rumbleRequestId.current=null;toast.error(result.error||'Could not open Rumble Pack')}
+          return
+        }
         if (item.category === 'booster-pack') {
           const result = await applyBoosterPack(item.id, crypto.randomUUID())
           if (result.success && result.cards && item.boosterPack) {
@@ -1136,6 +1152,8 @@ export function InventoryList() {
                 </span>
               </Button>
             </div>
+          ) : selectedItem?.id===RUMBLE_PACK_ID ? (
+            <Button className="w-full bg-game-charcoal text-game-cream" disabled={isUsing} onClick={()=>handleUseInventoryItem(selectedItem)}>{isUsing?'Opening…':'Open Rumble Pack'}</Button>
           ) : selectedItem?.category === 'booster-pack' ? (
             <div className="flex w-full items-center gap-2">
               <Button
@@ -1253,6 +1271,7 @@ export function InventoryList() {
           iconAlt={rewardResult.item.name}
         />
       )}
+      {rumbleDraws&&<RumblePackReveal draws={rumbleDraws} onComplete={()=>{setRumbleDraws(null);void refreshUser(true,["inventory"])}}/>}
       {packData?.cards && (
         <Suspense
           fallback={<GameLoadingState label="Preparing cards" fullscreen overlay />}
@@ -1331,7 +1350,7 @@ const InventoryItemCard = memo(function InventoryItemCard({
   const isCrafting = isArtisanIngredientItem(item.details)
   const isUsable = !!actionLabel && actionLabel !== 'Battle Only'
   const actionIcon: TaskIcon =
-    item.details.category === 'booster-pack'
+    item.itemId===RUMBLE_PACK_ID ? {type:'item',id:RUMBLE_PACK_ID} : item.details.category === 'booster-pack'
       ? { type: 'item', id: 'empty-foil-pack' }
       : item.details.category === 'scratch-card'
         ? { type: 'item', id: item.itemId }
@@ -1369,11 +1388,15 @@ const InventoryItemCard = memo(function InventoryItemCard({
       <div className="relative z-10 flex min-w-0 flex-1 flex-col items-end self-stretch text-right">
         <h3 className="-mr-4 -mt-4 line-clamp-2 w-fit max-w-full rounded-md rounded-tl-none rounded-tr-none rounded-br-none bg-game-charcoal px-2 py-1 text-xs font-bold leading-tight tracking-[0.12em] text-white">
           {item.details.name}
-          <span className="ml-1 font-mono text-game-battle-orange">
-            <span className="sr-only">Quantity: </span>
-            <span aria-hidden="true">×</span>
-            {item.quantity}
-          </span>
+          {item.details.rumbleFigure ? (
+            <span className="ml-1 text-amber-300" role="img" aria-label={`${item.details.rumbleFigure.stars} stars`}>{'★'.repeat(item.details.rumbleFigure.stars)}</span>
+          ) : (
+            <span className="ml-1 font-mono text-game-battle-orange">
+              <span className="sr-only">Quantity: </span>
+              <span aria-hidden="true">×</span>
+              {item.quantity}
+            </span>
+          )}
         </h3>
         <div className="relative z-20 mt-auto flex max-w-full flex-wrap justify-end gap-2 pt-3">
           <Button

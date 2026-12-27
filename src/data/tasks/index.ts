@@ -1,3 +1,4 @@
+import { rumbleTestTasks } from './entries/rumble-test'
 import { Task } from '../types'
 import { palletTownTasks } from './entries/pallet-town'
 import { viridianCityTasks } from './entries/viridian-city'
@@ -91,6 +92,7 @@ export const tasks: Task[] = [
   ...darkCaveTasks,
   ...unionCaveTasks,
   ...azaleaTownTasks,
+  ...rumbleTestTasks,
 ]
 
 const TASK_BY_ID = new Map<string, Task>(

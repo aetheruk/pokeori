@@ -1,5 +1,7 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
+import { openRumblePack } from '@/data/items/entries/rumble-figures'
 import { getPayload } from 'payload'
 import payloadConfig from '@/payload.config'
 import { cookies, headers } from 'next/headers'
@@ -614,4 +616,24 @@ async function refundConsumedEventItem(userId: string, itemId: string, clientAct
       return { refunded: true }
     },
   )
+}
+
+
+/** Pack consumption and unique figure grants are committed with an idempotent receipt. */
+export async function useRumblePack(clientActionId: string) {
+  const payload = await getPayload({ config: payloadConfig })
+  if (!(await cookies()).get('payload-token')?.value) return {success:false as const,error:'Unauthorized'}
+  const {user}=await payload.auth({headers:await headers()})
+  if (!user) return {success:false as const,error:'Unauthorized'}
+  try {
+    return await runEconomyAction({payload,userId:user.id,action:'inventory-open-rumble',requestId:clientActionId},async ({req})=>{
+      const inventory=await getUserInventoryMap(payload,user.id,{req})
+      const result=openRumblePack(inventory,()=>randomInt(0,2**32)/2**32)
+      if (!result) return {success:false as const,error:'You do not have a Rumble Pack.'}
+      await setUserInventoryMap(payload,user.id,result.inventory,{req})
+      return {success:true as const,draws:result.draws}
+    })
+  } catch(error) {
+    return {success:false as const,error:getEconomyActionErrorMessage(error)}
+  }
 }

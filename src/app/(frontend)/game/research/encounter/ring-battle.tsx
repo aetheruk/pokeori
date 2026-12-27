@@ -30,6 +30,8 @@ import {
   createRingState,
   replayRing,
   ringTypeMultiplier,
+  ringArenaRatio,
+  ringArenaVertices,
   shotFromDrag,
   simulateRingTurn,
   validRingShot,
@@ -428,7 +430,7 @@ export function RingBattleGame({
       : null
   const risk =
     aimEnd && state
-      ? Math.hypot(aimEnd.x - 180, aimEnd.y - 180) > state.radius
+      ? Array.from({length:33},(_,i)=>i/32).some(t=>ringArenaRatio(round?.rules.arenaShape,aimingBody!.x+(aimEnd.x-aimingBody!.x)*t,aimingBody!.y+(aimEnd.y-aimingBody!.y)*t,state.radius)>1)
       : false
   const target =
     aim && aimingBody && aimEnd && state
@@ -546,6 +548,14 @@ export function RingBattleGame({
           data-ring-radius={state?.radius}
         >
           <div className={styles.ground} />
+          {round?.rules.arenaShape && round.rules.arenaShape!=='circle' ? <svg className={styles.arenaShape} viewBox="0 0 360 360" aria-hidden="true">
+            <defs><pattern id="rumble-surface" patternUnits="userSpaceOnUse" width="64" height="64"><image href={surfaces[round.rules.surface]} width="64" height="64"/></pattern></defs>
+            {state&&state.radius<round.rules.arenaRadius&&<polygon points={ringArenaVertices(round.rules.arenaShape,round.rules.arenaRadius).map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#ece1b1" strokeOpacity=".4" strokeDasharray="4 4"/>}
+            <polygon points={ringArenaVertices(round.rules.arenaShape,state?.radius??148).map(p=>`${p.x},${p.y}`).join(' ')} fill="url(#rumble-surface)" stroke="#493629" strokeWidth="10" strokeLinejoin="round"/>
+            <polygon points={ringArenaVertices(round.rules.arenaShape,state?.radius??148).map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#c4a670" strokeWidth="4" strokeLinejoin="round"/>
+            <circle cx="180" cy="180" r="26" fill="none" stroke="#ead5a5" strokeWidth="2" opacity=".7"/>
+            <path d="M154 180H206" stroke="#ead5a5" strokeWidth="2" opacity=".7"/><circle cx="180" cy="180" r="6" fill="#c6a46a" stroke="#ead5a5" strokeWidth="2"/>
+          </svg> : <>
           <div
             className={styles.ring}
             style={{
@@ -567,6 +577,7 @@ export function RingBattleGame({
               }}
             />
           )}
+          </>}
           {aim && aimingBody && aimEnd && (
             <svg
               className={styles.guide}
@@ -701,7 +712,7 @@ export function RingBattleGame({
         {current && (
           <>
             <div className={styles.selection}>
-              <strong>{current.name}</strong>
+              <strong>{current.name}{current.stars&&<span role="img" className={styles.rarityStars} aria-label={`${current.stars} stars`}> {'★'.repeat(current.stars)}</span>}</strong>
               <div>
                 {current.types.map((t) => (
                   <button
@@ -763,9 +774,9 @@ export function RingBattleGame({
         <div
           className={styles.error}
           role="alertdialog"
-          aria-label="Leave Ring Battle?"
+          aria-label={round?.rules.rosterSelection?.figures ? "Leave Pokémon Rumble?" : "Leave Ring Battle?"}
         >
-          <strong>Leave Ring Battle?</strong>
+          <strong>Leave {round?.rules.rosterSelection?.figures ? "Pokémon Rumble" : "Ring Battle"}?</strong>
           <p>Your selected Pokémon will not be returned.</p>
           <Button variant="outline" onClick={() => setLeaveConfirm(false)}>
             Keep playing

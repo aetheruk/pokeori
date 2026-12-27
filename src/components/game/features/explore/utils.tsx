@@ -233,7 +233,7 @@ export const getGameTypeLabel = (item: ExploreItem) => {
     case 'brick-breaker':
       return 'BRICK BREAKER'
     case 'ring-battle':
-      return 'RING BATTLE'
+      return 'RUMBLE'
     case 'pinball':
       return 'PINBALL'
     case 'survival':

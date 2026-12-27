@@ -23,6 +23,8 @@ import { useMemo, useState } from 'react'
 import { mapCriteriaToDisplayItem } from '@/components/game/shared/criteria-mapping'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import type { TaskProgressData } from '@/components/game/shared/GameInfoModal'
+import { ownedRumbleFigures, quickRumbleTeam } from '@/data/items/entries/rumble-figures'
+import { RumbleFigureSprite } from '@/components/game/shared/RumbleFigureSprite'
 import { isRingRosterEligible } from '@/utilities/research/ring-battle-roster'
 import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/research/tower-defence'
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
@@ -76,6 +78,7 @@ import { EncounterItemPicker, type EncounterItemChoice } from './EncounterItemPi
 interface ModalHelperProps {
   item: any
   userData: RequirementData
+  loadingId?: string | null
 }
 
 const rodLabels: Record<string, string> = {
@@ -1493,9 +1496,9 @@ export function ActionButton({
         {loadingId === item.id ? (
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-game-cream" />
         ) : (
-          getTypeIcon(item)
+          ringSelection?.figures ? null : getTypeIcon(item)
         )}
-        {ringSelection?.consume ? 'Consume & Start' : 'Confirm & Start'} ({item.selectedPokemonIds?.length || 0} /{' '}
+        {ringSelection?.consume ? 'Consume & Start' : ringSelection?.figures ? 'Start Rumble' : 'Confirm & Start'} ({item.selectedPokemonIds?.length || 0} /{' '}
         {totalRequired})
       </Button>
     )
@@ -1530,7 +1533,7 @@ export function ActionButton({
   )
 }
 
-export function ExploreModalContent({ item, userData }: ModalHelperProps) {
+export function ExploreModalContent({ item, userData, loadingId }: ModalHelperProps) {
   const pokedexByFormId = useMemo(
     () =>
       new Map(
@@ -2118,6 +2121,9 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
   const encounterData = item.originalData
   if (encounterData) {
     const ringSelection=encounterData.gameType==='ring-battle'?encounterData.settings?.ringBattle?.rosterSelection:undefined
+    if (ringSelection?.figures) return <RumbleTeamPicker inventory={userData.inventory??[]} disabled={loadingId===encounterData.id || !(encounterData.criteria??[]).every((req:any)=>checkRequirement(userData,req,{category:encounterData.category,subCategory:encounterData.subCategory}))} selected={item.selectedPokemonIds||[]} count={ringSelection.count}
+      onToggle={id=>item.togglePokemonSelection(id,ringSelection.count)}
+      onQuick={ids=>item.handleConfirmEncounterWithSelection(encounterData,ringSelection.count,item.type,true,ids)}/>
     if (ringSelection) {
       const eligiblePokemon=userData.pokemon.filter(p=>isRingRosterEligible(p,ringSelection.consume))
       return <div className="space-y-4">
@@ -2205,4 +2211,31 @@ export function ExploreModalContent({ item, userData }: ModalHelperProps) {
   }
 
   return null
+}
+
+function RumbleTeamPicker({inventory,selected,onToggle,onQuick,count,disabled}:{inventory:RequirementData['inventory'];selected:string[];onToggle:(id:string)=>void;onQuick:(ids:string[])=>void;count:number;disabled:boolean}) {
+  const [query,setQuery]=useState('')
+  const owned=useMemo(()=>ownedRumbleFigures(inventory).sort((a,b)=>b.stars-a.stars||a.name.localeCompare(b.name)),[inventory])
+  const filtered=owned.filter(f=>f.name.toLowerCase().includes(query.toLowerCase()))
+  return <div className="space-y-3">
+    <SectionDivider>RUMBLE TEAM</SectionDivider>
+    <div className="grid gap-2" style={{gridTemplateColumns:`repeat(${count},minmax(0,1fr))`}}>
+      {Array.from({length:count},(_,i)=>{
+        const f=owned.find(f=>f.id===selected[i])
+        return <button key={i} type="button" disabled={!f} onClick={()=>f&&onToggle(f.id)} aria-label={f?`Remove ${f.name}`:`Empty slot ${i+1}`} className="flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-game-border bg-game-surface">
+          {f?<><RumbleFigureSprite formId={f.formId} stars={f.stars} size={66} alt={f.name}/><span className="max-w-full truncate text-[10px] font-semibold">{f.name}</span></>:<span className="text-2xl text-game-muted">+</span>}
+        </button>
+      })}
+    </div>
+    {owned.length>=count?<Button type="button" variant="outline" disabled={disabled} className="w-full" onClick={()=>onQuick(quickRumbleTeam(owned,count))}>Quick Play</Button>:<p className="text-sm text-center text-game-muted">Collect {count} different Rumble Figures to play. Your Pokémon are never consumed.</p>}
+    {owned.length===0?<Link href="/game/inventory" className="block text-center text-xs underline">Open your Rumble Packs in Inventory</Link>:<>
+      <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a figure" aria-label="Find a figure" className="w-full rounded-lg border border-game-border bg-game-surface p-2 text-sm"/>
+      <fieldset className="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto p-1 min-w-0" aria-label="Owned Rumble Figures">
+        {filtered.map(f=><button key={f.id} type="button" aria-pressed={selected.includes(f.id)} aria-label={`${selected.includes(f.id)?'Remove':'Select'} ${f.name}, ${f.stars} stars`} disabled={disabled||(selected.length>=count&&!selected.includes(f.id))} onClick={()=>onToggle(f.id)} className={cn('flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border p-1 text-center',selected.includes(f.id)?'border-game-moss bg-game-moss/15':'border-game-border bg-game-surface disabled:opacity-50')}>
+          <RumbleFigureSprite formId={f.formId} stars={f.stars} size={64} alt={f.name}/>
+          <span className="w-full truncate text-[10px] font-semibold">{f.name}</span>
+        </button>)}
+      </fieldset>
+    </>}
+  </div>
 }

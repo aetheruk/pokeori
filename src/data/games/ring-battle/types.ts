@@ -1,14 +1,17 @@
 import type { BaseGameConfig } from '../shared'
 import type { GridPokemonAppearance } from '../overworld-appearance'
 
+export type RumbleArena = 'circle' | 'square' | 'star'
 export interface RingPoint { x: number; y: number }
 export interface RingPokemon extends GridPokemonAppearance {
   /** Optional authored spawn, in the shared 360×360 coordinate system. */
   spawn?: RingPoint
+  stars?: 1 | 2 | 3 | 4 | 5
 }
 export interface RingBattleSettings {
   /** If present, selected owned Pokémon replace these authored team slots. */
-  rosterSelection?: { count: number; consume: boolean }
+  rosterSelection?: { count: number; consume: boolean; figures?: boolean }
+  arenaShape?: RumbleArena
   player: RingPokemon[]
   opponent: RingPokemon[]
   arenaRadius: number
