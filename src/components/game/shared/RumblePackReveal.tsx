@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import type { RumbleDraw } from '@/data/items/entries/rumble-figures'
 import { RumbleFigureSprite } from './RumbleFigureSprite'
-import { ItemSprite } from '@/components/ui/item-sprite'
 import { Button } from '@/components/ui/button'
 import styles from './RumblePackReveal.module.css'
 
@@ -25,7 +24,6 @@ export function RumblePackReveal({
       aria-label="Rumble Pack"
     >
       <div className={styles.top}>
-        Rumble Pack{' '}
         <span>
           {Math.min(opened, draws.length)}/{draws.length}
         </span>
@@ -36,12 +34,6 @@ export function RumblePackReveal({
           onClick={() => setOpened(1)}
           aria-label="Reveal first figure"
         >
-          <ItemSprite
-            itemId="rumble-pack"
-            width={210}
-            height={210}
-            alt="Rumble Pack"
-          />
           <span>Tap to open</span>
         </button>
       ) : (
