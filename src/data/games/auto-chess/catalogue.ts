@@ -67,6 +67,10 @@ function pathsFrom(id:string,path:string[]=[]):string[][] {
   const next=validTargets(forms.get(id)!.form).filter(id=>!nextPath.includes(id))
   return next.length ? next.flatMap(target=>pathsFrom(target,nextPath)) : [nextPath]
 }
+const evolutionTargets=new Map([...forms.keys()].map(id=>[id,validTargets(forms.get(id)!.form)]))
+const incomingForms=new Set([...evolutionTargets.values()].flat())
+export const chessCanonicalForm=(id:string)=>forms.get(id)?.form
+export const chessEvolutionTargets=(id:string)=>evolutionTargets.get(id)??[]
 export function generatedChessRole(form:PokemonForm):ChessRole {
   const s=form.stats
   const bulk=(s.defense+s['special-defense'])/2*.66+s.hp*.34
@@ -104,6 +108,7 @@ for(const f of GENERATED_CHESS_FAMILIES){
   list.push(f);familiesByForm.set(f.startFormId,list)
 }
 export type ChessRosterConfig =
+  | {mode:'all'}
   | {mode:'random';size?:number}
   | {mode:'fixed';familyIds:string[]}
 
@@ -144,9 +149,21 @@ export function generatedChessFamilyStats(family:GeneratedChessFamily,rank:numbe
   return previous!
 }
 
+/** Item mode uses a five-level stat budget independent of evolution.
+ * Final forms and non-evolving species share the same terminal bonus;
+ * evolving changes the natural stat distribution/type without resetting XP. */
+export function generatedItemChessStats(form:PokemonForm,level:number){
+  const base=generatedChessStats(form,1,2)
+  const strength=.94+clamp((sum(form)-180)/500,0,1)*.25
+  const stage=chessEvolutionTargets(form.id).length===0?1.15:incomingForms.has(form.id)?1.07:1
+  const growth=[1,1.18,1.40,1.68,2][clamp(level,1,5)-1]!
+  return {...base,maxHp:Math.round(base.maxHp*strength*stage*growth),damage:Math.round(base.damage*strength*stage*growth)}
+}
+
 export function validChessRoster(config:ChessRosterConfig|undefined){
   if(config===undefined)return true
   if(!config||typeof config!=='object')return false
+  if(config.mode==='all')return true
   if(config.mode==='random')return config.size===undefined||(Number.isInteger(config.size)&&config.size>=12&&config.size<=60)
   if(config.mode!=='fixed'||!Array.isArray(config.familyIds)||config.familyIds.length<1||config.familyIds.length>60)return false
   const starts=new Set<string>()
@@ -164,6 +181,7 @@ function seeded(seed:number){
 }
 export function generateChessRoster(seed:number,config:ChessRosterConfig):string[]{
   if(!validChessRoster(config))throw new Error('Invalid Auto Chess recruitment pool')
+  if(config.mode==='all')return [...familiesByForm.values()].map(paths=>paths[0]!.id)
   const rand=seeded((seed^0x4b1d1234)>>>0)
   const pick=<T>(arr:T[])=>arr[Math.floor(rand()*arr.length)]!
   if(config.mode==='fixed')return config.familyIds.map(id=>familiesById.get(id)?.id??pick(familiesByForm.get(id)!).id)
@@ -205,12 +223,13 @@ export function generateChessRoster(seed:number,config:ChessRosterConfig):string
 
 export function validChessRosterSnapshot(config:ChessRosterConfig,ids:unknown):ids is string[]{
   if(!validChessRoster(config)||!Array.isArray(ids))return false
-  const count=config.mode==='random'?config.size??36:config.familyIds.length
+  const count=config.mode==='all'?forms.size:config.mode==='random'?config.size??36:config.familyIds.length
   if(ids.length!==count||new Set(ids).size!==ids.length)return false
   const roster=ids.map(id=>typeof id==='string'?familiesById.get(id):undefined)
   if(roster.some(f=>!f))return false
   const resolved=roster as GeneratedChessFamily[]
   if(new Set(resolved.map(f=>f.startFormId)).size!==count)return false
+  if(config.mode==='all')return true
   if(config.mode==='random')return new Set(resolved.map(f=>f.lineage)).size===count
   return resolved.every((f,i)=>config.familyIds[i]===f.id||config.familyIds[i]===f.startFormId)
 }

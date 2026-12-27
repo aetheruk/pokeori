@@ -144,6 +144,8 @@ export interface AutoChessSettings {
   difficulty?: number
   /** Fixed paths/form IDs or a seeded random, diverse catalogue roster. */
   roster?: ChessRosterConfig
+  /** Legacy sessions merge copies; item progression levels 1–5 and evolves separately. */
+  progression?: 'merge' | 'items'
 }
 export interface AutoChessGameConfig extends BaseGameConfig {
   gameType: 'auto-chess'
@@ -158,7 +160,7 @@ export const autoChessGames: AutoChessGameConfig[] = [{
   icon: { type: 'pokemon', id: '65' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'random',size:36} } },
+  settings: { autoChess: { ruleset: 'academy', tutorial: true, rounds: 8, roster: {mode:'all'}, progression:'items' } },
 }, {
   id: 'auto-chess-endless-practice', gameType: 'auto-chess',
   name: 'Pokémon Auto Chess (Endless)',
@@ -167,5 +169,5 @@ export const autoChessGames: AutoChessGameConfig[] = [{
   icon: { type: 'pokemon', id: '149' },
   background: '/backgrounds/forest.avif',
   requirements: [], rewards: [], isEligibleForReplay: true,
-  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'random',size:36} } },
+  settings: { autoChess: { ruleset: 'endless', tutorial: false, roster: {mode:'all'}, progression:'items' } },
 }]

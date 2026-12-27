@@ -9,6 +9,7 @@ import {
   getGeneratedChessFamily,
   generatedChessStats,
   generatedChessFamilyStats,
+  generatedItemChessStats,
   chessFormName,
   validChessRoster,
   CHESS_RULES as R,
@@ -39,6 +40,13 @@ import {
   fillChessTeam,
   chessCapacityCost,
   chessSellValue,
+  buyChessItem,
+  chessPieceForm,
+  chessEvolutionOptions,
+  canUseChessItem,
+  CHESS_ITEM_COST,
+  chessUnit,
+  type ChessRun,
 } from '@/utilities/research/auto-chess'
 
 describe('Auto Chess proof of concept', () => {
@@ -827,4 +835,230 @@ describe('Auto Chess academy V2', () => {
       expect(attempts.filter((a) => a.wins[7]).length).toBeLessThan(36)
     },
   )
+})
+
+describe('Candy and Catalyst Auto Chess progression', () => {
+  const settings = {
+    ruleset: 'academy' as const,
+    tutorial: true,
+    progression: 'items' as const,
+    roster: { mode: 'fixed' as const, familyIds: ['133', '7', '92', '150'] },
+  }
+  test('all 1420 forms available together and shop/CPU remain deterministic', () => {
+    const cfg = autoChessGames[0]!.settings.autoChess
+    expect(cfg.progression).toBe('items')
+    const round = createChessRound(42, true, cfg)
+    expect(round.roster).toHaveLength(1420)
+    expect(
+      new Set(
+        round.roster!.map((id) => getGeneratedChessFamily(id)!.startFormId),
+      ).size,
+    ).toBe(1420)
+    const run = newChessRun(
+      round.seed,
+      round.tutorial,
+      round.rules,
+      round.roster,
+    )
+    expect(new Set(run.shop).size).toBe(5)
+    expect(run.itemShop).toEqual(['rare-candy', 'evolution-catalyst'])
+    const pool = new Set(run.roster)
+    expect(run.shop.every((id) => pool.has(id!))).toBe(true)
+    for (const n of [1, 4, 8, 50, 100])
+      expect(
+        chessEnemyPieces(n, run).every(
+          (p) => pool.has(p.family) && p.level! >= 1 && p.level! <= 5,
+        ),
+      ).toBe(true)
+    expect(rerollChess(run)).toEqual(rerollChess(run))
+    expect(rerollChess(run).coins).toBe(run.coins)
+    expect(validateGameItem(autoChessGames[0]!).success).toBe(true)
+    expect(validateGameItem(autoChessGames[1]!).success).toBe(true)
+    expect(
+      validateGameItem({
+        ...autoChessGames[0],
+        settings: { autoChess: { ...cfg, progression: 'merge' } },
+      }).success,
+    ).toBe(false)
+  })
+  test('Candy powers up a Pokémon to level five, duplicates never merge, Catalyst retains level and permits branches', () => {
+    let run = newChessRun(42, true, {
+      ...settings,
+      roster: { mode: 'fixed', familyIds: ['133'] },
+    })
+    for (const i of [0, 1, 2]) run = recruitChess(run, i)
+    expect(run.pieces.length).toBe(3)
+    expect(run.pieces.every((p) => p.level === 1 && p.rank === 1)).toBe(true)
+    const p = run.pieces[0]!,
+      pos = p.position
+    const startHp = chessUnit(p, 'player').maxHp
+    run = buyChessItem(run, 0, p.id)
+    expect(run.pieces[0]!.level).toBe(2)
+    expect(chessUnit(run.pieces[0]!, 'player').maxHp).toBeGreaterThan(startHp)
+    expect(run.itemShop![0]).toBeNull()
+    expect(buyChessItem(run, 0, p.id)).toBe(run)
+    expect(chessEvolutionOptions(run.pieces[0]!)).toHaveLength(8)
+    expect(buyChessItem(run, 1, p.id, '150')).toBe(run)
+    run = buyChessItem(run, 1, p.id, '700')
+    expect(chessPieceForm(run.pieces[0]!).id).toBe('700')
+    expect(run.pieces[0]!.level).toBe(2)
+    expect(run.pieces[0]!.position).toEqual(pos!)
+    expect(run.lastEvolution).toBe('Sylveon')
+    expect(canUseChessItem(run.pieces[0]!, 'evolution-catalyst')).toBe(false)
+    for (let level = 3; level <= 5; level++) {
+      // Restore a sold Candy offer to isolate the legal purchase/cap rule.
+      const before = {
+        ...run,
+        coins: 20,
+        itemShop: ['rare-candy', null] as const as ChessRun['itemShop'],
+      }
+      const hp = chessUnit(before.pieces[0]!, 'player').maxHp
+      run = buyChessItem(before, 0, p.id)
+      expect(run.pieces[0]!.level).toBe(level)
+      expect(chessUnit(run.pieces[0]!, 'player').maxHp).toBeGreaterThan(hp)
+      expect(run.coins).toBe(20 - CHESS_ITEM_COST['rare-candy'])
+    }
+    const capped = {
+      ...run,
+      itemShop: ['rare-candy', null] as ChessRun['itemShop'],
+    }
+    expect(buyChessItem(capped, 0, p.id)).toBe(capped)
+    expect(chessSellValue(run.pieces[0]!, run)).toBe(1)
+  })
+  test('every form can level from one to five; standalone and legendary upgrades never require catalysts', () => {
+    for (const species of allPokemon)
+      for (const form of species.forms) {
+        const one = generatedItemChessStats(form, 1),
+          five = generatedItemChessStats(form, 5)
+        expect(five.maxHp).toBeGreaterThan(one.maxHp)
+        expect(five.damage).toBeGreaterThan(one.damage)
+      }
+    let run = newChessRun(42, true, {
+      ...settings,
+      roster: { mode: 'fixed', familyIds: ['150'] },
+    })
+    run = recruitChess(run, 0)
+    const p = run.pieces[0]!
+    expect(canUseChessItem(p, 'rare-candy')).toBe(true)
+    expect(canUseChessItem(p, 'evolution-catalyst')).toBe(false)
+    expect(buyChessItem(run, 1, p.id, '151')).toBe(run)
+  })
+  test('item purchases replay deterministically and reject invalid, unaffordable or spent offers', () => {
+    const round = createChessRound(42, true, {
+      ...settings,
+      roster: { mode: 'fixed', familyIds: ['133'] },
+    })
+    const proof: ChessProof = {
+      kind: 'auto-chess',
+      version: 2,
+      startTime: 111,
+      actions: [
+        { kind: 'recruit', index: 0 },
+        { kind: 'item', index: 0, id: 'p0' },
+        { kind: 'item', index: 1, id: 'p0', targetFormId: '700' },
+      ],
+    }
+    const restored = replayChess(round, 111, proof)!
+    expect(chessPieceForm(restored.run.pieces[0]!).id).toBe('700')
+    expect(restored.run.pieces[0]!.level).toBe(2)
+    expect(replayChess(round, 111, proof)).toEqual(restored)
+    for (const bad of [
+      { kind: 'item', index: 0, id: 'p0' },
+      { kind: 'item', index: 1, id: 'p0', targetFormId: '150' },
+      { kind: 'item', index: 3, id: 'p0' },
+    ] as ChessAction[]) {
+      expect(
+        replayChess(round, 111, { ...proof, actions: [...proof.actions, bad] }),
+      ).toBeNull()
+    }
+    expect(
+      replayChess(round, 111, {
+        ...proof,
+        actions: [
+          { kind: 'recruit', index: 0 },
+          { kind: 'item', index: 0, id: 'p0', targetFormId: '700' },
+        ],
+      }),
+    ).toBeNull()
+    const broke = {
+      ...restored.run,
+      coins: 0,
+      itemShop: ['rare-candy', null] as ChessRun['itemShop'],
+    }
+    expect(buyChessItem(broke, 0, 'p0')).toBe(broke)
+    const battle = {
+      ...restored.run,
+      phase: 'battle' as const,
+      itemShop: ['rare-candy', null] as ChessRun['itemShop'],
+    }
+    expect(buyChessItem(battle, 0, 'p0')).toBe(battle)
+    expect(
+      getVerifiedChessResult(round, 111, { ...proof, abandoned: true }, false)
+        ?.status,
+    ).toBe('lost')
+  })
+})
+
+test('full-catalogue item progression has forgiving opening rounds and meaningful later difficulty', () => {
+  const attempts = Array.from({ length: 40 }, (_, i) => {
+    let run = newChessRun((i + 1) * 7919, false, {
+      ruleset: 'academy',
+      tutorial: false,
+      progression: 'items',
+      roster: { mode: 'all' },
+    })
+    const wins: boolean[] = []
+    while (run.phase !== 'complete') {
+      if (
+        run.round > 1 &&
+        run.capacity < chessMaxCapacity(run) &&
+        run.coins >= chessCapacityCost(run) + 3 &&
+        chessTeam(run).length >= run.capacity
+      )
+        run = expandChess(run)
+      run = fillChessTeam(run)
+      for (let refresh = 0; refresh < 2; refresh++) {
+        while (chessTeam(run).length < run.capacity) {
+          const index = run.shop.findIndex(
+            (id) => !!id && CHESS_FAMILY_MAP.get(id)!.cost <= run.coins,
+          )
+          if (index < 0) break
+          const next = recruitChess(run, index)
+          if (next === run) break
+          run = fillChessTeam(next)
+        }
+        for (const [index, item] of (run.itemShop ?? []).entries()) {
+          if (!item) continue
+          const target = chessTeam(run).find((p) => canUseChessItem(p, item))
+          if (!target) continue
+          run = buyChessItem(
+            run,
+            index,
+            target.id,
+            item === 'evolution-catalyst'
+              ? chessEvolutionOptions(target)[0]
+              : undefined,
+          )
+        }
+        if (refresh === 0 && run.coins >= 2) run = rerollChess(run)
+      }
+      const started = startChess(run)!
+      let combat = started.combat
+      while (!combat.result) combat = tickChess(combat)
+      wins.push(combat.result === 'win')
+      run = finishChess(started.run, combat.result)
+      if (run.phase !== 'complete') run = nextChessRound(run)
+    }
+    return {
+      wins,
+      clear: run.lives > 0,
+      level5: chessTeam(run).some((p) => p.level === 5),
+    }
+  })
+  expect(
+    attempts.filter((a) => a.wins[0] && a.wins[1]).length,
+  ).toBeGreaterThanOrEqual(36)
+  expect(attempts.filter((a) => a.clear).length).toBeGreaterThanOrEqual(28)
+  expect(attempts.filter((a) => a.wins[7]).length).toBeLessThan(36)
+  expect(attempts.filter((a) => a.level5).length).toBeGreaterThanOrEqual(36)
 })

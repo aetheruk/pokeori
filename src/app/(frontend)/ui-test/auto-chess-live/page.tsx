@@ -14,7 +14,12 @@ export default async function AutoChessLiveTestPage({
   return (
     <AutoChessLiveFixture
       mode={
-        mode === 'academy' || mode === 'endless' || mode === 'catalogue'
+        mode === 'academy' ||
+        mode === 'endless' ||
+        mode === 'catalogue' ||
+        mode === 'items' ||
+        mode === 'items-fixed' ||
+        mode === 'items-endless'
           ? mode
           : 'classic'
       }

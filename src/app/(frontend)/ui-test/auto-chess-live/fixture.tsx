@@ -14,19 +14,41 @@ import type { RequirementData } from '@/utilities/requirements'
 export function AutoChessLiveFixture({
   mode = 'classic',
 }: {
-  mode?: ChessRuleset | 'catalogue'
+  mode?: ChessRuleset | 'catalogue' | 'items' | 'items-fixed' | 'items-endless'
 }) {
   const [verified, setVerified] = useState('')
   const actions = useMemo(() => {
     const settings =
       mode === 'catalogue'
-        ? autoChessGames[0]!.settings.autoChess
-        : mode === 'classic'
-          ? undefined
-          : { ruleset: mode, tutorial: mode !== 'endless' }
+        ? {
+            ruleset: 'academy' as const,
+            tutorial: true,
+            roster: { mode: 'random' as const, size: 36 },
+          }
+        : mode === 'items'
+          ? autoChessGames[0]!.settings.autoChess
+          : mode === 'items-endless'
+            ? autoChessGames[1]!.settings.autoChess
+            : mode === 'items-fixed'
+              ? {
+                  ruleset: 'academy' as const,
+                  tutorial: true,
+                  progression: 'items' as const,
+                  roster: {
+                    mode: 'fixed' as const,
+                    familyIds: ['133', '7', '92', '150'],
+                  },
+                }
+              : mode === 'classic'
+                ? undefined
+                : { ruleset: mode, tutorial: mode !== 'endless' }
     // Deliberately stable first fixture entry across page reload, to test local resume.
     let startTime = 12345,
-      round = createChessRound(42, mode !== 'endless', settings)
+      round = createChessRound(
+        42,
+        mode !== 'endless' && mode !== 'items-endless',
+        settings,
+      )
     return {
       start: async (_id: string, reset?: boolean) => {
         if (reset) {
@@ -73,7 +95,11 @@ export function AutoChessLiveFixture({
       >
         <AudioProvider>
           <AutoChessGame
-            encounter={autoChessGames[mode === 'endless' ? 1 : 0]!}
+            encounter={
+              autoChessGames[
+                mode === 'endless' || mode === 'items-endless' ? 1 : 0
+              ]!
+            }
             actions={actions}
           />
         </AudioProvider>

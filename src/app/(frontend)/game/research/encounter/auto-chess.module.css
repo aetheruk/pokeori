@@ -790,6 +790,28 @@
 .evolutionStage > div { width:38px; height:35px; }
 .evolutionStage small { color:#b18535; font-size:10px; font-weight:700; }
 .evolutionCurrent { border-color:#b8a466; background:#fff9e7; box-shadow:0 0 0 1px #eddaa6; }
+.nextEvolutionPath { overflow-x:auto; justify-content:safe center; scrollbar-width:none; }
+.nextEvolutionPath .evolutionStage { flex:0 0 52px; }
+.itemMode:not(.combatMode) { --side:min(100vw - 24px,400px,42dvh); gap:8px; }
+.itemMode .lower { gap:8px; }
+.itemMode .arenaSection { margin-top:2px; }
+.itemShop { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; border:0; padding:0; margin:7px 0 0; min-width:0; }
+.itemOffer { display:flex; align-items:center; justify-content:center; min-height:39px; padding:4px 7px; gap:5px; border:1px solid #c6d7ce; border-radius:8px; background:#fff; color:#26332f; font-weight:700; font-size:11px; cursor:pointer; }
+.itemOffer:disabled { opacity:.52; cursor:default; }
+.chessItemIcon { object-fit:contain; }
+.itemPrice { display:flex; align-items:center; gap:3px; padding-left:4px; margin-left:auto; font-size:13px; }
+.itemPrice .coin,.itemDialogCost .coin { width:16px;height:16px; }
+.itemDialog { gap:12px; text-align:center; }
+.itemTargetGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:52dvh; overflow:auto; padding:1px; }
+.itemTarget { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:92px; border:1px solid #c9dad3; border-radius:10px; background:#fff; padding:6px 4px; min-width:0; cursor:pointer; }
+.itemTarget:disabled { opacity:.43; cursor:default; }
+.itemTargetSprite { width:50px; height:50px; overflow:hidden; }
+.itemTarget b { font-size:11px; line-height:1.15; overflow-wrap:anywhere; color:#26332f; }
+.itemTarget small { color:#51665b; font-size:11px; }
+.itemTargetTypes { display:flex; gap:2px; }
+.itemTargetTypes .typeIcon { width:29px; height:10px; }
+.itemDialogCost { display:flex; justify-content:center; align-items:center; gap:5px; color:#26332f; }
+@media(max-height:740px) { .itemMode:not(.combatMode) { --side:min(100vw - 24px,400px,34dvh); gap:5px; } .itemMode .lower { gap:6px; } .itemOffer { min-height:34px; } }
 .free { color: #397352; }
 .rareOffer { border-color: #a99ac8; background: linear-gradient(160deg,#fff 45%,#efeafa); }
 .rareOffer .offerPrice { background: #eee9f8; color: #5b487d; }

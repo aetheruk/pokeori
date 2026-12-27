@@ -9,6 +9,9 @@ import {
   getGeneratedChessFamily,
   generatedChessRole,
   generatedChessFamilyStats,
+  generatedItemChessStats,
+  chessCanonicalForm,
+  chessEvolutionTargets,
   chessFormName,
   validChessRoster,
   validChessRosterSnapshot,
@@ -28,6 +31,9 @@ export interface ChessPiece {
   id: string
   family: string
   rank: number
+  /** In item progression rank tracks catalyst steps, not combat power. */
+  level?: number
+  formId?: string
   position: ChessPosition | null
 }
 export interface ChessRun {
@@ -39,6 +45,9 @@ export interface ChessRun {
   freeRefresh?: boolean
   roster?: string[]
   rosterConfig?: ChessRosterConfig
+  progression?: 'merge' | 'items'
+  itemShop?: (ChessShopItem | null)[]
+  lastUpgrade?: string | null
   seed: number
   round: number
   coins: number
@@ -113,12 +122,37 @@ export const chessMaxCapacity = (run: ChessRun) =>
   isAcademy(run) ? (run.maxCapacity ?? 6) : R.maxCapacity
 export const chessRefreshCost = (run: ChessRun) =>
   run.freeRefresh ? 0 : R.rerollCost
+export type ChessShopItem = 'rare-candy' | 'evolution-catalyst'
+export const CHESS_ITEM_COST: Record<ChessShopItem, number> = {
+  'rare-candy': 2,
+  'evolution-catalyst': 2,
+}
+export const CHESS_MAX_LEVEL = 5
+export function chessPieceForm(
+  piece: Pick<ChessPiece, 'family' | 'rank' | 'formId'>,
+) {
+  return (
+    (piece.formId ? chessCanonicalForm(piece.formId) : undefined) ??
+    chessForm(piece.family, piece.rank)
+  )
+}
+export const chessEvolutionOptions = (piece: ChessPiece) =>
+  piece.rank >= 3 ? [] : chessEvolutionTargets(chessPieceForm(piece).id)
+export function canUseChessItem(piece: ChessPiece, item: ChessShopItem) {
+  return (
+    piece.level !== undefined &&
+    (item === 'rare-candy'
+      ? piece.level < CHESS_MAX_LEVEL
+      : chessEvolutionOptions(piece).length > 0)
+  )
+}
 
 function academyShop(
   seed: number,
   round: number,
   pieces: ChessPiece[],
   roster?: string[],
+  progression?: AutoChessSettings['progression'],
 ) {
   const shop: string[] = []
   const catalogue = roster
@@ -136,6 +170,48 @@ function academyShop(
     const [next, value] = roll(seed)
     seed = next
     return value
+  }
+  if (progression === 'items') {
+    // One item is always a Candy, the other rotates with generous catalyst
+    // availability; no matching recruits are needed. Show varied recruits
+    // and affordable roles early even when the pool is all canonical forms.
+    for (let i = 0; i < R.shopSize; i++) {
+      const unique = available.filter((f) => !shop.includes(f.id))
+      let pool = unique.length ? unique : available
+      if (round === 1) {
+        const role =
+          i === 0
+            ? 'guard'
+            : i === 1
+              ? 'striker'
+              : i === 2
+                ? 'caster'
+                : undefined
+        const preferred = role
+          ? pool.filter((f) => f.role === role)
+          : i === 3
+            ? pool.filter(
+                (f) => chessEvolutionTargets(chessForm(f.id, 1).id).length > 0,
+              )
+            : []
+        if (preferred.length) pool = preferred
+      }
+      const weighted = pool.flatMap((f) =>
+        Array.from({ length: 5 - f.cost }, () => f.id),
+      )
+      shop.push(weighted[Math.floor(nextRoll() * weighted.length)]!)
+    }
+    const eligibleEvolution = pieces.some((p) =>
+      canUseChessItem(p, 'evolution-catalyst'),
+    )
+    const catalystChance = round === 1 || eligibleEvolution ? 0.8 : 0.4
+    const secondary: ChessShopItem =
+      nextRoll() < catalystChance ? 'evolution-catalyst' : 'rare-candy'
+    return {
+      seed,
+      shop,
+      itemShop: ['rare-candy', secondary] as ChessShopItem[],
+    }
   }
   // One curated slot offers a copy of an unfinished family. The other four
   // remain random, so pursuing upgrades is viable without eliminating choice.
@@ -170,7 +246,7 @@ export function newChessRun(
     const roster = settings.roster
       ? (frozenRoster ?? generateChessRoster(matchSeed, settings.roster))
       : undefined
-    const draft = academyShop(matchSeed, 1, [], roster)
+    const draft = academyShop(matchSeed, 1, [], roster, settings.progression)
     const teachingShop = () => {
       if (!roster)
         return ['charmander', 'squirtle', 'charmander', 'vulpix', 'charmander']
@@ -194,14 +270,24 @@ export function newChessRun(
         main
       return [main.id, guard.id, main.id, caster.id, main.id]
     }
-    const initial = tutorial
-      ? {
-          seed: matchSeed,
-          shop: teachingShop(),
-        }
-      : draft
+    const initial =
+      tutorial && settings.progression !== 'items'
+        ? {
+            seed: matchSeed,
+            shop: teachingShop(),
+          }
+        : draft
     return {
       ...initial,
+      ...(settings.progression === 'items'
+        ? {
+            progression: 'items' as const,
+            itemShop: tutorial
+              ? (['rare-candy', 'evolution-catalyst'] as ChessShopItem[])
+              : draft.itemShop,
+            lastUpgrade: null,
+          }
+        : {}),
       ruleset: settings.ruleset,
       matchSeed,
       rounds:
@@ -299,13 +385,20 @@ function evolvePieces(
 export function recruitChess(run: ChessRun, index: number): ChessRun {
   const family = CHESS_FAMILY_MAP.get(run.shop[index] ?? '')
   if (run.phase !== 'prepare' || !family || run.coins < family.cost) return run
-  const evolved = evolvePieces(
-    [
-      ...run.pieces,
-      { id: `p${run.serial}`, family: family.id, rank: 1, position: null },
-    ],
-    isAcademy(run),
-  )
+  const piece: ChessPiece = {
+    id: `p${run.serial}`,
+    family: family.id,
+    rank: 1,
+    position: null,
+    ...(run.progression === 'items'
+      ? { level: 1, formId: chessForm(family.id, 1).id }
+      : {}),
+  }
+  const pieces = [...run.pieces, piece]
+  const evolved =
+    run.progression === 'items'
+      ? { pieces, lastEvolution: null }
+      : evolvePieces(pieces, isAcademy(run))
   if (isAcademy(run)) {
     const recruited = evolved.pieces.find((p) => p.id === `p${run.serial}`)
     if (
@@ -332,7 +425,13 @@ export function rerollChess(run: ChessRun): ChessRun {
     ...run,
     ...(isAcademy(run)
       ? {
-          ...academyShop(run.seed, run.round, run.pieces, run.roster),
+          ...academyShop(
+            run.seed,
+            run.round,
+            run.pieces,
+            run.roster,
+            run.progression,
+          ),
           freeRefresh: false,
         }
       : shopFor(run.seed)),
@@ -431,12 +530,61 @@ export function placeChess(
   }
 }
 export function chessSellValue(piece: ChessPiece, run?: ChessRun) {
+  if (piece.level !== undefined)
+    return Math.max(1, CHESS_FAMILY_MAP.get(piece.family)!.cost - 1)
   return Math.max(
     1,
     CHESS_FAMILY_MAP.get(piece.family)!.cost *
       (run && isAcademy(run) && piece.rank === 3 ? 6 : 3 ** (piece.rank - 1)) -
       1,
   )
+}
+/** Purchase and apply one temporary shop item, atomically in a single verified
+ * decision. No client Pokémon data, Box item consumption or duplicate merges. */
+export function buyChessItem(
+  run: ChessRun,
+  index: number,
+  id: string,
+  targetFormId?: string,
+): ChessRun {
+  const item = run.itemShop?.[index]
+  const piece = run.pieces.find((p) => p.id === id)
+  if (
+    run.progression !== 'items' ||
+    run.phase !== 'prepare' ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= 2 ||
+    !item ||
+    !piece ||
+    !canUseChessItem(piece, item) ||
+    run.coins < CHESS_ITEM_COST[item]
+  )
+    return run
+  if (item === 'rare-candy' && targetFormId !== undefined) return run
+  if (
+    item === 'evolution-catalyst' &&
+    (!targetFormId || !chessEvolutionOptions(piece).includes(targetFormId))
+  )
+    return run
+  const next: ChessPiece =
+    item === 'rare-candy'
+      ? { ...piece, level: piece.level! + 1 }
+      : { ...piece, rank: piece.rank + 1, formId: targetFormId }
+  return {
+    ...run,
+    coins: run.coins - CHESS_ITEM_COST[item],
+    itemShop: run.itemShop!.map((offer, i) => (i === index ? null : offer)),
+    pieces: run.pieces.map((p) => (p.id === id ? next : p)),
+    lastEvolution:
+      item === 'evolution-catalyst'
+        ? chessFormName(chessPieceForm(next))
+        : null,
+    lastUpgrade:
+      item === 'rare-candy'
+        ? `${chessFormName(chessPieceForm(next))} reached Lv. ${next.level}!`
+        : null,
+  }
 }
 export function sellChess(run: ChessRun, id: string): ChessRun {
   const piece = run.pieces.find((p) => p.id === id)
@@ -451,9 +599,7 @@ export function sellChess(run: ChessRun, id: string): ChessRun {
 export function chessSynergies(team: ChessPiece[]) {
   const counts = new Map<string, Set<string>>()
   for (const unit of team)
-    for (const type of chessForm(unit.family, unit.rank).types.map((t) =>
-      t.toLowerCase(),
-    )) {
+    for (const type of chessPieceForm(unit).types.map((t) => t.toLowerCase())) {
       const families = counts.get(type) ?? new Set<string>()
       families.add(getGeneratedChessFamily(unit.family)?.lineage ?? unit.family)
       counts.set(type, families)
@@ -467,9 +613,7 @@ export function chessSynergies(team: ChessPiece[]) {
     .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type))
 }
 export function chessSignatureType(piece: ChessPiece, team: ChessPiece[] = []) {
-  const types = chessForm(piece.family, piece.rank).types.map((t) =>
-    t.toLowerCase(),
-  )
+  const types = chessPieceForm(piece).types.map((t) => t.toLowerCase())
   const preferred: Record<string, string> = {
     pidgey: 'flying',
     zubat: 'flying',
@@ -493,11 +637,14 @@ export function chessUnit(
   side: ChessUnit['side'],
   tier = 0,
 ): ChessUnit {
-  const form = chessForm(piece.family, piece.rank)
+  const form = chessPieceForm(piece)
   const family = CHESS_FAMILY_MAP.get(piece.family)!
   const generated = getGeneratedChessFamily(piece.family)
   if (generated) {
-    const profile = generatedChessFamilyStats(generated, piece.rank)
+    const profile =
+      piece.level !== undefined
+        ? generatedItemChessStats(form, piece.level)
+        : generatedChessFamilyStats(generated, piece.rank)
     const maxHp = Math.round(profile.maxHp * (1 + tier * 0.075))
     return {
       ...piece,
@@ -536,10 +683,10 @@ export function chessUnit(
   }
 }
 export function chessRole(
-  piece: Pick<ChessPiece, 'family' | 'rank'>,
+  piece: Pick<ChessPiece, 'family' | 'rank' | 'formId'>,
 ): ChessRole {
   return getGeneratedChessFamily(piece.family)
-    ? generatedChessRole(chessForm(piece.family, piece.rank))
+    ? generatedChessRole(chessPieceForm(piece))
     : CHESS_FAMILY_MAP.get(piece.family)!.role
 }
 const ACADEMY_WAVES = [
@@ -588,6 +735,28 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
         const pool = candidates.length ? candidates : available
         // Match the authored wave's role and cost profile where possible. All
         // opponents remain in the exact same encounter pool as the shop.
+        if (run.progression === 'items') {
+          // Full catalogue pools are large: choose uniformly among the best
+          // matching role/price group rather than sorting 1,420 entries.
+          let best = Infinity,
+            matches: string[] = []
+          for (const f of pool) {
+            const score =
+              Math.abs(f.cost - base.cost) * 2 +
+              Number(
+                chessRole({ family: f.id, rank: ranks[i]! }) !== base.role,
+              ) *
+                2
+            if (score < best) {
+              best = score
+              matches = []
+            }
+            if (score === best) matches.push(f.id)
+          }
+          families[i] = matches[Math.floor(rnd() * matches.length)]!
+          chosen.push(families[i]!)
+          continue
+        }
         const scored = pool
           .map((f) => ({
             id: f.id,
@@ -660,6 +829,15 @@ export function chessEnemyPieces(round: number, run?: ChessRun): ChessPiece[] {
         family,
         rank,
         position: position!,
+        ...(run.progression === 'items'
+          ? {
+              level: Math.min(
+                5,
+                rank * 2 - 1 + (rank === 1 && round >= 4 ? 1 : 0),
+              ),
+              formId: chessForm(family, rank).id,
+            }
+          : {}),
       })
     }
     return pieces
@@ -682,9 +860,7 @@ function makeUnits(
       0,
       ...synergy
         .filter((s) =>
-          chessForm(p.family, p.rank).types.some(
-            (t) => t.toLowerCase() === s.type,
-          ),
+          chessPieceForm(p).types.some((t) => t.toLowerCase() === s.type),
         )
         .map((s) => s.tier),
     )
@@ -692,9 +868,18 @@ function makeUnits(
     if (!run || !isAcademy(run)) return unit
     const scale =
       side === 'enemy'
-        ? [0.65, 0.74, 0.86, 1.0, 1.08, 1.12, 1.17, run.roster ? 1.15 : 1.22][
-            Math.min(run.round, 8) - 1
-          ]! *
+        ? (run.progression === 'items'
+            ? [0.65, 0.74, 0.86, 1, 1.12, 1.2, 1.27, 1.35]
+            : [
+                0.65,
+                0.74,
+                0.86,
+                1.0,
+                1.08,
+                1.12,
+                1.17,
+                run.roster ? 1.15 : 1.22,
+              ])[Math.min(run.round, 8) - 1]! *
           (1 + Math.max(0, run.round - 8) * 0.14) *
           (run.difficulty ?? 1)
         : 1
@@ -1125,7 +1310,13 @@ export function nextChessRound(run: ChessRun): ChessRun {
     ...run,
     ...(isAcademy(run)
       ? {
-          ...academyShop(run.seed, run.round + 1, run.pieces, run.roster),
+          ...academyShop(
+            run.seed,
+            run.round + 1,
+            run.pieces,
+            run.roster,
+            run.progression,
+          ),
           freeRefresh: true,
         }
       : shopFor(run.seed)),
@@ -1153,6 +1344,7 @@ export type ChessAction =
   | { kind: 'reroll' | 'expand' | 'battle' | 'next' | 'deploy' }
   | { kind: 'place'; id: string; position: ChessPosition | null }
   | { kind: 'sell'; id: string }
+  | { kind: 'item'; index: number; id: string; targetFormId?: string }
 export interface ChessProof {
   kind: 'auto-chess'
   version: 1 | 2
@@ -1184,6 +1376,11 @@ function validAcademyRules(
     int(rules.maxCapacity, 1, 6) &&
     (rules.initialCapacity ?? 3) <= (rules.maxCapacity ?? 6) &&
     validChessRoster(rules.roster) &&
+    (rules.progression === undefined ||
+      rules.progression === 'merge' ||
+      rules.progression === 'items') &&
+    (rules.progression !== 'items' || !!rules.roster) &&
+    (rules.roster?.mode !== 'all' || rules.progression === 'items') &&
     (rules.difficulty === undefined ||
       (Number.isFinite(rules.difficulty) &&
         rules.difficulty >= 0.5 &&
@@ -1286,6 +1483,20 @@ export function replayChess(
         if (typeof action.id !== 'string' || !/^p\d{1,4}$/.test(action.id))
           return null
         next = sellChess(run, action.id)
+        break
+      case 'item':
+        if (
+          typeof action.id !== 'string' ||
+          !/^p\d{1,4}$/.test(action.id) ||
+          !Number.isInteger(action.index) ||
+          action.index < 0 ||
+          action.index > 1 ||
+          (action.targetFormId !== undefined &&
+            (typeof action.targetFormId !== 'string' ||
+              action.targetFormId.length > 60))
+        )
+          return null
+        next = buyChessItem(run, action.index, action.id, action.targetFormId)
         break
       case 'place':
         if (

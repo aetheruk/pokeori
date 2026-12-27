@@ -20,6 +20,7 @@ import {
   chessForm,
   chessFormName,
   getGeneratedChessFamily,
+  chessCanonicalForm,
 } from '@/data/games/auto-chess'
 import {
   newChessRun,
@@ -39,6 +40,12 @@ import {
   chessRefreshCost,
   chessSignatureType,
   chessRole,
+  chessPieceForm,
+  chessEvolutionOptions,
+  buyChessItem,
+  canUseChessItem,
+  CHESS_ITEM_COST,
+  type ChessShopItem,
   fillChessTeam,
   startChess,
   tickChess,
@@ -341,7 +348,7 @@ function Figure({
   step?: number
   className?: string
 }) {
-  const form = chessForm(piece.family, piece.rank)
+  const form = chessPieceForm(piece)
   return (
     <GridPokemonSprite
       formId={form.id}
@@ -357,6 +364,30 @@ const cells = Array.from({ length: R.rows * R.columns }, (_, i) => ({
 }))
 const fmt = (family: string, rank: number) =>
   chessFormName(chessForm(family, rank))
+const pieceName = (piece: ChessPiece) => chessFormName(chessPieceForm(piece))
+const progressLabel = (piece: ChessPiece) =>
+  piece.level !== undefined ? `Lv. ${piece.level}` : '★'.repeat(piece.rank)
+const itemName = (item: ChessShopItem) =>
+  item === 'rare-candy' ? 'Rare Candy' : 'Evolution Catalyst'
+function ChessItemIcon({
+  item,
+  size = 26,
+}: {
+  item: ChessShopItem
+  size?: number
+}) {
+  return item === 'rare-candy' ? (
+    <Image
+      src="/sprites/items/rare-candy.avif"
+      alt=""
+      width={size}
+      height={size}
+      className={styles.chessItemIcon}
+    />
+  ) : (
+    <ItemSprite itemId="evolution-catalyst" alt="" width={size} height={size} />
+  )
+}
 
 export function AutoChessBoard({
   initialRun,
@@ -383,7 +414,13 @@ export function AutoChessBoard({
   const [help, setHelp] = useState(false)
   const [inspect, setInspect] = useState<string | null>(null)
   const [synergyType, setSynergyType] = useState<string | null>(null)
+  const [itemSlot, setItemSlot] = useState<number | null>(null)
+  const [itemTarget, setItemTarget] = useState<string | null>(null)
   const academy = run.ruleset === 'academy' || run.ruleset === 'endless'
+  const items = run.progression === 'items'
+  const itemOffer =
+    itemSlot === null ? null : (run.itemShop?.[itemSlot] ?? null)
+  const itemPiece = run.pieces.find((p) => p.id === itemTarget)
   const endless = run.ruleset === 'endless'
   const rounds = chessRoundLimit(run)
   const team = useMemo(() => chessTeam(run), [run])
@@ -430,7 +467,13 @@ export function AutoChessBoard({
       return
     }
     if (!record(action)) return
-    setNotice(next.lastEvolution ? `${next.lastEvolution} evolved!` : '')
+    setNotice(
+      next.lastEvolution
+        ? `${next.lastEvolution} evolved!`
+        : action.kind === 'item'
+          ? (next.lastUpgrade ?? '')
+          : '',
+    )
     setRun(next)
     if (selected && !next.pieces.some((p) => p.id === selected))
       setSelected(null)
@@ -453,6 +496,30 @@ export function AutoChessBoard({
       })
       if (next !== run) setSelected(null)
     } else if (piece) setSelected(piece.id)
+  }
+  function applyItem(piece: ChessPiece, targetFormId?: string) {
+    if (itemSlot === null) return
+    const next = buyChessItem(run, itemSlot, piece.id, targetFormId)
+    update(next, 'Cannot use this item', {
+      kind: 'item',
+      index: itemSlot,
+      id: piece.id,
+      ...(targetFormId ? { targetFormId } : {}),
+    })
+    if (next !== run) {
+      setItemSlot(null)
+      setItemTarget(null)
+      setSelected(null)
+    }
+  }
+  function chooseItemTarget(piece: ChessPiece) {
+    if (itemOffer === 'rare-candy') {
+      applyItem(piece)
+      return
+    }
+    const choices = chessEvolutionOptions(piece)
+    if (choices.length === 1) applyItem(piece, choices[0])
+    else if (choices.length > 1) setItemTarget(piece.id)
   }
   function start() {
     const result = startChess(run)
@@ -486,6 +553,7 @@ export function AutoChessBoard({
                 tutorial: false,
                 ...(!endless ? { rounds } : {}),
                 ...(run.rosterConfig ? { roster: run.rosterConfig } : {}),
+                ...(run.progression ? { progression: run.progression } : {}),
               }
             : undefined,
         ),
@@ -494,7 +562,13 @@ export function AutoChessBoard({
   }
   const showResult = run.phase === 'result' || run.phase === 'complete'
   return (
-    <main className={cn(styles.shell, !preparing && styles.combatMode)}>
+    <main
+      className={cn(
+        styles.shell,
+        items && styles.itemMode,
+        !preparing && styles.combatMode,
+      )}
+    >
       <header className={styles.header}>
         <div className={styles.hud}>
           <div className={styles.hudStat}>
@@ -570,7 +644,7 @@ export function AutoChessBoard({
                 <button
                   key={`${col}-${row}`}
                   type="button"
-                  aria-label={`Tile ${col + 1}, ${row + 1}${piece ? `: ${fmt(piece.family, piece.rank)}` : enemy ? `: ${fmt(enemy.family, enemy.rank)} (opponent)` : ''}`}
+                  aria-label={`Tile ${col + 1}, ${row + 1}${piece ? `: ${pieceName(piece)}` : enemy ? `: ${pieceName(enemy)} (opponent)` : ''}`}
                   disabled={!preparing || (row < 3 && !enemy)}
                   onClick={() =>
                     enemy ? setInspect(enemy.id) : clickCell(col, row)
@@ -633,7 +707,7 @@ export function AutoChessBoard({
                 >
                   {academy &&
                     preparing &&
-                    run.lastEvolution === fmt(unit.family, unit.rank) &&
+                    run.lastEvolution === pieceName(unit) &&
                     unit.side === 'player' && (
                       <span
                         key={`${unit.id}-${unit.rank}`}
@@ -646,7 +720,7 @@ export function AutoChessBoard({
                     step={preparing ? 0 : (combat?.beat ?? 0) % 4}
                   />
                 </div>
-                <div className={styles.unitRank}>{'★'.repeat(unit.rank)}</div>
+                <div className={styles.unitRank}>{progressLabel(unit)}</div>
                 {academy && !preparing && unit.hp > 0 && (
                   <span className={styles.chargeDots} aria-hidden="true">
                     {[0, 1, 2].map((n) => (
@@ -893,12 +967,9 @@ export function AutoChessBoard({
                     className={styles.inspectName}
                     onClick={() => setInspect(selectedPiece.id)}
                   >
-                    {fmt(selectedPiece.family, selectedPiece.rank)}
+                    {pieceName(selectedPiece)}
                   </button>
-                  {chessForm(
-                    selectedPiece.family,
-                    selectedPiece.rank,
-                  ).types.map((t) => (
+                  {chessPieceForm(selectedPiece).types.map((t) => (
                     <TypeMark key={t} type={t} />
                   ))}
                 </span>
@@ -956,7 +1027,7 @@ export function AutoChessBoard({
                     disabled={!preparing}
                     aria-label={
                       piece
-                        ? `Select ${fmt(piece.family, piece.rank)} on bench`
+                        ? `Select ${pieceName(piece)} on bench`
                         : `Empty bench slot ${i + 1}`
                     }
                     className={cn(
@@ -981,7 +1052,7 @@ export function AutoChessBoard({
                     {piece ? (
                       <>
                         <PokemonRaritySprite
-                          formId={chessForm(piece.family, piece.rank).id}
+                          formId={chessPieceForm(piece).id}
                           view="front"
                           normalizeVisibleBounds
                           alt=""
@@ -989,7 +1060,7 @@ export function AutoChessBoard({
                           sizes="64px"
                         />
                         <span className={styles.benchRank}>
-                          {'★'.repeat(piece.rank)}
+                          {progressLabel(piece)}
                         </span>
                       </>
                     ) : (
@@ -1073,7 +1144,7 @@ export function AutoChessBoard({
                     className={cn(
                       styles.offer,
                       id && styles.offerFilled,
-                      owned === 2 && styles.upgradeOffer,
+                      !items && owned === 2 && styles.upgradeOffer,
                       academy && family?.cost === 4 && styles.rareOffer,
                     )}
                     onClick={() =>
@@ -1098,7 +1169,7 @@ export function AutoChessBoard({
                           <Coin />
                           {family.cost}
                         </span>
-                        {owned > 0 && (
+                        {!items && owned > 0 && (
                           <span
                             className={styles.ownedDots}
                             title={`${owned} owned`}
@@ -1119,6 +1190,46 @@ export function AutoChessBoard({
                 )
               })}
             </div>
+            {items && (
+              <fieldset className={styles.itemShop} aria-label="Upgrade items">
+                {(run.itemShop ?? []).map((item, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    className={styles.itemOffer}
+                    aria-label={
+                      item
+                        ? `Buy ${itemName(item)} slot ${i + 1}`
+                        : `Sold item slot ${i + 1}`
+                    }
+                    disabled={
+                      !item ||
+                      run.coins < CHESS_ITEM_COST[item] ||
+                      !run.pieces.some((p) => canUseChessItem(p, item))
+                    }
+                    onClick={() => {
+                      setItemSlot(i)
+                      setItemTarget(null)
+                    }}
+                  >
+                    {item ? (
+                      <>
+                        <ChessItemIcon item={item} />
+                        <span>
+                          {item === 'rare-candy' ? 'Rare Candy' : 'Catalyst'}
+                        </span>
+                        <span className={styles.itemPrice}>
+                          <Coin />
+                          {CHESS_ITEM_COST[item]}
+                        </span>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </button>
+                ))}
+              </fieldset>
+            )}
           </section>
         </div>
       )}
@@ -1182,11 +1293,10 @@ export function AutoChessBoard({
               Tap a benched Pokémon, then a square on your side of the board.
             </li>
             <li>
-              Three matching Pokémon automatically evolve
-              {academy
-                ? '; two evolved copies combine into a three-star Pokémon'
-                : ''}
-              . Match different families of the same type to unlock bonuses.
+              {items
+                ? 'Use Rare Candy to level up to 5, and a Catalyst to evolve without losing levels.'
+                : `Three matching Pokémon automatically evolve${academy ? '; two evolved copies combine into a three-star Pokémon' : ''}.`}{' '}
+              Match different families of the same type to unlock bonuses.
             </li>
             <li>
               Press Battle and watch your team fight.{' '}
@@ -1246,7 +1356,7 @@ export function AutoChessBoard({
             const piece =
               inspectedUnit ?? run.pieces.find((p) => p.id === inspect)
             if (!piece) return <DialogTitle>Pokémon</DialogTitle>
-            const form = chessForm(piece.family, piece.rank)
+            const form = chessPieceForm(piece)
             const role = chessRole(piece)
             const signatureType =
               inspectedUnit?.signatureType ?? chessSignatureType(piece, team)
@@ -1254,7 +1364,7 @@ export function AutoChessBoard({
             return (
               <>
                 <DialogTitle className={styles.inspectTitle}>
-                  {chessFormName(form)} <span>{'★'.repeat(piece.rank)}</span>
+                  {chessFormName(form)} <span>{progressLabel(piece)}</span>
                 </DialogTitle>
                 <div className={styles.inspectSprite}>
                   <PokemonRaritySprite
@@ -1286,7 +1396,34 @@ export function AutoChessBoard({
                       ? 'Backline · 3-tile range'
                       : 'Close-range damage'}
                 </DialogDescription>
-                {getGeneratedChessFamily(piece.family) &&
+                {items && chessEvolutionOptions(piece).length > 0 && (
+                  <fieldset
+                    className={cn(
+                      styles.evolutionPath,
+                      styles.nextEvolutionPath,
+                    )}
+                    aria-label="Next evolution"
+                  >
+                    {chessEvolutionOptions(piece).map((id) => (
+                      <div
+                        className={styles.evolutionStage}
+                        key={id}
+                        title={chessFormName(chessCanonicalForm(id)!)}
+                      >
+                        <PokemonRaritySprite
+                          formId={id}
+                          view="front"
+                          alt={chessFormName(chessCanonicalForm(id)!)}
+                          normalizeVisibleBounds
+                          sizes="40px"
+                        />
+                        <ChessItemIcon item="evolution-catalyst" size={12} />
+                      </div>
+                    ))}
+                  </fieldset>
+                )}
+                {!items &&
+                  getGeneratedChessFamily(piece.family) &&
                   CHESS_FAMILY_MAP.get(piece.family)!.forms.length > 1 && (
                     <fieldset
                       className={styles.evolutionPath}
@@ -1344,6 +1481,101 @@ export function AutoChessBoard({
               </>
             )
           })()}
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!itemOffer}
+        onOpenChange={(open) => {
+          if (!open) {
+            setItemSlot(null)
+            setItemTarget(null)
+          }
+        }}
+      >
+        <DialogContent className={cn(styles.helpCard, styles.itemDialog)}>
+          {itemOffer && (
+            <>
+              <DialogTitle className={styles.inspectTitle}>
+                <ChessItemIcon item={itemOffer} size={30} />
+                {itemName(itemOffer)}
+              </DialogTitle>
+              <DialogDescription className={styles.inspectDescription}>
+                {itemPiece
+                  ? 'Choose an evolution'
+                  : itemOffer === 'rare-candy'
+                    ? 'Choose a Pokémon to level up'
+                    : 'Choose a Pokémon to evolve'}
+              </DialogDescription>
+              {itemPiece ? (
+                <div className={styles.itemTargetGrid}>
+                  {chessEvolutionOptions(itemPiece).map((id) => {
+                    const form = chessCanonicalForm(id)!
+                    return (
+                      <button
+                        type="button"
+                        className={styles.itemTarget}
+                        key={id}
+                        aria-label={`Evolve into ${chessFormName(form)}`}
+                        onClick={() => applyItem(itemPiece, id)}
+                      >
+                        <PokemonRaritySprite
+                          formId={id}
+                          view="front"
+                          normalizeVisibleBounds
+                          alt=""
+                          sizes="72px"
+                          className={styles.itemTargetSprite}
+                        />
+                        <b>{chessFormName(form)}</b>
+                        <span className={styles.itemTargetTypes}>
+                          {form.types.map((t) => (
+                            <TypeMark key={t} type={t} />
+                          ))}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className={styles.itemTargetGrid}>
+                  {[...team, ...bench].map((piece) => (
+                    <button
+                      type="button"
+                      className={styles.itemTarget}
+                      key={piece.id}
+                      disabled={!canUseChessItem(piece, itemOffer)}
+                      aria-label={`${itemOffer === 'rare-candy' ? 'Level up' : 'Evolve'} ${pieceName(piece)}`}
+                      onClick={() => chooseItemTarget(piece)}
+                    >
+                      <PokemonRaritySprite
+                        formId={chessPieceForm(piece).id}
+                        view="front"
+                        normalizeVisibleBounds
+                        alt=""
+                        sizes="72px"
+                        className={styles.itemTargetSprite}
+                      />
+                      <b>{pieceName(piece)}</b>
+                      <small>{progressLabel(piece)}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={styles.itemDialogCost}>
+                <Coin />
+                <b>{CHESS_ITEM_COST[itemOffer]}</b>
+              </div>
+              {itemPiece && (
+                <button
+                  type="button"
+                  className={styles.leaveButton}
+                  onClick={() => setItemTarget(null)}
+                >
+                  Back
+                </button>
+              )}
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </main>
