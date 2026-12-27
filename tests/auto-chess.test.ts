@@ -12,10 +12,13 @@ import {
   generatedItemChessStats,
   chessFormName,
   validChessRoster,
+  validChessRosterSnapshot,
+  isUnevolvedChessRecruit,
   CHESS_RULES as R,
   chessForm,
 } from '@/data/games/auto-chess'
 import { allPokemon } from '@/data/pokemon'
+import { EVOLUTIONS } from '@/data/evolutions'
 import {
   newChessRun,
   recruitChess,
@@ -844,16 +847,19 @@ describe('Candy and Catalyst Auto Chess progression', () => {
     progression: 'items' as const,
     roster: { mode: 'fixed' as const, familyIds: ['133', '7', '92', '150'] },
   }
-  test('all 1420 forms available together and shop/CPU remain deterministic', () => {
+  test('new Academy and Endless recruit only 695 eligible unevolved forms; legacy all-rosters still contain 1420', () => {
     const cfg = autoChessGames[0]!.settings.autoChess
     expect(cfg.progression).toBe('items')
     const round = createChessRound(42, true, cfg)
-    expect(round.roster).toHaveLength(1420)
+    expect(cfg.roster?.recruitment).toBe('unevolved')
+    expect(round.roster).toHaveLength(695)
+    expect(generateChessRoster(42,{mode:'all'})).toHaveLength(1420)
+    expect(validChessRosterSnapshot({mode:'all'},generateChessRoster(42,{mode:'all'}))).toBe(true)
     expect(
       new Set(
         round.roster!.map((id) => getGeneratedChessFamily(id)!.startFormId),
       ).size,
-    ).toBe(1420)
+    ).toBe(695)
     const run = newChessRun(
       round.seed,
       round.tutorial,
@@ -880,6 +886,45 @@ describe('Candy and Catalyst Auto Chess progression', () => {
         settings: { autoChess: { ...cfg, progression: 'merge' } },
       }).success,
     ).toBe(false)
+  })
+  test('all shop refreshes and configured rosters exclude evolved species and battle transformations', () => {
+    const evolved=new Set(Object.values(EVOLUTIONS).flat().map(edge=>edge.speciesId))
+    const config={mode:'all' as const,recruitment:'unevolved' as const}
+    const ids=generateChessRoster(11,config)
+    const allowed=new Set(ids.map(id=>getGeneratedChessFamily(id)!.startFormId))
+    for(const species of allPokemon) for(const form of species.forms) {
+      const eligible=!evolved.has(species.id)&&species.id!==292&&!/^(Mega|Gigantamax|Primal Reversion|Eternamax)/i.test(form.form)
+      expect(allowed.has(form.id)).toBe(eligible)
+      expect(isUnevolvedChessRecruit(form.id)).toBe(eligible)
+    }
+    for(const id of ['1','172','133','132','150','131'])expect(allowed.has(id)).toBe(true)
+    for(const id of ['2','3','25','26','135','292','700'])expect(allowed.has(id)).toBe(false)
+    expect(validChessRoster({mode:'fixed',recruitment:'unevolved',familyIds:['3']})).toBe(false)
+    expect(validChessRoster({mode:'fixed',familyIds:['3']})).toBe(true)
+    const random={mode:'random' as const,size:36,recruitment:'unevolved' as const}
+    for(let seed=1;seed<=24;seed++){
+      const roster=generateChessRoster(seed*7919,random)
+      expect(validChessRosterSnapshot(random,roster)).toBe(true)
+      expect(roster.every(id=>allowed.has(getGeneratedChessFamily(id)!.startFormId))).toBe(true)
+      let run=newChessRun(seed*7919,true,autoChessGames[0]!.settings.autoChess)
+      for(let i=0;i<6;i++){
+        expect(run.shop.every(id=>id===null||allowed.has(getGeneratedChessFamily(id)!.startFormId))).toBe(true)
+        run=rerollChess({...run,coins:30,round:i+1})
+      }
+    }
+    const forged=[...ids]
+    forged[0]=generateChessRoster(11,{mode:'fixed',familyIds:['3']})[0]!
+    expect(validChessRosterSnapshot(config,forged)).toBe(false)
+    const fixed={...settings,roster:{mode:'fixed' as const,recruitment:'unevolved' as const,familyIds:['4']}}
+    let run=newChessRun(42,true,fixed)
+    run=recruitChess(run,0)
+    const piece=run.pieces[0]!
+    run=buyChessItem(run,1,piece.id,'5')
+    expect(chessPieceForm(run.pieces[0]!).id).toBe('5')
+    run=buyChessItem({...run,itemShop:[null,'evolution-catalyst'],coins:20},1,piece.id,'6')
+    expect(chessPieceForm(run.pieces[0]!).id).toBe('6')
+    expect(chessEvolutionOptions(run.pieces[0]!)).toHaveLength(0)
+    expect(run.shop.every(id=>!id||CHESS_FAMILY_MAP.get(id)!.forms[0]==='4')).toBe(true)
   })
   test('Candy powers up a Pokémon to level five, duplicates never merge, Catalyst retains level and permits branches', () => {
     let run = newChessRun(42, true, {
@@ -999,13 +1044,13 @@ describe('Candy and Catalyst Auto Chess progression', () => {
   })
 })
 
-test('full-catalogue item progression has forgiving opening rounds and meaningful later difficulty', () => {
+for(const recruitment of [undefined,'unevolved'] as const)test(`item progression ${recruitment??'legacy all'} balances opening rounds and later difficulty`, () => {
   const attempts = Array.from({ length: 40 }, (_, i) => {
     let run = newChessRun((i + 1) * 7919, false, {
       ruleset: 'academy',
       tutorial: false,
       progression: 'items',
-      roster: { mode: 'all' },
+      roster: { mode: 'all', ...(recruitment?{recruitment}:{}) },
     })
     const wins: boolean[] = []
     while (run.phase !== 'complete') {
