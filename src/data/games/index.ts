@@ -319,6 +319,7 @@ export interface GameSettings {
   maxMoves?: number
   winCondition?: import('./rock-push/types').RockPushWinCondition
   invisibleMaze?: boolean
+  pushablePokemonFormId?: string
   boulderSprite?: string
   barrierSprite?: string
   floorSprite?: string

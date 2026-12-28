@@ -98,6 +98,8 @@ export interface RockPushGameConfig extends BaseGameConfig {
     winCondition?: RockPushWinCondition
     /** Hide authored internal barriers until the player walks into them. */
     invisibleMaze?: boolean
+    /** Use movable Pokémon instead of boulders; these puzzles must end at an exit, not holes. */
+    pushablePokemonFormId?: string
     boulderSprite?: string
     barrierSprite?: string
     floorSprite?: string

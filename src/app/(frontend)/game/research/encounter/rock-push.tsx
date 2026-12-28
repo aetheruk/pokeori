@@ -85,6 +85,7 @@ import { prepareGridAdventureInteraction } from '@/app/(frontend)/game/games/gri
 import { getGridActivityRouteForId } from '@/utilities/games/activity-domain'
 import { EndlessCollectibleSprite } from './endless-collectibles'
 import { GridPokemonSprite } from '@/components/game/shared/GridPokemonSprite'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import {
   getGridOverworldSpriteAppearance,
   getTrainerOverworldSpriteId,
@@ -405,6 +406,8 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
     (sum, screen) => sum + (screen.holes || []).length,
     0,
   )
+  const pushablePokemonFormId = encounter.settings.pushablePokemonFormId
+  const pushablePokemonName = pushablePokemonFormId ? getPokemonForm(pushablePokemonFormId)?.name || 'Pokémon' : undefined
   const hasPushableRocks = screenConfigs.some(
     (screen) => (screen.boulders || []).length > 0,
   )
@@ -1228,6 +1231,7 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
     position.y >= gridSize.h ||
     grid[position.y][position.x] === 'wall' ||
     wallPassageKeys.has(getRockPushPositionKey(position)) ||
+    (Boolean(pushablePokemonFormId) && grid[position.y][position.x] === 'hole') ||
     isBlockingGridObject(position) ||
     rockList.some(
       (rock) => rock.id !== ignoredRockId && isSamePosition(rock, position),
@@ -1855,6 +1859,13 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
                   <EyeOff className="h-3 w-3 text-game-ochre" />
                   <span>Find the exit</span>
                 </>
+              ) : pushablePokemonFormId && screenConfigs.length > 1 ? (
+                <>
+                  {winTileSprite ? <Image src={winTileSprite} alt="" width={16} height={16} className="object-contain [image-rendering:pixelated]" /> : <CircleDot className="h-3 w-3 text-game-moss" />}
+                  <span aria-label={`Room ${screenConfigs.findIndex(screen => screen.id === activeScreenId) + 1} of ${screenConfigs.length}`}>
+                    {screenConfigs.findIndex(screen => screen.id === activeScreenId) + 1} / {screenConfigs.length}
+                  </span>
+                </>
               ) : totalRocks > 0 ? (
                 <>
                   <CircleDot className="h-3 w-3 text-game-moss" />
@@ -2154,11 +2165,15 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
               })}
 
               {rocks.map((rock) => {
-                const isDeadlocked = deadlockedRockIds.has(rock.id)
+                // Parking a Pokémon in a corner may be the intended solution.
+                const isDeadlocked = !pushablePokemonFormId && deadlockedRockIds.has(rock.id)
                 return (
                   <div
                     key={rock.id}
-                    className="absolute p-[0.22rem] transition-transform duration-150 ease-out"
+                    className={cn(
+                      'absolute transition-transform duration-150 ease-out',
+                      pushablePokemonFormId ? 'p-[0.03rem]' : 'p-[0.22rem]',
+                    )}
                     style={entityStyle(
                       rock,
                       '',
@@ -2175,13 +2190,21 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
                       {isDeadlocked && (
                         <div className="absolute inset-0 z-30 rounded-full ring-2 ring-game-danger/90 shadow-[0_0_14px_rgba(154,67,55,0.65)] [animation:rock-push-warning_1.2s_ease-in-out_infinite]" />
                       )}
-                      <Image
-                        src={boulderSprite}
-                        alt="Boulder"
-                        fill
-                        sizes="64px"
-                        className="object-contain drop-shadow-lg [image-rendering:pixelated]"
-                      />
+                      {pushablePokemonFormId ? (
+                        <GridPokemonSprite
+                          formId={pushablePokemonFormId}
+                          alt={pushablePokemonName}
+                          className="block h-full w-full origin-bottom scale-125 drop-shadow-sm"
+                        />
+                      ) : (
+                        <Image
+                          src={boulderSprite}
+                          alt="Boulder"
+                          fill
+                          sizes="64px"
+                          className="object-contain drop-shadow-lg [image-rendering:pixelated]"
+                        />
+                      )}
                     </div>
                   </div>
                 )

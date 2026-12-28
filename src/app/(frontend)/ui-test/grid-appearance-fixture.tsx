@@ -10,6 +10,7 @@ import {
   gridPuzzleGames,
   type GridPuzzleVariant,
 } from '@/data/games/grid-puzzle'
+import { SLOWPOKE_WELL_PASSAGE_GAME_ID } from '@/data/slowpoke-well'
 import { POKEMON_RARITY_IDS } from '@/utilities/pokemon/rarity-effects'
 import { GRID_TILE_PALETTE_IDS, type GridTilePaletteId } from '@/data/games/grid-tiles'
 import type { RequirementData } from '@/utilities/requirements'
@@ -20,10 +21,10 @@ import {
 
 export function GridAppearanceFixture() {
   const [gender, setGender] = useState<TrainerGender>('neither')
-  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity'>('rock-push')
+  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well'>('rock-push')
   const [palette, setPalette] = useState<GridTilePaletteId | ''>('')
   const source = gridPuzzleGames.find(
-    (entry) => entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' || variant === 'rarity' ? 'rock-push' : variant),
+    (entry) => variant === 'slowpoke-well' ? entry.id === SLOWPOKE_WELL_PASSAGE_GAME_ID : entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' || variant === 'rarity' ? 'rock-push' : variant),
   )!
   const encounter = {
     ...source,
@@ -105,13 +106,14 @@ export function GridAppearanceFixture() {
           aria-label="Grid variant"
           value={variant}
           onChange={(event) =>
-            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity')
+            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well')
           }
         >
           <option>rock-push</option>
           <option>adventure</option>
           <option>rarity</option>
           <option>side-exits</option>
+          <option>slowpoke-well</option>
           <option>voltorb</option>
           <option>echo-map</option>
         </select>

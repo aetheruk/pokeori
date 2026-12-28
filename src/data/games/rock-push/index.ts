@@ -8,6 +8,7 @@ import { newRootsGridAdventure } from './entries/new-roots'
 import { violetGymGridAdventure } from './entries/violet-gym'
 import { gauntletGridAdventureEntries } from './entries/gauntlets'
 import { unionCaveTraversals, unionCaveCorridor } from './entries/union-cave'
+import { slowpokeWellPassage } from './entries/slowpoke-well'
 
 /** Rock Push ruleset entries; exposed to the app through grid-puzzle. */
 export const basicEntries: RockPushGameConfig[] = [
@@ -19,4 +20,5 @@ export const basicEntries: RockPushGameConfig[] = [
   newRootsGridAdventure,
   ...unionCaveTraversals,
   unionCaveCorridor,
+  slowpokeWellPassage,
 ]
