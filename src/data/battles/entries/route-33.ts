@@ -49,6 +49,8 @@ export const route33Battles: BattleConfig[] = [
     id: AZALEA_RED_HAIRED_BOY_BATTLE_ID,
     name: 'Red-Haired Boy',
     trainerName: 'Red-Haired Boy',
+    winMessage: 'Tch… Not again! How are you this strong?!',
+    loseMessage: 'Hah! You got lucky back in that cave. Not this time.',
     description: 'He’s spotted me listening in. Looks like he wants another battle.',
     icon: { type: 'trainer', id: 'chronicle-silver' },
     requirements: [
