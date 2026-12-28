@@ -1885,7 +1885,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       tilePaletteId:gridTilePaletteIdSchema,
       playerSpawn:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),
       initialDirection:z.enum(['up','down','left','right']),
-      playerMoveTicks:z.number().int().min(3).max(12),
+      playerMoveTicks:z.number().int().min(2).max(12),
       lives:z.number().int().min(1).max(5),
       collision:z.enum(['life','instant']),
       collectibles:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/')}).strict()).max(120),

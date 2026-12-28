@@ -9,9 +9,9 @@ import { slowpokeRoundupGames, slowpokeRoundupSettings, slowpokeRoundupEndlessSe
 import { AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, SLOWPOKE_ROUNDUP_GAME_ID, SLOWPOKE_ROUNDUP_ENDLESS_GAME_ID } from '@/data/slowpoke-well'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { getVerifiedScoreRewards } from '@/utilities/research/endless-milestones'
-import { getMazeVisibleCollectibles, getVerifiedMazeResult, replayMaze, stepMaze, validateMazeSettings, type MazeProof, type MazeRound } from '@/utilities/research/maze-chase'
+import { createMazeState, mazePosition, getMazeVisibleCollectibles, getVerifiedMazeResult, replayMaze, stepMaze, validateMazeSettings, type MazeProof, type MazeRound } from '@/utilities/research/maze-chase'
 import { journalEntries } from '@/data/journal/journey-journal'
-import { roundupEndlessInputs, roundupStoryInputs, roundupMasteryInputs, roundupMasteryTick } from './fixtures/slowpoke-roundup-routes'
+import { roundupEndlessInputs, roundupEndlessTick, roundupStoryInputs, roundupStoryTick, roundupMasteryInputs, roundupMasteryTick } from './fixtures/slowpoke-roundup-routes'
 
 const round: MazeRound = { kind: 'maze-chase', version: 1, seed: 42 }
 const startTime = 1000
@@ -63,6 +63,22 @@ describe('Slowpoke Roundup', () => {
     expect(slowpokeRoundupEndlessSettings.enemies.every((e,i) => e.moveTicks < slowpokeRoundupSettings.enemies[i].moveTicks)).toBe(true)
   })
 
+  test('the faster pursuers close in and catch a stationary player in both modes', () => {
+    for (const [settings, expectedEnemyTicks] of [[slowpokeRoundupSettings, 4], [slowpokeRoundupEndlessSettings, 3]] as const) {
+      expect(settings.playerMoveTicks).toBe(2)
+      expect(settings.enemies.map(e => e.behavior)).toEqual(['chase', 'chase', 'ambush'])
+      expect(settings.enemies.every(e => e.moveTicks === expectedEnemyTicks)).toBe(true)
+      let state = createMazeState({ ...settings, initialDirection: 'left' }, 42)
+      for (let i = 0; i < 100 && state.status === 'playing'; i++) state = stepMaze(settings, 90, state, 'left')
+      expect(state.status).toBe('lost')
+      expect(state.tick).toBeLessThan(70)
+      const first = stepMaze(settings, 90, createMazeState(settings, 42), 'right')
+      expect(mazePosition(first.player)).toEqual({ x: 1.5, y: 11 })
+      const second = stepMaze(settings, 90, first, 'right')
+      expect(mazePosition(second.player)).toEqual({ x: 2, y: 11 })
+    }
+  })
+
   test('Explore reward preview shows remaining one-time milestones without promising repeat payouts', () => {
     const game = slowpokeRoundupGames[1]
     const item = { ...game, type: 'game', originalData: game }
@@ -77,16 +93,16 @@ describe('Slowpoke Roundup', () => {
   })
 
   test('story route collects all 30 and server rejects partial or premature settlement', () => {
-    const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: 288, inputs: roundupStoryInputs }
-    const state = getVerifiedMazeResult(slowpokeRoundupSettings, 90, round, startTime, startTime + 28800, proof, true)
+    const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: roundupStoryTick, inputs: roundupStoryInputs }
+    const state = getVerifiedMazeResult(slowpokeRoundupSettings, 90, round, startTime, startTime + roundupStoryTick * 100, proof, true)
     expect(state).toMatchObject({ status: 'won', score: 30, lives: 1 })
     expect(state?.collected).toHaveLength(30)
     expect(getVerifiedMazeResult(slowpokeRoundupSettings, 90, round, startTime, startTime + 1000, proof, true)).toBeNull()
-    expect(getVerifiedMazeResult(slowpokeRoundupSettings, 90, round, startTime, startTime + 28800, { ...proof, tick: 284 }, true)).toBeNull()
+    expect(getVerifiedMazeResult(slowpokeRoundupSettings, 90, round, startTime, startTime + roundupStoryTick * 100, { ...proof, tick: roundupStoryTick - 2 }, true)).toBeNull()
   })
 
   test('endless scoring crosses all milestones then banks verified rewards on a loss, once per player', () => {
-    const shortProof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: 348, inputs: roundupEndlessInputs }
+    const shortProof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: roundupEndlessTick, inputs: roundupEndlessInputs }
     expect(replayMaze(slowpokeRoundupEndlessSettings, 1800, round, startTime, shortProof)).toMatchObject({ status: 'playing', score: 50, lives: 1 })
     const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: roundupMasteryTick, inputs: roundupMasteryInputs }
     let state = replayMaze(slowpokeRoundupEndlessSettings, 1800, round, startTime, proof)!
