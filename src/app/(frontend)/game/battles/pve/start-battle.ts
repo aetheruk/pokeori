@@ -1,3 +1,4 @@
+import { getNamedPokemonInnateMoveIds } from '@/data/named-pokemon'
 import { newRootsBattles } from '@/data/new-roots-challenge'
 import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'
 import { interruptCatchStreak } from '@/utilities/pokemon/catch-streak-server'
@@ -809,7 +810,9 @@ export async function startBattleFromConfig(
             { applyAuthoredNature: !!named || Boolean(enemy.nature && !isAlpha) },
           )
           if (named) initialized.namedPokemonId = named.id
-          initialized.aiMoves = enemy.aiMoves
+          initialized.aiMoves = named
+            ? Array.from(new Set([...(enemy.aiMoves ?? []), ...getNamedPokemonInnateMoveIds(named.id)]))
+            : enemy.aiMoves
           if (rarityLegacyFields.isShadow) {
             initialized.isShadow = true
           }

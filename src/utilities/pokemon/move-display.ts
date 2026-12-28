@@ -20,7 +20,7 @@ export interface MoveInfoTag {
   value: string
 }
 
-export type MovePresentationSource = 'tm' | 'hm' | 'sketch' | 'level' | 'other'
+export type MovePresentationSource = 'tm' | 'hm' | 'sketch' | 'level' | 'innate' | 'other'
 
 export interface MovePresentationContext {
   /** The type after battle-only rules such as weather, plates, or Terastallization. */

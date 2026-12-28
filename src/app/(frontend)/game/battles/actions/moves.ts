@@ -66,6 +66,7 @@ export async function getAvailableMoves(
       assignedMoves: activeMon.battleMoveIds,
       pokemonTypes: activeMon.types || pokemonTypes,
       pokemonFormId: activeMon.formId || pokemonFormId,
+      namedPokemonId: activeMon.namedPokemonId,
       pokemonLevel: activeMon.level ?? pokemonLevel,
       inventory: {},
       maxAssignedMoves: activeMon.battleMoveIds.length,
@@ -107,6 +108,7 @@ export async function getAvailableMoves(
   return getAvailableMoveOptions({
     pokemonTypes,
     pokemonFormId,
+    namedPokemonId: activeMon?.namedPokemonId,
     pokemonLevel,
     inventory: userInventory,
     sketchedMoveIds,

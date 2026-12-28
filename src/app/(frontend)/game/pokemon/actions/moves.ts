@@ -69,6 +69,7 @@ export async function setAssignedMoves(pokemonId: string, moveIds: string[]) {
     moveIds,
     pokemonTypes: form?.types || [],
     pokemonFormId: pokemon.formId,
+    namedPokemonId: pokemon.namedPokemonId,
     pokemonLevel: pokemon.level,
     inventory,
     sketchedMoveIds,

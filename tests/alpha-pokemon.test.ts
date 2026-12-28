@@ -386,6 +386,7 @@ describe('Alpha Pokémon', () => {
         'route-8-battle',
         'route-9-battle',
         'ruins-of-alph-outside-battle',
+        'slowpoke-well-b1f-battle',
         'sprout-tower-2f-battle',
         'sprout-tower-b2f-battle',
         'union-cave-1f-battle',

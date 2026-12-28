@@ -797,6 +797,7 @@ function MountedPokemonDetailsDialog({
       getAvailableMoveOptions({
         pokemonTypes: formInfo?.types || [],
         pokemonFormId: pokemon.formId,
+        namedPokemonId: pokemon.namedPokemonId,
         pokemonLevel: pokemon.level,
         inventory: effectiveInventoryMap,
         sketchedMoveIds: gameData?.sketchedMoves,
@@ -806,6 +807,7 @@ function MountedPokemonDetailsDialog({
       formInfo?.types,
       gameData?.sketchedMoves,
       pokemon.formId,
+      pokemon.namedPokemonId,
       pokemon.level,
     ],
   )
@@ -912,9 +914,12 @@ function MountedPokemonDetailsDialog({
 
   const moveLoadoutEntries = useMemo<MoveLoadoutEntry[]>(
     () =>
-      assignableMoves.flatMap((move) => {
+      assignableMoves.flatMap<MoveLoadoutEntry>((move) => {
         const fullMove = getMove(move.id)
         if (!fullMove) return []
+        if (move.innate) {
+          return [{ move: fullMove, source: 'innate' as const, sourceLabel: 'Innate Move' }]
+        }
         const moveItem = getItemByMoveId(move.id)
         const ownedMoveItem =
           moveItem && (effectiveInventoryMap[moveItem.id] || 0) > 0
@@ -2380,7 +2385,9 @@ function MountedPokemonDetailsDialog({
           {moveDetail ? (
             <MoveFieldNote
               presentation={getMovePresentation(moveDetail, {
-                source: { kind: 'other', label: 'Assignable move' },
+                source: assignableMoves.some((move) => move.id === moveDetail.id && move.innate)
+                  ? { kind: 'innate', label: 'Innate Move' }
+                  : { kind: 'other', label: 'Assignable move' },
               })}
             />
           ) : null}

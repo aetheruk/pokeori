@@ -20,6 +20,7 @@ const store = new Map<string, any>()
 const receipts = new Map<string, any>()
 const idempotentResults = new Map<string, any>()
 let ownedPokemon: any
+let checkingInnateLoadout = false
 let creates = 0
 let abilityRolls = 0
 const grantedRewards: any[][] = []
@@ -35,7 +36,17 @@ const payload = {
       : []
     return { docs, totalDocs: docs.length }
   },
-  findByID: async () => user,
+  findByID: async ({ collection, id }: any = {}) =>
+    checkingInnateLoadout && collection === 'pokemon' && id === 'caught-alpha'
+      ? { ...ownedPokemon, id }
+      : user,
+  update: async ({ collection, id, data }: any) => {
+    assert.equal(checkingInnateLoadout, true)
+    assert.equal(collection, 'pokemon')
+    assert.equal(id, 'caught-alpha')
+    ownedPokemon = { ...ownedPokemon, ...data }
+    return { ...ownedPokemon, id }
+  },
   create: async ({ collection, data }: any) => {
     assert.equal(collection, 'pokemon')
     creates++
@@ -113,7 +124,10 @@ mock.module('@/utilities/user-state', () => ({
     inventory = value
   },
   // Research level 4 would normally reroll IVs. It must not change an Alpha.
-  getUserPokedexMap: async () => ({ '19': { '19': { researchLevel: 4 } } }),
+  getUserPokedexMap: async () => ({
+    '19': { '19': { researchLevel: 4 } },
+    ...(checkingInnateLoadout ? { '69': { '69': { researchLevel: 1 } }, '71': { '71': { researchLevel: 1 } } } : {}),
+  }),
   getUserSketchedMoveIds: async () => [],
   setUserPokedexMap: async () => {},
   incrementUserActivityResult: async (_payload: any, _id: string, domain: string, activityId: string, result: any, options: any) => {
@@ -1102,6 +1116,31 @@ try {
   assert.equal((await attemptCapture('master-ball', undefined, 'named-after-battle')).caught, true)
   assert.equal(ownedPokemon.ivs.attack, 17)
   assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+  // Exercise the actual saved loadout action with the captured ID, no TM,
+  // and a normal Bellsprout (even one renamed Rapid Jim) as a negative control.
+  checkingInnateLoadout = true
+  const originalSkills = user.skills
+  const capturedJim = structuredClone(ownedPokemon)
+  const { setAssignedMoves } = await import('@/app/(frontend)/game/pokemon/actions/moves')
+  try {
+    user.skills = { researching: { level: 10 } }
+    inventory = {}
+    const assigned = await setAssignedMoves('caught-alpha', ['extreme-speed'])
+    assert.equal(assigned.success, true)
+    assert.deepEqual(ownedPokemon.assignedMoves, [{ moveId: 'extreme-speed' }])
+    assert.deepEqual(inventory, {})
+    // Existing named identity survives normal evolution; no item needs granting.
+    ownedPokemon = { ...ownedPokemon, speciesId: 71, formId: '71' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, true)
+    ownedPokemon = { ...capturedJim, namedPokemonId: undefined, name: 'Rapid Jim' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, false)
+    ownedPokemon = { ...capturedJim, user: 'another-trainer' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, false)
+  } finally {
+    user.skills = originalSkills
+    ownedPokemon = capturedJim
+    checkingInnateLoadout = false
+  }
 
   Object.assign(location, {
     id: 'exp-rock-tunnel-1f-ne', category: 'Kanto', subCategory: 'Rock Tunnel',

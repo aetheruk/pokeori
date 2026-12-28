@@ -14,6 +14,8 @@ export interface NamedPokemonEncounter {
 }
 
 export interface NamedPokemonDefinition extends NamedPokemonEncounter {
+  /** Individual move access independent of TM ownership, species and evolution. */
+  innateMoveIds?: readonly string[]
   speciesId: number
   formId?: string
   /** Match an Explore route key, or an exact catch/battle ID. Omit for any route. */
@@ -35,6 +37,7 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     chance: 16,
     requirements: [{ type: 'task_completed', targetId: JOHTO_IT_HATCHED_TASK_ID }],
     nature: 'hasty',
+    innateMoveIds: ['extreme-speed'],
     ivs: { speed: 31 },
     // 252 is the training cap; 255 would yield the same stat (EVs / 4, rounded down).
     evs: { speed: POKEMON_EV_CAPS.perStat },
@@ -60,3 +63,10 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     evs: { hp: POKEMON_EV_CAPS.perStat, defense: POKEMON_EV_CAPS.perStat },
   },
 ]
+
+/** Use the immutable capture identity, not a player-editable nickname or current form. */
+export function getNamedPokemonInnateMoveIds(namedPokemonId?: string | null): readonly string[] {
+  return namedPokemonId
+    ? namedPokemon.find((entry) => entry.id === namedPokemonId)?.innateMoveIds ?? []
+    : []
+}
