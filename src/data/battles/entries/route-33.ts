@@ -49,6 +49,8 @@ export const route33Battles: BattleConfig[] = [
     id: AZALEA_RED_HAIRED_BOY_BATTLE_ID,
     name: 'Red-Haired Boy',
     trainerName: 'Red-Haired Boy',
+    winMessage: 'Tch… Not again! How are you this strong?!',
+    loseMessage: 'Hah! You got lucky back in that cave. Not this time.',
     description: 'He’s spotted me listening in. Looks like he wants another battle.',
     icon: { type: 'trainer', id: 'chronicle-silver' },
     requirements: [
@@ -60,21 +62,21 @@ export const route33Battles: BattleConfig[] = [
     enemyAttackTelegraphChance: 2,
     enemyTeam: [
       {
-        speciesId: 160, formId: '160', level: 54, nature: 'adamant',
+        speciesId: 160, formId: '160', level: 52, nature: 'adamant',
         ivs: { hp: 29, attack: 31, defense: 30, specialAttack: 20, specialDefense: 28, speed: 30 },
-        evs: { hp: 128, attack: 252, speed: 128 },
+        evs: { hp: 64, attack: 160, speed: 32 },
         aiMoves: ['waterfall', 'crunch', 'aqua-jet', 'ice-punch'],
       },
       {
-        speciesId: 94, formId: '94', level: 52, nature: 'timid',
+        speciesId: 94, formId: '94', level: 51, nature: 'timid',
         ivs: { hp: 28, attack: 20, defense: 26, specialAttack: 31, specialDefense: 29, speed: 31 },
-        evs: { hp: 4, specialAttack: 252, speed: 252 },
+        evs: { hp: 16, specialAttack: 120, speed: 120 },
         aiMoves: ['shadow-ball', 'sludge-bomb', 'dark-pulse', 'dazzling-gleam'],
       },
       {
         speciesId: 169, formId: '169', level: 50, nature: 'jolly',
         ivs: { hp: 30, attack: 31, defense: 28, specialAttack: 20, specialDefense: 28, speed: 31 },
-        evs: { hp: 4, attack: 252, speed: 252 },
+        evs: { hp: 32, attack: 128, speed: 96 },
         aiMoves: ['brave-bird', 'cross-poison', 'u-turn', 'roost'],
       },
     ],

@@ -4,6 +4,15 @@ import { battles } from '@/data/battles'
 import { getTrainerBattleResultDialogue } from '@/data/battles/trainer-result-dialogue'
 
 describe('trainer battle result dialogue', () => {
+  test('the Azalea rematch uses Silver’s guarded, pre-reveal dialogue for both outcomes', () => {
+    const battle = battles.find(({ id }) => id === 'azalea-red-haired-boy-battle')
+    expect(battle?.trainerName).toBe('Red-Haired Boy')
+    expect(getTrainerBattleResultDialogue(battle)).toEqual({
+      winMessage: 'Tch… Not again! How are you this strong?!',
+      loseMessage: 'Hah! You got lucky back in that cave. Not this time.',
+    })
+  })
+
   test('Gym Trainer Luis has trainer-win dialogue when the player loses', () => {
     const battle = battles.find(({ id }) => id === 'cerulean-gym-swimmer')
     const dialogue = getTrainerBattleResultDialogue(battle)
