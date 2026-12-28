@@ -104,6 +104,15 @@
   filter: drop-shadow(0 0 2px #ffeab0aa);
   animation: gem-bob 1.15s ease-in-out infinite alternate;
 }
+.collectiblePokemon {
+  display: block;
+  width: 110%;
+  height: 110%;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  transform: scale(1.4);
+}
 .power img {
   width: 72%;
   height: 72%;

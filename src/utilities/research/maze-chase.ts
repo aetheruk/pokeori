@@ -303,7 +303,7 @@ export function stepMaze(
       if (collect >= 0) {
         state.endlessSlots = [...state.endlessSlots]
         state.endlessSlots[collect] = { gem: null, respawnAt: state.tick + s.endless.respawnTicks }
-        state.score += 1
+        state.score += s.pointsPerCollectible ?? 1
         // The target is reached the moment the gem is collected, even if a
         // pursuer would otherwise catch the player in the same simulation tick.
         if (s.endless.targetScore !== undefined && state.score >= s.endless.targetScore) {
@@ -317,7 +317,7 @@ export function stepMaze(
       )
       if (collect >= 0) {
         state.collected = [...state.collected, collect]
-        state.score += 1
+        state.score += s.pointsPerCollectible ?? 1
       }
     }
     const power = s.powerUps.findIndex(

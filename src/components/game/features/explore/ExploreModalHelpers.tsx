@@ -818,9 +818,13 @@ export function getFormattedRewards(
     }
   }
 
-  const milestones = getSortedEndlessMilestones(
-    (selectedItem.originalData as any).settings,
-  )
+  const settings = (selectedItem.originalData as any).settings
+  const milestonesOnce = settings?.scoreRewards?.milestonesOnce === true
+  const previousHighScore = milestonesOnce
+    ? userData.gameResults?.find(result => result.gameId === selectedItem.id)?.highScore ?? 0
+    : 0
+  const milestones = getSortedEndlessMilestones(settings)
+    .filter(milestone => !milestonesOnce || milestone.score > previousHighScore)
   const repeatingRewards = getSortedEndlessRepeatingRewards(
     (selectedItem.originalData as any).settings,
   )
@@ -968,7 +972,7 @@ export function getFormattedRewards(
             ...mappedReward,
             subLabel: formatPointMilestoneSubLabel(
               milestone.score,
-              mappedReward.subLabel,
+              [mappedReward.subLabel, milestonesOnce ? 'One-time' : undefined].filter(Boolean).join(' · '),
             ),
           })
         }

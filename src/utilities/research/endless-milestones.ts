@@ -116,8 +116,10 @@ export function getVerifiedScoreRewards(
   score: number,
   completed: boolean,
   completionRewards: Reward[] = [],
+  previousHighScore = 0,
 ): Reward[] {
-  const milestones = getAchievedUnclaimedMilestones(settings.milestones ?? [], score)
+  const eligible = (settings.milestones ?? []).filter(m => !settings.milestonesOnce || m.score > previousHighScore)
+  const milestones = getAchievedUnclaimedMilestones(eligible, score)
   const repeating = (settings.repeatingRewards ?? []).flatMap(entry =>
     getEarnedRepeatingRewards([entry], Math.min(score, entry.everyScore * (entry.maxOccurrences ?? 1000))),
   )

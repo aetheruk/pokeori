@@ -4148,6 +4148,12 @@ export async function completeGameActivity(
         },
         async ({ payload, req }) => {
       const state = structuredClone(settlementState)
+      // Read the previous verified personal best before recording this run.
+      // For one-time milestones the stats write and reward grant share the transaction.
+      const previousScoreStats = verifiedScoreRewardConfig?.milestonesOnce
+        ? await getUserActivityStatsMap(payload, user.id, ['gameResults'], { req })
+        : undefined
+      const previousHighScore = previousScoreStats?.games?.[validatedEncounterId]?.highScore ?? 0
       // Chance games normally persist paid attempts in their own settlement.
       // When launched from a Grid Adventure, their verified result must also
       // update activity stats: the parent puzzle replays its interaction proof
@@ -4169,6 +4175,7 @@ export async function completeGameActivity(
               ? { highScore: normalizedFinalScore }
               : {}),
           },
+          verifiedScoreRewardConfig?.milestonesOnce ? { req } : undefined,
         )
       }
 
@@ -4249,6 +4256,7 @@ export async function completeGameActivity(
           normalizedFinalScore,
           actualSuccess,
           encounter.rewards || [],
+          previousHighScore,
         )
         if (isPinball && encounter.subCategory !== 'Test') rewardsToGrant.push(...(pinballResult?.bubbleRewards ?? []))
         if (actualSuccess && (!(isPinball || isRingBattle || isAutoChess) || encounter.subCategory !== 'Test')) {

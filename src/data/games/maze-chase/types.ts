@@ -39,6 +39,10 @@ export interface MazeChaseSettings {
   lives: number
   collision: 'life' | 'instant'
   collectibles: MazeCollectible[]
+  /** Optional shared overworld appearance for Pokémon to round up rather than items. */
+  collectiblePokemon?: GridPokemonAppearance
+  /** Score per collected target; finite completion still counts individual targets. */
+  pointsPerCollectible?: number
   powerUps: MazePowerUp[]
   tunnels?: { a: MazePoint; b: MazePoint }[]
   enemies: MazeEnemy[]

@@ -6,12 +6,12 @@ import { gridObjectPlacementSchema } from '@/data/games/grid-tiles/schema'
 import { validateGameItem } from '@/data/games/schemas'
 import { POKEMON_RARITY_IDS } from '@/utilities/pokemon/rarity-effects'
 import { survivalGames, meadowSurvivalSettings as settings } from '@/data/games/survival'
-import { mazeChaseGames } from '@/data/games/maze-chase'
+import { mazeChaseTestGames } from '@/data/games/maze-chase'
 import { createSurvivalRound,createSurvivalState,stepSurvival } from '@/utilities/research/survival'
 test('all registered rarities can be authored on three grids, and invalid rarity IDs are rejected',()=>{
   for(const rarity of POKEMON_RARITY_IDS){
     expect(gridObjectPlacementSchema.safeParse({x:1,y:1,objectId:'pokemon-battle-trigger',pokemonAppearance:{formId:'25',rarity}}).success).toBe(true)
-    expect(validateGameItem({...mazeChaseGames[0],settings:{...mazeChaseGames[0].settings,mazeChase:{...mazeChaseGames[0].settings.mazeChase,enemies:mazeChaseGames[0].settings.mazeChase.enemies.map(e=>({...e,rarity}))}}}).success).toBe(true)
+    expect(validateGameItem({...mazeChaseTestGames[0],settings:{...mazeChaseTestGames[0].settings,mazeChase:{...mazeChaseTestGames[0].settings.mazeChase,enemies:mazeChaseTestGames[0].settings.mazeChase.enemies.map(e=>({...e,rarity}))}}}).success).toBe(true)
     const cfg={...settings,fallbackAppearance:{rarity},enemyGroups:settings.enemyGroups.map(g=>({...g,rarity}))}
     expect(validateGameItem({...survivalGames[0],settings:{timeLimit:90,survival:cfg}}).success).toBe(true)
     const r=createSurvivalRound(cfg,42)
