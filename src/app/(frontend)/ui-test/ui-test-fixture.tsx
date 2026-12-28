@@ -62,7 +62,7 @@ export function UiTestFixture() {
   const [ringBattle,setRingBattle]=useState(false)
   const [rumblePack,setRumblePack]=useState(false)
   const [pinball,setPinball]=useState<false|'full'|'quick'|'demo'|'bubble'>(false)
-  const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity'>(false)
+  const [maze, setMaze] = useState<false | 'finite' | 'endless' | 'target' | 'rarity' | 'roundup' | 'roundup-endless'>(false)
   const [circuit, setCircuit] = useState(false)
   const [defenceEffects, setDefenceEffects] = useState(false)
   const [defenceEntry, setDefenceEntry] = useState(false)
@@ -167,6 +167,8 @@ export function UiTestFixture() {
       <Button onClick={() => setMaze('endless')}>Test Gem Chase Endless</Button>
       <Button onClick={() => setMaze('target')}>Test Gem Chase Target</Button>
       <Button onClick={() => setMaze('rarity')}>Test Maze Rarity</Button>
+      <Button onClick={() => setMaze('roundup')}>Test Slowpoke Roundup</Button>
+      <Button onClick={() => setMaze('roundup-endless')}>Test Slowpoke Roundup Endless</Button>
       <Button onClick={() => setCircuit(true)}>Test Magnemite Circuit</Button>
       <Button onClick={() => setDefenceEffects(true)}>Test Defence effects</Button>
       <Button onClick={() => setDefenceEntry(true)}>Test Defence entry</Button>

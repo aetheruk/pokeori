@@ -17,6 +17,8 @@ export interface FieldResearchCompareRound {
   gameType: 'field-research-compare'
   pokemon: number[]
   formIds: string[]
+  /** Present only for a shiny sighting; ordinary rounds do not expose the answer. */
+  shinyFormId?: string
   stat: ResearchCompareStat
   isHighest: boolean
 }
@@ -95,4 +97,14 @@ export function createFieldResearchCompareRound(
     stat: selected.stat,
     isHighest: selected.isHighest,
   }
+}
+
+/** The rarity roll happens after question generation; keep the selected form in sync. */
+export function applyFieldResearchCompareShiny(
+  round: FieldResearchCompareRound,
+  subject: CompareSubject & { shiny?: boolean },
+): FieldResearchCompareRound {
+  const index = round.pokemon.indexOf(subject.speciesId)
+  const shinyFormId = subject.shiny && index >= 0 ? round.formIds[index] : undefined
+  return { ...round, ...(shinyFormId ? { shinyFormId } : {}) }
 }

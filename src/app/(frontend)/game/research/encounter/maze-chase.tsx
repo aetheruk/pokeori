@@ -32,6 +32,7 @@ import {
 import { completeGame, startGame } from '@/utilities/games/client-action-recovery'
 import type { GameDataKeys } from '@/utilities/requirements/analysis'
 import { cn } from '@/lib/utils'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import styles from './maze-chase.module.css'
 import { MazeTerrain } from './maze-terrain'
 
@@ -63,6 +64,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
   const { user, gameData, refreshUser } = useUser()
   const endless = settings.objective === 'endless'
   const targetScore = settings.endless?.targetScore
+  const collectibleName = settings.collectiblePokemon ? getPokemonForm(settings.collectiblePokemon.formId)?.name ?? 'Pokémon' : undefined
   const [localBest, setLocalBest] = useState(0)
   const bestScore = Math.max(localBest, gameData?.gameResults?.find((r) => r.gameId === encounter.id)?.highScore ?? 0)
   const router = useRouter()
@@ -195,7 +197,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
         success: won || (endless && targetScore === undefined && finalScore > 0),
         message: endless
           ? `${newRecord ? 'New personal best! ' : ''}Score: ${finalScore.toLocaleString()}`
-          : won ? 'Maze cleared!' : 'The chase is over.',
+          : won ? collectibleName ? `${settings.requiredCollectibles} ${collectibleName} rounded up!` : 'Maze cleared!' : 'The chase is over.',
         rewards: completion.summary,
         expeditionProgress: completion.expeditionProgress,
       })
@@ -209,7 +211,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
       setBusy(false)
       completing.current = false
     }
-  }, [encounter.id, finish, playSfx, storageKey, endless, targetScore, bestScore])
+  }, [encounter.id, finish, playSfx, storageKey, endless, targetScore, bestScore, collectibleName, settings.requiredCollectibles])
   useEffect(() => {
     if (state && state.status !== 'playing' && !result && !busy && !error) void settle()
   }, [state, result, busy, error, settle])
@@ -292,7 +294,7 @@ export function MazeChaseGame({ encounter, actions }: Props) {
     <main className={styles.main}>
       <header className={styles.hud}>
         <div className={styles.chips}>
-          <output className={styles.chip} aria-label={endless ? 'Score' : 'Gems collected'}>
+          <output className={styles.chip} aria-label={endless ? 'Score' : collectibleName ? `${collectibleName} rounded up` : 'Gems collected'}>
             <Image unoptimized src={settings.hudSprite} alt="" width={22} height={22} />
             <span>
               {endless ? `${state?.score ?? 0}${targetScore === undefined ? '' : ` / ${targetScore}`}` : `${state?.collected.length ?? 0} / ${settings.requiredCollectibles}`}
@@ -387,7 +389,10 @@ export function MazeChaseGame({ encounter, actions }: Props) {
               ))}
             {getMazeVisibleCollectibles(settings, state).map((p) => (
               <div key={p.id} data-maze-gem={`${p.x},${p.y}`} className={cn(styles.token, styles.gem)} style={at(p)}>
-                <Image unoptimized width={64} height={64} src={p.sprite} alt="" />
+                {settings.collectiblePokemon
+                  ? <GridPokemonSprite {...settings.collectiblePokemon} direction="down" step={0}
+                      className={styles.collectiblePokemon} alt={collectibleName} />
+                  : <Image unoptimized width={64} height={64} src={p.sprite} alt="" />}
               </div>
             ))}
             {settings.powerUps.map(

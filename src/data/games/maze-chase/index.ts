@@ -66,7 +66,8 @@ export const gemChaseEndlessSettings: MazeChaseSettings = {
   endless: { respawnTicks: 5 },
 }
 
-export const mazeChaseGames: MazeChaseGameConfig[] = [
+/** Retired player-facing practice entries, retained for isolated regression fixtures. */
+export const mazeChaseTestGames: MazeChaseGameConfig[] = [
   {
     id: GEM_CHASE_TEST_ID,
     gameType: 'maze-chase',
@@ -97,3 +98,5 @@ export const mazeChaseGames: MazeChaseGameConfig[] = [
     settings: { timeLimit: 1800, mazeChase: gemChaseEndlessSettings },
   },
 ]
+
+export { slowpokeRoundupGames as mazeChaseGames } from './slowpoke-roundup'

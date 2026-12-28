@@ -93,3 +93,11 @@ export const slowpokeWellTrainerWins: TaskCondition[] = [
 export const slowpokeWellTrainerRequirements: TaskCondition[] = [
   { type: 'task_completed', targetId: SLOWPOKE_SICKOS_TASK_ID },
 ]
+
+export const AZALEA_SLOWPOKE_SOLUTION_TASK_ID = 'azalea-slowpoke-solution'
+export const SLOWPOKE_ROUNDUP_GAME_ID = 'slowpoke-well-roundup'
+export const SLOWPOKE_ROUNDUP_ENDLESS_GAME_ID = 'slowpoke-well-roundup-endless'
+export const AZALEA_SLOW_SUCCESS_TASK_ID = 'azalea-slow-success'
+export const slowpokeRoundupWin: TaskCondition = {
+  type: 'game_result', targetId: SLOWPOKE_ROUNDUP_GAME_ID, battleStatus: 'win', count: 1,
+}

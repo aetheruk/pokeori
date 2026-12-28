@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { gemChaseSettings, gemChaseEndlessSettings, mazeChaseGames } from '@/data/games/maze-chase'
+import { gemChaseSettings, gemChaseEndlessSettings, mazeChaseTestGames } from '@/data/games/maze-chase'
 import { validateGameItem } from '@/data/games/schemas'
 import type { MazeChaseSettings, MazeDirection } from '@/data/games/maze-chase/types'
 import {
@@ -66,12 +66,14 @@ const simple: MazeChaseSettings = {
 }
 describe('maze chase', () => {
   test('authored test entry is valid and needs one verified completion', () => {
-    expect(validateGameItem(mazeChaseGames[0]).success).toBe(true)
+    expect(validateGameItem(mazeChaseTestGames[0]).success).toBe(true)
     expect(validateMazeSettings(gemChaseSettings)).toBe(true)
-    expect(getRequiredResearchWins(getGameById('gem-chase-test')!)).toBe(1)
+    expect(getRequiredResearchWins(mazeChaseTestGames[0])).toBe(1)
+    expect(getGameById('gem-chase-test')).toBeFalsy()
+    expect(getGameById('gem-chase-endless-test')).toBeFalsy()
   })
   test('endless entries respawn gems on reachable empty cells and clear at a verified target above the initial gem count', () => {
-    expect(validateGameItem(mazeChaseGames[1]).success).toBe(true)
+    expect(validateGameItem(mazeChaseTestGames[1]).success).toBe(true)
     expect(validateMazeSettings(gemChaseEndlessSettings)).toBe(true)
     const settings: MazeChaseSettings = {
       ...simple,

@@ -1,29 +1,44 @@
 'use client'
 
+import Image from 'next/image'
+import { getPokemonForm, getPokemonImageUrl } from '@/utilities/pokemon/pokedex'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { openFieldResearchSnapCatch } from '@/app/(frontend)/game/field-research/actions'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 export function FieldResearchShinyCatchChoice({
-  activityId, startedAt, pokemonName, onRefresh,
+  activityId, startedAt, formId, onRefresh,
 }: {
   activityId: string
   startedAt: number
-  pokemonName: string
+  formId: string
   onRefresh: () => void
 }) {
   const router = useRouter()
+  const pokemonName = getPokemonForm(formId)?.name ?? 'Pokémon'
   const gridActivityReturn = useGridActivityReturn()
   const [openingCatch, setOpeningCatch] = useState(false)
   const [catchError, setCatchError] = useState<string>()
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Shiny sighting" className="fixed inset-0 z-50 grid place-items-center bg-game-charcoal/60 p-4">
-      <div className="w-full max-w-sm space-y-3 rounded-xl border border-game-border bg-game-surface p-5 text-game-ink">
-        <h2 className="text-lg font-bold">Shiny {pokemonName}</h2>
-        <p>It’s still nearby. Want to try catching it?</p>
+    <Dialog open>
+      <DialogContent showCloseButton={false} aria-describedby={undefined}
+        className="gap-3 bg-game-surface sm:max-w-sm"
+        onEscapeKeyDown={event => event.preventDefault()}
+        onInteractOutside={event => event.preventDefault()}>
+        <DialogTitle className="sr-only">Shiny {pokemonName} sighting</DialogTitle>
+        <Image
+          src={getPokemonImageUrl(formId, 'sprite', true)}
+          alt={`Shiny ${pokemonName}`}
+          width={160}
+          height={160}
+          unoptimized
+          loading="eager"
+          className="mx-auto size-40 object-contain [image-rendering:pixelated]"
+        />
         {catchError && <p role="alert" className="text-game-danger">{catchError}</p>}
         <Button className="w-full" disabled={openingCatch} onClick={async () => {
           setOpeningCatch(true)
@@ -41,13 +56,13 @@ export function FieldResearchShinyCatchChoice({
           } finally {
             setOpeningCatch(false)
           }
-        }}>Try to catch it</Button>
+        }}>Attempt Capture</Button>
         <Button className="w-full" variant="outline" disabled={openingCatch} onClick={() => {
           onRefresh()
           if (gridActivityReturn) gridActivityReturn.returnFromActivity(true)
           else router.push('/game/explore')
         }}>Leave</Button>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

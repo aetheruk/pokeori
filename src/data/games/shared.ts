@@ -43,6 +43,8 @@ export type EndlessScoreInterval =
 /** Fixed score milestones and repeating thresholds paid at verified settlement,
  * separately from authored completion rewards. */
 export interface VerifiedScoreRewards {
+  /** Pay milestones only on their first verified personal-best crossing. */
+  milestonesOnce?: boolean
   milestones?: { score: number; rewards: LocationReward[] }[]
   repeatingRewards?: { everyScore: number; rewards: LocationReward[]; maxOccurrences?: number }[]
 }

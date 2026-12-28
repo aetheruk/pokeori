@@ -3,6 +3,10 @@ import {
   azaleaStory, azaleaSilverWin, route33Activity, route33AnthonyWin, ROUTE_33_ANTHONY_TASK_ID,
 } from '../../route-33'
 import type { Task } from '../types'
+import {
+  AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
+  SLOWPOKE_CHASING_TAIL_TASK_ID, slowpokeRoundupWin,
+} from '../../slowpoke-well'
 
 const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
@@ -192,6 +196,56 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'An Impressed Onlooker', background, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'Guess I’ll go down into the wet, slimy well to find out why the Slowpoke are moving slightly faster than usual. I wonder what he’s going to give me. Something better than a Poké Ball? That could be pretty much just about everything.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_SLOWPOKE_SOLUTION_TASK_ID,
+    name: 'A Slowpoke Solution',
+    description: 'I should let Kurt know about the Shellder issue in Slowpoke Well.',
+    icon: kurtIcon,
+    completeButtonText: 'Explain',
+    requirements: [{ type: 'task_completed', targetId: SLOWPOKE_CHASING_TAIL_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Ooh, so a bunch of Shellder have made their home in the well. That explains why they’re more agitated than usual.',
+        buttons: [{ text: 'Mention the trainers', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Oh yeah, there’s no problem there as long as they left some tails for the rest of us! They’re amazing on a BBQ! I heard in the Galar region they’re quite popular in curries as well!',
+        buttons: [{ text: 'I don’t believe it.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Say, since you found the problem, I don’t suppose you could do me one more favour?',
+        buttons: [{ text: 'Go on…', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Could you help round up the Slowpoke in the well and move them away from the Shellder pools? I’d be awfully grateful!',
+        buttons: [{ text: 'I guess.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'A Slowpoke Solution', background, icon: kurtIcon, closeButtonText: 'Continue',
+      message: 'Looks like I’m a Slowpoke rancher now. Still, this could be fun, their derpy faces do make me laugh.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_SLOW_SUCCESS_TASK_ID,
+    name: 'Slow Success',
+    description: 'Well, that’s the Slowpoke rounded up!',
+    icon: kurtIcon,
+    completeButtonText: 'Talk to Kurt',
+    requirements: [slowpokeRoundupWin],
+    rewards: [{ type: 'xp', skill: 'catching', quantity: 1000 }],
+    exitModal: {
+      title: 'Kurt', background, icon: kurtIcon, closeButtonText: 'Continue',
+      message: 'Nice work, I really appreciate your help with all this. Come by my workshop when you get a chance so I can give you something to say thanks. Those trainers you met in the well were asking where you’d got to as well. It might be worth hearing them out.',
     },
   },
 ]

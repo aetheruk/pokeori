@@ -102,7 +102,7 @@ import {
   isFieldResearchSnapCorrect,
 } from '@/utilities/research/field-research-snap'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
-import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
+import { applyFieldResearchCompareShiny, createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
   createInvestigationRound,
   getInvestigationDropStart,
@@ -2531,7 +2531,7 @@ export async function startGameActivity(
               targetFormId: formId, shinyChance: chance,
             }),
           })
-          // Unlike Snap or Cry, Compare does not need the answer sent to the client.
+          // Ordinary Compare rounds do not reveal the answer. A rare shiny sighting is a visual clue.
           currentPokemonId = compareRound ? undefined : speciesId
           expiry = startTime + FIELD_RESEARCH_VARIANT_TIME_LIMIT * 1000
           const choices = eligibleSettings.pokemonPool.map(({ speciesId }) => speciesId)
@@ -2554,7 +2554,7 @@ export async function startGameActivity(
             startTime = Date.now()
             expiry = startTime + investigation.timeLimit * 1000
           } else {
-            roundData = compareRound ?? (variant === 'cry'
+            roundData = compareRound ? applyFieldResearchCompareShiny(compareRound, fieldResearchVariantSubject) : (variant === 'cry'
               ? createFieldResearchCryRound(fieldResearchVariantSubject, choices)
               : createFieldResearchSnapRound(fieldResearchVariantSubject, choices))
           }
@@ -4148,6 +4148,12 @@ export async function completeGameActivity(
         },
         async ({ payload, req }) => {
       const state = structuredClone(settlementState)
+      // Read the previous verified personal best before recording this run.
+      // For one-time milestones the stats write and reward grant share the transaction.
+      const previousScoreStats = verifiedScoreRewardConfig?.milestonesOnce
+        ? await getUserActivityStatsMap(payload, user.id, ['gameResults'], { req })
+        : undefined
+      const previousHighScore = previousScoreStats?.games?.[validatedEncounterId]?.highScore ?? 0
       // Chance games normally persist paid attempts in their own settlement.
       // When launched from a Grid Adventure, their verified result must also
       // update activity stats: the parent puzzle replays its interaction proof
@@ -4169,6 +4175,7 @@ export async function completeGameActivity(
               ? { highScore: normalizedFinalScore }
               : {}),
           },
+          verifiedScoreRewardConfig?.milestonesOnce ? { req } : undefined,
         )
       }
 
@@ -4249,6 +4256,7 @@ export async function completeGameActivity(
           normalizedFinalScore,
           actualSuccess,
           encounter.rewards || [],
+          previousHighScore,
         )
         if (isPinball && encounter.subCategory !== 'Test') rewardsToGrant.push(...(pinballResult?.bubbleRewards ?? []))
         if (actualSuccess && (!(isPinball || isRingBattle || isAutoChess) || encounter.subCategory !== 'Test')) {

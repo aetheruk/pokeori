@@ -4,23 +4,23 @@ import { SWRConfig } from 'swr'
 import { MazeChaseGame } from '@/app/(frontend)/game/research/encounter/maze-chase'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
-import { mazeChaseGames } from '@/data/games/maze-chase'
+import { mazeChaseGames, mazeChaseTestGames } from '@/data/games/maze-chase'
 import { getVerifiedMazeResult, type MazeRound } from '@/utilities/research/maze-chase'
 import type { RequirementData } from '@/utilities/requirements'
-export function MazeFixture({ mode = 'finite' }: { mode?: 'finite' | 'endless' | 'target' | 'rarity' }) {
+export function MazeFixture({ mode = 'finite' }: { mode?: 'finite' | 'endless' | 'target' | 'rarity' | 'roundup' | 'roundup-endless' }) {
   const encounter = useMemo(() => mode === 'rarity' ? {
-    ...mazeChaseGames[0],id:'maze-rarity-fixture',settings:{
-      ...mazeChaseGames[0].settings,mazeChase:{
-        ...mazeChaseGames[0].settings.mazeChase,
-        enemies:mazeChaseGames[0].settings.mazeChase.enemies.map((e,i)=>({...e,rarity:i===0?'radiant' as const:'pixelated' as const}))
+    ...mazeChaseTestGames[0],id:'maze-rarity-fixture',settings:{
+      ...mazeChaseTestGames[0].settings,mazeChase:{
+        ...mazeChaseTestGames[0].settings.mazeChase,
+        enemies:mazeChaseTestGames[0].settings.mazeChase.enemies.map((e,i)=>({...e,rarity:i===0?'radiant' as const:'pixelated' as const}))
       }
     }
-  } : mode === 'target'
-    ? { ...mazeChaseGames[1], id: 'maze-endless-target-fixture', settings: {
-        ...mazeChaseGames[1].settings,
-        mazeChase: { ...mazeChaseGames[1].settings.mazeChase, endless: { respawnTicks: 5, targetScore: 3 } },
+  } : mode === 'roundup' ? mazeChaseGames[0] : mode === 'roundup-endless' ? mazeChaseGames[1] : mode === 'target'
+    ? { ...mazeChaseTestGames[1], id: 'maze-endless-target-fixture', settings: {
+        ...mazeChaseTestGames[1].settings,
+        mazeChase: { ...mazeChaseTestGames[1].settings.mazeChase, endless: { respawnTicks: 5, targetScore: 3 } },
       } }
-    : mazeChaseGames[mode === 'endless' ? 1 : 0], [mode])
+    : mazeChaseTestGames[mode === 'endless' ? 1 : 0], [mode])
   const [result, setResult] = useState('')
   const actions = useMemo(() => {
     let startTime = Date.now()
