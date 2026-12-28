@@ -29,7 +29,7 @@ const percent = (value: number) => `${value / GATHER_BOARD * 100}%`
 
 function Basket() {
   return (
-    <svg viewBox="0 0 88 48" preserveAspectRatio="none" className="size-full drop-shadow-md" aria-hidden="true">
+    <svg viewBox="0 0 88 48" preserveAspectRatio="none" className="pointer-events-none block size-full" aria-hidden="true">
       <path d="M4 12 13 39 23 47H65L75 39 84 12Z" fill="#432e20" />
       <path d="M8 14 18 38 25 43H63L70 38 80 14Z" fill="#c48b4c" />
       <path d="M13 23H75M16 30H72M19 37H69" stroke="#774b2d" strokeWidth="3" />
@@ -151,6 +151,8 @@ export function FieldGatherGame({ encounter, round, startTime }: {
   const press = (event: PointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0 || live.current.heldAt !== null || live.current.ended || !board.current) return
     try { board.current.setPointerCapture(event.pointerId) } catch { return }
+    // This is a continuous drag, not a native tap/long-press control.
+    if (event.pointerType === 'touch') event.preventDefault()
     pointer.current = event.pointerId
     record({ type: 'down', t: Math.min(GATHER_READY_MS, now()), x: pointerX(event) })
   }
@@ -181,8 +183,9 @@ export function FieldGatherGame({ encounter, round, startTime }: {
     <main className="game-paper-first relative h-dvh overflow-hidden bg-cover bg-center"
       style={{ backgroundImage: `url(${encounter.background || '/backgrounds/grassy-route.avif'})` }}>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/35" />
-      <div ref={board} data-gather-board className="absolute inset-y-0 left-1/2 w-full max-w-[min(32rem,70dvh)] -translate-x-1/2 touch-none select-none overflow-hidden"
-        onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}>
+      <div ref={board} data-gather-board className="absolute inset-y-0 inset-x-0 mx-auto w-full max-w-[min(32rem,70dvh)] touch-none select-none overflow-hidden"
+        onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}
+        onContextMenu={(event) => event.preventDefault()}>
         {round.objects.map((object) => {
           const hazard = object.kind === 'pokemon'
           const y = gatherObjectY(object, elapsed)
@@ -205,9 +208,11 @@ export function FieldGatherGame({ encounter, round, startTime }: {
             </div>
           )
         })}
-        <button type="button" data-gather-basket aria-label="Hold the basket and drag left or right"
-          className="game-focus-ring absolute z-10 -translate-x-1/2 touch-none select-none rounded-lg cursor-grab active:cursor-grabbing"
-          style={{ left: percent(view.x), top: percent(GATHER_BASKET_TOP), width: percent(GATHER_BASKET_WIDTH), height: percent(GATHER_BASKET_HEIGHT + 40) }}
+        <button type="button" data-gather-basket data-haptic-disabled aria-label="Hold the basket and drag left or right"
+          className="game-focus-ring absolute z-10 touch-none select-none rounded-lg cursor-grab active:cursor-grabbing"
+          // Avoid the global pressed-button brightness filter and nested SVG filters on
+          // this moving sprite: iOS WebKit can drop the filtered compositing layer.
+          style={{ left: percent(view.x - GATHER_BASKET_WIDTH / 2), top: percent(GATHER_BASKET_TOP), width: percent(GATHER_BASKET_WIDTH), height: percent(GATHER_BASKET_HEIGHT + 40), filter: 'none' }}
           onPointerDown={press}
           onKeyDown={(event) => {
             if (event.key === ' ' && !event.repeat && !played && !view.ended) {
@@ -223,7 +228,7 @@ export function FieldGatherGame({ encounter, round, startTime }: {
           }}
           onKeyUp={(event) => { if (event.key === ' ' && keyboardActive.current) { event.preventDefault(); release() } }}
           onBlur={() => { if (keyboardActive.current) release() }}>
-          <span className="absolute inset-x-0 top-0" style={{ height: `${GATHER_BASKET_HEIGHT / (GATHER_BASKET_HEIGHT + 40) * 100}%` }}><Basket /></span>
+          <span className="pointer-events-none absolute inset-x-0 top-0" style={{ height: `${GATHER_BASKET_HEIGHT / (GATHER_BASKET_HEIGHT + 40) * 100}%` }}><Basket /></span>
         </button>
         {pickup && !view.ended && view.time - pickup.at < 650 && (
           <span className="pointer-events-none absolute z-20 -translate-x-1/2 font-bold text-lg text-white drop-shadow-md"
