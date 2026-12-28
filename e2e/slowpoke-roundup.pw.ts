@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { roundupStoryInputs, roundupEndlessInputs } from '../tests/fixtures/slowpoke-roundup-routes'
+import { roundupStoryInputs, roundupStoryTick, roundupEndlessInputs, roundupEndlessTick } from '../tests/fixtures/slowpoke-roundup-routes'
 import type { MazeInput } from '../src/utilities/research/maze-chase'
 
 async function openRoundup(page: Page, endless = false) {
@@ -47,7 +47,7 @@ test('the main Slowpoke Roundup can rescue all 30 Pokémon and settle a verified
   test.setTimeout(90_000)
   await openRoundup(page)
   await expect(page.getByLabel('Slowpoke rounded up')).toHaveText('0 / 30')
-  await playRoute(page, roundupStoryInputs, 288)
+  await playRoute(page, roundupStoryInputs, roundupStoryTick)
   await expect(page.getByLabel('Maze result')).toHaveText('Verified win')
   await page.clock.runFor(350)
   await expect(page.getByText('30 Slowpoke rounded up!')).toBeVisible()
@@ -58,7 +58,7 @@ test('endless Slowpoke Roundup keeps spawning Pokémon and banks one point per r
   test.setTimeout(120_000)
   const board = await openRoundup(page, true)
   await expect(page.getByLabel('Score', { exact: true })).toHaveText('0')
-  await playRoute(page, roundupEndlessInputs, 348)
+  await playRoute(page, roundupEndlessInputs, roundupEndlessTick)
   await expect(page.getByLabel('Score', { exact: true })).toHaveText('50')
   await expect(board).toHaveAttribute('data-maze-status', 'playing')
   for (let i=0; i<25 && !await page.getByLabel('Maze result').textContent(); i++) await page.clock.runFor(3000)

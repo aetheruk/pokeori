@@ -1,300 +1,53 @@
-import type { MazeInput } from "@/utilities/research/maze-chase"
+import type { MazeInput } from '@/utilities/research/maze-chase'
 
-export const roundupStoryInputs: MazeInput[] = [
-  {
-    "tick": 5,
-    "direction": "up"
-  },
-  {
-    "tick": 13,
-    "direction": "right"
-  },
-  {
-    "tick": 17,
-    "direction": "up"
-  },
-  {
-    "tick": 33,
-    "direction": "right"
-  },
-  {
-    "tick": 57,
-    "direction": "down"
-  },
-  {
-    "tick": 73,
-    "direction": "left"
-  },
-  {
-    "tick": 89,
-    "direction": "down"
-  },
-  {
-    "tick": 97,
-    "direction": "left"
-  },
-  {
-    "tick": 101,
-    "direction": "right"
-  },
-  {
-    "tick": 129,
-    "direction": "up"
-  },
-  {
-    "tick": 161,
-    "direction": "left"
-  },
-  {
-    "tick": 177,
-    "direction": "up"
-  },
-  {
-    "tick": 185,
-    "direction": "right"
-  },
-  {
-    "tick": 189,
-    "direction": "left"
-  },
-  {
-    "tick": 205,
-    "direction": "right"
-  },
-  {
-    "tick": 209,
-    "direction": "down"
-  },
-  {
-    "tick": 217,
-    "direction": "left"
-  },
-  {
-    "tick": 233,
-    "direction": "down"
-  },
-  {
-    "tick": 257,
-    "direction": "right"
-  },
-  {
-    "tick": 265,
-    "direction": "up"
-  },
-  {
-    "tick": 273,
-    "direction": "right"
-  }
-]
-export const roundupEndlessInputs: MazeInput[] = [
-  {
-    "tick": 5,
-    "direction": "up"
-  },
-  {
-    "tick": 9,
-    "direction": "down"
-  },
-  {
-    "tick": 13,
-    "direction": "up"
-  },
-  {
-    "tick": 21,
-    "direction": "right"
-  },
-  {
-    "tick": 29,
-    "direction": "left"
-  },
-  {
-    "tick": 33,
-    "direction": "right"
-  },
-  {
-    "tick": 41,
-    "direction": "down"
-  },
-  {
-    "tick": 45,
-    "direction": "right"
-  },
-  {
-    "tick": 49,
-    "direction": "down"
-  },
-  {
-    "tick": 53,
-    "direction": "right"
-  },
-  {
-    "tick": 69,
-    "direction": "up"
-  },
-  {
-    "tick": 77,
-    "direction": "right"
-  },
-  {
-    "tick": 81,
-    "direction": "left"
-  },
-  {
-    "tick": 89,
-    "direction": "up"
-  },
-  {
-    "tick": 105,
-    "direction": "left"
-  },
-  {
-    "tick": 117,
-    "direction": "down"
-  },
-  {
-    "tick": 125,
-    "direction": "right"
-  },
-  {
-    "tick": 129,
-    "direction": "left"
-  },
-  {
-    "tick": 141,
-    "direction": "down"
-  },
-  {
-    "tick": 145,
-    "direction": "up"
-  },
-  {
-    "tick": 149,
-    "direction": "left"
-  },
-  {
-    "tick": 153,
-    "direction": "up"
-  },
-  {
-    "tick": 161,
-    "direction": "right"
-  },
-  {
-    "tick": 165,
-    "direction": "up"
-  },
-  {
-    "tick": 173,
-    "direction": "left"
-  },
-  {
-    "tick": 177,
-    "direction": "right"
-  },
-  {
-    "tick": 185,
-    "direction": "up"
-  },
-  {
-    "tick": 193,
-    "direction": "left"
-  },
-  {
-    "tick": 197,
-    "direction": "right"
-  },
-  {
-    "tick": 205,
-    "direction": "down"
-  },
-  {
-    "tick": 209,
-    "direction": "right"
-  },
-  {
-    "tick": 213,
-    "direction": "down"
-  },
-  {
-    "tick": 217,
-    "direction": "right"
-  },
-  {
-    "tick": 233,
-    "direction": "up"
-  },
-  {
-    "tick": 241,
-    "direction": "left"
-  },
-  {
-    "tick": 257,
-    "direction": "down"
-  },
-  {
-    "tick": 261,
-    "direction": "left"
-  },
-  {
-    "tick": 269,
-    "direction": "down"
-  },
-  {
-    "tick": 273,
-    "direction": "left"
-  },
-  {
-    "tick": 289,
-    "direction": "up"
-  },
-  {
-    "tick": 293,
-    "direction": "down"
-  },
-  {
-    "tick": 309,
-    "direction": "right"
-  },
-  {
-    "tick": 317,
-    "direction": "down"
-  },
-  {
-    "tick": 329,
-    "direction": "right"
-  }
-]
+const directionByInitial = { u: 'up', d: 'down', l: 'left', r: 'right' } as const
+const decodeRoute = (route: string): MazeInput[] => route.trim().split(/\s+/).map(token => ({
+  tick: Number(token.slice(0, -1)),
+  direction: directionByInitial[token.slice(-1) as keyof typeof directionByInitial],
+}))
+
+// Verified routes through the faster story and endless encounters.
+export const roundupStoryTick = 240
+export const roundupStoryInputs = decodeRoute(`
+15l 17u 21l 29u 41r 57d 73u 77l 81u 87d 89l 101u 103l 107u 109d 117r 119l 121u 125d 129r
+133u 135r 137u 139r 143u 147l 149r 157u 161l 165u 169r 171l 185d 187u 189d 191u 193d 195u 197d 199u
+201d 203u 205d 207u 209d 211u 213d 215u 217d 219u 221d 223u 225d 227u 229d 231u 233d 235u 237d
+`)
+
+export const roundupEndlessTick = 242
+export const roundupEndlessInputs = decodeRoute(`
+3u 7r 15d 19l 21r 31u 33r 35u 37l 41u 53l 59u 63l 69r 71l 75d 79r 81d 93r 97d
+99r 103u 105r 107u 111l 115u 119l 121r 123d 127l 133u 137r 139u 143r 145u 147r 151u 153r 159d 163l
+165r 169d 181l 183d 185u 187r 189u 205l 225d 229r 231l 233d
+`)
 
 // A verified long-run solution with 500 actual rescues.
-export const roundupMasteryTick = 3588
-const masteryRoute = `
-5u 9d 13u 21r 29l 33r 41d 45r 49d 53r 69u 77r 81l 89u 105l 117d 125r 129l 141d 145u 149l 153u 161r
-165u 173l 177r 185u 193l 197r 205d 209r 213d 217r 233u 241l 257d 261l 269d 273l 289u 293d 309r 317d
-329r 353u 365r 373u 385l 389u 397l 409d 413l 421d 425l 429d 433l 437d 453r 457u 461r 477d 485l 489d
-493l 501u 505d 513l 529r 545u 553l 557u 565r 573u 581r 589u 597r 609d 641l 645u 653l 657r 661l 673r
-677u 685r 689u 701l 705u 709l 713u 717l 725d 729l 733d 741l 745d 761l 769u 793r 797l 801u 809r 825d
-833r 841u 849r 865l 869d 877l 881d 897l 909u 917l 929d 937u 941l 949d 961r 965d 969u 973r 989d 993r
-997d 1001l 1005u 1013r 1029d 1037u 1041d 1045r 1049u 1069l 1077u 1081l 1089r 1093u 1101l 1117d 1121l
-1125u 1129l 1133u 1141d 1145l 1149u 1153r 1169d 1173r 1181u 1185r 1197d 1205r 1209d 1233l 1257d
-1265l 1277u 1281l 1285u 1289r 1297u 1301r 1305u 1309r 1329u 1333r 1337l 1341u 1353l 1365u 1369l
-1373u 1377l 1389r 1393l 1397d 1405r 1409d 1413r 1417d 1421l 1425d 1429l 1437d 1449r 1453d 1461r
-1473u 1477d 1481r 1501u 1509l 1513u 1525r 1533u 1545l 1549u 1557l 1577d 1581r 1589l 1593d 1597r
-1605d 1613r 1617d 1625l 1645d 1653r 1657d 1661r 1665u 1669r 1677u 1681r 1685d 1689r 1697d 1701l
-1705d 1709u 1717l 1721r 1729u 1741l 1749u 1753l 1777u 1785l 1789u 1793l 1797d 1813r 1817l 1821d
-1837r 1841d 1845r 1857u 1865r 1873d 1877u 1881r 1889u 1893l 1897u 1901r 1905u 1913l 1917u 1925l
-1929u 1937r 1945l 1973d 1981r 1985l 1993d 2017r 2029u 2037r 2045u 2053l 2061u 2069r 2073u 2077r
-2085d 2089r 2093d 2097r 2101u 2105r 2113u 2117d 2153l 2189u 2197r 2201u 2213l 2217r 2221u 2225r
-2237d 2245r 2257d 2261u 2269r 2277u 2293l 2297u 2301l 2313d 2317u 2321l 2329d 2337l 2345d 2357l
-2361r 2365d 2377r 2385d 2389r 2397d 2401u 2409r 2413u 2417r 2421d 2425r 2433d 2437l 2441d 2445l
-2477u 2485l 2489u 2521r 2541d 2549l 2553r 2565d 2569r 2573d 2585l 2589d 2597l 2609d 2613r 2617d
-2621r 2637u 2645r 2649u 2673l 2693u 2701l 2705d 2713l 2717d 2721l 2725u 2729l 2733u 2737l 2741d
-2745u 2753r 2769d 2773r 2781u 2785r 2789l 2793d 2801r 2817u 2821d 2857l 2893u 2901l 2905u 2917r
-2921l 2925u 2937r 2945d 2949r 2953l 2957d 2961r 2985u 2993r 2997u 3001r 3005d 3033l 3057d 3061r
-3065d 3069l 3073u 3081l 3089u 3113l 3117r 3129u 3137r 3141d 3149r 3161d 3181u 3185l 3205d 3213r
-3217d 3225l 3229r 3241u 3245d 3249l 3273u 3277r 3281u 3285l 3289u 3313r 3321d 3325r 3329u 3333r
-3337u 3345l 3349r 3373d 3377r 3381d 3409l 3417u 3421d 3425l 3429u 3433d 3437l 3441d 3445l 3453u
-3457l 3461u 3469d 3473l 3477u 3485l 3493u 3509r 3513u 3517r 3529d 3537l 3541d 3545l 3549d 3553u
-3557r 3561d 3565r 3585u
-`
-const directionByInitial = { u: 'up', d: 'down', l: 'left', r: 'right' } as const
-export const roundupMasteryInputs: MazeInput[] = masteryRoute.trim().split(/\s+/).map(token => ({ tick: Number(token.slice(0,-1)), direction: directionByInitial[token.slice(-1) as keyof typeof directionByInitial] }))
+export const roundupMasteryTick = 2320
+export const roundupMasteryInputs = decodeRoute(`
+3u 7r 15d 19l 21r 31u 33r 35u 37l 41u 53l 59u 63l 69r 71l 75d 79r 81d 93r 97d
+99r 103u 105r 107u 111l 115u 119l 121r 123d 127l 133u 137r 139u 143r 145u 147r 151u 153r 159d 163l
+165r 169d 181l 183d 185u 187r 189u 205l 225d 229r 231l 233d 245r 247d 251r 257u 259r 261u 263r 269u
+279l 281u 283l 285u 287l 291u 293l 301d 311r 315d 319r 321u 323r 327u 331l 333r 339u 343r 349d 351u
+353d 367l 369d 371l 377u 379l 381u 383l 385d 389l 395u 399l 401u 415d 419u 421r 435d 439r 441d 449r
+451d 455r 457l 467r 469u 471d 473r 475l 477u 481r 483u 487l 497u 499l 503u 511r 513u 515r 525d 527u
+529r 535d 539r 541d 547l 551d 553l 555d 559l 571r 573l 577u 579d 585r 605u 607d 609l 611u 615l 617u
+629l 633u 635l 639d 641u 645l 653d 657r 663d 665l 667d 675r 677d 679r 681d 685r 689u 693r 695u 699l
+703u 707r 711u 715l 717u 719l 723u 725l 733r 735l 737d 741r 745d 747r 749l 751d 755l 757r 759d 761r
+771d 773r 775u 785r 787u 789r 791d 809l 821u 825l 827u 831l 833u 841r 849u 853r 859d 861u 863l 865r
+867d 871r 873u 877d 895l 897d 899l 915u 917l 919u 933r 935u 939r 955d 959r 961d 967l 971d 977l 983d
+985l 987d 989l 995r 999l 1001r 1009u 1013r 1015u 1019l 1023u 1027l 1031u 1035r 1039u 1041d 1043r 1045u 1049r 1057d
+1067l 1071d 1077r 1081d 1085l 1093u 1095l 1097d 1099l 1105r 1113u 1117r 1119u 1123l 1133u 1141l 1143u 1145l 1147d 1153u
+1155d 1159r 1163d 1165r 1171u 1175r 1181d 1189r 1191d 1195l 1211u 1213l 1215u 1221d 1223u 1237r 1255d 1259l 1265u 1269r
+1275d 1277r 1279d 1287l 1291d 1293l 1295d 1299l 1301d 1305l 1315u 1319l 1321r 1325u 1333r 1335u 1339r 1347d 1351r 1353d
+1355r 1359d 1369l 1387u 1391l 1393u 1405r 1407u 1411r 1413l 1415d 1417u 1419r 1425d 1427r 1429d 1431r 1441d 1447l 1451d
+1455l 1457d 1459l 1463d 1465r 1467l 1469d 1471r 1473l 1485u 1503r 1505u 1507r 1509l 1511r 1521d 1525l 1527r 1531d 1535l
+1539d 1543l 1547d 1551l 1555d 1559r 1575u 1579l 1583u 1585r 1587u 1591r 1595u 1597d 1603u 1615l 1617u 1619l 1637d 1657r
+1665u 1669l 1671u 1675l 1677d 1679r 1681d 1683r 1697u 1713d 1719u 1721d 1725u 1727d 1737l 1739d 1743l 1759r 1761l 1765u
+1767d 1769r 1777u 1779r 1783u 1785r 1787u 1791l 1795u 1799r 1803u 1807l 1811u 1815l 1817d 1819u 1821l 1827d 1829l 1831d
+1833r 1837d 1839r 1841d 1843l 1845d 1853l 1857u 1859d 1865r 1875u 1877d 1879r 1883l 1885u 1889r 1891u 1895r 1897u 1899r
+1901l 1903u 1909l 1917u 1921r 1931d 1933r 1935d 1943l 1947d 1953r 1955d 1957r 1959d 1961l 1969u 1971l 1975u 1977l 1981u
+1993l 1995u 1999r 2001l 2005r 2013d 2015r 2019u 2021r 2027d 2031u 2033d 2035r 2037u 2039d 2041l 2043u 2045d 2047u 2049d
+2051l 2055d 2059l 2069d 2071l 2075d 2085r 2103u 2107l 2109u 2111l 2113u 2115r 2117d 2121r 2123d 2125r 2127u 2135l 2139u
+2141l 2153d 2155l 2159u 2161d 2169r 2171d 2175r 2183u 2185r 2187d 2189r 2197u 2217l 2227d 2229l 2231u 2233l 2241d 2251r
+2255d 2257r 2263u 2267d 2271l 2273r 2277l 2279u 2283l 2287u 2291r 2293u 2295r 2299d 2301r 2305d 2315l 2317d 2319l
+`)
