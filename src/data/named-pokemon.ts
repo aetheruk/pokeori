@@ -27,6 +27,7 @@ export interface NamedPokemonDefinition extends NamedPokemonEncounter {
 
 export const OLIGARCH_RON_ID = 'oligarch-ron'
 export const RAPID_JIM_ID = 'rapid-jim'
+export const COCO_ID = 'coco'
 export const namedPokemon: readonly NamedPokemonDefinition[] = [
   {
     id: RAPID_JIM_ID,
@@ -61,6 +62,19 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     maximumAlphaSize: true,
     ivs: { hp: 31, defense: 31 },
     evs: { hp: POKEMON_EV_CAPS.perStat, defense: POKEMON_EV_CAPS.perStat },
+  },
+  {
+    id: COCO_ID,
+    name: 'Coco',
+    speciesId: 79,
+    formId: '79',
+    locationId: 'slowpoke-well-b1f',
+    chance: 256,
+    requirements: [],
+    nature: 'rash',
+    innateMoveIds: ['fire-blast'],
+    ivs: { hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 },
+    evs: { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 },
   },
 ]
 

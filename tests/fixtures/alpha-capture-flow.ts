@@ -1142,6 +1142,44 @@ try {
     checkingInnateLoadout = false
   }
 
+  // Force a normal Slowpoke encounter and test Coco's complete capture path.
+  // The independent chance and normal/Alpha exclusion are checked by named-pokemon.test.
+  Object.assign(location, {
+    id: 'slowpoke-well-b1f-catch', category: 'Johto', subCategory: 'Slowpoke Well',
+    levelRange: { min: 32, max: 32 }, allowAlpha: false,
+    encounters: [{ speciesId: 79, formId: '79', chance: 100, rarity: 'normal' }],
+  })
+  Math.random = () => 0.001
+  await startEncounter(location.id)
+  assert.equal(store.get('encounter:owner').namedPokemon?.name, 'Coco')
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-coco-catch')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'coco')
+  assert.equal(ownedPokemon.nature, 'rash')
+  assert.deepEqual(ownedPokemon.ivs, { hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 })
+  assert.deepEqual(ownedPokemon.evs, { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 })
+  const { getAvailableMoveOptions } = await import('@/utilities/pokemon/pokemon-moves')
+  assert.ok(getAvailableMoveOptions({
+    pokemonFormId: ownedPokemon.formId, pokemonTypes: ['water', 'psychic'],
+    namedPokemonId: ownedPokemon.namedPokemonId, inventory: {},
+  }).some((move) => move.id === 'fire-blast' && move.innate))
+
+  // A battle-capture must preserve Coco's identity, IVs and untrained EVs.
+  const coco = makeBattlePokemon({ ...ownedPokemon, currentHp: 0 })
+  const wellBattle = battles.find(({ id }) => id === 'slowpoke-well-b1f-battle')!
+  const cocoWin = makePveBattleState({
+    battleId: wellBattle.id, status: 'won', isWildBattle: true,
+    battleCapturePokemon: { ...ownedPokemon }, enemyTeam: [coco],
+  })
+  const cocoFollowUp = buildBattleCaptureEncounter(cocoWin, wellBattle, user.id, Date.now())!
+  store.set('encounter:owner', cocoFollowUp)
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-coco-after-battle')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'coco')
+  assert.deepEqual(ownedPokemon.evs, { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 })
+  Math.random = () => 0.01
+  delete (location as any).allowAlpha
+
   Object.assign(location, {
     id: 'exp-rock-tunnel-1f-ne', category: 'Kanto', subCategory: 'Rock Tunnel',
     levelRange: { min: 17, max: 17 },

@@ -4,7 +4,7 @@ import { buildBattleWinRewards } from '@/app/(frontend)/game/battles/helpers/win
 import { route31Battles } from '@/data/battles/entries/route-31'
 import { rockTunnelBattles } from '@/data/battles/entries/rock-tunnel'
 import { rockTunnelLocations } from '@/data/locations/entries/rock-tunnel'
-import { namedPokemon, OLIGARCH_RON_ID, RAPID_JIM_ID, getNamedPokemonInnateMoveIds } from '@/data/named-pokemon'
+import { namedPokemon, OLIGARCH_RON_ID, RAPID_JIM_ID, COCO_ID, getNamedPokemonInnateMoveIds } from '@/data/named-pokemon'
 import { pewterCityTasks } from '@/data/tasks/entries/pewter-city'
 import { getIcon } from '@/data/user/icons'
 import type { User } from '@/payload-types'
@@ -216,4 +216,42 @@ describe('Named Pokémon innate moves', () => {
       expect(validateDoublesActions(result, 'player', moves)).toContain('no move uses')
     })
   }
+})
+
+describe('Coco the Slowpoke', () => {
+  const coco = namedPokemon.find(({ id }) => id === COCO_ID)!
+  const well = { locationId: 'slowpoke-well-b1f-catch', speciesId: 79, formId: '79', rarity: 'normal', isAlpha: false } as const
+  test('rolls exactly 1 in 256 after a normal Slowpoke spawns in the Well catch or battle', () => {
+    for (const locationId of ['slowpoke-well-b1f-catch', 'slowpoke-well-b1f-battle']) {
+      const candidates = getNamedPokemonCandidates({ ...well, locationId })
+      expect(candidates).toEqual([coco])
+      expect(rollNamedPokemon(candidates, () => true, () => 1 / 256)?.id).toBeUndefined()
+      expect(rollNamedPokemon(candidates, () => true, () => 1 / 256 - Number.EPSILON)?.id).toBe(COCO_ID)
+    }
+    expect(getNamedPokemonCandidates({ ...well, speciesId: 41, formId: '41' })).toEqual([])
+    expect(getNamedPokemonCandidates({ ...well, formId: '10164' })).toEqual([])
+    expect(getNamedPokemonCandidates({ ...well, locationId: 'route-32-catch' })).toEqual([])
+    expect(getNamedPokemonCandidates({ ...well, rarity: 'shiny' })).toEqual([])
+    expect(getNamedPokemonCandidates({ ...well, isAlpha: true })).toEqual([])
+  })
+  test('Rash nature and fixed good IVs with zero EVs, regardless of RNG', () => {
+    for (const random of [0.01, 0.99]) {
+      const stats = generateNamedPokemonStats(coco, 12, 360, () => random)
+      expect(stats.nature).toBe('rash')
+      expect(stats.ivs).toEqual({ hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 })
+      expect(stats.evs).toEqual({ hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 })
+    }
+  })
+  test('Coco can select Fire Blast without its TM and can use it as a wild opponent', () => {
+    const params = { pokemonTypes: ['water', 'psychic'], pokemonFormId: '79', pokemonLevel: 32, inventory: {} }
+    const pokemon = makeBattlePokemon({ speciesId: 79, formId: '79', level: 32, namedPokemonId: COCO_ID, name: 'Coco' })
+    expect(getNamedPokemonInnateMoveIds(COCO_ID)).toEqual(['fire-blast'])
+    expect(getAvailableMoveOptions({ ...params, namedPokemonId: COCO_ID, enforceLevel: true })).toContainEqual(
+      expect.objectContaining({ id: 'fire-blast', innate: true }),
+    )
+    expect(getAvailableMoveOptions(params)).not.toContainEqual(expect.objectContaining({ id: 'fire-blast' }))
+    expect(getBattleMoveOptions({ ...params, pokemon, assignedMoves: [], maxAssignedMoves: 1 }).map(({ id }) => id)).toEqual(['fire-blast'])
+    const enemyMon = { ...pokemon, aiMoves: [...getNamedPokemonInnateMoveIds(COCO_ID)] }
+    expect(selectEnemyAiMoveLoadout({ enemyMon, isWildBattle: true, maxMoves: 1 })).toEqual(['fire-blast'])
+  })
 })
