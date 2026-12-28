@@ -222,7 +222,7 @@ describe('Coco the Slowpoke', () => {
   const coco = namedPokemon.find(({ id }) => id === COCO_ID)!
   const well = { locationId: 'slowpoke-well-b1f-catch', speciesId: 79, formId: '79', rarity: 'normal', isAlpha: false } as const
   test('rolls exactly 1 in 256 after a normal Slowpoke spawns in the Well catch or battle', () => {
-    for (const locationId of ['slowpoke-well-b1f-catch', 'slowpoke-well-b1f-battle']) {
+    for (const locationId of ['slowpoke-well-b1f-catch', 'slowpoke-well-b1f-battle', 'slowpoke-well-b2f-catch', 'slowpoke-well-b2f-battle']) {
       const candidates = getNamedPokemonCandidates({ ...well, locationId })
       expect(candidates).toEqual([coco])
       expect(rollNamedPokemon(candidates, () => true, () => 1 / 256)?.id).toBeUndefined()

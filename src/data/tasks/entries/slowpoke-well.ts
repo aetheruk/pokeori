@@ -1,4 +1,4 @@
-import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellRequirements, slowpokeWellStory } from '../../slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellRequirements, slowpokeWellStory } from '../../slowpoke-well'
 import type { Task } from '../types'
 
 export const slowpokeWellTasks: Task[] = [
@@ -57,6 +57,52 @@ export const slowpokeWellTasks: Task[] = [
     exitModal: {
       title: 'Yaaaaaawwn',
       message: 'A Slowpoke lets out a huge yawn… oh man, I’m getting sleepy… zzzzz',
+      background: slowpokeWellStory.background,
+      icon: slowpokeWellStory.icon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellStory,
+    id: SLOWPOKE_SLEEP_TASK_ID,
+    name: '…',
+    description: '…',
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'zzz',
+    requirements: [{ type: 'task_completed', targetId: SLOWPOKE_YAWN_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background: slowpokeWellStory.background, title: '…',
+        message: 'Zzzzzzzz',
+        buttons: [{ text: 'zzzz', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background: slowpokeWellStory.background, title: 'Lass',
+        icon: { type: 'trainer', id: 'rocket-grunt-f' },
+        message: 'Hey, there’s someone here. Looks like they’re out cold.',
+        buttons: [{ text: 'Zzzz', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background: slowpokeWellStory.background, title: 'Lad',
+        icon: { type: 'trainer', id: 'rocket-grunt-m' },
+        message: 'Just leave ’em, we need more Slowpoke Tails for the boss man.',
+        buttons: [{ text: 'Zzzz', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background: slowpokeWellStory.background, title: 'Lass',
+        icon: { type: 'trainer', id: 'rocket-grunt-f' },
+        message: 'You sure? I feel kinda bad.',
+        buttons: [{ text: 'Zzzz', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: '…',
+      message: 'Zzzz… ughh, what? Where am I? Ughh, I’m all wet! Wait, what was I doing again?',
       background: slowpokeWellStory.background,
       icon: slowpokeWellStory.icon,
       closeButtonText: 'Continue',

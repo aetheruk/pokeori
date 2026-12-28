@@ -68,7 +68,7 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     name: 'Coco',
     speciesId: 79,
     formId: '79',
-    locationId: 'slowpoke-well-b1f',
+    locationId: ['slowpoke-well-b1f', 'slowpoke-well-b2f'],
     chance: 256,
     requirements: [],
     nature: 'rash',

@@ -1,4 +1,4 @@
-import { slowpokeWellB1FActivity, slowpokeWellB1FEncounters, slowpokeWellB1FLevelRange, slowpokeWellYawnDrop } from '../../slowpoke-well'
+import { slowpokeWellB1FActivity, slowpokeWellB1FEncounters, slowpokeWellB1FLevelRange, slowpokeWellYawnDrop, slowpokeWellB2FActivity, slowpokeWellB2FEncounters, slowpokeWellB2FLevelRange } from '../../slowpoke-well'
 import type { Location } from '../../types'
 
 export const slowpokeWellLocations: Location[] = [
@@ -9,5 +9,13 @@ export const slowpokeWellLocations: Location[] = [
     levelRange: slowpokeWellB1FLevelRange,
     timer: 20,
     rewards: [slowpokeWellYawnDrop],
+  },
+  {
+    ...slowpokeWellB2FActivity,
+    id: 'slowpoke-well-b2f-catch',
+    encounters: slowpokeWellB2FEncounters,
+    levelRange: slowpokeWellB2FLevelRange,
+    timer: 20,
+    rewards: [],
   },
 ]

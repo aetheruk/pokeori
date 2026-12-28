@@ -4,6 +4,8 @@ import type { LocationEncounter, Reward, TaskCondition, TaskIcon } from './types
 export const SLEEPY_SLOWPOKE_TASK_ID = 'slowpoke-well-sleepy-slowpoke'
 export const SLOWPOKE_WELL_PASSAGE_GAME_ID = 'slowpoke-well-traversal'
 export const WELL_WELL_WELL_TASK_ID = 'slowpoke-well-well-well-well'
+export const SLOWPOKE_SLEEP_TASK_ID = 'slowpoke-well-sleeping-eavesdrop'
+export const SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID = 'slowpoke-well-traversal-2'
 export const SLOWPOKE_YAWN_TASK_ID = 'slowpoke-well-yaaaaaawwn'
 
 export const slowpokeWellStory = {
@@ -43,3 +45,27 @@ export const slowpokeWellYawnDrop: Reward = {
   secret: true,
   requirements: [{ type: 'task_completed', targetId: SLOWPOKE_YAWN_TASK_ID, inverse: true }],
 }
+
+
+export const slowpokeWellDeepPassageWin: TaskCondition = {
+  type: 'game_result', targetId: SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID, battleStatus: 'win', count: 1,
+}
+
+export const slowpokeWellB2FActivity = {
+  ...slowpokeWellStory,
+  name: 'Slowpoke Well B2F',
+  description: 'Explore the deeper pools and passages of Slowpoke Well.',
+  requirements: [slowpokeWellDeepPassageWin] satisfies TaskCondition[],
+}
+
+export const slowpokeWellB2FLevelRange = { ...slowpokeWellB1FLevelRange }
+export const slowpokeWellB2FEncounters: LocationEncounter[] = [
+  { speciesId: 79, formId: '79', chance: 25 },
+  { speciesId: 80, formId: '80', chance: 1 },
+  { speciesId: 90, formId: '90', chance: 4 },
+  { speciesId: 91, formId: '91', chance: 1 },
+  { speciesId: 194, formId: '194', chance: 4 },
+  { speciesId: 195, formId: '195', chance: 1 },
+  { speciesId: 42, formId: '42', chance: 20 },
+  { speciesId: 41, formId: '41', chance: 44 },
+]

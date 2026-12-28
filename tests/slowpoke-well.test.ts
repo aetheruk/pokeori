@@ -7,14 +7,14 @@ import { slowpokeWellFishing } from '@/data/games/fishing/entries/slowpoke-well'
 import { route33LevelRange } from '@/data/route-33'
 import { groupExploreLocations } from '@/components/game/features/explore/grouping'
 import type { ExploreItem } from '@/components/game/features/explore/types'
-import { slowpokeWellLayouts, slowpokeWellPassage } from '@/data/games/rock-push/entries/slowpoke-well'
+import { slowpokeWellLayouts, slowpokeWellPassage, slowpokeWellDeepLayouts, slowpokeWellDeepPassage } from '@/data/games/rock-push/entries/slowpoke-well'
 import type { RockPushPosition, RockPushScreenConfig } from '@/data/games/rock-push/types'
 import { getGridTilePalette, isGridBoundaryWall } from '@/data/games/grid-tiles'
 import { getOverworldSpriteSheet } from '@/data/games/overworld-sprites'
 import { validateGameItem } from '@/data/games/schemas'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '@/data/route-33'
-import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellYawnDrop } from '@/data/slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellYawnDrop, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID, slowpokeWellDeepPassageWin, slowpokeWellB2FActivity } from '@/data/slowpoke-well'
 import { getTaskById } from '@/data/tasks'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
@@ -198,5 +198,75 @@ describe('Slowpoke Well B1F', () => {
     expect(check(slowpokeWellYawnDrop.requirements!,unlocked)).toBe(true)
     expect(check(slowpokeWellYawnDrop.requirements!,{...unlocked,completedTasks:[...unlocked.completedTasks,stamp(yawn.id)]})).toBe(false)
     expect(fishing.rewards).toEqual([])
+  })
+})
+
+
+describe('Sleepy eavesdropping and Slowpoke Well B2F', () => {
+  const sleep = getTaskById(SLOWPOKE_SLEEP_TASK_ID)!
+  const deeper = getGameById(SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID)!
+  const deepSettings = slowpokeWellDeepPassage.settings
+  const deepRooms = deepSettings.screens!
+  const deepSolutions = deepRooms.map((room, i) => solveRoom(room, i ? deepRooms[i-1]!.teleporters![0]!.target : deepSettings.playerStart))
+  const deepMoves = deepSolutions.flatMap(solution => solution.moves)
+  const tasks = [stamp(AZALEA_IMPRESSED_ONLOOKER_TASK_ID), stamp(SLEEPY_SLOWPOKE_TASK_ID), stamp(WELL_WELL_WELL_TASK_ID), stamp(SLOWPOKE_YAWN_TASK_ID)]
+  const catchEntry = getLocationById('slowpoke-well-b2f-catch')!
+  const battle = getBattleById('slowpoke-well-b2f-battle')!
+  const field = fieldObservationGames.find(game => game.id === 'slowpoke-well-b2f-field-observation')!
+  const fishing = slowpokeWellFishing[1]!
+
+  test('the sleepy dialogue follows Yawn and unlocks only the second traversal', () => {
+    expect(sleep).toMatchObject({name:'…',description:'…',completeButtonText:'zzz',repeatable:false,secret:false})
+    expect(sleep.enterModal?.map(step=>step.title)).toEqual(['…','Lass','Lad','Lass'])
+    expect(sleep.enterModal?.[2]?.message).toContain('Slowpoke Tails for the boss man')
+    expect(check(sleep.requirements,{completedTasks:tasks.slice(0,-1)})).toBe(false)
+    expect(check(sleep.requirements,{completedTasks:tasks})).toBe(true)
+    expect(check(deeper.requirements,{completedTasks:tasks})).toBe(false)
+    expect(check(deeper.requirements,{completedTasks:[...tasks,stamp(sleep.id)]})).toBe(true)
+    expect(check(deeper.requirements,{completedTasks:[...tasks,stamp(sleep.id)],gameResults:[{gameId:deeper.id,wins:1,losses:0}]})).toBe(false)
+  })
+
+  test('all three new rooms need more pushes than any prior room and the final ladder is required', () => {
+    expect(deepRooms).toHaveLength(3)
+    expect(deepSettings.pushablePokemonFormId).toBe('79')
+    for (const [i,room] of deepRooms.entries()) {
+      expect(slowpokeWellDeepLayouts[i]!.every(row=>row.length===room.grid_size)).toBe(true)
+      expect(room.holes??[]).toEqual([])
+      expect(room.winTiles?.length??0).toBe(i===2?1:0)
+      expect(room.teleporters?.length??0).toBe(i===2?0:1)
+    }
+    expect(deepSolutions.map(solution=>solution.pushes)).toEqual([11,16,20])
+    expect(deepMoves.length).toBeGreaterThan(moves.length * 1.5)
+    expect(deepSolutions[0]!.pushes).toBeGreaterThan(solutions[2]!.pushes)
+    expect(deepSolutions[1]!.pushes).toBeGreaterThan(deepSolutions[0]!.pushes)
+    expect(deepSolutions[2]!.pushes).toBeGreaterThan(deepSolutions[1]!.pushes)
+    expect(deepMoves.length).toBeLessThan(deepSettings.maxMoves!)
+    expect(validateGameItem({...slowpokeWellDeepPassage,gameType:'grid-puzzle'}).success).toBe(true)
+    expect(verifyRockPushProof(deepSettings,{kind:'rock-push',moves:deepMoves})).toEqual({solved:true,prizeIds:[]})
+    expect(verifyRockPushProof(deepSettings,{kind:'rock-push',moves:deepSolutions.slice(0,2).flatMap(s=>s.moves)}).solved).toBe(false)
+    expect(verifyRockPushProof(deepSettings,{kind:'rock-push',moves:deepMoves.slice(0,-1)}).solved).toBe(false)
+  })
+
+  test('all four B2F activities group together and require a full second traversal win', () => {
+    const completedTasks = [...tasks,stamp(sleep.id)]
+    for (const activity of [catchEntry,battle,field,fishing]) {
+      expect(activity).toMatchObject({name:'Slowpoke Well B2F',category:'Johto',subCategory:'Slowpoke Well',requirements:slowpokeWellB2FActivity.requirements,rewards:[]})
+      expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:SLOWPOKE_WELL_PASSAGE_GAME_ID,wins:1,losses:0},{gameId:deeper.id,wins:0,losses:1}]})).toBe(false)
+      expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:deeper.id,wins:1,losses:0}]})).toBe(true)
+      expect(activity.requirements).toEqual([slowpokeWellDeepPassageWin])
+    }
+    const items = ([['location',catchEntry],['battle',battle],['field-research',field],['game',fishing]] as const).map(([type,entry])=>({...entry,type,originalData:entry}) as ExploreItem)
+    expect(groupExploreLocations(items)).toMatchObject([{kind:'group',group:{name:'Slowpoke Well B2F',items}}])
+  })
+
+  test('exact shared encounter weights and deeper fishing pools', () => {
+    const pool = [[79,25],[80,1],[90,4],[91,1],[194,4],[195,1],[42,20],[41,44]]
+    expect(pool.reduce((sum,[,weight])=>sum+weight!,0)).toBe(100)
+    expect(catchEntry.encounters.map(({speciesId,chance})=>[speciesId,chance])).toEqual(pool)
+    expect(battle.enemyTeam.map(({speciesId,chance})=>[speciesId,chance])).toEqual(pool)
+    expect(field.settings.pokemonPool.map(({speciesId,weight})=>[speciesId,weight])).toEqual(pool)
+    expect(fishing.settings.rods.old).toEqual(slowpokeWellFishing[0]!.settings.rods.old)
+    expect(fishing.settings.rods.good!.encounters.entries.map(({speciesId,weight})=>[speciesId,weight])).toEqual([[129,36],[118,54],[90,10]])
+    expect(fishing.settings.rods.super!.encounters.entries.map(({speciesId,weight})=>[speciesId,weight])).toEqual([[129,19],[118,66],[119,10],[91,5]])
   })
 })
