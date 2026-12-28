@@ -132,13 +132,14 @@ describe('Azalea Town rival storyline', () => {
     expect(silver.enterModal?.at(-1)?.buttons[0].type).toBe('success')
   })
 
-  test('rival has a three-Pokemon trained team and exactly one of each medicine', () => {
+  test('rival has a trained but moderately invested three-Pokemon team and exactly one of each medicine', () => {
     expect(rival).toMatchObject({ ...area, name: 'Red-Haired Boy', trainerName: 'Red-Haired Boy', maxPokemon: 3, aiProfile: 'advanced', trainerItems: [
       { itemId: 'battle-hyper-potion', quantity: 1 }, { itemId: 'revive', quantity: 1 },
     ] })
-    expect(rival.enemyTeam.map(({ speciesId, level }) => [speciesId, level])).toEqual([[160, 54], [94, 52], [169, 50]])
+    expect(rival.enemyTeam.map(({ speciesId, level }) => [speciesId, level])).toEqual([[160, 52], [94, 51], [169, 50]])
     for (const enemy of rival.enemyTeam) {
-      expect(Object.values(enemy.evs ?? {}).reduce((sum, value) => sum + value, 0)).toBe(508)
+      expect(Object.values(enemy.evs ?? {}).reduce((sum, value) => sum + value, 0)).toBe(256)
+      expect(Math.max(...Object.values(enemy.evs ?? {}))).toBeLessThanOrEqual(160)
       expect(Object.values(enemy.ivs ?? {}).every(value => value >= 20 && value <= 31)).toBe(true)
     }
   })
