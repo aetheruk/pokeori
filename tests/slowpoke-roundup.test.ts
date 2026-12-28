@@ -11,7 +11,7 @@ import { checkRequirement, type RequirementData } from '@/utilities/requirements
 import { getVerifiedScoreRewards } from '@/utilities/research/endless-milestones'
 import { getMazeVisibleCollectibles, getVerifiedMazeResult, replayMaze, stepMaze, validateMazeSettings, type MazeProof, type MazeRound } from '@/utilities/research/maze-chase'
 import { journalEntries } from '@/data/journal/journey-journal'
-import { roundupEndlessInputs, roundupStoryInputs } from './fixtures/slowpoke-roundup-routes'
+import { roundupEndlessInputs, roundupStoryInputs, roundupMasteryInputs, roundupMasteryTick } from './fixtures/slowpoke-roundup-routes'
 
 const round: MazeRound = { kind: 'maze-chase', version: 1, seed: 42 }
 const startTime = 1000
@@ -86,11 +86,13 @@ describe('Slowpoke Roundup', () => {
   })
 
   test('endless scoring crosses all milestones then banks verified rewards on a loss, once per player', () => {
-    const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: 348, inputs: roundupEndlessInputs }
+    const shortProof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: 348, inputs: roundupEndlessInputs }
+    expect(replayMaze(slowpokeRoundupEndlessSettings, 1800, round, startTime, shortProof)).toMatchObject({ status: 'playing', score: 50, lives: 1 })
+    const proof: MazeProof = { kind: 'maze-chase', version: 1, startTime, tick: roundupMasteryTick, inputs: roundupMasteryInputs }
     let state = replayMaze(slowpokeRoundupEndlessSettings, 1800, round, startTime, proof)!
     expect(state).toMatchObject({ status: 'playing', score: 500, lives: 1 })
     expect(getMazeVisibleCollectibles(slowpokeRoundupEndlessSettings,state).length).toBeGreaterThan(0)
-    expect(getVerifiedMazeResult(slowpokeRoundupEndlessSettings, 1800, round, startTime, startTime + 34800, proof, true)).toBeNull()
+    expect(getVerifiedMazeResult(slowpokeRoundupEndlessSettings, 1800, round, startTime, startTime + roundupMasteryTick * 100, proof, true)).toBeNull()
     // The last direction continues until one of the pursuers catches the player.
     for (let i = 0; i < 1000 && state.status === 'playing'; i++) state = stepMaze(slowpokeRoundupEndlessSettings, 1800, state)
     expect(state.status).toBe('lost')

@@ -52,7 +52,6 @@ export const slowpokeRoundupEndlessSettings: MazeChaseSettings = {
   ...slowpokeRoundupSettings,
   objective: 'endless',
   requiredCollectibles: 0,
-  pointsPerCollectible: 10,
   collectibles: slowpokeRoundupSettings.collectibles.filter((_, index) => index % 3 !== 1),
   endless: { respawnTicks: 5 },
   enemies: [
@@ -82,7 +81,7 @@ export const slowpokeRoundupGames: MazeChaseGameConfig[] = [
     id: SLOWPOKE_ROUNDUP_ENDLESS_GAME_ID,
     gameType: 'maze-chase',
     name: 'Slowpoke Roundup (Endless)',
-    description: 'Keep rounding up Slowpoke for 10 points each while avoiding the faster Shellder and Cloyster.',
+    description: 'Keep rounding up Slowpoke while avoiding the faster Shellder and Cloyster. Every Slowpoke is worth one point.',
     requirements: [slowpokeRoundupWin],
     rewards: [],
     isEligibleForReplay: true,

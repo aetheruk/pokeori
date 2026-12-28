@@ -1890,7 +1890,6 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       collision:z.enum(['life','instant']),
       collectibles:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/')}).strict()).max(120),
       collectiblePokemon: gridPokemonAppearanceSchema.optional(),
-      pointsPerCollectible: z.number().int().min(1).max(100).optional(),
       powerUps:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative(),sprite:z.string().startsWith('/'),effect:z.enum(['repel','freeze','speed']),durationTicks:z.number().int().min(5).max(150)}).strict()).max(16),
       tunnels:z.array(z.object({a:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),b:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()}).strict()).max(4).optional(),
       enemies:z.array(gridPokemonAppearanceSchema.extend({spawn:z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict(),moveTicks:z.number().int().min(3).max(20),behavior:z.enum(['chase','ambush','patrol','wander']),patrol:z.array(z.object({x:z.number().int().nonnegative(),y:z.number().int().nonnegative()}).strict()).max(32).optional(),spriteId:z.string().min(1).optional()}).strict()).max(8),
@@ -1905,7 +1904,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
       ctx.addIssue({code:'custom',path:['timeLimit'],message:'Finite maze modes allow up to 180 seconds'})
     }
     const target = settings.mazeChase.endless?.targetScore
-    if (target !== undefined && target > Math.floor(settings.timeLimit * 10 / Math.max(2, settings.mazeChase.playerMoveTicks - 1)) * (settings.mazeChase.pointsPerCollectible ?? 1)) {
+    if (target !== undefined && target > Math.floor(settings.timeLimit * 10 / Math.max(2, settings.mazeChase.playerMoveTicks - 1))) {
       ctx.addIssue({code:'custom',path:['mazeChase','endless','targetScore'],message:'Target exceeds the maximum possible score'})
     }
   }),

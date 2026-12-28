@@ -54,12 +54,12 @@ test('the main Slowpoke Roundup can rescue all 30 Pokémon and settle a verified
   await expect(page.getByRole('button', { name: 'Play Again' })).toHaveCount(0)
 })
 
-test('endless Slowpoke Roundup keeps spawning Pokémon and banks 500 points on verified loss', async ({ page }) => {
+test('endless Slowpoke Roundup keeps spawning Pokémon and banks one point per rescue on verified loss', async ({ page }) => {
   test.setTimeout(120_000)
   const board = await openRoundup(page, true)
   await expect(page.getByLabel('Score', { exact: true })).toHaveText('0')
   await playRoute(page, roundupEndlessInputs, 348)
-  await expect(page.getByLabel('Score', { exact: true })).toHaveText('500')
+  await expect(page.getByLabel('Score', { exact: true })).toHaveText('50')
   await expect(board).toHaveAttribute('data-maze-status', 'playing')
   for (let i=0; i<25 && !await page.getByLabel('Maze result').textContent(); i++) await page.clock.runFor(3000)
   await expect(page.getByLabel('Maze result')).toHaveText('Verified loss')
