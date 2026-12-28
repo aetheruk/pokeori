@@ -32,6 +32,8 @@ Proton's HeartGold/SoulSilver battle portrait is sourced from the [Pokémon Show
 
 Kurt’s official [HeartGold/SoulSilver artwork](https://bulbapedia.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Kurt.png) is sourced from [WikiDex](https://www.wikidex.net/wiki/Kurt), resized onto a transparent AVIF portrait canvas. His original four-direction sheet (NPC 21.png) is from the [Gen 4 overworld collection on Eevee Expo](https://eeveeexpo.com/resources/404/) by Neo-Spriteman, VanillaSunshine, PurpleZaffre & Maicerochico, and AtomicReactor. Pokémon artwork remains the property of the respective rights holders.
 
+The Slowpoke Tail material uses the official [Pokémon Sleep ingredient artwork](https://bulbapedia.bulbagarden.net/wiki/File:Sleep_Slowpoke_Tail.png), sourced via Bulbagarden Archives and converted to transparent AVIF. Scarlet/Violet lists Slowpoke Tail in its item data but has no bag sprite for it, so the Sleep artwork is used instead.
+
 The Air Balloon held-item sprite is from Pokémon Scarlet and Violet, sourced via [Serebii's ItemDex](https://www.serebii.net/itemdex/airballoon.shtml) and converted to transparent AVIF.
 
 Additional berry item artwork comes from Scarlet and Violet, Legends: Z-A and Legends: Arceus (Hopo), sourced via Bulbagarden Archives. See [berry catalogue sources](docs/game-data/berry-catalogue.md) for each original file and normalization details.

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { SPECIAL_POKEMON_DROPS } from '@/data/pokemon/special-drops'
+import { getItemById, getItemSpriteUrl, getInventoryDisplayPlacement, isCraftingMaterialItem } from '@/data/items'
+import { buildFieldObservationCollectibleDrops } from '@/utilities/research/field-observation-drops'
 import {
   buildArtisanMaterialRewards,
   buildRandomGemRewards,
@@ -51,6 +53,41 @@ describe('artisan material drops', () => {
       { type: 'item', targetId: 'normal-gem', quantity: 1, dropChance: 100 },
       { type: 'item', targetId: 'fairy-gem', quantity: 1, dropChance: 100 },
     ])
+  })
+
+  test('Slowpoke Tail is an independent, repeatable one-in-1024 material drop for both forms', () => {
+    const item = getItemById('slowpoke-tail')!
+    expect(item).toMatchObject({
+      name: 'Slowpoke Tail',
+      description: 'It looks surprisingly meaty and delicious.',
+      category: 'misc',
+      unique: false,
+    })
+    expect(isCraftingMaterialItem(item)).toBe(true)
+    expect(getInventoryDisplayPlacement(item)).toEqual({ group: 'crafting', subCategory: 'materials' })
+    expect(getItemSpriteUrl(item.id)).toBe('/sprites/items/materials/slowpoke-tail.avif')
+    for (const formId of ['79', '10164']) {
+      expect(SPECIAL_POKEMON_DROPS[formId]).toEqual([
+        { itemId: 'slowpoke-tail', dropChance: 100 / 1024 },
+      ])
+      for (const source of ['capture', 'battle', 'field-observation'] as const) {
+        const rewards = buildArtisanMaterialRewards({
+          speciesId: 79, formId, level: 32, types: ['Psychic'], researchingLevel: 1,
+        }, source, { rng: () => 0.5 })
+        expect(rewards.filter((reward) => reward.targetId === 'slowpoke-tail')).toEqual([
+          { type: 'item', targetId: 'slowpoke-tail', quantity: 1, dropChance: 100 / 1024 },
+        ])
+      }
+      const researchDrops = (random: () => number) => buildFieldObservationCollectibleDrops({
+        rewardSubjects: [{ speciesId: 79, formId, level: 32, pokemonResearchXp: 1 }],
+        researchingLevel: 1, surveyFocus: 'standard', observationDurationMs: 20_000, random,
+      }).filter((drop) => drop.itemId === 'slowpoke-tail')
+      expect(researchDrops(() => 1 / 1024 - Number.EPSILON)).toHaveLength(1)
+      expect(researchDrops(() => 1 / 1024 + Number.EPSILON)).toHaveLength(0)
+    }
+    for (const formId of ['80', '199', '10165', '10172', '41']) {
+      expect(SPECIAL_POKEMON_DROPS[formId]?.some(({ itemId }) => itemId === 'slowpoke-tail') ?? false).toBe(false)
+    }
   })
 
   test('Pikachu has an unconditional one-percent Light Ball roll', () => {
