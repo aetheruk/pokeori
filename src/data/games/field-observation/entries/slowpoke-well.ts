@@ -1,0 +1,17 @@
+import { slowpokeWellB1FActivity, slowpokeWellB1FEncounters, slowpokeWellB1FLevelRange, slowpokeWellYawnDrop } from '../../../slowpoke-well'
+import type { FieldObservationConfig } from '../types'
+
+export const slowpokeWellFieldObservationEntries: FieldObservationConfig[] = [
+  {
+    ...slowpokeWellB1FActivity,
+    id: 'slowpoke-well-b1f-field-observation',
+    rewards: [slowpokeWellYawnDrop],
+    settings: {
+      pokemonPool: slowpokeWellB1FEncounters.map(({ speciesId, formId, chance }) => ({ speciesId, formId, weight: chance })),
+      levelRange: slowpokeWellB1FLevelRange,
+      timeLimit: 12,
+      answerTimeLimit: 12,
+      difficulty: 2,
+    },
+  },
+]

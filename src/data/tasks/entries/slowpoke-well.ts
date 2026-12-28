@@ -1,4 +1,4 @@
-import { SLEEPY_SLOWPOKE_TASK_ID, slowpokeWellRequirements, slowpokeWellStory } from '../../slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellRequirements, slowpokeWellStory } from '../../slowpoke-well'
 import type { Task } from '../types'
 
 export const slowpokeWellTasks: Task[] = [
@@ -18,6 +18,45 @@ export const slowpokeWellTasks: Task[] = [
     exitModal: {
       title: 'Sleepy Slowpoke',
       message: 'Hmm, none of these Slowpoke seem particularly energetic. Guess I’ll have to go further in. Sure would be nice if they’d move out of the way though, I can’t seem to take two steps without bumping into one.',
+      background: slowpokeWellStory.background,
+      icon: slowpokeWellStory.icon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellStory,
+    id: WELL_WELL_WELL_TASK_ID,
+    name: 'Well well well',
+    description: 'Whoa, it opened up massively down here.',
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Explore',
+    requirements: [slowpokeWellPassageWin],
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Well well well',
+      message: 'I thought I was in a well, but this seems more like an entire cave system… Still no sign of anything particularly unusual though.',
+      background: slowpokeWellStory.background,
+      icon: slowpokeWellStory.icon,
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellB1FActivity,
+    id: SLOWPOKE_YAWN_TASK_ID,
+    name: 'Yaaaaaawwn',
+    description: 'A Slowpoke lets out a huge yawn.',
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Yaaaaaawwn',
+      message: 'A Slowpoke lets out a huge yawn… oh man, I’m getting sleepy… zzzzz',
       background: slowpokeWellStory.background,
       icon: slowpokeWellStory.icon,
       closeButtonText: 'Continue',

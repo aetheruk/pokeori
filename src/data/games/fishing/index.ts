@@ -37,6 +37,7 @@ import { cherrygroveCityFishing } from './entries/cherrygrove-city'
 import { route31Fishing } from './entries/route-31'
 import { route32Fishing } from './entries/route-32'
 import { unionCaveFishing } from './entries/union-cave'
+import { slowpokeWellFishing } from './entries/slowpoke-well'
 import { ruinsOfAlphFishing } from './entries/ruins-of-alph'
 import { darkCaveWestFishing } from './entries/dark-cave-west'
 import { darkCaveEastFishing } from './entries/dark-cave-east'
@@ -79,6 +80,7 @@ export const fishingGames: FishingGameConfig[] = [
   route31Headbutt,
   ...route32Fishing,
   ...unionCaveFishing,
+  ...slowpokeWellFishing,
   ...ruinsOfAlphFishing,
   ...darkCaveWestFishing,
   ...darkCaveEastFishing,

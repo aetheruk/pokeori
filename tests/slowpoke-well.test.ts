@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { getGameById } from '@/data/games'
+import { getBattleById } from '@/data/battles'
+import { getLocationById } from '@/data/locations'
+import { fieldObservationGames } from '@/data/games/field-observation'
+import { slowpokeWellFishing } from '@/data/games/fishing/entries/slowpoke-well'
+import { route33LevelRange } from '@/data/route-33'
+import { groupExploreLocations } from '@/components/game/features/explore/grouping'
+import type { ExploreItem } from '@/components/game/features/explore/types'
 import { slowpokeWellLayouts, slowpokeWellPassage } from '@/data/games/rock-push/entries/slowpoke-well'
 import type { RockPushPosition, RockPushScreenConfig } from '@/data/games/rock-push/types'
 import { getGridTilePalette, isGridBoundaryWall } from '@/data/games/grid-tiles'
@@ -7,7 +14,7 @@ import { getOverworldSpriteSheet } from '@/data/games/overworld-sprites'
 import { validateGameItem } from '@/data/games/schemas'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '@/data/route-33'
-import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, slowpokeWellPassageWin } from '@/data/slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellYawnDrop } from '@/data/slowpoke-well'
 import { getTaskById } from '@/data/tasks'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
@@ -118,5 +125,78 @@ describe('Sleepy Slowpoke story and puzzle', () => {
     const single = {variant:'rock-push' as const,tilePaletteId:'basic-cave' as const,grid_size:6,playerStart:{x:2,y:4},boulders:[{x:2,y:3}],holes:[{x:2,y:2}]}
     expect(verifyRockPushProof(single,{kind:'rock-push',moves:['up']}).solved).toBe(true)
     expect(verifyRockPushProof({...single,pushablePokemonFormId:'79'},{kind:'rock-push',moves:['up']}).solved).toBe(false)
+  })
+})
+
+
+describe('Slowpoke Well B1F', () => {
+  const reached = getTaskById(WELL_WELL_WELL_TASK_ID)!
+  const yawn = getTaskById(SLOWPOKE_YAWN_TASK_ID)!
+  const catchEntry = getLocationById('slowpoke-well-b1f-catch')!
+  const battle = getBattleById('slowpoke-well-b1f-battle')!
+  const field = fieldObservationGames.find(game => game.id === 'slowpoke-well-b1f-field-observation')!
+  const fishing = slowpokeWellFishing[0]!
+  const arrived = [stamp(AZALEA_IMPRESSED_ONLOOKER_TASK_ID), stamp(SLEEPY_SLOWPOKE_TASK_ID)]
+  const won = { completedTasks: arrived, gameResults: [{ gameId: SLOWPOKE_WELL_PASSAGE_GAME_ID, wins: 1, losses: 0 }] }
+  const unlocked = { ...won, completedTasks: [...arrived, stamp(reached.id)] }
+
+  test('Well well well only follows a victory at the final ladder, then all four activities unlock together', () => {
+    expect(reached).toMatchObject({
+      name:'Well well well', completeButtonText:'Explore', completionTrigger:'manual', repeatable:false, secret:false,
+      description:'Whoa, it opened up massively down here.',
+      requirements:[slowpokeWellPassageWin],
+    })
+    expect(reached.exitModal?.message).toContain('entire cave system')
+    expect(check(reached.requirements, { ...won, gameResults: [{ gameId: SLOWPOKE_WELL_PASSAGE_GAME_ID, wins: 0, losses: 1 }] })).toBe(false)
+    expect(check(reached.requirements, won)).toBe(true)
+    for (const activity of [catchEntry, battle, field, fishing]) {
+      expect(activity).toMatchObject({
+        category:'Johto', subCategory:'Slowpoke Well', name:'Slowpoke Well B1F',
+        background:'/backgrounds/johto-slowpoke-well.avif',
+        requirements:slowpokeWellB1FActivity.requirements,
+      })
+      expect(check(activity.requirements!, won)).toBe(false)
+      expect(check(activity.requirements!, unlocked)).toBe(true)
+    }
+    const items = ([['location', catchEntry], ['battle', battle], ['field-research', field], ['game', fishing]] as const)
+      .map(([type, entry]) => ({...entry,type,originalData:entry}) as ExploreItem)
+    expect(groupExploreLocations(items)).toMatchObject([{kind:'group',group:{name:'Slowpoke Well B1F',category:'Johto',subCategory:'Slowpoke Well',items}}])
+    expect(journalEntries.findIndex(entry=>entry.taskId===reached.id)).toBeGreaterThan(journalEntries.findIndex(entry=>entry.taskId===SLEEPY_SLOWPOKE_TASK_ID))
+  })
+
+  test('catch, battle and field research share the exact 85/15 split and Route 33 levels', () => {
+    const pool = [[41,'41',85], [79,'79',15]]
+    expect(catchEntry.encounters.map(({speciesId,formId,chance})=>[speciesId,formId,chance])).toEqual(pool)
+    expect(battle.enemyTeam.map(({speciesId,formId,chance})=>[speciesId,formId,chance])).toEqual(pool)
+    expect(field.settings.pokemonPool.map(({speciesId,formId,weight})=>[speciesId,formId,weight])).toEqual(pool)
+    expect(catchEntry.levelRange).toEqual(route33LevelRange)
+    expect(field.settings.levelRange).toEqual(route33LevelRange)
+    expect(battle.enemyTeam.every(({level})=>JSON.stringify(level)===JSON.stringify(route33LevelRange))).toBe(true)
+    expect(battle).toMatchObject({isWildBattle:true,allowVariantCatches:true,maxPokemon:1})
+  })
+
+  test('all fishing rods use regular HGSS Slowpoke Well rates and no Yawn drop', () => {
+    expect(fishing.criteria).toEqual([{type:'item_owned',targetId:'old-rod'}])
+    expect(fishing.rewards).toEqual([])
+    for (const [rod,level,pool] of [
+      ['old',10,[[129,85],[118,15]]],['good',20,[[129,40],[118,60]]],['super',40,[[129,20],[118,70],[119,10]]],
+    ] as const) {
+      const config = fishing.settings.rods[rod]!
+      expect(config.levelRange).toEqual({min:level,max:level})
+      expect(config.encounters.entries.map(({speciesId,weight})=>[speciesId,weight])).toEqual(pool.map(entry=>[...entry]))
+    }
+  })
+
+  test('Yaaaaaawwn is a one-off 10% secret automatic completion in only the three base activities', () => {
+    expect(yawn).toMatchObject({
+      name:'Yaaaaaawwn',secret:true,repeatable:false,completionTrigger:'auto',icon:{type:'pokemon',id:'79'},
+      requirements:slowpokeWellB1FActivity.requirements,rewards:[],
+    })
+    expect(yawn.exitModal?.message).toContain('oh man, I’m getting sleepy')
+    expect(slowpokeWellYawnDrop).toMatchObject({type:'task_complete',targetId:yawn.id,dropChance:10,secret:true})
+    for (const activity of [catchEntry, battle, field]) expect(activity.rewards).toEqual([slowpokeWellYawnDrop])
+    expect(check(slowpokeWellYawnDrop.requirements!,unlocked)).toBe(true)
+    expect(check(slowpokeWellYawnDrop.requirements!,{...unlocked,completedTasks:[...unlocked.completedTasks,stamp(yawn.id)]})).toBe(false)
+    expect(fishing.rewards).toEqual([])
   })
 })
