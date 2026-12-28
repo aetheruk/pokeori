@@ -1,4 +1,4 @@
-import { slowpokeWellB1FActivity, slowpokeWellB1FEncounters, slowpokeWellB1FLevelRange, slowpokeWellYawnDrop, slowpokeWellB2FActivity, slowpokeWellB2FEncounters, slowpokeWellB2FLevelRange } from '../../../slowpoke-well'
+import { slowpokeWellB1FActivity, slowpokeWellB1FEncounters, slowpokeWellB1FLevelRange, slowpokeWellYawnDrop, slowpokeWellB2FActivity, slowpokeWellB2FEncounters, slowpokeWellB2FLevelRange, slowpokeWellBarbarianDrop } from '../../../slowpoke-well'
 import type { FieldObservationConfig } from '../types'
 
 export const slowpokeWellFieldObservationEntries: FieldObservationConfig[] = [
@@ -17,7 +17,7 @@ export const slowpokeWellFieldObservationEntries: FieldObservationConfig[] = [
   {
     ...slowpokeWellB2FActivity,
     id: 'slowpoke-well-b2f-field-observation',
-    rewards: [],
+    rewards: [slowpokeWellBarbarianDrop],
     settings: {
       pokemonPool: slowpokeWellB2FEncounters.map(({ speciesId, formId, chance }) => ({ speciesId, formId, weight: chance })),
       levelRange: slowpokeWellB2FLevelRange,

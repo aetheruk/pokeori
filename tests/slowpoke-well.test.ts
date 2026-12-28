@@ -14,7 +14,7 @@ import { getOverworldSpriteSheet } from '@/data/games/overworld-sprites'
 import { validateGameItem } from '@/data/games/schemas'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '@/data/route-33'
-import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellYawnDrop, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID, slowpokeWellDeepPassageWin, slowpokeWellB2FActivity } from '@/data/slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, SLOWPOKE_WELL_PASSAGE_GAME_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellYawnDrop, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID, slowpokeWellDeepPassageWin, slowpokeWellB2FActivity, SLOWPOKE_BARBARIAN_TASK_ID, SLOWPOKE_SICKOS_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, SLOWPOKE_KERA_BATTLE_ID, SLOWPOKE_ROCO_BATTLE_ID, SLOWPOKE_TEAH_BATTLE_ID, slowpokeWellTrainerWins, slowpokeWellBarbarianDrop } from '@/data/slowpoke-well'
 import { getTaskById } from '@/data/tasks'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
@@ -250,7 +250,7 @@ describe('Sleepy eavesdropping and Slowpoke Well B2F', () => {
   test('all four B2F activities group together and require a full second traversal win', () => {
     const completedTasks = [...tasks,stamp(sleep.id)]
     for (const activity of [catchEntry,battle,field,fishing]) {
-      expect(activity).toMatchObject({name:'Slowpoke Well B2F',category:'Johto',subCategory:'Slowpoke Well',requirements:slowpokeWellB2FActivity.requirements,rewards:[]})
+      expect(activity).toMatchObject({name:'Slowpoke Well B2F',category:'Johto',subCategory:'Slowpoke Well',requirements:slowpokeWellB2FActivity.requirements,rewards:activity===fishing?[]:[slowpokeWellBarbarianDrop]})
       expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:SLOWPOKE_WELL_PASSAGE_GAME_ID,wins:1,losses:0},{gameId:deeper.id,wins:0,losses:1}]})).toBe(false)
       expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:deeper.id,wins:1,losses:0}]})).toBe(true)
       expect(activity.requirements).toEqual([slowpokeWellDeepPassageWin])
@@ -268,5 +268,79 @@ describe('Sleepy eavesdropping and Slowpoke Well B2F', () => {
     expect(fishing.settings.rods.old).toEqual(slowpokeWellFishing[0]!.settings.rods.old)
     expect(fishing.settings.rods.good!.encounters.entries.map(({speciesId,weight})=>[speciesId,weight])).toEqual([[129,36],[118,54],[90,10]])
     expect(fishing.settings.rods.super!.encounters.entries.map(({speciesId,weight})=>[speciesId,weight])).toEqual([[129,19],[118,66],[119,10],[91,5]])
+  })
+})
+
+
+describe('Slowpoke Well tail collectors', () => {
+  const barbarian = getTaskById(SLOWPOKE_BARBARIAN_TASK_ID)!
+  const sickos = getTaskById(SLOWPOKE_SICKOS_TASK_ID)!
+  const chasing = getTaskById(SLOWPOKE_CHASING_TAIL_TASK_ID)!
+  const trainers = [SLOWPOKE_KERA_BATTLE_ID, SLOWPOKE_ROCO_BATTLE_ID, SLOWPOKE_TEAH_BATTLE_ID].map(id=>getBattleById(id)!)
+  const gameResults = [{gameId:SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID,wins:1,losses:0}]
+  const discovered = [stamp(SLOWPOKE_BARBARIAN_TASK_ID)]
+  const confronted = [...discovered,stamp(SLOWPOKE_SICKOS_TASK_ID)]
+
+  test('Barbarian! is a one-time secret B2F discovery on catch, battle or research', () => {
+    expect(barbarian).toMatchObject({name:'Barbarian!',secret:true,repeatable:false,completionTrigger:'auto',icon:{type:'item',id:'slowpoke-tail'},requirements:[slowpokeWellDeepPassageWin],rewards:[]})
+    expect(barbarian.exitModal?.message).toContain('not attached to Slowpoke')
+    expect(slowpokeWellBarbarianDrop).toMatchObject({type:'task_complete',targetId:barbarian.id,dropChance:10,secret:true})
+    const b2f = [getLocationById('slowpoke-well-b2f-catch'),getBattleById('slowpoke-well-b2f-battle'),fieldObservationGames.find(game=>game.id==='slowpoke-well-b2f-field-observation')]
+    for (const activity of b2f) expect(activity?.rewards).toEqual([slowpokeWellBarbarianDrop])
+    expect(slowpokeWellFishing[1]!.rewards).toEqual([])
+    expect(check(barbarian.requirements,{gameResults:[]})).toBe(false)
+    expect(check(barbarian.requirements,{gameResults})).toBe(true)
+    expect(check(slowpokeWellBarbarianDrop.requirements!,{completedTasks:[]})).toBe(true)
+    expect(check(slowpokeWellBarbarianDrop.requirements!,{completedTasks:discovered})).toBe(false)
+    expect(check(sickos.requirements,{completedTasks:[]})).toBe(false)
+    expect(check(sickos.requirements,{completedTasks:discovered})).toBe(true)
+    expect(sickos).toMatchObject({name:'Slowpoke Sickos',completeButtonText:'Attack!',repeatable:false})
+    expect(sickos.enterModal?.[0]?.message).toContain('not what it looks like')
+  })
+
+  test('three independent, modestly trained two-Pokémon battles with appropriate portraits and dialogue', () => {
+    expect(trainers.map(b=>[b.name,b.icon,b.enemyTeam.map(p=>p.speciesId)])).toEqual([
+      ['Lass Kera',{type:'trainer',id:'lass'},[24,110]],
+      ['Ace Trainer Roco',{type:'trainer',id:'ace-trainer-m'},[20,169]],
+      ['Lass Teah',{type:'trainer',id:'lass'},[130,57]],
+    ])
+    for (const trainer of trainers) {
+      expect(trainer.maxPokemon).toBe(2)
+      expect(trainer.isWildBattle??false).toBe(false)
+      expect(trainer.winMessage).toBeTruthy()
+      expect(trainer.loseMessage).toBeTruthy()
+      expect(trainer.trainerItems??[]).toEqual([])
+      expect(trainer.enemyTeam).toHaveLength(2)
+      for (const mon of trainer.enemyTeam) {
+        expect(mon.level).toBeGreaterThanOrEqual(48)
+        expect(mon.level).toBeLessThanOrEqual(50)
+        expect(Object.values(mon.ivs!).every(v=>v>=16&&v<=28)).toBe(true)
+        expect(Object.values(mon.evs!).reduce((a,b)=>a+b,0)).toBe(144)
+      }
+      expect(check(trainer.requirements!,{completedTasks:discovered,battleResults:[]})).toBe(false)
+      expect(check(trainer.requirements!,{completedTasks:confronted,battleResults:[{battleId:trainer.id,wins:0,losses:1}]})).toBe(true)
+      expect(check(trainer.requirements!,{completedTasks:confronted,battleResults:[{battleId:trainer.id,wins:1,losses:1}]})).toBe(false)
+    }
+  })
+
+  test('any of the six battle orders succeeds, but Chasing Tail requires all three wins', () => {
+    const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]
+    for (const order of orders) {
+      const battleResults: {battleId:string;wins:number;losses:number}[] = []
+      for (const i of order) {
+        expect(check(chasing.requirements,{completedTasks:confronted,battleResults})).toBe(false)
+        for (const trainer of trainers) {
+          expect(check(trainer.requirements!,{completedTasks:confronted,battleResults})).toBe(!battleResults.some(result=>result.battleId===trainer.id))
+        }
+        battleResults.push({battleId:trainers[i]!.id,wins:1,losses:0})
+      }
+      expect(check(chasing.requirements,{completedTasks:confronted,battleResults})).toBe(true)
+    }
+    expect(chasing.requirements).toEqual([{type:'task_completed',targetId:sickos.id},...slowpokeWellTrainerWins])
+    expect(chasing).toMatchObject({name:'Chasing Tail',completeButtonText:'Anything to say for yourself?',repeatable:false,rewards:[]})
+    expect(chasing.enterModal?.[4]?.message).toContain('Shellder')
+    expect(chasing.enterModal?.[5]?.message).toContain('introduce you to the boss')
+    expect(chasing.exitModal?.message).toContain('Better than the alternative')
+    expect(journalEntries.some(entry=>entry.taskId===chasing.id)).toBe(true)
   })
 })

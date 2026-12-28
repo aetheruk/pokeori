@@ -69,3 +69,27 @@ export const slowpokeWellB2FEncounters: LocationEncounter[] = [
   { speciesId: 42, formId: '42', chance: 20 },
   { speciesId: 41, formId: '41', chance: 44 },
 ]
+
+
+export const SLOWPOKE_BARBARIAN_TASK_ID = 'slowpoke-well-barbarian'
+export const SLOWPOKE_SICKOS_TASK_ID = 'slowpoke-well-sickos'
+export const SLOWPOKE_CHASING_TAIL_TASK_ID = 'slowpoke-well-chasing-tail'
+export const SLOWPOKE_KERA_BATTLE_ID = 'slowpoke-well-lass-kera'
+export const SLOWPOKE_ROCO_BATTLE_ID = 'slowpoke-well-ace-trainer-roco'
+export const SLOWPOKE_TEAH_BATTLE_ID = 'slowpoke-well-lass-teah'
+
+export const slowpokeWellBarbarianDrop: Reward = {
+  type: 'task_complete',
+  targetId: SLOWPOKE_BARBARIAN_TASK_ID,
+  dropChance: 10,
+  secret: true,
+  requirements: [{ type: 'task_completed', targetId: SLOWPOKE_BARBARIAN_TASK_ID, inverse: true }],
+}
+
+export const slowpokeWellTrainerWins: TaskCondition[] = [
+  SLOWPOKE_KERA_BATTLE_ID, SLOWPOKE_ROCO_BATTLE_ID, SLOWPOKE_TEAH_BATTLE_ID,
+].map(targetId => ({ type: 'battle_result', targetId, battleStatus: 'win', count: 1 }))
+
+export const slowpokeWellTrainerRequirements: TaskCondition[] = [
+  { type: 'task_completed', targetId: SLOWPOKE_SICKOS_TASK_ID },
+]

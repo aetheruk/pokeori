@@ -1,5 +1,8 @@
-import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellRequirements, slowpokeWellStory } from '../../slowpoke-well'
+import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_YAWN_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, slowpokeWellB1FActivity, slowpokeWellPassageWin, slowpokeWellRequirements, slowpokeWellStory, slowpokeWellB2FActivity, SLOWPOKE_BARBARIAN_TASK_ID, SLOWPOKE_SICKOS_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, slowpokeWellTrainerWins } from '../../slowpoke-well'
 import type { Task } from '../types'
+
+const lassIcon = { type: 'trainer', id: 'lass' } as const
+const { background } = slowpokeWellStory
 
 export const slowpokeWellTasks: Task[] = [
   {
@@ -83,19 +86,19 @@ export const slowpokeWellTasks: Task[] = [
       },
       {
         id: 2, background: slowpokeWellStory.background, title: 'Lass',
-        icon: { type: 'trainer', id: 'rocket-grunt-f' },
+        icon: { type: 'trainer', id: 'lass' },
         message: 'Hey, there’s someone here. Looks like they’re out cold.',
         buttons: [{ text: 'Zzzz', type: 'navigate', id: 3 }],
       },
       {
         id: 3, background: slowpokeWellStory.background, title: 'Lad',
-        icon: { type: 'trainer', id: 'rocket-grunt-m' },
+        icon: { type: 'trainer', id: 'ace-trainer-m' },
         message: 'Just leave ’em, we need more Slowpoke Tails for the boss man.',
         buttons: [{ text: 'Zzzz', type: 'navigate', id: 4 }],
       },
       {
         id: 4, background: slowpokeWellStory.background, title: 'Lass',
-        icon: { type: 'trainer', id: 'rocket-grunt-f' },
+        icon: { type: 'trainer', id: 'lass' },
         message: 'You sure? I feel kinda bad.',
         buttons: [{ text: 'Zzzz', type: 'success' }],
       },
@@ -106,6 +109,107 @@ export const slowpokeWellTasks: Task[] = [
       background: slowpokeWellStory.background,
       icon: slowpokeWellStory.icon,
       closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellB2FActivity,
+    id: SLOWPOKE_BARBARIAN_TASK_ID,
+    name: 'Barbarian!',
+    description: 'I can’t believe what I’m seeing. There are three trainers down here carrying a bunch of Slowpoke Tails… not attached to Slowpoke.',
+    icon: { type: 'item', id: 'slowpoke-tail' },
+    repeatable: false,
+    secret: true,
+    completionTrigger: 'auto',
+    criteria: [],
+    rewards: [],
+    exitModal: {
+      title: 'Barbarian!',
+      message: 'I can’t believe what I’m seeing. There are three trainers down here carrying a bunch of Slowpoke Tails… not attached to Slowpoke.',
+      background,
+      icon: { type: 'item', id: 'slowpoke-tail' },
+      closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellStory,
+    id: SLOWPOKE_SICKOS_TASK_ID,
+    name: 'Slowpoke Sickos',
+    description: 'These guys are disgusting. I need to stop them!',
+    icon: lassIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Attack!',
+    requirements: [{ type: 'task_completed', targetId: SLOWPOKE_BARBARIAN_TASK_ID }],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background, title: 'Lass', icon: lassIcon,
+        message: 'Wait, wait! It’s not what it looks like, I swear!',
+        buttons: [{ text: 'Attack!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'Slowpoke Sickos',
+      message: 'Talk is cheap. I need to show these guys what they’re doing isn’t right.',
+      background, icon: lassIcon, closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...slowpokeWellStory,
+    id: SLOWPOKE_CHASING_TAIL_TASK_ID,
+    name: 'Chasing Tail',
+    description: 'That’s those monsters dealt with.',
+    icon: lassIcon,
+    repeatable: false,
+    secret: false,
+    completionTrigger: 'manual',
+    chat: true,
+    completeButtonText: 'Anything to say for yourself?',
+    requirements: [
+      { type: 'task_completed', targetId: SLOWPOKE_SICKOS_TASK_ID },
+      ...slowpokeWellTrainerWins,
+    ],
+    criteria: [],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Ouch! You got it all wrong! We’re not chopping off Slowpoke Tails!',
+        buttons: [{ text: 'You’re not?', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'No! Besides, you don’t need to chop them off. They naturally shed them, and they immediately grow back. It’s about the only thing fast about a Slowpoke.',
+        buttons: [{ text: 'You’re kidding.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Look, admittedly we are collecting Slowpoke Tails. They’re worth a small fortune, and we owe it to the boss man. He’s been sleeping rough.',
+        buttons: [{ text: 'Boss man?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Well, technically ex-boss man. We used to work with him, but there was a huge thing and he left, and we kinda followed him. But he’s not been having it easy, so we thought we’d try to make a bit of money so he can afford a hotel for a few nights.',
+        buttons: [{ text: 'How noble. That doesn’t explain the tails?', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'See the pools in the well? Shellder! The place is swarming with them. They’re not usually found here. They chase the Slowpoke, try to chomp on, and one of two things happens… we’re more interested in the first one: a delicious Slowpoke Tail.',
+        buttons: [{ text: 'Right.', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Look, we’re innocent, alright. We’ll introduce you to the boss. He’ll back up our story, or well, some of it. He doesn’t know we’re down here, or in the area at all for that matter. But he’ll definitely back up the rest of the story!',
+        buttons: [{ text: 'Right.', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'Chasing Tail',
+      message: 'Who knew Slowpoke grew their tails back so quickly? Certainly not me. Good to know, I guess. Better than the alternative.',
+      background, icon: lassIcon, closeButtonText: 'Continue',
     },
   },
 ]
