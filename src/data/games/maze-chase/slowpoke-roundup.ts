@@ -81,7 +81,7 @@ export const slowpokeRoundupGames: MazeChaseGameConfig[] = [
     id: SLOWPOKE_ROUNDUP_ENDLESS_GAME_ID,
     gameType: 'maze-chase',
     name: 'Slowpoke Roundup (Endless)',
-    description: 'Keep rounding up Slowpoke while avoiding the faster Shellder and Cloyster. Every Slowpoke is worth one point.',
+    description: 'Keep rounding up Slowpoke for as long as you can',
     requirements: [slowpokeRoundupWin],
     rewards: [],
     isEligibleForReplay: true,
