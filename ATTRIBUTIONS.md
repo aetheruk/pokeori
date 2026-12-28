@@ -30,6 +30,8 @@ The Violet Trainer Academy portrait is the [Earl Dervish artwork from Pokémon S
 
 Proton's HeartGold/SoulSilver battle portrait is sourced from the [Pokémon Showdown trainer sprite archive](https://play.pokemonshowdown.com/sprites/trainers/proton.png) and converted to transparent AVIF. Pokémon artwork remains the property of the respective rights holders.
 
+Kurt’s official [HeartGold/SoulSilver artwork](https://bulbapedia.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Kurt.png) is sourced from [WikiDex](https://www.wikidex.net/wiki/Kurt), resized onto a transparent AVIF portrait canvas. His original four-direction sheet (NPC 21.png) is from the [Gen 4 overworld collection on Eevee Expo](https://eeveeexpo.com/resources/404/) by Neo-Spriteman, VanillaSunshine, PurpleZaffre & Maicerochico, and AtomicReactor. Pokémon artwork remains the property of the respective rights holders.
+
 The Air Balloon held-item sprite is from Pokémon Scarlet and Violet, sourced via [Serebii's ItemDex](https://www.serebii.net/itemdex/airballoon.shtml) and converted to transparent AVIF.
 
 Additional berry item artwork comes from Scarlet and Violet, Legends: Z-A and Legends: Arceus (Hopo), sourced via Bulbagarden Archives. See [berry catalogue sources](docs/game-data/berry-catalogue.md) for each original file and normalization details.
