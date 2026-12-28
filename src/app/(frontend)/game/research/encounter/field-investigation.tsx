@@ -47,6 +47,17 @@ export function FieldInvestigationGame({
   const { playSfx } = useAudioActions()
   const [view, setView] = useState(() => createInvestigationState(round))
   const live = useRef(createInvestigationState(round))
+  const spriteRefs = useRef<(HTMLDivElement | null)[]>([])
+  const glowRef = useRef<HTMLDivElement>(null)
+  const outerLine = useRef<SVGPolylineElement>(null)
+  const innerLine = useRef<SVGPolylineElement>(null)
+  const brokenLine = useRef<SVGPolylineElement>(null)
+  const lineTip = useRef<SVGCircleElement>(null)
+  const boardRef = useRef<HTMLDivElement>(null)
+  const boardBounds = useRef<DOMRect | null>(null)
+  const paintedStroke = useRef<{ path: typeof live.current.path; length: number } | null>(null)
+  const paintedBrokenStroke = useRef<typeof live.current.brokenPath | null>(null)
+  const lastHudTime = useRef(-100)
   const events = useRef<InvestigationEvent[]>([])
   const pointer = useRef<number | null>(null)
   const claims = useRef(new Map<string, number>())
@@ -61,8 +72,61 @@ export function FieldInvestigationGame({
   const [subject] = round.specimens
   const subjectName = name(0)
 
+  // React owns the HUD, rewards and controls; the tiny moving scene is painted
+  // once per animation frame without reconciling all of its image and SVG nodes.
+  const paintScene = useCallback(() => {
+    const state = live.current
+    for (let index = 0; index < round.specimens.length; index++) {
+      const node = spriteRefs.current[index]
+      if (!node) continue
+      const body = investigationBody(round, index, state.time)
+      node.style.transform = `translate3d(${body.x / INVESTIGATION_WIDTH * 100}%,${body.y / INVESTIGATION_HEIGHT * 100}%,0)`
+      if (!index && glowRef.current) {
+        glowRef.current.classList.toggle('bg-amber-200/80', body.windingUp)
+        glowRef.current.classList.toggle('bg-emerald-200/35', !body.windingUp)
+      }
+    }
+    const path = state.path
+    if (paintedStroke.current?.path !== path || paintedStroke.current?.length !== path.length) {
+      paintedStroke.current = { path, length: path.length }
+      const points = path.map(({ x, y }) => `${x},${y}`).join(' ')
+      outerLine.current?.setAttribute('points', points)
+      innerLine.current?.setAttribute('points', points)
+      const last = path.at(-1)
+      if (lineTip.current) {
+        lineTip.current.style.visibility = last ? 'visible' : 'hidden'
+        if (last) {
+          lineTip.current.setAttribute('cx', String(last.x))
+          lineTip.current.setAttribute('cy', String(last.y))
+        }
+      }
+    }
+    const broken = state.time - state.hitAt < 240 ? state.brokenPath : null
+    if (paintedBrokenStroke.current !== broken) {
+      paintedBrokenStroke.current = broken
+      brokenLine.current?.setAttribute('points', broken?.map(({ x, y }) => `${x},${y}`).join(' ') ?? '')
+    }
+  }, [round])
+
   const publish = useCallback(() => {
-    setView({ ...live.current, path: [...live.current.path], loopTimes: [...live.current.loopTimes] })
+    const state = live.current
+    lastHudTime.current = state.time
+    // The live stroke is drawn imperatively, never copied into React state.
+    setView({ ...state, path: [], brokenPath: [], loopTimes: [...state.loopTimes] })
+  }, [])
+
+  useEffect(() => {
+    const board = boardRef.current
+    if (!board) return
+    const measure = () => { boardBounds.current = board.getBoundingClientRect() }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(board)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
   }, [])
 
   const finish = useCallback(async (won: boolean, message: string) => {
@@ -71,6 +135,7 @@ export function FieldInvestigationGame({
       request.current = { won, message }
       pointer.current = null
       live.current.path = []
+      paintScene()
       publish()
       playSfx(won ? 'good' : 'bad')
     }
@@ -91,11 +156,10 @@ export function FieldInvestigationGame({
       submitting.current = false
       setSaving(false)
     }
-  }, [encounter.id, playSfx, publish, startTime])
+  }, [encounter.id, paintScene, playSfx, publish, startTime])
 
   useEffect(() => {
     let animation = 0
-    let renderedAt = -40
     const tick = () => {
       if (request.current) return
       const now = Math.max(0, Date.now() - startTime)
@@ -106,23 +170,25 @@ export function FieldInvestigationGame({
         void finish(false, live.current.lives ? 'Time is up.' : 'No hearts left.')
         return
       }
-      if (now - renderedAt >= 32) {
-        publish()
-        renderedAt = now
-      }
+      paintScene()
+      // HUD timing and legacy timed bubbles only need 10 updates/second;
+      // hit, loop and collection changes publish immediately.
+      if (now - lastHudTime.current >= 100 || live.current.lives !== before) publish()
       animation = requestAnimationFrame(tick)
     }
     animation = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(animation)
-  }, [finish, limit, playSfx, publish, round, startTime])
+  }, [finish, limit, paintScene, playSfx, publish, round, startTime])
 
   const record = (event: InvestigationEvent) => {
     if (request.current || events.current.length >= INVESTIGATION_EVENT_LIMIT) return
     const before = live.current.lives
     const progress = live.current.loops
+    const lineTooLongAt = live.current.lineTooLongAt
     events.current.push(event)
     applyInvestigationEvent(round, live.current, event)
-    publish()
+    if (event.type !== 'move' || live.current.loops !== progress ||
+        live.current.lives !== before || live.current.lineTooLongAt !== lineTooLongAt) publish()
     if (live.current.won) void finish(true, 'Investigation complete.')
     else if (!live.current.lives) void finish(false, 'No hearts left.')
     else if (live.current.lives !== before) playSfx('bad')
@@ -135,7 +201,14 @@ export function FieldInvestigationGame({
     if (type === 'move' && !live.current.path.length) return
     const t = Math.max(live.current.time, Date.now() - startTime)
     if (t >= limit || events.current.length >= INVESTIGATION_EVENT_LIMIT - 1) return
-    const bounds = event.currentTarget.getBoundingClientRect()
+    if (type === 'move') {
+      const last = events.current.at(-1)
+      if (last && t - last.t < 13) return
+    }
+    // No forced layout per pointer move. ResizeObserver and a new press
+    // refresh the bounds if the viewport or device orientation changes.
+    if (type === 'down' || !boardBounds.current) boardBounds.current = event.currentTarget.getBoundingClientRect()
+    const bounds = boardBounds.current
     const x = Math.max(0, Math.min(INVESTIGATION_WIDTH, Math.round((event.clientX - bounds.left) / bounds.width * INVESTIGATION_WIDTH)))
     const y = Math.max(0, Math.min(INVESTIGATION_HEIGHT, Math.round((event.clientY - bounds.top) / bounds.height * INVESTIGATION_HEIGHT)))
     if (type === 'down') {
@@ -154,9 +227,6 @@ export function FieldInvestigationGame({
         return
       }
       pointer.current = event.pointerId
-    } else {
-      const last = events.current.at(-1)
-      if (last && t - last.t < 13) return
     }
     record({ type, t, x, y })
   }
@@ -183,10 +253,6 @@ export function FieldInvestigationGame({
     : []
   const struck = view.time - view.hitAt < 850
   const lineTooLong = view.time - view.lineTooLongAt < 1_300
-  const drawPath = view.path.map(({ x, y }) => `${x},${y}`).join(' ')
-  const brokenPath = view.time - view.hitAt < 240
-    ? view.brokenPath.map(({ x, y }) => `${x},${y}`).join(' ') : ''
-  const last = view.path.at(-1)
   const result = completion && {
     success: completion.success && completion.activitySuccess === true,
     rewards: completion.summary,
@@ -201,26 +267,30 @@ export function FieldInvestigationGame({
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/35" />
         <div className="absolute inset-0 mx-auto max-w-[32rem]">
         {round.specimens.map((specimen, index) => {
-          const body = investigationBody(round, index, view.time)
+          const body = investigationBody(round, index, 0)
           const size = body.size / INVESTIGATION_WIDTH * 100
           return (
-            <div key={specimen.formId} className="pointer-events-none absolute aspect-square -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${body.x / INVESTIGATION_WIDTH * 100}%`, top: `${body.y / INVESTIGATION_HEIGHT * 100}%`, width: `${size}%`, maxWidth: body.size * 1.45 }}>
-              {!index && <div className={cn('absolute inset-x-[20%] bottom-[15%] h-[12%] rounded-[100%] bg-emerald-200/35 blur-sm', body.windingUp && 'bg-amber-200/80')} />}
-              <Image src={getPokemonImageUrl(specimen.formId, 'sprite', specimen.shiny)} alt={name(index)} fill sizes="25vw"
-                className="object-contain drop-shadow-md [image-rendering:pixelated]" priority />
+            <div key={specimen.formId} ref={node => { spriteRefs.current[index] = node }}
+              className="pointer-events-none absolute inset-0 will-change-transform"
+              style={{ transform: `translate3d(${body.x / INVESTIGATION_WIDTH * 100}%,${body.y / INVESTIGATION_HEIGHT * 100}%,0)` }}>
+              <div className="absolute left-0 top-0 aspect-square -translate-x-1/2 -translate-y-1/2"
+                style={{ width: `${size}%`, maxWidth: body.size * 1.45 }}>
+                {!index && <div ref={glowRef} className={cn('absolute inset-x-[20%] bottom-[15%] h-[12%] rounded-[100%] blur-sm', body.windingUp ? 'bg-amber-200/80' : 'bg-emerald-200/35')} />}
+                <Image src={getPokemonImageUrl(specimen.formId, 'sprite', specimen.shiny)} alt={name(index)} fill sizes="25vw"
+                  className="object-contain drop-shadow-md [image-rendering:pixelated]" priority />
+              </div>
             </div>
           )
         })}
         <svg className="pointer-events-none absolute inset-0 size-full" viewBox={`0 0 ${INVESTIGATION_WIDTH} ${INVESTIGATION_HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-          {drawPath && <g strokeLinecap="round" strokeLinejoin="round">
-            <polyline points={drawPath} fill="none" stroke="#234c43" strokeWidth="7" />
-            <polyline points={drawPath} fill="none" stroke="#b9ffe4" strokeWidth="3.5" />
-            {last && <circle cx={last.x} cy={last.y} r="7" fill="#f2fff8" stroke="#234c43" strokeWidth="2" />}
-          </g>}
-          {brokenPath && <polyline points={brokenPath} fill="none" stroke="#ffc0a2" strokeWidth="4" strokeDasharray="11 7" strokeLinecap="round" />}
+          <g strokeLinecap="round" strokeLinejoin="round">
+            <polyline ref={outerLine} points="" fill="none" stroke="#234c43" strokeWidth="7" />
+            <polyline ref={innerLine} points="" fill="none" stroke="#b9ffe4" strokeWidth="3.5" />
+            <circle ref={lineTip} cx="0" cy="0" r="7" fill="#f2fff8" stroke="#234c43" strokeWidth="2" style={{ visibility: 'hidden' }} />
+          </g>
+          <polyline ref={brokenLine} points="" fill="none" stroke="#ffc2a2" strokeWidth="4" strokeDasharray="11 7" strokeLinecap="round" />
         </svg>
-        <div data-investigation-board className="absolute inset-0 cursor-crosshair touch-none select-none"
+        <div ref={boardRef} data-investigation-board className="absolute inset-0 cursor-crosshair touch-none select-none"
           onPointerDown={(event) => draw(event, 'down')}
           onPointerMove={(event) => draw(event, 'move')}
           onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift} />
@@ -274,7 +344,7 @@ export function FieldInvestigationGame({
         {saveError && <Button className="absolute bottom-4" onClick={() => void finish(false, '')}>Retry saving</Button>}
       </div>
       {showCatch && completion?.snapCatch && <FieldResearchShinyCatchChoice
-        activityId={encounter.id} startedAt={startTime} pokemonName={subjectName}
+        activityId={encounter.id} startedAt={startTime} formId={completion.snapCatch.formId}
         onRefresh={() => refreshUser(true, completion.invalidates)} />}
       {result && !showCatch && <RewardResultOverlay
         result={result} background={encounter.background} icon={encounter.icon} iconAlt={encounter.name}

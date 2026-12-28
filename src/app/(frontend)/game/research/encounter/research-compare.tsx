@@ -316,7 +316,7 @@ export function ResearchCompareGame({
   const [result, setResult] = useState<any | null>(null)
   const [success, setSuccess] = useState(false)
   const [fieldError, setFieldError] = useState<string>()
-  const [shinyCatchName, setShinyCatchName] = useState<string>()
+  const [shinyCatchFormId, setShinyCatchFormId] = useState<string>()
   const [showCatchChoice, setShowCatchChoice] = useState(false)
   const fieldAttemptRef = useRef(false)
   const fieldFinishRef = useRef(false)
@@ -389,7 +389,10 @@ export function ResearchCompareGame({
         .map((id: number, index: number) => {
           const formId = fieldResearch ? roundData.formIds?.[index] : undefined
           const form = formId ? getPokemonForm(formId) : null
-          return form ? { id, formId, name: form.name } : pokemonData.find((p) => p.id === id)
+          return form ? {
+            id, formId, name: form.name,
+            shiny: roundData.shinyFormId === formId,
+          } : pokemonData.find((p) => p.id === id)
         })
         .filter(Boolean)
       setCurrentPokemon(pokemonObjects)
@@ -431,7 +434,7 @@ export function ResearchCompareGame({
     completionInvalidatesRef.current = response.invalidates
     const accepted = didWin && response.success && response.activitySuccess === true
     if (accepted && response.snapCatch) {
-      setShinyCatchName(getPokemonForm(response.snapCatch.formId)?.name ?? 'Pokémon')
+      setShinyCatchFormId(response.snapCatch.formId)
     }
     setResult({
       success: accepted,
@@ -771,11 +774,11 @@ export function ResearchCompareGame({
           ) : null}
         </DragOverlay>
       </div>
-      {showCatchChoice && shinyCatchName && (
+      {showCatchChoice && shinyCatchFormId && (
         <FieldResearchShinyCatchChoice
           activityId={encounter.id}
           startedAt={initialState.startTime}
-          pokemonName={shinyCatchName}
+          formId={shinyCatchFormId}
           onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
         />
       )}
@@ -790,9 +793,9 @@ export function ResearchCompareGame({
           icon={encounter.icon}
           iconAlt={encounter.name}
           title={result.success ? 'Success' : 'Fail'}
-          onFollowUp={shinyCatchName ? () => setShowCatchChoice(true) : undefined}
+          onFollowUp={shinyCatchFormId ? () => setShowCatchChoice(true) : undefined}
           secondaryAction={
-            !shinyCatchName && (initialState?.encounter?.isEligibleForReplay ||
+            !shinyCatchFormId && (initialState?.encounter?.isEligibleForReplay ||
             encounter?.isEligibleForReplay) ? (
               <Button
                 size="lg"

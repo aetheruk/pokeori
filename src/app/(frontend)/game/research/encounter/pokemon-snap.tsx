@@ -262,7 +262,7 @@ export function PokemonSnapGame({
         success: didWin && completeResult.success,
         rewards: completeResult.summary,
         expeditionProgress: getCompletionExpeditionProgress(completeResult),
-        shinyCatchAvailable: 'snapCatch' in completeResult && !!completeResult.snapCatch,
+        shinyCatchFormId: 'snapCatch' in completeResult ? completeResult.snapCatch?.formId : undefined,
         message,
       })
     },
@@ -369,7 +369,7 @@ export function PokemonSnapGame({
           success: true,
           rewards: completeResult.summary,
           expeditionProgress: getCompletionExpeditionProgress(completeResult),
-          shinyCatchAvailable: 'snapCatch' in completeResult && !!completeResult.snapCatch,
+          shinyCatchFormId: 'snapCatch' in completeResult ? completeResult.snapCatch?.formId : undefined,
           message: targetShiny ? 'You photographed a shiny Pokémon!' : `You snapped ${wins} correct photo${wins === 1 ? '' : 's'}!`,
         })
       } else {
@@ -887,11 +887,11 @@ export function PokemonSnapGame({
           </div>
         </div>
       </main>
-      {showCatchChoice && (
+      {showCatchChoice && result?.shinyCatchFormId && (
         <FieldResearchShinyCatchChoice
           activityId={encounter.id}
           startedAt={initialState.startTime}
-          pokemonName={requestedName}
+          formId={result.shinyCatchFormId}
           onRefresh={() => refreshUser(true, completionInvalidatesRef.current)}
         />
       )}
@@ -906,9 +906,9 @@ export function PokemonSnapGame({
           icon={encounter.icon}
           iconAlt={encounter.name}
           title={result.success ? 'Success' : 'Fail'}
-          onFollowUp={result.shinyCatchAvailable ? () => setShowCatchChoice(true) : undefined}
+          onFollowUp={result.shinyCatchFormId ? () => setShowCatchChoice(true) : undefined}
           secondaryAction={
-            !result.shinyCatchAvailable && (initialState?.encounter?.isEligibleForReplay ||
+            !result.shinyCatchFormId && (initialState?.encounter?.isEligibleForReplay ||
             encounter?.isEligibleForReplay) ? (
               <Button
                 size="lg"

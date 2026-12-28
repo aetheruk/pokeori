@@ -4,8 +4,9 @@ import { chikoritaDiscoveryTaskId } from '@/data/route-29'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { rollFieldObservationVariantSubject } from '@/utilities/research/field-observation'
 import { getFieldResearchSnapPokemonXpRewards, rollFieldResearchSnapShiny } from '@/utilities/research/field-research-snap-rewards'
+import { getExactBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { BASE_SHINY_CHANCE } from '@/utilities/pokemon/shiny-odds'
-import { createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
+import { applyFieldResearchCompareShiny, createFieldResearchCompareRound } from '@/utilities/research/field-research-compare'
 import {
   allowsFieldResearchBubbleClaims,
   createFieldResearchSnapRound,
@@ -86,6 +87,30 @@ describe('Field Research Snap', () => {
     expect(fallback.pokemon).toContain(16)
     expect(new Set(fallback.pokemon).size).toBe(fallback.pokemon.length)
     expect(fallback.pokemon.length).toBeGreaterThan(1)
+  })
+
+  test('Compare projects the late shiny roll onto exactly the selected form without revealing ordinary answers', () => {
+    const target = { speciesId: 50, formId: '10105' }
+    const pool = [target, { speciesId: 16, formId: '16' }, { speciesId: 41, formId: '41' }]
+    for (const random of [0, 0.3, 0.7, 0.999]) {
+      const round = createFieldResearchCompareRound(target, pool, () => random)!
+      expect(applyFieldResearchCompareShiny(round, { ...target, shiny: false })).toEqual(round)
+      const shinyRound = applyFieldResearchCompareShiny(round, { ...target, shiny: true })
+      expect(shinyRound.shinyFormId).toBe(target.formId)
+      expect(shinyRound.formIds.filter(id => id === shinyRound.shinyFormId)).toEqual([target.formId])
+      expect(shinyRound.pokemon).toEqual(round.pokemon)
+      expect(shinyRound.stat).toBe(round.stat)
+      expect(shinyRound.isHighest).toBe(round.isHighest)
+    }
+  })
+
+  test('all authored field research forms have genuine shiny front and HOME art', () => {
+    const ids = new Set(fieldObservationGames.flatMap(game =>
+      game.settings.pokemonPool.map(entry => String(entry.formId ?? entry.speciesId))))
+    for (const formId of ids) {
+      expect(getExactBundledPokemonSpriteUrl({ formId, family: 'gen-v', shiny: true })).toContain('/shiny/')
+      expect(getExactBundledPokemonSpriteUrl({ formId, family: 'home', shiny: true })).toContain('/shiny/')
+    }
   })
 
   test('Compare can show six distinct Pokémon while preserving one correct answer', () => {
