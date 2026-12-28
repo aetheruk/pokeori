@@ -551,7 +551,7 @@ export function isEncounterItemUsableForPokemon(
 
 export function isCraftingMaterialItem(item: Pick<Item, 'id' | 'category'>): boolean {
   if (item.category === 'tm') return false
-  if (item.id === 'empty-foil-pack') return true
+  if (item.id === 'empty-foil-pack' || item.id === 'slowpoke-tail') return true
   if (item.id.endsWith('-gem')) return true
   return ARTISAN_MATERIAL_PREFIXES.some((prefix) => item.id.startsWith(prefix))
 }

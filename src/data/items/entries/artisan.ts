@@ -385,6 +385,15 @@ const fishingSalvageItems: Item[] = [
 ]
 
 export const artisanItems: Item[] = [
+  {
+    id: 'slowpoke-tail',
+    name: 'Slowpoke Tail',
+    description: 'It looks surprisingly meaty and delicious.',
+    category: 'misc',
+    spriteId: 'materials/slowpoke-tail',
+    unique: false,
+    sellValue: 10,
+  },
   ...artisanConsumables,
   ...tcgItems,
   ...fishingSalvageItems,

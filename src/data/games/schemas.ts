@@ -733,11 +733,20 @@ const gridPuzzleSettingsSchema = z.union([
         count: z.number().int().min(1).max(20),
       }).strict().optional(),
       invisibleMaze: z.boolean().optional(),
+      pushablePokemonFormId: z.string().min(1).optional(),
       playerIconId: z.string().optional(),
     })
     .passthrough()
     .superRefine((settings, ctx) => {
       const rooms = settings.screens?.length ? settings.screens : [settings]
+      if (settings.pushablePokemonFormId) {
+        if (!getPokemonForm(settings.pushablePokemonFormId)) {
+          ctx.addIssue({ code: 'custom', path: ['pushablePokemonFormId'], message: 'Unknown movable Pokémon form' })
+        }
+        if (rooms.some(room => room.holes?.length) || !rooms.some(room => room.winTiles?.length)) {
+          ctx.addIssue({ code: 'custom', path: ['pushablePokemonFormId'], message: 'Movable Pokémon cannot fill holes; provide an exit tile' })
+        }
+      }
       for (const [index, room] of rooms.entries()) {
         const size = room.grid_size || settings.grid_size || 8
         const paletteId = room.tilePaletteId || settings.tilePaletteId

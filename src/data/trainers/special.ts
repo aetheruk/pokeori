@@ -33,6 +33,7 @@ export const specialTrainerClasses = [
   { id: 'ethan', name: 'Ethan', spriteId: '/sprites/trainers/special/ethan.avif', overworldSpriteId: 'trainer-ethan', payoutModifier: 65, gender: 'm', kind: 'special', special: true },
   { id: 'joey', name: 'Joey', spriteId: '/sprites/trainers/special/joey.avif', overworldSpriteId: 'trainer-youngster', payoutModifier: 15, gender: 'm', kind: 'special', special: true },
   { id: 'leaf', name: 'Leaf', spriteId: '/sprites/trainers/special/leaf.avif', overworldSpriteId: 'trainer-leaf', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
+  { id: 'kurt', name: 'Kurt', spriteId: '/sprites/trainers/special/kurt.avif', overworldSpriteId: 'trainer-kurt', payoutModifier: 25, gender: 'm', kind: 'special', special: true },
   { id: 'li', name: 'Li', spriteId: '/sprites/trainers/special/li.avif', payoutModifier: 32, gender: 'm', kind: 'special', special: true },
   { id: 'lyra', name: 'Lyra', spriteId: '/sprites/trainers/special/lyra.avif', overworldSpriteId: 'trainer-lyra', payoutModifier: 65, gender: 'f', kind: 'special', special: true },
   { id: 'oak', name: 'Professor Oak', spriteId: '/sprites/trainers/special/oak.avif', overworldSpriteId: 'trainer-oak', payoutModifier: 65, gender: 'm', kind: 'special', special: true },

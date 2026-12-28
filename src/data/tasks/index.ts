@@ -44,6 +44,7 @@ import { sproutTowerStoryTasks } from './entries/sprout-tower'
 import { darkCaveTasks } from './entries/dark-cave'
 import { unionCaveTasks } from './entries/union-cave'
 import { azaleaTownTasks } from './entries/azalea-town'
+import { slowpokeWellTasks } from './entries/slowpoke-well'
 
 export * from '../types'
 export * from '../tasks/types'
@@ -92,6 +93,7 @@ export const tasks: Task[] = [
   ...darkCaveTasks,
   ...unionCaveTasks,
   ...azaleaTownTasks,
+  ...slowpokeWellTasks,
   ...rumbleTestTasks,
 ]
 

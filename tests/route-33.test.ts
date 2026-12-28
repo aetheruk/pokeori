@@ -4,10 +4,12 @@ import type { ExploreItem } from '@/components/game/features/explore/types'
 import { getBattleById } from '@/data/battles'
 import { fieldObservationGames } from '@/data/games/field-observation'
 import { getLocationById } from '@/data/locations'
-import { AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_RED_HAIRED_BOY_BATTLE_ID, EXPLORE_AZALEA_TOWN_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
+import { AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID, AZALEA_RED_HAIRED_BOY_BATTLE_ID, EXPLORE_AZALEA_TOWN_TASK_ID, ROUTE_33_ANTHONY_BATTLE_ID, ROUTE_33_ANTHONY_TASK_ID, route33Activity, route33AnthonyDrop } from '@/data/route-33'
 import { journalEntries } from '@/data/journal/journey-journal'
 import { subCategories } from '@/data/sub-region-map'
-import { getTrainerSpriteUrl } from '@/data/trainers'
+import { getTrainerSpriteUrl, getVsSeekerTrainerClasses } from '@/data/trainers'
+import { getOverworldSpriteIdForProfileIcon, getOverworldSpriteSheet, getTrainerOverworldSpriteId } from '@/data/games/overworld-sprites'
+import { existsSync } from 'node:fs'
 import { getTaskById } from '@/data/tasks'
 import { UNION_CAVE_EXIT_TASK_ID, UNION_CAVE_TINY_FLICKER_TASK_ID } from '@/data/union-cave'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
@@ -142,5 +144,61 @@ describe('Azalea Town rival storyline', () => {
       expect(Math.max(...Object.values(enemy.evs ?? {}))).toBeLessThanOrEqual(160)
       expect(Object.values(enemy.ivs ?? {}).every(value => value >= 20 && value <= 31)).toBe(true)
     }
+  })
+})
+
+describe('Kurt and Slowpoke Well', () => {
+  const onlooker = getTaskById(AZALEA_IMPRESSED_ONLOOKER_TASK_ID)!
+  const map = subCategories['Slowpoke Well']
+  const icon = { type: 'trainer', id: 'kurt' } as const
+
+  test('Kurt approaches only after Silver’s follow-up, and completing the conversation opens the map', () => {
+    expect(onlooker).toMatchObject({
+      ...area, name: 'An Impressed Onlooker', icon,
+      repeatable: false, secret: false, completionTrigger: 'manual', chat: true,
+      completeButtonText: 'Hello?', rewards: [], criteria: [],
+    })
+    expect(onlooker.requirements).toEqual([{ type: 'task_completed', targetId: AZALEA_SILVER_TASK_ID }])
+    const arrived = [stamp(EXPLORE_AZALEA_TOWN_TASK_ID), stamp(AZALEA_EAVESDROPPING_TASK_ID)]
+    const won = { completedTasks: arrived, battleResults: [{ battleId: AZALEA_RED_HAIRED_BOY_BATTLE_ID, wins: 1, losses: 0 }] }
+    expect(check(onlooker.requirements, won)).toBe(false)
+    const spoke = { ...won, completedTasks: [...arrived, stamp(AZALEA_SILVER_TASK_ID)] }
+    expect(check(onlooker.requirements, spoke)).toBe(true)
+    expect(map.region).toBe('Johto')
+    expect(map.unlockRequirements).toEqual([{ type: 'task_completed', targetId: onlooker.id }])
+    expect(check(map.unlockRequirements!, won)).toBe(false)
+    expect(check(map.unlockRequirements!, spoke)).toBe(false)
+    expect(check(map.unlockRequirements!, { ...spoke, completedTasks: [...spoke.completedTasks, stamp(onlooker.id)] })).toBe(true)
+    expect(journalEntries.findIndex(entry => entry.taskId === onlooker.id)).toBeGreaterThan(journalEntries.findIndex(entry => entry.taskId === AZALEA_SILVER_TASK_ID))
+  })
+
+  test('all eight dialogue steps use Kurt’s portrait and the final button completes the task without giving the promised reward early', () => {
+    expect(onlooker.enterModal).toHaveLength(8)
+    expect(onlooker.enterModal?.map(node => node.buttons[0].text)).toEqual([
+      'Thanks!', 'Sure.', 'How can I help?', 'I sure have.', 'Isn’t that good?', 'Huh.', 'Actually, I just make my own.', 'Sweet!',
+    ])
+    for (const node of onlooker.enterModal ?? []) {
+      expect(node.title).toBe('Kurt')
+      expect(node.icon).toEqual(icon)
+      expect(node.buttons[0]).toMatchObject(node.id === 8 ? { type: 'success' } : { type: 'navigate', id: node.id + 1 })
+    }
+    expect(onlooker.enterModal?.[2].message).toContain('Keen as Mustard')
+    expect(onlooker.exitModal).toMatchObject({ title: 'An Impressed Onlooker', message: expect.stringContaining('wet, slimy well') })
+    expect(onlooker.rewards).toEqual([])
+  })
+
+  test('Kurt has his own portrait, four-direction walking art, and is excluded from VS Seeker', () => {
+    const portrait = getTrainerSpriteUrl('kurt')
+    expect(portrait).toBe('/sprites/trainers/special/kurt.avif')
+    expect(existsSync('public' + portrait)).toBe(true)
+    expect(getTrainerOverworldSpriteId('kurt')).toBe('trainer-kurt')
+    expect(getOverworldSpriteIdForProfileIcon('trainer-kurt')).toBe('trainer-kurt')
+    const sheet = getOverworldSpriteSheet('trainer-kurt')!
+    expect(sheet).toMatchObject({
+      src: '/games/trainers/source/johto/kurt.png', frameWidth: 64, frameHeight: 64,
+      rows: 4, columns: 4, directionRows: { down: 0, left: 1, right: 2, up: 3 },
+    })
+    expect(existsSync('public' + sheet.src)).toBe(true)
+    expect(getVsSeekerTrainerClasses().some(trainer => trainer.id === 'kurt')).toBe(false)
   })
 })

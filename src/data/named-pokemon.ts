@@ -14,6 +14,8 @@ export interface NamedPokemonEncounter {
 }
 
 export interface NamedPokemonDefinition extends NamedPokemonEncounter {
+  /** Individual move access independent of TM ownership, species and evolution. */
+  innateMoveIds?: readonly string[]
   speciesId: number
   formId?: string
   /** Match an Explore route key, or an exact catch/battle ID. Omit for any route. */
@@ -25,6 +27,7 @@ export interface NamedPokemonDefinition extends NamedPokemonEncounter {
 
 export const OLIGARCH_RON_ID = 'oligarch-ron'
 export const RAPID_JIM_ID = 'rapid-jim'
+export const COCO_ID = 'coco'
 export const namedPokemon: readonly NamedPokemonDefinition[] = [
   {
     id: RAPID_JIM_ID,
@@ -35,6 +38,7 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     chance: 16,
     requirements: [{ type: 'task_completed', targetId: JOHTO_IT_HATCHED_TASK_ID }],
     nature: 'hasty',
+    innateMoveIds: ['extreme-speed'],
     ivs: { speed: 31 },
     // 252 is the training cap; 255 would yield the same stat (EVs / 4, rounded down).
     evs: { speed: POKEMON_EV_CAPS.perStat },
@@ -59,4 +63,24 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     ivs: { hp: 31, defense: 31 },
     evs: { hp: POKEMON_EV_CAPS.perStat, defense: POKEMON_EV_CAPS.perStat },
   },
+  {
+    id: COCO_ID,
+    name: 'Coco',
+    speciesId: 79,
+    formId: '79',
+    locationId: ['slowpoke-well-b1f', 'slowpoke-well-b2f'],
+    chance: 256,
+    requirements: [],
+    nature: 'rash',
+    innateMoveIds: ['fire-blast'],
+    ivs: { hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 },
+    evs: { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 },
+  },
 ]
+
+/** Use the immutable capture identity, not a player-editable nickname or current form. */
+export function getNamedPokemonInnateMoveIds(namedPokemonId?: string | null): readonly string[] {
+  return namedPokemonId
+    ? namedPokemon.find((entry) => entry.id === namedPokemonId)?.innateMoveIds ?? []
+    : []
+}

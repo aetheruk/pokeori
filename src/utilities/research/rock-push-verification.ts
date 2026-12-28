@@ -74,6 +74,7 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
     : undefined
   if (requiredActivitySuccesses && requiredActivitySuccesses > getRockPushObjectProofTargets(settings).length) return fail
   const configurations = getRockPushProofScreens(settings)
+  if (settings.pushablePokemonFormId && (configurations.some(room => room.holes?.length) || !configurations.some(room => room.winTiles?.length))) return fail
   const screens = new Map<string, Screen>()
   let totalHoles = 0
   for (const config of configurations) {

@@ -1,11 +1,12 @@
 import {
-  EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID,
+  EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID,
   azaleaStory, azaleaSilverWin, route33Activity, route33AnthonyWin, ROUTE_33_ANTHONY_TASK_ID,
 } from '../../route-33'
 import type { Task } from '../types'
 
 const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
+const kurtIcon = { type: 'trainer', id: 'kurt' } as const
 const { background } = azaleaStory
 const storyTask = {
   ...azaleaStory, repeatable: false, secret: false, completionTrigger: 'manual' as const,
@@ -135,6 +136,62 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'Silver', background, icon: silverIcon, closeButtonText: 'Continue',
       message: 'I almost feel bad for him. Almost, but not quite.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_IMPRESSED_ONLOOKER_TASK_ID,
+    name: 'An Impressed Onlooker',
+    description: 'There’s an old man in traditional clothes coming over, I wonder what he wants.',
+    icon: kurtIcon,
+    completeButtonText: 'Hello?',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SILVER_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Wow! It’s been a long time since I’ve seen a battle as impressive as that!',
+        buttons: [{ text: 'Thanks!', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background, title: 'Kurt', icon: kurtIcon,
+        message: 'You look like you can really handle yourself and your Pokémon, I wonder, do you feel like looking into something for me?',
+        buttons: [{ text: 'Sure.', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Oh, I haven’t told you what it is yet, you’re certainly keen. Keen as Mustard, as a friend always says.',
+        buttons: [{ text: 'How can I help?', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Well, you may have noticed the large amount of Slowpoke around town?',
+        buttons: [{ text: 'I sure have.', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Well, there’s something a tad off with them at the moment. They seem, erm, what’s the word… sprightly.',
+        buttons: [{ text: 'Isn’t that good?', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6, background, title: 'Kurt', icon: kurtIcon,
+        message: 'No, not at all! Slowpoke don’t tend to move much at all, but lately they’re all over the place. I even saw one get up to a slow crawl the other day.',
+        buttons: [{ text: 'Huh.', type: 'navigate', id: 7 }],
+      },
+      {
+        id: 7, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Anyway, could you check out Slowpoke Well for me? I’d go myself, but I’m not much of a trainer, craftsman by trade. If you’d be so kind as to look into it for me, I’ll make it worth your while with a special Poké Ball. I know how hard they are to get hold of these days.',
+        buttons: [{ text: 'Actually, I just make my own.', type: 'navigate', id: 8 }],
+      },
+      {
+        id: 8, background, title: 'Kurt', icon: kurtIcon,
+        message: 'Ahh, a fellow Artisan, even better! That changes things. No Poké Ball for you, I’ve got something much better in mind!',
+        buttons: [{ text: 'Sweet!', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'An Impressed Onlooker', background, icon: kurtIcon, closeButtonText: 'Continue',
+      message: 'Guess I’ll go down into the wet, slimy well to find out why the Slowpoke are moving slightly faster than usual. I wonder what he’s going to give me. Something better than a Poké Ball? That could be pretty much just about everything.',
     },
   },
 ]

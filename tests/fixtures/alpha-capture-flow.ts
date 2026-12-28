@@ -20,6 +20,7 @@ const store = new Map<string, any>()
 const receipts = new Map<string, any>()
 const idempotentResults = new Map<string, any>()
 let ownedPokemon: any
+let checkingInnateLoadout = false
 let creates = 0
 let abilityRolls = 0
 const grantedRewards: any[][] = []
@@ -35,7 +36,17 @@ const payload = {
       : []
     return { docs, totalDocs: docs.length }
   },
-  findByID: async () => user,
+  findByID: async ({ collection, id }: any = {}) =>
+    checkingInnateLoadout && collection === 'pokemon' && id === 'caught-alpha'
+      ? { ...ownedPokemon, id }
+      : user,
+  update: async ({ collection, id, data }: any) => {
+    assert.equal(checkingInnateLoadout, true)
+    assert.equal(collection, 'pokemon')
+    assert.equal(id, 'caught-alpha')
+    ownedPokemon = { ...ownedPokemon, ...data }
+    return { ...ownedPokemon, id }
+  },
   create: async ({ collection, data }: any) => {
     assert.equal(collection, 'pokemon')
     creates++
@@ -113,7 +124,10 @@ mock.module('@/utilities/user-state', () => ({
     inventory = value
   },
   // Research level 4 would normally reroll IVs. It must not change an Alpha.
-  getUserPokedexMap: async () => ({ '19': { '19': { researchLevel: 4 } } }),
+  getUserPokedexMap: async () => ({
+    '19': { '19': { researchLevel: 4 } },
+    ...(checkingInnateLoadout ? { '69': { '69': { researchLevel: 1 } }, '71': { '71': { researchLevel: 1 } } } : {}),
+  }),
   getUserSketchedMoveIds: async () => [],
   setUserPokedexMap: async () => {},
   incrementUserActivityResult: async (_payload: any, _id: string, domain: string, activityId: string, result: any, options: any) => {
@@ -1102,6 +1116,69 @@ try {
   assert.equal((await attemptCapture('master-ball', undefined, 'named-after-battle')).caught, true)
   assert.equal(ownedPokemon.ivs.attack, 17)
   assert.equal(ownedPokemon.nameLocked && ownedPokemon.releaseLocked, true)
+  // Exercise the actual saved loadout action with the captured ID, no TM,
+  // and a normal Bellsprout (even one renamed Rapid Jim) as a negative control.
+  checkingInnateLoadout = true
+  const originalSkills = user.skills
+  const capturedJim = structuredClone(ownedPokemon)
+  const { setAssignedMoves } = await import('@/app/(frontend)/game/pokemon/actions/moves')
+  try {
+    user.skills = { researching: { level: 10 } }
+    inventory = {}
+    const assigned = await setAssignedMoves('caught-alpha', ['extreme-speed'])
+    assert.equal(assigned.success, true)
+    assert.deepEqual(ownedPokemon.assignedMoves, [{ moveId: 'extreme-speed' }])
+    assert.deepEqual(inventory, {})
+    // Existing named identity survives normal evolution; no item needs granting.
+    ownedPokemon = { ...ownedPokemon, speciesId: 71, formId: '71' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, true)
+    ownedPokemon = { ...capturedJim, namedPokemonId: undefined, name: 'Rapid Jim' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, false)
+    ownedPokemon = { ...capturedJim, user: 'another-trainer' }
+    assert.equal((await setAssignedMoves('caught-alpha', ['extreme-speed'])).success, false)
+  } finally {
+    user.skills = originalSkills
+    ownedPokemon = capturedJim
+    checkingInnateLoadout = false
+  }
+
+  // Force a normal Slowpoke encounter and test Coco's complete capture path.
+  // The independent chance and normal/Alpha exclusion are checked by named-pokemon.test.
+  Object.assign(location, {
+    id: 'slowpoke-well-b1f-catch', category: 'Johto', subCategory: 'Slowpoke Well',
+    levelRange: { min: 32, max: 32 }, allowAlpha: false,
+    encounters: [{ speciesId: 79, formId: '79', chance: 100, rarity: 'normal' }],
+  })
+  Math.random = () => 0.001
+  await startEncounter(location.id)
+  assert.equal(store.get('encounter:owner').namedPokemon?.name, 'Coco')
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-coco-catch')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'coco')
+  assert.equal(ownedPokemon.nature, 'rash')
+  assert.deepEqual(ownedPokemon.ivs, { hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 })
+  assert.deepEqual(ownedPokemon.evs, { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 })
+  const { getAvailableMoveOptions } = await import('@/utilities/pokemon/pokemon-moves')
+  assert.ok(getAvailableMoveOptions({
+    pokemonFormId: ownedPokemon.formId, pokemonTypes: ['water', 'psychic'],
+    namedPokemonId: ownedPokemon.namedPokemonId, inventory: {},
+  }).some((move) => move.id === 'fire-blast' && move.innate))
+
+  // A battle-capture must preserve Coco's identity, IVs and untrained EVs.
+  const coco = makeBattlePokemon({ ...ownedPokemon, currentHp: 0 })
+  const wellBattle = battles.find(({ id }) => id === 'slowpoke-well-b1f-battle')!
+  const cocoWin = makePveBattleState({
+    battleId: wellBattle.id, status: 'won', isWildBattle: true,
+    battleCapturePokemon: { ...ownedPokemon }, enemyTeam: [coco],
+  })
+  const cocoFollowUp = buildBattleCaptureEncounter(cocoWin, wellBattle, user.id, Date.now())!
+  store.set('encounter:owner', cocoFollowUp)
+  inventory = { 'master-ball': 1 }
+  assert.equal((await attemptCapture('master-ball', undefined, 'named-coco-after-battle')).caught, true)
+  assert.equal(ownedPokemon.namedPokemonId, 'coco')
+  assert.deepEqual(ownedPokemon.evs, { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 })
+  Math.random = () => 0.01
+  delete (location as any).allowAlpha
 
   Object.assign(location, {
     id: 'exp-rock-tunnel-1f-ne', category: 'Kanto', subCategory: 'Rock Tunnel',

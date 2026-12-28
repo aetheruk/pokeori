@@ -415,6 +415,7 @@ export function GridAdventurePartyManager({ box }: { box?: BoxTeamManagerOptions
         ? getAvailableMoveOptions({
             pokemonTypes: pokemonForm?.types || [],
             pokemonFormId: selectedPokemon.formId,
+            namedPokemonId: selectedPokemon.namedPokemonId,
             pokemonLevel: selectedPokemon.level,
             inventory: inventoryMap,
             sketchedMoveIds: gameData?.sketchedMoves,
@@ -429,9 +430,12 @@ export function GridAdventurePartyManager({ box }: { box?: BoxTeamManagerOptions
   )
   const moveLoadoutEntries = useMemo<MoveLoadoutEntry[]>(
     () =>
-      assignableMoves.flatMap((move) => {
+      assignableMoves.flatMap<MoveLoadoutEntry>((move) => {
         const fullMove = getMove(move.id)
         if (!fullMove) return []
+        if (move.innate) {
+          return [{ move: fullMove, source: 'innate' as const, sourceLabel: 'Innate Move' }]
+        }
         const moveItem = items.find(
           (item) => item.moveId === move.id && (inventoryMap[item.id] || 0) > 0,
         )
@@ -1207,7 +1211,9 @@ export function GridAdventurePartyManager({ box }: { box?: BoxTeamManagerOptions
               {moveDetail ? (
                 <MoveFieldNote
                   presentation={getMovePresentation(moveDetail, {
-                    source: { kind: 'other', label: 'Assignable move' },
+                    source: assignableMoves.some((move) => move.id === moveDetail.id && move.innate)
+                      ? { kind: 'innate', label: 'Innate Move' }
+                      : { kind: 'other', label: 'Assignable move' },
                   })}
                 />
               ) : null}

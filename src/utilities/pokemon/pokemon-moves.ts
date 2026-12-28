@@ -1,5 +1,6 @@
 import { getItemByMoveId, itemsByMoveId } from '@/data/items'
 import { getAllMoves, getMove } from '@/data/moves'
+import { getNamedPokemonInnateMoveIds } from '@/data/named-pokemon'
 import type { MoveConfig, MoveContinuousConfig, MoveStance } from '@/data/moves/types'
 import type { BattleAiProfileId } from '@/data/types'
 import { selectBattleMoveLoadoutFromCandidates } from '@/utilities/battle/enemy-ai'
@@ -22,6 +23,7 @@ export interface PokemonMoveOption {
   charged?: number
   recharge?: number
   continuous?: MoveContinuousConfig
+  innate?: true
 }
 
 export type AssignedMoveInput =
@@ -67,6 +69,7 @@ export function canPokemonUseMove(params: {
   move: MoveConfig
   pokemonTypes: string[]
   pokemonFormId?: string | null
+  namedPokemonId?: string | null
   pokemonLevel?: number | null
   inventory?: Record<string, number>
   sketchedMoveIds?: string[]
@@ -81,6 +84,8 @@ export function canPokemonUseMove(params: {
     enforceLevel = false,
   } = params
   if (move.aiOnly || move.manualOnly) return false
+  // Innate access belongs to the named individual, even after evolution.
+  if (getNamedPokemonInnateMoveIds(params.namedPokemonId).includes(move.id)) return true
 
   const tmItem = getItemByMoveId(move.id)
   const isSketchedMove =
@@ -112,6 +117,7 @@ export function canPokemonUseMove(params: {
 export function getAvailableMoveOptions(params: {
   pokemonTypes: string[]
   pokemonFormId?: string | null
+  namedPokemonId?: string | null
   pokemonLevel?: number | null
   inventory?: Record<string, number>
   sketchedMoveIds?: string[]
@@ -132,19 +138,21 @@ export function getAvailableMoveOptions(params: {
         move,
         pokemonTypes,
         pokemonFormId,
+        namedPokemonId: params.namedPokemonId,
         pokemonLevel,
         inventory,
         sketchedMoveIds,
         enforceLevel,
       }),
     )
-    .map((move) => toPokemonMoveOption(move))
+    .map((move) => toPokemonMoveOption(move, params.namedPokemonId))
 }
 
 export function getAssignedMoveOptions(params: {
   assignedMoves: AssignedMoveInput
   pokemonTypes: string[]
   pokemonFormId?: string | null
+  namedPokemonId?: string | null
   pokemonLevel?: number | null
   inventory?: Record<string, number>
   sketchedMoveIds?: string[]
@@ -166,6 +174,7 @@ export function getAssignedMoveOptions(params: {
         move,
         pokemonTypes: params.pokemonTypes,
         pokemonFormId: params.pokemonFormId,
+        namedPokemonId: params.namedPokemonId,
         pokemonLevel: params.pokemonLevel,
         inventory: params.inventory,
         sketchedMoveIds: params.sketchedMoveIds,
@@ -174,7 +183,7 @@ export function getAssignedMoveOptions(params: {
     ) {
       return []
     }
-    return [toPokemonMoveOption(move)]
+    return [toPokemonMoveOption(move, params.namedPokemonId)]
   })
 }
 
@@ -182,6 +191,7 @@ export function getBattleMoveOptions(params: {
   assignedMoves: AssignedMoveInput
   pokemonTypes: string[]
   pokemonFormId?: string | null
+  namedPokemonId?: string | null
   pokemonLevel?: number | null
   inventory?: Record<string, number>
   sketchedMoveIds?: string[]
@@ -191,10 +201,12 @@ export function getBattleMoveOptions(params: {
   profile?: BattleAiProfileId
 }): PokemonMoveOption[] {
   const maxAssignedMoves = params.maxAssignedMoves ?? MAX_ASSIGNED_MOVES
+  const namedPokemonId = params.namedPokemonId ?? params.pokemon?.namedPokemonId
   const assignedOptions = getAssignedMoveOptions({
     assignedMoves: params.assignedMoves,
     pokemonTypes: params.pokemonTypes,
     pokemonFormId: params.pokemonFormId,
+    namedPokemonId,
     pokemonLevel: params.pokemonLevel,
     inventory: params.inventory,
     sketchedMoveIds: params.sketchedMoveIds,
@@ -210,6 +222,7 @@ export function getBattleMoveOptions(params: {
   const fallbackCandidateIds = getAvailableMoveOptions({
     pokemonTypes: params.pokemonTypes,
     pokemonFormId: params.pokemonFormId,
+    namedPokemonId,
     pokemonLevel: params.pokemonLevel,
     inventory: params.inventory,
     sketchedMoveIds: params.sketchedMoveIds,
@@ -220,18 +233,22 @@ export function getBattleMoveOptions(params: {
     .map((move) => move.id)
     .filter((moveId) => !assignedIds.has(moveId))
 
+  // An innate move is a natural default in an unassigned slot, not an extra slot.
+  const innateIds = getNamedPokemonInnateMoveIds(namedPokemonId)
+    .filter((id) => fallbackCandidateIds.includes(id))
+    .slice(0, maxAssignedMoves - assignedOptions.length)
   const fallbackIds = selectBattleMoveLoadoutFromCandidates({
     self: params.pokemon,
-    moveIds: fallbackCandidateIds,
+    moveIds: fallbackCandidateIds.filter((id) => !innateIds.includes(id)),
     profile: params.profile,
-    maxMoves: maxAssignedMoves - assignedOptions.length,
+    maxMoves: maxAssignedMoves - assignedOptions.length - innateIds.length,
   })
 
   return [
     ...assignedOptions,
-    ...fallbackIds.flatMap((moveId) => {
+    ...[...innateIds, ...fallbackIds].flatMap((moveId) => {
       const move = getMove(moveId)
-      return move ? [toPokemonMoveOption(move)] : []
+      return move ? [toPokemonMoveOption(move, namedPokemonId)] : []
     }),
   ]
 }
@@ -240,6 +257,7 @@ export function validateAssignedMoveIds(params: {
   moveIds: string[]
   pokemonTypes: string[]
   pokemonFormId?: string | null
+  namedPokemonId?: string | null
   pokemonLevel?: number | null
   inventory?: Record<string, number>
   sketchedMoveIds?: string[]
@@ -256,6 +274,7 @@ export function validateAssignedMoveIds(params: {
     getAvailableMoveOptions({
       pokemonTypes: params.pokemonTypes,
       pokemonFormId: params.pokemonFormId,
+      namedPokemonId: params.namedPokemonId,
       pokemonLevel: params.pokemonLevel,
       inventory: params.inventory,
       sketchedMoveIds: params.sketchedMoveIds,
@@ -274,9 +293,10 @@ export function validateAssignedMoveIds(params: {
   return { success: true, moveIds }
 }
 
-function toPokemonMoveOption(move: MoveConfig): PokemonMoveOption {
+function toPokemonMoveOption(move: MoveConfig, namedPokemonId?: string | null): PokemonMoveOption {
   return {
     id: move.id,
+    ...(getNamedPokemonInnateMoveIds(namedPokemonId).includes(move.id) ? { innate: true as const } : {}),
     name: move.name,
     description: move.description,
     forcedType: move.forcedType,

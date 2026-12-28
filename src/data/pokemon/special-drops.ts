@@ -18,6 +18,9 @@ export interface SpecialPokemonDrop {
 export const SPECIAL_POKEMON_DROPS: Record<string, SpecialPokemonDrop[]> = {
   '52': [{ itemId: 'shiny-konban', dropChance: 20 }],
   '25': [{ itemId: 'light-ball', dropChance: 1 }],
+  // Drop chances are percentages; 100 / 1024 is exactly one in 1024.
+  '79': [{ itemId: 'slowpoke-tail', dropChance: 100 / 1024 }],
+  '10164': [{ itemId: 'slowpoke-tail', dropChance: 100 / 1024 }],
   '83': [{ itemId: 'leek', dropChance: 1 }],
   '10166': [{ itemId: 'leek', dropChance: 1 }],
   '104': [{ itemId: 'thick-club', dropChance: 1 }],
