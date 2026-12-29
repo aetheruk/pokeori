@@ -1,3 +1,4 @@
+import { attackAnimationCues } from '../animation-compat/cues'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import type { BattleState, BattleLogEntry } from '../types'
 import {
@@ -218,6 +219,7 @@ export function useBattleManager(initialState: BattleState) {
   )
 
   const [anim, setAnim] = useState<AnimationState>(INITIAL_ANIMATION_STATE)
+  const moveAnimationIdRef = useRef(0)
   const [isProcessing, setIsProcessing] = useState(false)
 
   // UI Flow States
@@ -854,7 +856,13 @@ export function useBattleManager(initialState: BattleState) {
 
                   if (presentationEvent.type === 'message') {
                     revealMessage(presentationEvent.message)
-                    await delay(220)
+                    if (presentationEvent.animationCue) {
+                      const moveAnimation = { id: ++moveAnimationIdRef.current, cues: [presentationEvent.animationCue] }
+                      setAnim(prev => ({ ...prev, moveAnimation }))
+                      await delay(700)
+                      if (shouldStop()) break
+                      setAnim(prev => ({ ...prev, moveAnimation: undefined }))
+                    } else await delay(220)
                     continue
                   }
 
@@ -935,8 +943,10 @@ export function useBattleManager(initialState: BattleState) {
                             ? 'stance_win'
                             : 'stance_loss',
                       )
+                      const moveAnimation = {id: ++moveAnimationIdRef.current, cues: attackAnimationCues(simultaneousAttacks)}
                       setAnim((prev) => ({
                         ...prev,
+                        moveAnimation,
                         playerAttacking: playerMoves,
                         enemyAttacking: enemyMoves,
                         playerStanceWinner: simultaneousAttacks.some((attack) => attack.actorSide === 'player' && attack.stanceWinner),
@@ -1018,6 +1028,7 @@ export function useBattleManager(initialState: BattleState) {
                       if (shouldStop()) break
                       setAnim((prev) => ({
                         ...prev,
+                        moveAnimation: undefined,
                         playerHit: false,
                         enemyHit: false,
                         playerDamageSplat: null,
@@ -1067,7 +1078,8 @@ export function useBattleManager(initialState: BattleState) {
                         ? 'stance_win'
                         : 'stance_loss',
                     )
-                    setAnim((prev) => ({ ...prev, [actorKey]: presentationEvent.animateActor !== false, [presentationEvent.actorSide === 'player' ? 'playerStanceWinner' : 'enemyStanceWinner']: !!presentationEvent.stanceWinner }))
+                    const moveAnimation = {id: ++moveAnimationIdRef.current, cues: attackAnimationCues([presentationEvent])}
+                    setAnim((prev) => ({ ...prev, moveAnimation, [actorKey]: presentationEvent.animateActor !== false, [presentationEvent.actorSide === 'player' ? 'playerStanceWinner' : 'enemyStanceWinner']: !!presentationEvent.stanceWinner }))
                     if (presentationEvent.animateActor !== false) {
                       setDoubles([{ side: presentationEvent.actorSide, index: presentationEvent.actorIndex, patch: { attacking: true, stanceWinner: presentationEvent.stanceWinner } }])
                     }
@@ -1105,6 +1117,7 @@ export function useBattleManager(initialState: BattleState) {
                     if (shouldStop()) break
                     setAnim((prev) => ({
                       ...prev,
+                      moveAnimation: undefined,
                       [hitKey]: false,
                       [splatKey]: null,
                       [impactKey]: null,

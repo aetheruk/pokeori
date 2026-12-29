@@ -1,3 +1,4 @@
+import { BattleMoveAnimationOverlay } from './battle-move-animation-overlay'
 import type { BattleState } from '@/utilities/battle/types'
 import type { AnimationState } from '@/utilities/battle/engine/types'
 import type { DoublesTarget } from '@/utilities/battle/doubles-state'
@@ -59,6 +60,7 @@ export function BattleScene({
 
   return (
     <div className="relative flex min-h-0 flex-[36] flex-col items-center justify-center bg-game-night-surface p-4">
+      <BattleMoveAnimationOverlay state={battleState} animation={anim.moveAnimation} />
       <BattleHeader
         battleState={battleState}
         activePlayerMon={activePlayerMon}
