@@ -1,6 +1,7 @@
 import { Item } from '../types'
 import { DEED_POLL_ITEM_ID, FUJI_GLASSES_ITEM_ID } from '../special-item-ids'
 import { STAMP_CARD_ITEM_ID } from '@/data/stamp-rally'
+import { GS_BALL_ITEM_ID } from '@/data/kurt-workshop'
 import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { getDenseRarityCrystalId } from '@/utilities/pokemon/dense-rarity-crystals'
 import { POKEMON_RARITY_EFFECTS } from '@/utilities/pokemon/rarity-effects'
@@ -857,6 +858,14 @@ export const keyItems: Item[] = [
     category: 'key',
     spriteId: 'materials/nut-white',
     spriteFilter: 'grayscale(1) contrast(1.12) brightness(1.08)',
+    unique: true,
+  },
+  {
+    id: GS_BALL_ITEM_ID,
+    name: 'GS Ball',
+    description: 'A ball capable of capturing a mythical Pokémon according to its craftsman.',
+    category: 'key',
+    spriteId: 'key/gs-ball',
     unique: true,
   },
   // Scales

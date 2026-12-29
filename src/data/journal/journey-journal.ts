@@ -18,6 +18,7 @@ import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-
 import { roadToVioletCityTaskId } from '../route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
 import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '../route-33'
+import { KURT_WORKSHOP_TASK_ID, KURT_MYTHICAL_BALL_TASK_ID } from '../kurt-workshop'
 import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID } from '../slowpoke-well'
 import { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../tasks/entries/union-cave'
 import { UNION_CAVE_EXIT_TASK_ID } from '../union-cave'
@@ -505,5 +506,13 @@ export const journalEntries = [
   {
     taskId: AZALEA_SLOW_SUCCESS_TASK_ID,
     message: 'I rounded up 30 Slowpoke and got them away from the Shellder and Cloyster. Kurt invited me to his workshop to thank me, and those trainers from the well are looking for me too.',
+  },
+  {
+    taskId: KURT_WORKSHOP_TASK_ID,
+    message: 'Kurt taught me the old masters’ approach to crafting Poké Balls. He’ll exchange Apricorns for lessons, and promised to make something extraordinary if I ever find the legendary golden and silver Apricorns.',
+  },
+  {
+    taskId: KURT_MYTHICAL_BALL_TASK_ID,
+    message: 'The golden and silver Apricorns really exist! Kurt turned them into the GS Ball, a mysterious ball he says can capture a Pokémon of myth. I wonder where I’ll need it.',
   },
 ] as const
