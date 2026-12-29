@@ -1,5 +1,7 @@
 import { mock } from 'bun:test'
 import { strict as assert } from 'node:assert'
+import { AZALEA_FOREST_FIRES_TASK_ID, AZALEA_CHARCOAL_EXCHANGE_TASK_ID, azaleaTownTasks } from '@/data/tasks/entries/azalea-town'
+import { AZALEA_SLOW_SUCCESS_TASK_ID } from '@/data/slowpoke-well'
 import { newBarkTownTasks } from '@/data/tasks/entries/new-bark-town'
 import { JOHTO_PROFESSORS_IMPULSE_TASK_ID, JOHTO_RETURNING_WITH_CRYSTAL_TASK_ID, JOHTO_IT_HATCHED_TASK_ID } from '@/data/johto-crystal-investigation'
 
@@ -27,9 +29,17 @@ mock.module('payload', () => ({ getPayload: async () => payload }))
 mock.module('@/payload.config', () => ({ default: {} }))
 mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@/utilities/auth/server-auth', () => ({ checkUserAuth: async () => ({ user }) }))
-mock.module('@/data/tasks', () => ({ tasks: [passwordTask, ...newBarkTownTasks] }))
+mock.module('@/data/tasks', () => ({ tasks: [passwordTask, ...newBarkTownTasks, ...azaleaTownTasks] }))
 mock.module('@/utilities/rewards/reward-logic', () => ({
-  grantRewards: async () => { grants++; return { summary: {} } },
+  grantRewards: async (_user: any, rewards: any[]) => {
+    grants++;
+    for (const reward of rewards ?? []) {
+      if (reward.type === 'item' && reward.targetId === 'unstable-charcoal') {
+        inventory[reward.targetId] = (inventory[reward.targetId] || 0) + reward.quantity
+      }
+    }
+    return { summary: {} }
+  },
 }))
 mock.module('@/utilities/rewards/conditional-rewards', () => ({ filterEligibleRewards: (rewards: any) => rewards }))
 mock.module('@/utilities/game-data', () => ({ getGameUserData: async () => ({
@@ -103,3 +113,23 @@ inventory['shadow-crystal'] = 1
 assert.equal((await completeTask(JOHTO_PROFESSORS_IMPULSE_TASK_ID, [], 'replay-hatch')).success, false)
 assert.equal(inventory['shadow-crystal'], 1)
 assert.equal(completedTasks[JOHTO_PROFESSORS_IMPULSE_TASK_ID]?.count, 1)
+
+
+// The charcoal exchange uses the same server-side task settlement on every purchase.
+inventory = { 'wood-scraps-t1': 60, 'wood-scraps-t2': 30, 'unstable-charcoal': 0 }
+assert.equal((await completeTask(AZALEA_FOREST_FIRES_TASK_ID, [], 'before-slow-success')).success, false)
+completedTasks[AZALEA_SLOW_SUCCESS_TASK_ID] = { count: 1 }
+assert.equal((await completeTask(AZALEA_CHARCOAL_EXCHANGE_TASK_ID, [], 'skip-intro')).success, false)
+assert.equal((await completeTask(AZALEA_FOREST_FIRES_TASK_ID, [], 'charcoal-intro')).success, true)
+assert.equal((await completeTask(AZALEA_FOREST_FIRES_TASK_ID, [], 'repeat-intro')).success, false)
+const charcoalGrants = grants
+assert.equal((await completeTask(AZALEA_CHARCOAL_EXCHANGE_TASK_ID, [], 'exchange-first')).success, true)
+assert.equal(inventory['wood-scraps-t1'], 30)
+assert.equal(inventory['wood-scraps-t2'], 30)
+assert.equal((await completeTask(AZALEA_CHARCOAL_EXCHANGE_TASK_ID, [], 'exchange-second')).success, true)
+assert.equal(inventory['wood-scraps-t1'], 0)
+assert.equal(inventory['wood-scraps-t2'], 30)
+assert.equal((await completeTask(AZALEA_CHARCOAL_EXCHANGE_TASK_ID, [], 'exchange-insufficient')).success, false)
+assert.equal(grants, charcoalGrants + 2)
+assert.equal(inventory['unstable-charcoal'], 2)
+assert.equal(completedTasks[AZALEA_CHARCOAL_EXCHANGE_TASK_ID]?.count, 2)
