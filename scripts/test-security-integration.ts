@@ -492,7 +492,9 @@ try {
 
     const {makePvpBattleState} = await import('../tests/helpers/battle-fixtures')
     const pvpId = `${prefix}-pvp`
-    const pvpState = makePvpBattleState({pvpBattleId: pvpId, battleId: pvpId, economyActionId: randomUUID()})
+    // Redis keys identify this match. Activity stats use the authored battle configuration.
+    const battleId = 'pvp_friendly_test'
+    const pvpState = makePvpBattleState({pvpBattleId: pvpId, battleId, economyActionId: randomUUID()})
     pvpState.playerTeam[0].user = owner.id
     pvpState.enemyTeam[0].user = stranger.id
     const pvpKey = `pvp:battle:${pvpId}`
@@ -510,8 +512,8 @@ try {
     assert.ok(surrendered.body.includes('"success":true'), surrendered.body)
     const terminalPvp = await redis.get<any>(pvpKey)
     assert.equal(terminalPvp.status, 'lost')
-    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[pvpId]?.losses, 1)
-    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[pvpId]?.wins, 1)
+    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[battleId]?.losses, 1)
+    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[battleId]?.wins, 1)
     // Crash after Mongo commit, then a rerolled decisive turn claims the opposite
     // winner: the shared outcome identity restores the original surrender.
     const {settlePvpOutcome} = await import('../src/app/(frontend)/game/battles/pvp/outcome')
@@ -520,8 +522,8 @@ try {
     await redis.set(pvpKey, pvpState, 120)
     assert.ok((await invoke('/game/battles/encounter', surrenderId, [], ownerToken)).body.includes('"success":true'))
     assert.deepEqual(await redis.get(pvpKey), terminalPvp)
-    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[pvpId]?.losses, 1)
-    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[pvpId]?.wins, 1)
+    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[battleId]?.losses, 1)
+    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[battleId]?.wins, 1)
     assertions += 9
     const manifest = JSON.parse(await readFile('.next-security/dev/server/server-reference-manifest.json', 'utf8'))
     const forbidden = new Set(['getActiveBattleState', 'handleWin', 'finalizeTurn', 'recordDailyActivityProgress', 'incrementDailyTaskProgress', 'recordExpeditionActivityResult', 'setSafariBallsRemaining', 'endSafariExpeditionWithoutBalls', 'getActiveExpeditionForUser', 'getGameActivityStateForUser', 'setGameActivityStateForUser', 'clearGameActivityStateForUser', 'applyEncounterPromptResult', 'drawRandomTcgCard', 'drawTcgBoosterPacks'])

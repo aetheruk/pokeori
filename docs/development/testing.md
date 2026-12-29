@@ -147,7 +147,7 @@ before each run. It starts/stops its own Next server on 3110 and prints the log 
 Playwright owns port 3101 and uses an explicitly enabled development-only UI fixture.
 Do not point either runner at production or reuse its test secrets.
 
-Security integration covers 133 assertions across actual REST, GraphQL and raw
+Security integration exercises REST, GraphQL and raw
 Server Actions, collection ownership/admin boundaries, invitation reuse and
 transaction rollback, bilateral friendship concurrency, authoritative arcade
 checkpoints, compressed receipt replay, capture/item crash recovery, and atomic
