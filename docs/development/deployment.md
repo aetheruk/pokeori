@@ -1,6 +1,6 @@
 # Coolify deployment
 
-The production target is the Hetzner `pokeori-server` (CX23, 2 vCPU, 4 GiB RAM). A merge to `main` runs the GitHub Actions release workflow: it builds a `linux/amd64` image on GitHub, pushes tagged images to private GHCR, then asks Coolify to pull and start the image. GitHub Actions does not run typecheck, lint, test, or dependency-audit jobs. Coolify does not compile the application. This keeps Next.js compilation off the memory-constrained host; the CX23 still needs enough headroom for Coolify, MongoDB, Dragonfly, and the running app.
+The production target is the Hetzner `pokeori-server` (CX23, 2 vCPU, 4 GiB RAM). A merge to `main` runs the GitHub Actions release workflow: it builds a `linux/amd64` image on GitHub, pushes tagged images to private GHCR, then asks Coolify to pull and start the image. PR workflows run typechecking, lint, gameplay tests, dependency audits and isolated integrations. After the deploy request, the release workflow waits for the expected package version at /api/app-version and an OK response at /api/health. A failed rollout check requires investigation in Coolify. It does not initiate a second deployment. Coolify does not compile the application. This keeps Next.js compilation off the memory-constrained host; the CX23 still needs enough headroom for Coolify, MongoDB, Dragonfly, and the running app.
 
 ## Hetzner migration status (2026-09-30)
 

@@ -11,7 +11,16 @@ account store, domain-scoped delta sync, and server-side Redis activity sessions
   core context (`accountId`, `initialCoreData`, `initialTakeover`, `samplePerformance`)
   on the server via `getGameRequestContext()` and `buildCoreGameDataForUser()`.
 - `GameShell` hydrates navigation chrome (wallet, avatar, takeover state) immediately
-  without waiting on full collection fetches.
+  without waiting on full collection fetches. The server provides the current
+  trainer's first frame to navigation and Explore. A changed profile loads the
+  full sprite resolver on demand.
+- Explore evaluates global unlocks, hide rules and overrides on the small
+  generated indexes. The visible area loads card previews through literal
+  dynamic imports. Dailies, live replacements and active runs remain global.
+  Research Requests can load unlocked habitats across areas. Run
+  **bun run generate:explore** after catalogue changes. The area parity tests
+  compare every rendered preview with the original projection and enforce gzip
+  budgets on the two indexes together (75,000 bytes) and each area (16 KiB).
 
 ## 2. Normalized Client Account Store (`useGameAccountStore`)
 
@@ -72,3 +81,14 @@ anti-cheat checks are server-authoritative:
 
 Always clear expired or cancelled Redis session keys (e.g., on timeout or Try Again)
 so subsequent attempts are never blocked as already active.
+
+## 6. TCG actions
+
+The research game entry point keeps the public async server actions. Modules
+under src/utilities/tcg/server are server-only. Keep card effects independent
+of persistence, delegate opponent turns to opponent-turn, and route changes to
+shared matches through pvp-mutations for locking, revision validation and
+settlement. Use runTurnAbility only for abilities that retain the turn without
+a pending extra attack in PvP. Effects that end the turn or require additional
+choices keep separate handlers. Run **bun test tests/tcg-server.test.ts** to
+exercise the shared path and check for circular dependencies.

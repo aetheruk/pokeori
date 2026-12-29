@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getGridPlayerAppearance } from '@/utilities/trainer-appearance'
 import { GameShell } from '@/components/game/game-shell'
 import { GameStartupScreen } from '@/components/game/game-startup'
 import {
@@ -25,6 +26,7 @@ async function GameContent({
   // Seed the shell takeover and core account state from the server so a player
   // lands directly with navigation wallet/avatar and dark blackout chrome ready.
   let initialTakeover = false
+  let navigationAvatar
   let samplePerformance = 0
   let accountId: string | undefined
   let initialCoreData: RequirementData | null = null
@@ -32,6 +34,11 @@ async function GameContent({
     const { payload, user, readStartedAt } = await getGameRequestContext()
     if (user) {
       accountId = user.id
+      navigationAvatar = {
+        gender: user.trainerGender ?? null,
+        icon: user.icon ?? null,
+        appearance: getGridPlayerAppearance(user.trainerGender, 'down', 0, user.icon),
+      }
       samplePerformance = user.kidMode ? 0 : sampleRate()
       initialTakeover = await getSaffronTakeoverForUser(payload, user)
       initialCoreData = buildCoreGameDataForUser(
@@ -48,6 +55,7 @@ async function GameContent({
   return (
     <GameShell
       user={null}
+      navigationAvatar={navigationAvatar}
       samplePerformance={samplePerformance}
       initialCoreData={initialCoreData}
       accountId={accountId}

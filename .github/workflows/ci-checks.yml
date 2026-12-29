@@ -5,6 +5,12 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'e2e/**'
+      - 'public/**'
+      - 'Dockerfile'
+      - 'next.config.mjs'
+      - 'bunfig.toml'
+      - 'playwright*.ts'
       - 'scripts/**'
       - 'package.json'
       - 'bun.lock'
@@ -28,15 +34,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
+      - name: Verify release version against PR base
+        run: |
+          git show HEAD^1:package.json > "$RUNNER_TEMP/base-package.json"
+          git show HEAD^2:package.json > "$RUNNER_TEMP/head-package.json"
+          bun scripts/ci/check-version.ts "$RUNNER_TEMP/base-package.json" "$RUNNER_TEMP/head-package.json"
       - name: Typecheck
         run: bun run typecheck
       - name: Biome lint
         run: bun run lint
-      - name: Game data & integrity validation
-        run: bun run validate:data
+      - name: Full unit, gameplay and data suite
+        run: bun test --timeout 30000
       - name: Dependency security audit
         run: bun run security:audit

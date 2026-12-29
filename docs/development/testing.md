@@ -154,14 +154,18 @@ checkpoints, compressed receipt replay, capture/item crash recovery, and atomic
 two-player PVP settlement. Browser tests cover
 recovery, keyboard/mobile access, CSP, PVP errors, artwork selection and PWA update
 races. These complement unit tests; fixtures do not prove all authenticated game
-flows. The Validate workflow runs these in a separate integration job. Protected
-main requires both `Typecheck, lint, tests and security` and `Browser and security
-integration`, with the branch up to date. These requirements were verified through
-the GitHub API on 7 September 2026; the release PR must include the workflow.
+flows.
 
-The isolated Linux production browser smoke is separately opt-in and checks
-authenticated Explore, Pokemon, Inventory, Run and Payload admin with the default
-enforced CSP. See [its setup and evidence](../audit/production-browser-verification.md).
+PR checks compare the PR head version with its base using the two parents of
+GitHub's test merge. Run **bun test --timeout 30000** for the complete suite.
+The opted-in MongoDB replay runs separately on the disposable hosted runner.
+Security integration gets its own runner and loopback services. The performance
+workflow runs both jobs on relevant PRs, on manual dispatch and weekly on Sunday
+at 04:15 UTC. Scheduled and manual runs extend the touch soak to 30 minutes.
+PRs use three rounds.
+
+The production browser smoke checks authenticated game routes and Payload admin
+with enforced CSP. See [its setup and evidence](../audit/production-browser-verification.md).
 It does not replace populated-account gameplay or production rollout checks.
 
 Set `POKEORI_PROFILE_GAME_SYNC=1` when running the security integration to add a

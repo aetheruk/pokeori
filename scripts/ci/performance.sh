@@ -4,6 +4,7 @@ set -euo pipefail
 # Use a fresh hosted runner. Only the synthetic fixture may use these ports.
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
 umask 077
+mode=${1:-performance}
 export CHROME_PATH="$(command -v google-chrome)"
 test -x "$CHROME_PATH"
 export NEXT_TELEMETRY_DISABLED=1 NEXT_IGNORE_TYPECHECK=true STANDALONE_CSP_SMOKE=1
@@ -15,7 +16,7 @@ export PAYLOAD_SECRET="$(openssl rand -hex 32)"
 mongo="perf-mongo-$$"
 cache="perf-redis-$$"
 cleanup() {
-  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  if [[ "$mode" != --security && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     bun scripts/ci/performance-summary.ts >> "$GITHUB_STEP_SUMMARY" || echo "::warning::Performance summary unavailable"
   fi
   if [[ -n "$server" ]]; then kill "$server" || true; fi
@@ -44,6 +45,12 @@ for attempt in {1..30}; do
 done
 query 'quit(db.hello().isWritablePrimary ? 0 : 1)'
 
+if [[ "$mode" == --security ]]; then
+  unset STANDALONE_CSP_SMOKE NEXT_IGNORE_TYPECHECK
+  bun run test:security:integration
+  exit 0
+fi
+
 POKEORI_DEFENCE_MONGO_SMOKE=1 bun test --timeout 60000 scripts/ci/tower-defence-entry-smoke.test.ts
 bun run build:standalone
 bun scripts/prepare-production-smoke.ts
@@ -61,7 +68,7 @@ start_server
 bun run test:e2e --config playwright.performance.config.ts production-csp
 bun scripts/prepare-production-smoke.ts --seed-pokemon
 bun run test:e2e --config playwright.performance.config.ts production-interactions navigation-timings
-POKEORI_MOBILE_SOAK=short bun run test:e2e --config playwright.performance.config.ts mobile-soak
+POKEORI_MOBILE_SOAK="${POKEORI_MOBILE_SOAK:-short}" bun run test:e2e --config playwright.performance.config.ts mobile-soak
 
 # Keep the measured routes at their default sampling rate.
 kill "$server"

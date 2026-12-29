@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GameAccountCache } from './shared/GameAccountCache'
 import { usePathname, useRouter } from 'next/navigation'
 import { GameErrorBoundary } from '@/components/game/GameErrorBoundary'
+import { NavigationAvatarContext, type NavigationAvatar } from './shared/trainer-preview'
 import { GameNavigation } from '@/components/game/game-navigation'
 import { GameStartupScreen, useGameStartupReady } from '@/components/game/game-startup'
 import { GameActionRecovery } from '@/components/game/shared/GameActionRecovery'
@@ -79,6 +80,7 @@ export function GameShell({
   user,
   initialCoreData,
   initialTakeover = false,
+  navigationAvatar,
   samplePerformance = 0,
   accountId,
 }: {
@@ -86,6 +88,7 @@ export function GameShell({
   user?: User | null
   initialCoreData?: import('@/utilities/requirements').RequirementData | null
   initialTakeover?: boolean
+  navigationAvatar?: NavigationAvatar
   samplePerformance?: number
   accountId?: string
 }) {
@@ -142,6 +145,7 @@ export function GameShell({
   // directly to the primary navigation instead of centering it like a grid page.
   const isTrainerDashboard = pathname === '/game'
   return (
+    <NavigationAvatarContext value={navigationAvatar}>
     <GameAccountCache accountId={accountId}>
       <UserProvider
         mode="unified"
@@ -199,5 +203,6 @@ export function GameShell({
         </AudioProvider>
       </UserProvider>
     </GameAccountCache>
+    </NavigationAvatarContext>
   )
 }

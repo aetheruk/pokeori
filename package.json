@@ -1,6 +1,6 @@
 {
   "name": "pokeori",
-  "version": "0.69.234",
+  "version": "0.69.235",
   "description": "Pokeori Pokemon adventure game",
   "license": "MIT",
   "type": "module",
@@ -49,7 +49,7 @@
     "migrate:underground-society": "bun scripts/run-underground-society-migration.ts",
     "sync:tcg-sprites": "bun scripts/sync-tcg-set-sprites.mjs",
     "fetch:pokemon": "bun scripts/fetch-pokemon-data.mjs",
-    "generate:explore": "bun scripts/generate-explore-tasks.ts && bun scripts/generate-explore-activities.ts && bun scripts/generate-explore-lookups.ts",
+    "generate:explore": "bun scripts/generate-explore-tasks.ts && bun scripts/generate-explore-activities.ts && bun scripts/generate-explore-lookups.ts && bun scripts/generate-explore-areas.ts",
     "generate:pokemon": "bun scripts/generate-pokemon-modules.mjs && bun scripts/generate-canonical-abilities.mjs && bun scripts/generate-pokemon-icon-catalog.ts",
     "generate:canonical-abilities": "bun scripts/generate-canonical-abilities.mjs",
     "generate:pokemon-icon-catalog": "bun scripts/generate-pokemon-icon-catalog.ts",

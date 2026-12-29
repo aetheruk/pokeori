@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import dynamic from 'next/dynamic'
+import { TrainerPreview } from '@/components/game/shared/trainer-preview'
 import { VoyageCountdown } from '@/components/game/voyages/voyage-countdown'
 import { parseText } from '@/utilities/text-parsing'
 import { cn } from '@/lib/utils'
@@ -18,10 +18,6 @@ import type { TaskIcon } from '@/data/tasks/types'
 import { getExploreItemBackground, getExploreItemIcon } from './rival-display'
 import { STAMP_RALLY_ACTIVITY_ID, STAMP_RALLY_ICON } from '@/data/stamp-rally'
 import { HEADBUTT_ICON } from '@/data/headbutt'
-
-const GridPlayerSprite = dynamic(() =>
-  import('@/components/game/shared/grid-player-sprite').then(module => module.GridPlayerSprite),
-)
 
 interface ExploreCardProps {
   entry: ExploreDisplayItem
@@ -382,7 +378,7 @@ function ExploreCardComponent({
                       className="pointer-events-none relative block h-7 w-7"
                     >
                       {isConversation ? (
-                        <GridPlayerSprite
+                        <TrainerPreview
                           gender={userData.user.trainerGender}
                           iconId={userData.user.icon}
                           className="h-7 w-7"

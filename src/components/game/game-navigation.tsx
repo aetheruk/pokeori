@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { BrandLockup } from '@/components/game/shared/BrandLockup'
 import { NavigationPending } from '@/components/game/navigation-pending'
-import { GridPlayerSprite } from '@/components/game/shared/grid-player-sprite'
+import { NavigationAvatarContext, TrainerPreview } from './shared/trainer-preview'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
 import { useAudioActions } from '@/context/AudioContext'
 import { useNavigationTrainer } from '@/context/UserContext'
@@ -53,6 +53,7 @@ const navItems: NavItem[] = [
 ]
 
 export function GameNavigation() {
+  const avatar = useContext(NavigationAvatarContext)
   const pathname = usePathname()
   const router = useRouter()
   const { playSfx } = useAudioActions()
@@ -273,9 +274,9 @@ export function GameNavigation() {
                 )}
               >
                 {item.name === 'Trainer' ? (
-                  <GridPlayerSprite
-                    gender={user?.trainerGender}
-                    iconId={user?.icon}
+                  <TrainerPreview
+                    gender={user ? user.trainerGender : avatar?.gender}
+                    iconId={user ? user.icon : avatar?.icon}
                     className={cn(
                       'mobile-nav-pixel-outline h-8 w-8',
                       user?.trainerGender === 'male' ||
