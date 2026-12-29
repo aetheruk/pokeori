@@ -43,9 +43,15 @@ const payload: any = {
         : collection === 'event-deliveries'
           ? deliveries.get(id) || null
           : participation.get(id) || null,
-  find: async ({ collection }: any) => ({
+  find: async ({ collection, where }: any) => ({
     docs:
-      collection === 'event-participation' ? [...participation.values()] : [],
+      collection === 'event-participation'
+        ? [...participation.values()]
+        : collection === 'event-deliveries'
+          ? [...deliveries.values()].filter((doc) =>
+              where?.id?.in ? where.id.in.includes(doc.id) : true,
+            )
+          : [],
   }),
   create: async ({ collection, data, req: passed }: any) => {
     if (collection === 'event-participation') {

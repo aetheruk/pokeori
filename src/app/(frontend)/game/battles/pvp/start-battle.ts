@@ -32,7 +32,7 @@ export async function initializeSharedPvpBattle(
 ): Promise<BattleState | null> {
   const payload = await getPayload({ config: configPromise })
   const battleConfig = getBattleById(matchData.configId)
-  if (!battleConfig || battleConfig.pvp !== true) return null
+  if (battleConfig?.pvp !== true) return null
 
   // Fetch Team Helper
   const maxPokemon = battleConfig.maxPokemon || 6

@@ -142,7 +142,7 @@ export async function canUseDayCareEggs(payload: Payload, user: any): Promise<bo
     limit: 1,
     pagination: false,
     depth: 0,
-    select: { id: true },
+    select: { taskId: true },
   })
   return found.docs.length > 0
 }

@@ -9,6 +9,7 @@ import { getItemSpriteUrl } from '@/data/items'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { getUtcDateKey } from '@/utilities/date-utils'
 import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'
+import * as userState from '@/utilities/user-state'
 import { getPushConfig } from './config'
 import { dailyResetDue, dueVoyages, pushSubscriptionSchema, voyageNotificationKey } from './model'
 import { DAILIES_NOTIFICATION_URL, voyageCompletionNotificationUrl } from './explore-links'
@@ -64,20 +65,11 @@ async function processSubscription(
       await payload.update({ collection: 'push-subscriptions', id, data: { sentVoyages: sent } })
     }
     if (record.dailyReset && dailyResetDue(cursor, now)) {
-      const tutorialDone = await payload.find({
-        collection: 'user-task-progress',
-        where: {
-          and: [
-            { user: { equals: userId } },
-            { taskId: { equals: 'tutorial-16' } },
-          ],
-        },
-        limit: 1,
-        pagination: false,
-        depth: 0,
-        select: { id: true },
-      })
-      if (tutorialDone.docs.length > 0) {
+      const tutorialDone =
+        typeof userState.hasUserCompletedTask === 'function'
+          ? await userState.hasUserCompletedTask(payload, userId, 'tutorial-16')
+          : Boolean((await userState.getUserCompletedTasksMap(payload, userId))['tutorial-16'])
+      if (tutorialDone) {
         await send({ title: 'Daily tasks have reset', body: 'A new day of challenges is ready. Tap to open Dailies.', icon: getItemSpriteUrl('explorers-journal'), tag: `daily:${getUtcDateKey(new Date(now))}`, url: DAILIES_NOTIFICATION_URL })
       }
       cursor = new Date(now).toISOString()

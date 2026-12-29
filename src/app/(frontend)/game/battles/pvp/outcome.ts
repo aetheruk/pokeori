@@ -27,7 +27,7 @@ export async function settlePvpOutcome(state: BattleState): Promise<BattleState>
     const next = structuredClone(state)
     const winnerId = next.status === 'won' ? p1Id : next.status === 'lost' ? p2Id : undefined
     const config = getBattleById(next.battleId)
-    if (!config || config.pvp !== true) {
+    if (config?.pvp !== true) {
       throw new Error('Invalid PVP battle configuration')
     }
 

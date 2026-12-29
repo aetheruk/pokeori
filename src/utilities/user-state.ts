@@ -1059,6 +1059,29 @@ export async function getUserCompletedTasksMap(
   )
 }
 
+export async function hasUserCompletedTask(
+  payload: PayloadLike,
+  userId: string,
+  taskId: string,
+  options: UserStateOperationOptions = {},
+): Promise<boolean> {
+  const result = await payload.find({
+    collection: USER_STATE_COLLECTIONS.tasks,
+    where: {
+      and: [
+        { user: { equals: userId } },
+        { taskId: { equals: taskId } },
+      ],
+    },
+    limit: 1,
+    pagination: false,
+    depth: 0,
+    select: { taskId: true },
+    ...(options.req ? { req: options.req } : {}),
+  })
+  return (result.docs?.length ?? 0) > 0
+}
+
 export async function setUserCompletedTasksMap(
   payload: PayloadLike,
   userId: string,
