@@ -5,6 +5,7 @@ import {
   getGridPlayerAppearance,
   type GridPlayerDirection,
 } from '@/utilities/trainer-appearance'
+import { PlayerFrame } from './player-frame'
 import { cn } from '@/lib/utils'
 
 // Four readable 90ms poses per tile, shared by movement and input pacing.
@@ -24,23 +25,7 @@ export function GridPlayerSprite({
   className?: string
 }) {
   const appearance = getGridPlayerAppearance(gender, facing, step, iconId)
-  return (
-    <div
-      aria-hidden="true"
-      data-grid-player-sprite={appearance.src}
-      className={cn(
-        'relative h-full w-full bg-no-repeat [image-rendering:pixelated]',
-        className,
-      )}
-      style={{
-        width: `${Math.min(100, appearance.frameAspect * 100)}%`,
-        marginInline: 'auto',
-        backgroundImage: `url('${appearance.src}')`,
-        backgroundSize: appearance.backgroundSize,
-        backgroundPosition: appearance.backgroundPosition,
-      }}
-    />
-  )
+  return <PlayerFrame appearance={appearance} className={className} />
 }
 
 export function GridPlayerToken({

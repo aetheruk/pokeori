@@ -1,3 +1,4 @@
+import { partitionCard } from './explore-area-index'
 import { battles } from '@/data/battles'
 import { expeditions } from '@/data/expeditions'
 import { fieldResearchGames, miniGames } from '@/data/games'
@@ -47,7 +48,7 @@ export function projectActivity(kind: string, source: Record<string, any>) {
 
 export function activityIndexJson() {
   return JSON.stringify(Object.fromEntries(Object.entries(catalogs).map(([kind, rows]) =>
-    [kind, rows.map((row) => projectActivity(kind, row))],
+    [kind, rows.map((row) => partitionCard(kind, projectActivity(kind, row)).index)],
   ))) + '\n'
 }
 

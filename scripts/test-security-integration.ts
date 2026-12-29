@@ -27,7 +27,8 @@ const { runEconomyAction } = await import('../src/utilities/economy/transactions
 const { planFriendship, friendRequests } = await import('../src/utilities/trainers/friendship')
 const { redis } = await import('../src/utilities/redis')
 const payload = await getPayload({ config })
-const prefix = `security-${randomUUID()}`
+// Trainer names include role and invitation suffixes and must fit 50 characters.
+const prefix = `security-${randomUUID().slice(0, 18)}`
 const password = 'integration-only-password-123'
 const users: string[] = []
 const pokemonIds: string[] = []
@@ -156,10 +157,14 @@ try {
     const adminToken = (await payload.login({ collection: 'users', data: { email: admin.email, password } })).token!
     const request = async (path: string, method: string, body: unknown, token?: string) => {
       const response = await fetch(`${origin}${path}`, {
-        method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `JWT ${token}` } : {}) },
+        method, headers: { accept: 'application/json', 'content-type': 'application/json', ...(token ? { authorization: `JWT ${token}` } : {}) },
         body: JSON.stringify(body),
       })
-      return { status: response.status, body: await response.json() as any }
+      const result = await response.json() as any
+      if (path === '/api/graphql') {
+        assert.ok(result, 'Expected a GraphQL response, received status ' + response.status)
+      }
+      return { status: response.status, body: result }
     }
     assert.equal((await request(`/api/pokemon/${pokemon.id}`, 'PATCH', { level: 7 }, adminToken)).status, 200)
     assert.ok([401, 403].includes((await request(`/api/pokemon/${pokemon.id}`, 'PATCH', { level: 100 }, ownerToken)).status))
@@ -261,11 +266,12 @@ try {
     const identified = await payload.findByID({ collection: 'pokemon', id: pokemon.id })
     assert.equal(identified.identified, true)
     assert.ok(identified.level >= 3 && identified.level <= 4, 'Caller level must not override authenticated catching level')
-    const boxId = await actionId('src/app/(frontend)/game/pokemon/actions/box.ts', 'getPokemon')
-    const box = await invoke('/game/pokemon', boxId, [1, 24], ownerToken)
+    // Box reads now use the scoped JSON route, not a client-bound server action.
+    const box = await request('/api/game/box?page=1&limit=24', 'GET', undefined, ownerToken)
     assert.equal(box.status, 200)
-    assert.ok(box.body.includes(stranger.trainerName), 'Public original trainer attribution is preserved')
-    assert.ok(!box.body.includes(stranger.email), 'Box relation projection must not disclose original trainer email')
+    const owned = box.body.docs.find((row: { id: string }) => row.id === pokemon.id)
+    assert.equal(owned?.originalTrainer?.trainerName, stranger.trainerName, 'Public original trainer attribution is preserved')
+    assert.ok(!JSON.stringify(box.body).includes(stranger.email), 'Box relation projection must not disclose original trainer email')
     assertions += 10
 
     const { allGames } = await import('../src/data/games')
@@ -486,7 +492,9 @@ try {
 
     const {makePvpBattleState} = await import('../tests/helpers/battle-fixtures')
     const pvpId = `${prefix}-pvp`
-    const pvpState = makePvpBattleState({pvpBattleId: pvpId, battleId: pvpId, economyActionId: randomUUID()})
+    // Redis keys identify this match. Activity stats use the authored battle configuration.
+    const battleId = 'pvp_friendly_test'
+    const pvpState = makePvpBattleState({pvpBattleId: pvpId, battleId, economyActionId: randomUUID()})
     pvpState.playerTeam[0].user = owner.id
     pvpState.enemyTeam[0].user = stranger.id
     const pvpKey = `pvp:battle:${pvpId}`
@@ -504,8 +512,8 @@ try {
     assert.ok(surrendered.body.includes('"success":true'), surrendered.body)
     const terminalPvp = await redis.get<any>(pvpKey)
     assert.equal(terminalPvp.status, 'lost')
-    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[pvpId]?.losses, 1)
-    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[pvpId]?.wins, 1)
+    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[battleId]?.losses, 1)
+    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[battleId]?.wins, 1)
     // Crash after Mongo commit, then a rerolled decisive turn claims the opposite
     // winner: the shared outcome identity restores the original surrender.
     const {settlePvpOutcome} = await import('../src/app/(frontend)/game/battles/pvp/outcome')
@@ -514,8 +522,8 @@ try {
     await redis.set(pvpKey, pvpState, 120)
     assert.ok((await invoke('/game/battles/encounter', surrenderId, [], ownerToken)).body.includes('"success":true'))
     assert.deepEqual(await redis.get(pvpKey), terminalPvp)
-    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[pvpId]?.losses, 1)
-    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[pvpId]?.wins, 1)
+    assert.equal((await getUserActivityStatsMap(payload, owner.id, ['battleResults'])).battles?.[battleId]?.losses, 1)
+    assert.equal((await getUserActivityStatsMap(payload, stranger.id, ['battleResults'])).battles?.[battleId]?.wins, 1)
     assertions += 9
     const manifest = JSON.parse(await readFile('.next-security/dev/server/server-reference-manifest.json', 'utf8'))
     const forbidden = new Set(['getActiveBattleState', 'handleWin', 'finalizeTurn', 'recordDailyActivityProgress', 'incrementDailyTaskProgress', 'recordExpeditionActivityResult', 'setSafariBallsRemaining', 'endSafariExpeditionWithoutBalls', 'getActiveExpeditionForUser', 'getGameActivityStateForUser', 'setGameActivityStateForUser', 'clearGameActivityStateForUser', 'applyEncounterPromptResult', 'drawRandomTcgCard', 'drawTcgBoosterPacks'])

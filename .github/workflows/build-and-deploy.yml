@@ -21,6 +21,8 @@ jobs:
     name: Build and publish private GHCR image
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package-version.outputs.value }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -135,7 +137,7 @@ jobs:
     needs: build-and-publish
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Request deployment
         env:
@@ -148,3 +150,21 @@ jobs:
           fi
           curl --fail-with-body --silent --show-error --request POST "$COOLIFY_WEBHOOK" \
             --header "Authorization: Bearer $COOLIFY_TOKEN"
+
+      - name: Verify live PWA version and dependencies
+        env:
+          EXPECTED: ${{ needs.build-and-publish.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ -n "$EXPECTED" ]]
+          # Coolify accepts the request before bringing the new container online.
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 5 https://pokeori.app/api/app-version | jq -e --arg expected "$EXPECTED" '.version == $expected' >/dev/null &&
+               curl -fsS --max-time 5 https://pokeori.app/api/health | jq -e '.status == "ok"' >/dev/null; then
+              echo "Production $EXPECTED is healthy"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Expected healthy version $EXPECTED. Check Coolify rollout and dependencies."
+          exit 1

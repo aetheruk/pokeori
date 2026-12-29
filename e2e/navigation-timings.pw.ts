@@ -39,6 +39,12 @@ test('measure Explore open, tab switch and revisit on a populated mobile viewpor
       await page.goto(`${origin}/game/explore`, { waitUntil: 'commit' })
       await expect(explore).toBeVisible()
     })
+    const avatar = nav.locator('[data-grid-player-sprite]')
+    await expect(avatar).toBeVisible()
+    const sprite = await avatar.getAttribute('data-grid-player-sprite')
+    expect(sprite).toBeTruthy()
+    const firstTask = explore.getByText('A Fresh Start', { exact: true }).first()
+    await expect(firstTask).toBeVisible()
     for (let i = 0; i < 3; i++) {
       await measure(i === 0 ? 'first-tab-to-box' : 'revisit-box', async () => {
         await pokemonTab.tap()
@@ -51,6 +57,8 @@ test('measure Explore open, tab switch and revisit on a populated mobile viewpor
         await expect(explore).toBeVisible()
       })
     }
+    await expect(firstTask).toBeVisible()
+    await expect(avatar).toHaveAttribute('data-grid-player-sprite', sprite!)
     await writeFile('/tmp/pokeori-mobile-timings.json', JSON.stringify(samples.map(({ label, ms }) => ({ label, ms }))))
     // Keep gesture and offline checks outside the measured navigation loop.
     await pokemonTab.tap()

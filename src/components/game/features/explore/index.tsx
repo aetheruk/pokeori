@@ -1,5 +1,7 @@
 'use client'
 
+import { PreviewStatus, useAreaPreviews } from './hooks/useAreaPreviews'
+import { isLocationCardMode } from './grouping'
 import { activityCards } from './activity-cards'
 import { EGG_MAN_TASK_ID, RESEARCH_REQUESTS_BACKGROUND, RESEARCH_REQUESTS_ICON, RESEARCH_REQUESTS_ID } from '@/data/research-requests'
 import { MOM_BANK_ACTIVITY_ID, MOM_BANK_BACKGROUND, MOM_BANK_ICON, MOM_BANK_NAME, MOM_BANK_TASK_ID } from '@/data/mom-bank'
@@ -301,10 +303,15 @@ function ExploreListContent({
   }, [isTakeover, setSaffronTakeover])
 
   // 3. Filtered Data (for Grid)
-  const filteredItems = useFilteredExploreItems(allUnlockedItems, userData, displayCategory, displaySubCategory)
+  const areaItems = useFilteredExploreItems(allUnlockedItems, userData, displayCategory, displaySubCategory)
+  const previews = useAreaPreviews(areaItems, isCategoryLoaded && isSubCategoryLoaded)
+  const filteredItems = previews.cards
+  const habitatItems = useMemo(() => showResearchRequests
+    ? allUnlockedItems.filter(isLocationCardMode) : [], [showResearchRequests, allUnlockedItems])
+  const habitats = useAreaPreviews(habitatItems, showResearchRequests)
   const scrollClickGuard = useScrollClickGuard()
   const scrollRef = useRef<HTMLDivElement>(null)
-  useSessionScrollPosition(scrollRef, isCategoryLoaded && isSubCategoryLoaded && !isTakeover
+  useSessionScrollPosition(scrollRef, previews.ready && !isTakeover
     ? JSON.stringify(['explore', userData.user.id, displayCategory, displaySubCategory])
     : null)
   const stampState = getStampRallyState(userData.user.stampRally)
@@ -590,7 +597,7 @@ function ExploreListContent({
           setBlackoutShaking(false)
         }
       }}
-      data-explore-ready={isCategoryLoaded && isSubCategoryLoaded ? 'true' : undefined}
+      data-explore-ready={previews.ready ? 'true' : undefined}
       className={cn(
         'game-paper-first game-paper-background flex h-full flex-col overflow-hidden bg-game-canvas text-game-ink',
         isTakeover &&
@@ -688,7 +695,7 @@ function ExploreListContent({
           trainerIcon={trainerIcon}
           playSelectSfx={actions.playSelectSfx}
         />
-        <ExploreGrid
+        {!previews.ready ? <PreviewStatus previews={previews} /> : <ExploreGrid
           filteredItems={displayedItems}
           pokemonCenterItems={pokemonCenterItems}
           randomEvent={isTakeover ? null : randomEvent}
@@ -712,7 +719,7 @@ function ExploreListContent({
             else if (item.id === MOM_BANK_ACTIVITY_ID) setShowMomBank(true)
             else actions.setSelectedItem(item)
           }}
-        />
+        />}
       </div>
 
       {researchRequestsActivity && isNewBark && showResearchRequests && (
@@ -723,7 +730,8 @@ function ExploreListContent({
               void refreshUser(true, ['inventory', 'completedTasks', 'storyState']).catch(console.error)
             }}
             renderHabitats={(formId) => {
-              const cards = getResearchRequestHabitatCards(allUnlockedItems, formId, userData)
+              if (!habitats.ready) return <PreviewStatus previews={habitats} />
+              const cards = getResearchRequestHabitatCards(habitats.cards, formId, userData)
               return cards.length ? cards.map(({ entry, studies, availableNow, windows }) => (
                 <div key={entry.kind === 'group' ? entry.group.id : entry.item.id}>
                   <ExploreCard

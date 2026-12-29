@@ -1,9 +1,13 @@
 name: Performance regression checks
 
 on:
+  schedule:
+    - cron: "15 4 * * 0"
+  workflow_dispatch:
   pull_request:
     paths:
       - 'src/**'
+      - 'public/**'
       - 'tests/phase*'
       - 'e2e/**'
       - 'scripts/**'
@@ -18,13 +22,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: performance-${{ github.event.pull_request.number }}
+  group: performance-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: true
 
 jobs:
   performance:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -38,3 +42,19 @@ jobs:
       - run: bun test tests/tower-defence.test.ts tests/tower-defence-entry.test.ts tests/maze-chase.test.ts tests/survival.test.ts
       - name: Check script budgets, CSP, navigation and populated Box
         run: bash scripts/ci/performance.sh
+        env:
+          POKEORI_MOBILE_SOAK: ${{ github.event_name == 'pull_request' && 'short' || '1' }}
+
+  security-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - name: Security integration with disposable MongoDB and Redis
+        run: bash scripts/ci/performance.sh --security
