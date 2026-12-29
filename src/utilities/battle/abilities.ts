@@ -64,21 +64,21 @@ function oppositeBattleSide(side: BattleSide): BattleSide {
   return side === 'player' ? 'enemy' : 'player'
 }
 
+const NO_ABILITY_EFFECTS: readonly AbilityEffect[] = []
+
 function getAbilityEffects(
   pokemon: Pick<BattlePokemon, 'ability' | 'battleAbilityState'>,
-): AbilityEffect[] {
+): readonly AbilityEffect[] {
   const abilityId =
     typeof pokemon.ability === 'string' ? pokemon.ability : undefined
-  if (!abilityId) return []
+  if (!abilityId) return NO_ABILITY_EFFECTS
   if (
     pokemon.battleAbilityState?.suppressed &&
     abilityId !== 'neutralizing_gas'
   ) {
-    return []
+    return NO_ABILITY_EFFECTS
   }
-  const ability = ABILITIES[abilityId]
-  if (!ability) return []
-  return [...(ability.effects || [])]
+  return ABILITIES[abilityId]?.effects ?? NO_ABILITY_EFFECTS
 }
 
 function hasActiveAbilitySuppression(pokemon: BattlePokemon | undefined): boolean {
@@ -367,7 +367,7 @@ function getAccuracyEvasionStageMultiplier(stage: number): number {
 }
 
 function getMoveAccuracyStageBonus(params: {
-  effects: AbilityEffect[]
+  effects: readonly AbilityEffect[]
   pokemon: BattlePokemon
   expectedTarget: 'attacker' | 'defender'
   stat: 'accuracy' | 'evasion'
