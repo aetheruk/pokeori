@@ -1166,6 +1166,18 @@ export function applyMoveRuntimeEffects(params: {
       const healed = attacker.currentHp - beforeHp
       if (healed > 0) messages.push(`${attacker.name} healed ${healed} HP!`)
     }
+    if (cureResult.curedCount > 0) {
+      for (const { stat, stages } of move.statusCure.userStatChanges ?? []) {
+        attacker.statStages ??= { ...DEFAULT_STAT_STAGES }
+        const before = attacker.statStages[stat]
+        attacker.statStages[stat] = clampStatStage(before + stages, stat)
+        const changed = attacker.statStages[stat] - before
+        if (changed < 0) recordStatLoweredThisTurn({ state, side, pokemon: attacker })
+        if (changed !== 0) {
+          messages.push(`${attacker.name}'s ${formatBattleStatName(stat)} ${changed > 0 ? 'rose' : 'fell'}!`)
+        }
+      }
+    }
   }
 
   if (move.statusTransfer) {
@@ -2107,6 +2119,11 @@ export function checkMoveBattleCondition(params: {
   attacker: BattlePokemon
   defender?: BattlePokemon
 }): string | undefined {
+  // An effect-only self-cure must fail before any other move effects are applied.
+  const cure = params.move.statusCure
+  if (cure?.target === 'self' && cure.failIfNoStatus && !cureStatusMatches(params.attacker.status?.id, cure.statuses)) {
+    return `${params.move.name} failed because there was no status to cure.`
+  }
   const condition = params.move.battleCondition
   if (!condition) return undefined
 

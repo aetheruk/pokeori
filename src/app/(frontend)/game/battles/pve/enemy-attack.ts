@@ -284,7 +284,7 @@ export async function processEnemyAttackOnly(
   let enemyStatusMsg = ''
 
   if (enemyCanMove) {
-    const enemyStatusCheck = resolveBeforeMoveStatus(activeEnemy)
+    const enemyStatusCheck = resolveBeforeMoveStatus(activeEnemy, enemyBattleAction.move)
     const enemyAbilityCheck = enemyStatusCheck.canMove
       ? resolveBattleAbilityBeforeMove(activeEnemy, state.turn)
       : { canMove: true, message: '' }

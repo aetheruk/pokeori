@@ -2208,6 +2208,8 @@ export function MoveDataEditor() {
             statuses: mode === 'specific' ? ['confusion' as const] : 'all',
             healUserPercent: workingMove?.statusCure?.healUserPercent,
             failIfNoStatus: workingMove?.statusCure?.failIfNoStatus,
+            bypassMatchingStatusMoveBlock: workingMove?.statusCure?.bypassMatchingStatusMoveBlock,
+            userStatChanges: workingMove?.statusCure?.userStatChanges,
           }
         : undefined
     updateRuntimeMoveEffects({ statusCure })

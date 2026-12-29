@@ -1,4 +1,5 @@
 import { BaseGameConfig } from '../shared'
+import type { WebRoutingSettings } from '@/utilities/research/web-routing'
 import type {
   GridFloorRenderConfig,
   GridObjectPlacement,
@@ -68,6 +69,8 @@ export interface RockPushGameConfig extends BaseGameConfig {
   settings: {
     /** Ruleset executed by the shared Grid Puzzle game mode. */
     variant: 'rock-push'
+    /** Optional multi-room web routing ruleset using global reversible silk switches. */
+    webRouting?: WebRoutingSettings
     /** Semantic 16x16 tile palette. Legacy sprite fields override individual roles. */
     tilePaletteId?: GridTilePaletteId
     floorVariation?: GridFloorRenderConfig

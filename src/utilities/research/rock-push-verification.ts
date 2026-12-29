@@ -2,6 +2,7 @@ import type { RockPushGameConfig, RockPushScreenConfig } from '@/data/games/rock
 import { getGridObjectDefinition, gridObjects, isGridBoundaryWall } from '@/data/games/grid-tiles'
 import { getRockPushPrizeId, getRockPushScopedPrizeId, getRockPushSidePassage } from './rock-push'
 import { readPuzzleTranscript } from './puzzle-verification'
+import { initialWebState, stepWebRouting } from './web-routing'
 
 type Settings = RockPushGameConfig['settings']
 type Position = { x: number; y: number }
@@ -69,6 +70,15 @@ export function verifyRockPushProof(settings: Settings, proof: unknown, verified
   const fail = { solved: false, prizeIds: [] }
   const moves = readPuzzleTranscript(proof, 'rock-push')
   if (!moves || (settings.maxMoves && moves.length > settings.maxMoves)) return fail
+  if (settings.webRouting) {
+    let state = initialWebState(settings.webRouting)
+    for (const action of moves) {
+      const next = stepWebRouting(settings.webRouting, state, action)
+      if (!next) return fail
+      state = next
+    }
+    return { solved: state.solved, prizeIds: [] }
+  }
   const requiredActivitySuccesses = settings.winCondition?.type === 'activity-successes'
     ? settings.winCondition.count
     : undefined

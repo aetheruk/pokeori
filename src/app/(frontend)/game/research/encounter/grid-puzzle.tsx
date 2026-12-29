@@ -1,6 +1,7 @@
 'use client'
 
 import { RockPushGame } from './rock-push'
+import { WebRoutingGame } from './web-routing'
 import { RockTunnelEchoMapGame } from './rock-tunnel-echo-map'
 import { VoltorbGridGame } from './voltorb-grid'
 import type {
@@ -23,6 +24,7 @@ export function GridPuzzleGame({
 
   switch (settings.variant) {
     case 'rock-push':
+      if (settings.webRouting) return <WebRoutingGame encounter={encounter as any} initialState={initialState} routing={settings.webRouting} />
       return (
         <RockPushGame
           encounter={encounter as any}

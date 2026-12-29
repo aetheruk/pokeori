@@ -1205,7 +1205,20 @@ function scoreMove(params: {
     )
     score += targetHasPositiveStages ? 18 : 4
   }
-  if (move.statusCure && self.status) score += 18
+  if (move.statusCure && self.status) {
+    const cure = move.statusCure
+    const matches = cure.statuses === 'all' || cure.statuses.includes(self.status.id as import('@/data/moves/types').StatusEffectId)
+    if (matches && cure.target === 'self') {
+      score += 18
+      if (cure.healUserPercent) {
+        const missingHp = Math.max(0, self.maxHp - self.currentHp)
+        score += 65 * Math.min(missingHp / Math.max(1, self.maxHp), cure.healUserPercent / 100)
+      }
+      if (cure.bypassMatchingStatusMoveBlock && ['sleep', 'freeze', 'paralysis', 'confusion'].includes(self.status.id)) score += 40
+    } else if (cure.target !== 'self') {
+      score += 18
+    }
+  }
   if (move.partyRevive) score += 30
   if (move.switchEffect) score += 14
 

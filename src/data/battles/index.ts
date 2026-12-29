@@ -43,6 +43,7 @@ import { route33Battles } from './entries/route-33'
 import { slowpokeWellBattles } from './entries/slowpoke-well'
 import { ruinsOfAlphBattles } from './entries/ruins-of-alph'
 import { newRootsBattles } from '../new-roots-challenge'
+import { azaleaGymBattles } from './entries/azalea-gym'
 import { violetGymBattles } from './entries/violet-gym'
 import { sproutTowerBattles } from './entries/sprout-tower'
 import { darkCaveWestBattles } from './entries/dark-cave-west'
@@ -100,6 +101,7 @@ const authoredBattles: BattleConfig[] = [
   ...ruinsOfAlphBattles,
   ...sproutTowerBattles,
   ...violetGymBattles,
+  ...azaleaGymBattles,
   ...newRootsBattles,
   ...darkCaveWestBattles,
   ...darkCaveEastBattles,

@@ -8,6 +8,7 @@ import { SURVIVAL_V4_BOSS_IDS } from '@/utilities/research/survival-bosses'
 import { validateMazeSettings } from '@/utilities/research/maze-chase'
 import { validateDefenceSettings } from '@/utilities/research/tower-defence'
 import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
+import { validateWebRouting } from '@/utilities/research/web-routing'
 import { isPokemonRarityId } from '@/utilities/pokemon/rarity-effects'
 import { isPokemonEvStat } from '@/utilities/pokemon/evs'
 import { validChessRoster } from './auto-chess/catalogue'
@@ -305,6 +306,34 @@ const rockPushPositionSchema = z
     y: z.number().int().min(0).max(50),
   })
   .strict()
+
+
+const webColourSchema = z.enum(['red', 'blue', 'green', 'amber'])
+const webRoomSchema = z.object({
+  id: z.string().min(1).max(80),
+  platforms: z.array(rockPushPositionSchema).min(1),
+  strands: z.array(rockPushPositionSchema.extend({
+    axis: z.enum(['horizontal', 'vertical']),
+    condition: z.object({ colour: webColourSchema, value: z.boolean() }).strict().optional(),
+  }).strict()),
+  doors: z.array(rockPushPositionSchema.extend({
+    targetRoom: z.string().min(1).max(80),
+    target: rockPushPositionSchema,
+    direction: z.enum(['up','down','left','right']),
+  }).strict()),
+  switches: z.array(rockPushPositionSchema.extend({ colour: webColourSchema }).strict()),
+  finish: rockPushPositionSchema.optional(),
+}).strict()
+const webRoutingSchema = z.object({
+  size: z.number().int().min(6).max(15),
+  rooms: z.array(webRoomSchema).min(1).max(20),
+  startRoom: z.string().min(1),
+  start: rockPushPositionSchema,
+  initialFlags: z.object({ red: z.boolean(), blue: z.boolean(), green: z.boolean(), amber: z.boolean() }).strict(),
+  finishSpriteId: z.string().min(1),
+}).strict().superRefine((routing, ctx) => {
+  for (const message of validateWebRouting(routing)) ctx.addIssue({ code: 'custom', message })
+})
 
 const voltorbGridPositionSchema = z
   .object({
@@ -708,6 +737,7 @@ const gridPuzzleSettingsSchema = z.union([
   z
     .object({
       variant: z.literal('rock-push'),
+      webRouting: webRoutingSchema.optional(),
       tilePaletteId: gridTilePaletteIdSchema.optional(),
       floorVariation: gridFloorRenderConfigSchema.optional(),
       sideWallEdges: sideWallEdgesSchema.optional(),
@@ -739,6 +769,18 @@ const gridPuzzleSettingsSchema = z.union([
     })
     .passthrough()
     .superRefine((settings, ctx) => {
+      if (settings.webRouting) {
+        if (settings.screens?.length || settings.boulders?.length || settings.holes?.length ||
+          settings.objects?.length || settings.prizes?.length || settings.winTiles?.length ||
+          settings.teleporters?.length || settings.barriers?.length || settings.ice?.length ||
+          settings.winCondition || settings.orderedBattleWaves || settings.orderedBattleCashOut) {
+          ctx.addIssue({ code: 'custom', path: ['webRouting'], message: 'Web routing cannot mix with conventional rock-push objects or geometry.' })
+        }
+        if (settings.grid_size !== settings.webRouting.size ||
+          settings.playerStart.x !== settings.webRouting.start.x || settings.playerStart.y !== settings.webRouting.start.y) {
+          ctx.addIssue({ code: 'custom', path: ['webRouting'], message: 'Grid dimensions and entrance must match web routing.' })
+        }
+      }
       const rooms = settings.screens?.length ? settings.screens : [settings]
       if (settings.pushablePokemonFormId) {
         if (!getPokemonForm(settings.pushablePokemonFormId)) {
