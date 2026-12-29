@@ -104,7 +104,10 @@ export async function createDiglettScene(
   }
   try {
     let seed = 17291
-    const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 4294967296
+    }
     const mat = (color: number, roughness = .85) => new THREE.MeshStandardMaterial({ color, roughness })
     const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x=0,y=0,z=0) => {
       const item = new THREE.Mesh(geometry, material)

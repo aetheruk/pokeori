@@ -1,10 +1,10 @@
 {
-  "note": "Isolated Linux standalone with synthetic accounts and Chromium at 1280px. Per-script gzip level 6 after hydration plus 800ms. Limits allow 5% rounded up to KiB or a tighter passing legacy limit. Game routes remeasured on 0.69.236 with the server-rendered trainer frame and area previews. These are compressed script bodies, not total network transfer.",
+  "note": "Isolated Linux standalone with synthetic accounts and Chromium at 1280px. Per-script gzip level 6 after hydration plus 800ms. Limits allow 5% rounded up to KiB or a tighter passing legacy limit. Game routes remeasured on 0.69.236 with the server-rendered trainer frame and area previews. Run remeasured on 0.69.241 with the Three.js renderer. These are compressed script bodies, not total network transfer.",
   "routes": {
     "/game/explore": { "baselineGzipBytes": 570084, "maxGzipBytes": 599040 },
     "/game/pokemon": { "baselineGzipBytes": 494229, "maxGzipBytes": 519168 },
     "/game/inventory": { "baselineGzipBytes": 618373, "maxGzipBytes": 650240 },
-    "/game/games/run": { "baselineGzipBytes": 418818, "maxGzipBytes": 440320 },
+    "/game/games/run": { "baselineGzipBytes": 604019, "maxGzipBytes": 634880 },
     "/game": { "baselineGzipBytes": 379039, "maxGzipBytes": 398336 },
     "/game/artisan": { "baselineGzipBytes": 650035, "maxGzipBytes": 683008 },
     "/game/dex": { "baselineGzipBytes": 298239, "maxGzipBytes": 313344 },

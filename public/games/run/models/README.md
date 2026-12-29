@@ -7,3 +7,5 @@ skinned meshes, original texture, and all joints. No network or runtime decoder
 is required; locomotion uses the renderer's procedural skeleton poses.
 
 Pidgey uses the single shared cacheable model from /games/fly/models/pidgey.glb.
+
+Model textures are losslessly extracted into adjacent same-origin WebP files to avoid blob network requests under the production Content Security Policy.
