@@ -69,6 +69,24 @@ Generated battle data must keep these references aligned:
 
 The integrity tests in `tests/generated-data-integrity.test.ts` and battle validation tests in `tests/battle-action-validation.test.ts` guard these assumptions.
 
+## Battle runtime performance
+
+The move loadout module (`src/utilities/battle/move-loadout.ts`) lazily indexes authored form compatibility once per runtime, retaining the catalogue's original order and the advanced/boss Hidden Power exception. Level, battle mode, manually authored moves and active locks are still checked on each selection. Neutral loadout scoring is shared across authored opponent teams and generated selection; only diversity and profile-specific random gates are reevaluated per pick, so seeded outcomes remain identical. The callable move catalogue is shared by Metronome and move-copy logic; returned lists remain caller-owned. Ability descriptors are read-only and ability suppression remains dynamic.
+
+Animation state still receives independent authoritative snapshots at turn boundaries and switches. During HP impacts and log reveals the presentation state copies only changed entries rather than cloning the entire team, prior turns and rewards. Target snapshots are initialized lazily once per mount, not during every render. Animation durations, sequencing, and server-side settlement are unchanged.
+
+Run `bun scripts/benchmark-battle-engine.ts` for reproducible CPU-only measurements. Comparative run on 29 December 2026 (Bun 1.5.0, same cloud machine, one warm batch, CPU milliseconds; not network latency):
+
+| Workload | v0.69.236 | Optimised | Speedup |
+| --- | ---: | ---: | ---: |
+| 5,680 eligibility cases (all 1,420 forms, four profiles) | 33,138 | 1,470 | 22.5× |
+| 1,420 seeded AI loadouts | 14,221 | 2,247 | 6.3× |
+| 100,000 damage calculations | 5,804 | 3,678 | 1.6× |
+| 10,000 random move selections | 3,537 | 47 | 75× |
+| 5,001 two-Pokémon visual HP patches (6v6, 120 logs) | 839 (deep copy) | 147 | 5.7× |
+
+Each benchmark returned identical result digests. These microbenchmarks isolate the changed functions, rather than predict total turn or page-loading time. Full catalogue parity, dynamic eligibility, copy isolation, and animation ordering are covered by unit and browser regression tests.
+
 ## Production Checks
 
 Before changing battle mechanics, run:

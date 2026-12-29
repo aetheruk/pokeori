@@ -8,6 +8,7 @@ import {
 } from './types'
 import { generateBattleEvents } from './event-generator'
 import { getCombinedImpactDamage } from './impact-group'
+import { patchVisualHp } from './visual-state'
 import { useAudioActions } from '@/context/AudioContext'
 import { prependBattleHistory, trimBattleHistory } from '../history'
 import type { BattlePresentationEvent } from '../types'
@@ -244,7 +245,9 @@ export function useBattleManager(initialState: BattleState) {
 
   // Crucial: This ref tracks the 'Target' state we are animating TOWARDS.
   // Subsequent pushTurnResult calls must diff against this to avoid duplicate anims.
-  const targetStateRef = useRef<BattleState>(cloneState(battleState))
+  // Avoid re-cloning the entire battle on every render just to initialize a ref.
+  const targetStateRef = useRef<BattleState>(null!)
+  if (targetStateRef.current === null) targetStateRef.current = cloneState(battleState)
   const lastResultRef = useRef<string | null>(null)
 
   const safePlaySfx = useCallback(
@@ -648,19 +651,11 @@ export function useBattleManager(initialState: BattleState) {
                 if (Number.isFinite(index) && Number.isFinite(hp)) {
                   setVisualState((prev) => {
                     try {
-                      const newState = cloneState(prev)
-                      const team =
-                        side === 'player'
-                          ? newState.playerTeam
-                          : newState.enemyTeam
-                      const pokemon = team[index]
-                      if (pokemon) {
-                        pokemon.currentHp = Math.min(
-                          pokemon.maxHp,
-                          Math.max(0, hp),
-                        )
-                      }
-                      return newState
+                      return patchVisualHp(prev, [{
+                        side,
+                        index,
+                        hp: pokemon => Math.min(pokemon.maxHp, Math.max(0, hp)),
+                      }])
                     } catch (err) {
                       console.error('[ENGINE] Error syncing heal:', err)
                       return prev
@@ -722,27 +717,11 @@ export function useBattleManager(initialState: BattleState) {
                 // Update visual HP and Log precisely at impact
                 setVisualState((prev) => {
                   try {
-                    const newState = cloneState(prev)
-                    newState.history = prependVisualLogEntry(
-                      newState.history,
-                      logEntry,
-                    )
-
-                    const enemy = newState.enemyTeam[newState.activeEnemyIndex]
-                    const player =
-                      newState.playerTeam[newState.activePlayerIndex]
-                    if (enemy && damageDealt > 0)
-                      enemy.currentHp = Math.max(
-                        0,
-                        enemy.currentHp - damageDealt,
-                      )
-                    if (player && damageTaken > 0)
-                      player.currentHp = Math.max(
-                        0,
-                        player.currentHp - damageTaken,
-                      )
-
-                    return newState
+                    const next = patchVisualHp(prev, [
+                      { side: 'enemy', index: prev.activeEnemyIndex, hp: pokemon => damageDealt > 0 ? Math.max(0, pokemon.currentHp - damageDealt) : pokemon.currentHp },
+                      { side: 'player', index: prev.activePlayerIndex, hp: pokemon => damageTaken > 0 ? Math.max(0, pokemon.currentHp - damageTaken) : pokemon.currentHp },
+                    ])
+                    return { ...next, history: prependVisualLogEntry(next.history, logEntry) }
                   } catch (err) {
                     console.error('[ENGINE] Error updating visual HP:', err)
                     return prev
@@ -774,12 +753,7 @@ export function useBattleManager(initialState: BattleState) {
                 if (shouldStop()) break
                 setVisualState((prev) => {
                   try {
-                    const newState = cloneState(prev)
-                    newState.history = prependVisualLogEntry(
-                      newState.history,
-                      logEntry,
-                    )
-                    return newState
+                    return { ...prev, history: prependVisualLogEntry(prev.history, logEntry) }
                   } catch (err) {
                     return prev
                   }
@@ -798,16 +772,13 @@ export function useBattleManager(initialState: BattleState) {
                     }))
                     setVisualState((prev) => {
                       try {
-                        const newState = cloneState(prev)
-                        const p =
-                          newState.playerTeam[newState.activePlayerIndex]
-                        if (p) {
-                          p.currentHp =
-                            kind === 'heal'
-                              ? Math.min(p.maxHp, p.currentHp + amount)
-                              : Math.max(0, p.currentHp - amount)
-                        }
-                        return newState
+                        return patchVisualHp(prev, [{
+                          side: 'player',
+                          index: prev.activePlayerIndex,
+                          hp: pokemon => kind === 'heal'
+                            ? Math.min(pokemon.maxHp, pokemon.currentHp + amount)
+                            : Math.max(0, pokemon.currentHp - amount),
+                        }])
                       } catch (err) {
                         return prev
                       }
@@ -822,15 +793,13 @@ export function useBattleManager(initialState: BattleState) {
                     }))
                     setVisualState((prev) => {
                       try {
-                        const newState = cloneState(prev)
-                        const e = newState.enemyTeam[newState.activeEnemyIndex]
-                        if (e) {
-                          e.currentHp =
-                            kind === 'heal'
-                              ? Math.min(e.maxHp, e.currentHp + amount)
-                              : Math.max(0, e.currentHp - amount)
-                        }
-                        return newState
+                        return patchVisualHp(prev, [{
+                          side: 'enemy',
+                          index: prev.activeEnemyIndex,
+                          hp: pokemon => kind === 'heal'
+                            ? Math.min(pokemon.maxHp, pokemon.currentHp + amount)
+                            : Math.max(0, pokemon.currentHp - amount),
+                        }])
                       } catch (err) {
                         return prev
                       }
@@ -872,13 +841,10 @@ export function useBattleManager(initialState: BattleState) {
                       )
                     : undefined
                   setVisualState((prev) => {
-                    const next = cloneState(prev)
-                    next.history = revealVisualLogMessage(
-                      next.history,
-                      phaseLogEntry ?? logEntry,
-                      message,
-                    )
-                    return next
+                    return {
+                      ...prev,
+                      history: revealVisualLogMessage(prev.history, phaseLogEntry ?? logEntry, message),
+                    }
                   })
                 }
 
@@ -1042,25 +1008,11 @@ export function useBattleManager(initialState: BattleState) {
                         revealMessage(simultaneousEvent.message)
                       }
                       setVisualState((prev) => {
-                        const next = cloneState(prev)
-                        for (const simultaneousEvent of simultaneousEvents) {
-                          const targetSide =
-                            simultaneousEvent.type === 'attack'
-                              ? simultaneousEvent.targetSide
-                              : simultaneousEvent.side
-                          const pokemonIndex =
-                            simultaneousEvent.type === 'attack'
-                              ? simultaneousEvent.targetIndex
-                              : simultaneousEvent.pokemonIndex
-                          const team =
-                            targetSide === 'player'
-                              ? next.playerTeam
-                              : next.enemyTeam
-                          const pokemon = team[pokemonIndex]
-                          if (pokemon)
-                            pokemon.currentHp = simultaneousEvent.hpAfter
-                        }
-                        return next
+                        return patchVisualHp(prev, simultaneousEvents.map(simultaneousEvent => ({
+                          side: simultaneousEvent.type === 'attack' ? simultaneousEvent.targetSide : simultaneousEvent.side,
+                          index: simultaneousEvent.type === 'attack' ? simultaneousEvent.targetIndex : simultaneousEvent.pokemonIndex,
+                          hp: () => simultaneousEvent.hpAfter,
+                        })))
                       })
                       await delay(400)
                       if (shouldStop()) break
@@ -1143,14 +1095,11 @@ export function useBattleManager(initialState: BattleState) {
                     ])
                     revealMessage(presentationEvent.message)
                     setVisualState((prev) => {
-                      const next = cloneState(prev)
-                      const team =
-                        presentationEvent.targetSide === 'player'
-                          ? next.playerTeam
-                          : next.enemyTeam
-                      const pokemon = team[presentationEvent.targetIndex]
-                      if (pokemon) pokemon.currentHp = presentationEvent.hpAfter
-                      return next
+                      return patchVisualHp(prev, [{
+                        side: presentationEvent.targetSide,
+                        index: presentationEvent.targetIndex,
+                        hp: () => presentationEvent.hpAfter,
+                      }])
                     })
                     await delay(400)
                     if (shouldStop()) break
@@ -1191,14 +1140,11 @@ export function useBattleManager(initialState: BattleState) {
                     } }])
                     revealMessage(presentationEvent.message)
                     setVisualState((prev) => {
-                      const next = cloneState(prev)
-                      const team =
-                        presentationEvent.side === 'player'
-                          ? next.playerTeam
-                          : next.enemyTeam
-                      const pokemon = team[presentationEvent.pokemonIndex]
-                      if (pokemon) pokemon.currentHp = presentationEvent.hpAfter
-                      return next
+                      return patchVisualHp(prev, [{
+                        side: presentationEvent.side,
+                        index: presentationEvent.pokemonIndex,
+                        hp: () => presentationEvent.hpAfter,
+                      }])
                     })
                     await delay(600)
                     if (shouldStop()) break
@@ -1213,31 +1159,18 @@ export function useBattleManager(initialState: BattleState) {
                         ? 'playerFainting'
                         : 'enemyFainting'
                     setVisualState((prev) => {
-                      const next = cloneState(prev)
-                      const team =
-                        presentationEvent.side === 'player'
-                          ? next.playerTeam
-                          : next.enemyTeam
-                      const pokemon = team[presentationEvent.pokemonIndex]
-                      if (pokemon) {
-                        const finalTeam =
-                          presentationEvent.side === 'player'
-                            ? presentationTargetState.playerTeam
-                            : presentationTargetState.enemyTeam
-                        const finalHp =
-                          finalTeam[presentationEvent.pokemonIndex]?.currentHp
-                        const hpAfter = Number.isFinite(
-                          presentationEvent.hpAfter,
-                        )
-                          ? presentationEvent.hpAfter
-                          : finalHp
-                        if (!Number.isFinite(hpAfter)) return prev
-                        pokemon.currentHp = Math.min(
-                          pokemon.maxHp,
-                          Math.max(0, hpAfter),
-                        )
-                      }
-                      return next
+                      const finalTeam = presentationEvent.side === 'player'
+                        ? presentationTargetState.playerTeam
+                        : presentationTargetState.enemyTeam
+                      const hpAfter = Number.isFinite(presentationEvent.hpAfter)
+                        ? presentationEvent.hpAfter
+                        : finalTeam[presentationEvent.pokemonIndex]?.currentHp
+                      if (!Number.isFinite(hpAfter)) return prev
+                      return patchVisualHp(prev, [{
+                        side: presentationEvent.side,
+                        index: presentationEvent.pokemonIndex,
+                        hp: pokemon => Math.min(pokemon.maxHp, Math.max(0, hpAfter)),
+                      }])
                     })
                     revealMessage(presentationEvent.message)
                     // A faint is authoritative. Give the HUD's 500ms bar

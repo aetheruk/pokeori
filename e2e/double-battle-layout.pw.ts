@@ -188,3 +188,27 @@ test('item section matches singles and chooses the next actor immediately', asyn
   await page.getByRole('button', { name: /Power stance/ }).click()
   await expect(page.getByTestId('submitted-doubles-actions')).toContainText('"itemId":"battle-potion"')
 })
+
+test('changing a doubles target does not clone the full battle snapshot on render', async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalClone = globalThis.structuredClone
+    const instrumented = window as typeof window & { battleSnapshotCopies: number }
+    instrumented.battleSnapshotCopies = 0
+    globalThis.structuredClone = ((value: unknown, options?: StructuredSerializeOptions) => {
+      if (value && typeof value === 'object' && 'playerTeam' in value && 'enemyTeam' in value && 'history' in value) {
+        instrumented.battleSnapshotCopies++
+      }
+      return originalClone(value, options)
+    }) as typeof structuredClone
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/ui-test/doubles')
+  await page.getByRole('button', { name: 'Target Minun' }).click()
+  await expect(page.getByRole('button', { name: 'Target Minun' })).toHaveAttribute('aria-pressed', 'true')
+  const readCopies = () => page.evaluate(() => (window as typeof window & { battleSnapshotCopies: number }).battleSnapshotCopies)
+  const before = await readCopies()
+  expect(before).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Target Plusle' }).click()
+  await expect(page.getByRole('button', { name: 'Target Plusle' })).toHaveAttribute('aria-pressed', 'true')
+  expect(await readCopies()).toBe(before)
+})

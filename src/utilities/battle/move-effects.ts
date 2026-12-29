@@ -1,4 +1,6 @@
-import { getAllMoves, getMove, POKEMON_TYPES } from '@/data/moves'
+import { getMove, POKEMON_TYPES } from '@/data/moves'
+import { canCallMove, selectRandomCallableMove } from './callable-moves'
+export { getCallableAuthoredMoves } from './callable-moves'
 import { getItemById } from '@/data/items'
 import { syncBattlePaintbrushType } from './paintbrush'
 import type {
@@ -72,8 +74,6 @@ import { processBattleAbilitySwitchOut } from './switching'
 import { removeShoutBoostFromStatStages } from './shout-effects'
 import { recordPokemonSuperEffectiveHit } from './pokemon-metrics'
 
-const CALLABLE_MOVE_EXCLUSIONS = new Set(['metronome'])
-
 function oppositeSide(side: BattleSide): BattleSide {
   return side === 'player' ? 'enemy' : 'player'
 }
@@ -81,17 +81,6 @@ function oppositeSide(side: BattleSide): BattleSide {
 function normalizeType(type: string | undefined): PokemonTypeName | undefined {
   const normalized = type?.toLowerCase()
   return POKEMON_TYPES.find((candidate) => candidate === normalized)
-}
-
-function canCallMove(move: MoveConfig, sourceMoveId?: string): boolean {
-  if (move.id === sourceMoveId) return false
-  if (CALLABLE_MOVE_EXCLUSIONS.has(move.id)) return false
-  if (move.charged || move.recharge || move.continuous) return false
-  return true
-}
-
-export function getCallableAuthoredMoves(sourceMoveId?: string): MoveConfig[] {
-  return getAllMoves().filter((move) => canCallMove(move, sourceMoveId))
 }
 
 export function applyMoveOnUserDamagedSameTurnEffects(params: {
@@ -125,9 +114,10 @@ export function resolveCalledMove(params: {
 
   const random = params.random ?? Math.random
   let candidates: MoveConfig[] = []
+  let resolved: MoveConfig | undefined
 
   if (calledMove.mode === 'random-authored') {
-    candidates = getCallableAuthoredMoves(params.move.id)
+    resolved = selectRandomCallableMove(params.move.id, random)
   }
 
   if (
@@ -156,14 +146,14 @@ export function resolveCalledMove(params: {
       )
   }
 
-  if (!candidates.length) {
+  if (!resolved && candidates.length) resolved = candidates[Math.floor(random() * candidates.length)]
+  if (!resolved) {
     return {
       move: params.move,
       failed: `${params.move.name} failed because no callable move was available.`,
     }
   }
 
-  const resolved = candidates[Math.floor(random() * candidates.length)]
   return {
     move: {
       ...resolved,
