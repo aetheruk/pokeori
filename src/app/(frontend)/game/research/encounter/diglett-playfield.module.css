@@ -88,14 +88,20 @@
 
 .threeStage {
   position: absolute; inset: 0; overflow: hidden; border-radius: 20px;
-  pointer-events: none; opacity: 0;
+  pointer-events: none; opacity: 0; transition: opacity 200ms ease-out;
 }
 .threeStage canvas { display: block; width: 100%; height: 100%; }
-.board[data-three-ready='true'] { background: transparent; }
+.board[data-three-ready='true'],
+.board[data-three-status='loading'] { background: transparent; }
 .board[data-three-ready='true'] .threeStage { opacity: 1; }
 .board[data-three-ready='true'] .hole,
 .board[data-three-ready='true'] .lip,
 .board[data-three-ready='true'] .spriteWindow,
 .board[data-three-ready='true'] .mallet,
-.board[data-three-ready='true'] .burst { visibility: hidden; }
+.board[data-three-ready='true'] .burst,
+.board[data-three-status='loading'] .hole,
+.board[data-three-status='loading'] .lip,
+.board[data-three-status='loading'] .spriteWindow,
+.board[data-three-status='loading'] .mallet,
+.board[data-three-status='loading'] .burst { visibility: hidden; }
 /* Original buttons remain the authoritative touch/keyboard targets. */

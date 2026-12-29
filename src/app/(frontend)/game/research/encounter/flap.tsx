@@ -7,7 +7,7 @@ import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
-import { Flap3DStage } from './flap-3d'
+import { Flap3DStage, type Flap3DStatus } from './flap-3d'
 import { SideScrollerCanvas } from './side-scroller-canvas'
 import { SideScrollerStage } from './side-scroller-stage'
 import type { FlapGameConfig } from '@/data/games/flap/types'
@@ -21,13 +21,16 @@ interface FlapGameProps {
 export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
   useGameMusic(encounter)
   const router = useRouter()
+  const [threeStatus, setThreeStatus] = useState<Flap3DStatus>('loading')
+  const threeReady = threeStatus === 'ready'
+  const threeLoading = threeStatus === 'loading'
   const session = useArcadeSession('flap', encounter, actions, {
     initialState,
+    paused: threeLoading,
     publishEveryTicks: 6,
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session
   const stageRef = useRef<HTMLDivElement>(null)
-  const [threeReady, setThreeReady] = useState(false)
   const settings = (session.sessionSettings ??
     encounter.settings) as FlapGameConfig['settings']
   const score = simulation?.score || 0
@@ -62,11 +65,12 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
         fallbackBackdrop="/games/run/backgrounds/sky.avif"
         stageRef={stageRef}
         threeReady={threeReady}
+        threeLoading={threeLoading}
         sceneLayer={
           <Flap3DStage
             settings={settings}
             renderFrameRef={renderFrameRef}
-            onReady={setThreeReady}
+            onStatusChange={setThreeStatus}
           />
         }
         score={
@@ -116,7 +120,7 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
           ) : undefined
         }
       >
-        {!threeReady && (
+        {threeStatus === 'fallback' && (
           <SideScrollerCanvas
             gameType="flap"
             settings={settings}

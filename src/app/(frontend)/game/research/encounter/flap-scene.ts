@@ -65,13 +65,13 @@ export function supportsFlap3D(settings: Settings) {
 }
 
 /**
- * Preserve the 600×600 collision domain without stretching the sprites or
- * reward spheres on a portrait display. The 3D scenery covers the entire
- * viewport; the flight corridor is a uniformly scaled, centered square.
+ * Preserve the 600×600 collision domain while spanning the full vertical
+ * viewport height so the top and bottom kill zones always align with the
+ * screen edges (instead of trapping portrait players in a tiny mid-screen box).
  */
 export function flapVisualAnchor(rect: Rect, aspect = 1) {
   const sx = 1.92 * Math.min(1, 1 / aspect)
-  const sy = 1.92 * Math.min(1, aspect)
+  const sy = 1.92
   return {
     x: ((rect.x + rect.width / 2) / 600 - 0.5) * sx,
     y: (0.5 - (rect.y + rect.height / 2) / 600) * sy,
@@ -241,12 +241,12 @@ export async function createFlapScene(
   renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.1
+  renderer.toneMappingExposure = 1.04
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   const env = createProceduralEnvMap(renderer, 'outdoor')
   scene.environment = env.texture
-  scene.environmentIntensity = 0.65
+  scene.environmentIntensity = 0.42
   renderer.domElement.style.cssText =
     'display:block;width:100%;height:100%;pointer-events:none'
   renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -344,9 +344,14 @@ export async function createFlapScene(
 
   const sourceLoader = new GLTFLoader()
   const loadModel = async (id: BirdId) => {
-    const response = await fetch(MODELS[id], { signal })
+    const modelUrl = MODELS[id]
+    const resourcePath = modelUrl.slice(0, modelUrl.lastIndexOf('/') + 1)
+    const response = await fetch(modelUrl, { signal })
     if (!response.ok) throw new Error('Unable to load bird model')
-    const gltf = await sourceLoader.parseAsync(await response.arrayBuffer(), '')
+    const gltf = await sourceLoader.parseAsync(
+      await response.arrayBuffer(),
+      resourcePath,
+    )
     if (disposed || signal.aborted) {
       disposeScene(gltf.scene)
       throw new Error('Bird model loading cancelled')
@@ -467,10 +472,11 @@ export async function createFlapScene(
       const { width, height } = view(rect)
       bird.root.quaternion.copy(camera.quaternion)
       // Use a uniform scale derived from the bird's average envelope so wings
-      // flap naturally without stretching or squishing the body each frame.
+      // flap naturally without stretching or squishing the body each frame,
+      // and stay comfortably sized on tall portrait phones.
       const sx = width / Math.max(0.01, bird.refSize.x)
       const sy = height / Math.max(0.01, bird.refSize.y)
-      const uniform = Math.min(sx, sy) * 1.08
+      const uniform = Math.sqrt(sx * sy) * 1.06
       bird.root.scale.setScalar(uniform)
       bird.root.position.copy(center)
       offset
@@ -653,7 +659,7 @@ export async function createFlapScene(
         })
         entry.root.position.copy(center)
         entry.root.quaternion.copy(camera.quaternion)
-        entry.root.scale.set(width / 2, height / 2, Math.min(width, height) / 2)
+        entry.root.scale.setScalar(Math.sqrt(width * height) / 2)
         const texture = textureCache.get(entry.key)
         entry.sprite.visible = Boolean(texture)
         if (texture && entry.sprite.material.map !== texture) {

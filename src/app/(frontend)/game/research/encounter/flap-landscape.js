@@ -178,10 +178,10 @@ export function createFlapLandscape(scene) {
         const dens = D + (f - 0.5) * 0.65 + (detail - 0.5) * 0.26 - 0.055
         const edge =
           THREE.MathUtils.smoothstep(dens, -0.085, 0.16) *
-          THREE.MathUtils.smoothstep(u, 0, 0.075) *
-          THREE.MathUtils.smoothstep(1 - u, 0, 0.075) *
-          THREE.MathUtils.smoothstep(v, 0, 0.07) *
-          THREE.MathUtils.smoothstep(1 - v, 0, 0.07)
+          THREE.MathUtils.smoothstep(u, 0, 0.14) *
+          THREE.MathUtils.smoothstep(1 - u, 0, 0.14) *
+          THREE.MathUtils.smoothstep(v, 0, 0.12) *
+          THREE.MathUtils.smoothstep(1 - v, 0, 0.12)
         const upper = THREE.MathUtils.smoothstep(v, 0.14, 0.86)
         const shadow = clamp(
           0.44 * upper + 0.2 * (0.55 - f) + 0.15 * (0.5 - detail),
@@ -327,7 +327,7 @@ export function createFlapLandscape(scene) {
     uniforms: { t: waterTime },
     side: THREE.DoubleSide,
     vertexShader: `varying vec3 wp;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader: `varying vec3 wp;uniform float t;void main(){float w=sin(wp.x*8.5+wp.z*11.4-t*1.9)*.45+sin(wp.x*22.-wp.z*15.-t*1.0)*.25+sin(wp.z*31.+wp.x*2.4+t*.7)*.12;vec3 n=normalize(vec3(.08*sin(wp.z*13.+wp.x*8.-t),1.,.10*cos(wp.x*10.-wp.z*22.+t)));vec3 v=normalize(cameraPosition-wp);float fres=.16+.64*pow(1.-max(0.,dot(n,v)),3.);vec3 c=mix(vec3(.11,.45,.56),vec3(.62,.87,.96),fres);float sp=pow(max(0.,dot(reflect(-normalize(vec3(-.30,.56,.77)),n),v)),56.);c+=vec3(.12,.18,.18)*w+vec3(.78,.72,.52)*sp;float haze=exp(-length(cameraPosition-wp)*.008);c=mix(vec3(.74,.89,.96),c,haze);gl_FragColor=vec4(c,1.);}`,
+    fragmentShader: `varying vec3 wp;uniform float t;void main(){float flow=wp.x*1.6-t*1.2;float w=sin(flow+sin(wp.z*2.3+t*.6)*.9)*.42+sin(wp.x*3.7-wp.z*2.8-t*1.4)*.32+sin(wp.z*7.5+wp.x*1.1+t*.9)*.16;vec3 n=normalize(vec3(.05*sin(wp.z*4.5+flow),1.,.07*cos(wp.x*2.4-wp.z*5.2+t)));vec3 v=normalize(cameraPosition-wp);float fres=.18+.62*pow(1.-max(0.,dot(n,v)),3.);vec3 c=mix(vec3(.11,.46,.62),vec3(.64,.88,.98),fres);float sp=pow(max(0.,dot(reflect(-normalize(vec3(-.30,.56,.77)),n),v)),64.);c+=vec3(.04,.07,.08)*w+vec3(.75,.70,.52)*sp;float haze=exp(-length(cameraPosition-wp)*.008);c=mix(vec3(.74,.89,.96),c,haze);gl_FragColor=vec4(c,1.);}`,
   })
   function riverCenter(x) {
     return -12 + Math.sin(x * 0.14) * 2.65 + Math.sin(x * 0.32) * 0.6

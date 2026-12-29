@@ -53,12 +53,12 @@ export async function createSurfScene(
   renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMappingExposure = 0.98
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   const env = createProceduralEnvMap(renderer, 'ocean')
   scene.environment = env.texture
-  scene.environmentIntensity = 0.78
+  scene.environmentIntensity = 0.36
   renderer.domElement.style.cssText =
     'display:block;width:100%;height:100%;pointer-events:none'
   renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -67,12 +67,12 @@ export async function createSurfScene(
   camera.position.set(0, 5.4, 11.6)
   camera.lookAt(0, -0.6, -12)
   scene.fog = new THREE.FogExp2(0xc4eaf2, 0.0038)
-  const hemi = new THREE.HemisphereLight(0xd2f1ff, 0x2d7e96, 1.15)
+  const hemi = new THREE.HemisphereLight(0xb0e2ff, 0x16526b, 0.58)
   scene.add(hemi)
-  // 3/4 side-front sunlit key so Lapras, the boat deck, and obstacles are warmly lit
-  // from the player's viewpoint instead of sitting in backlit shadow.
-  const sun = new THREE.DirectionalLight(0xfff2d6, 2.55)
-  sun.position.set(-10, 14, 10)
+  // Sculpted 3/4 side-front sunlit key so Lapras's shell and neck show clear
+  // warm-sunlit vs cool-ocean-shadow form without blowing out under ACES.
+  const sun = new THREE.DirectionalLight(0xffeec8, 2.05)
+  sun.position.set(-11, 11, 6)
   sun.target.position.set(0, 0, -2)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
@@ -89,12 +89,12 @@ export async function createSurfScene(
   sun.shadow.normalBias = 0.035
   sun.shadow.radius = 2.2
   scene.add(sun, sun.target)
-  // Golden horizon rim light matching the sun disk on the ocean horizon.
-  const rimLight = new THREE.DirectionalLight(0xffdfab, 0.95)
+  // Subtle golden horizon rim light matching the sun disk on the ocean horizon.
+  const rimLight = new THREE.DirectionalLight(0xffdca4, 0.38)
   rimLight.position.set(-8, 7, -14)
   scene.add(rimLight)
-  const fill = new THREE.DirectionalLight(0x9bdcff, 0.45)
-  fill.position.set(10, 6, 4)
+  const fill = new THREE.DirectionalLight(0x6ebee6, 0.16)
+  fill.position.set(10, 5, 4)
   scene.add(fill)
   const ownedTextures = new Set<THREE.Texture>()
   const sharedDisposables = new Set<{ dispose(): void }>()
@@ -620,9 +620,9 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       playerAnchor = 0.7
       playerModelWidth = size.x * scale
       normalizePokemonModelMaterials(model, {
-        bodyRoughness: 0.54,
-        eyeRoughness: 0.12,
-        envMapIntensity: 0.92,
+        bodyRoughness: 0.74,
+        eyeRoughness: 0.14,
+        envMapIntensity: 0.32,
         castShadow: true,
         receiveShadow: true,
       })
@@ -645,6 +645,17 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       wrap.add(createSurfBoat())
     }
     const ringMat = createFoamMaterial(0.58)
+    const playerFoam = mesh(
+      new THREE.PlaneGeometry(2.55, 2.55).rotateX(-Math.PI / 2),
+      ringMat,
+      0,
+      0.045,
+      0.12,
+      1,
+      1,
+      0.92,
+    )
+    player.add(playerFoam)
 
     function foamRing(r: number) {
       return mesh(
@@ -1108,18 +1119,19 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       waterUniforms.foamPaths.value = trail
       for (let i = 0; i < spraySprites.length; i++) {
         const sp = spraySprites[i]
-        const age = (t * (1.8 + (i % 4) * 0.15) + i * 0.097) % 1,
+        const age = (t * (1.85 + (i % 5) * 0.14) + i * 0.131) % 1,
           side = i % 2 === 0 ? -1 : 1
         const tx = trail[Math.min(15, Math.floor(age * 15))].x
-        const turnBoost = 1 + turnIntensity * 0.55
+        const turnBoost = 1 + turnIntensity * 0.5
+        const jitterX = Math.sin(i * 19.3 + age * 4.2) * (0.14 + age * 0.18)
         sp.position.set(
-          tx + side * (0.52 + age * 0.72 * turnBoost) + Math.sin(i * 17) * 0.12,
-          0.04 + Math.sin(age * Math.PI) * (0.36 + (i % 3) * 0.09) * turnBoost,
-          player.position.z + 0.1 + age * 3.4,
+          tx + side * (0.42 + age * 0.68 * turnBoost) + jitterX,
+          0.03 + Math.sin(age * Math.PI) * (0.24 + (i % 3) * 0.06) * turnBoost,
+          player.position.z + 0.12 + age * 3.1,
         )
-        const s = (0.14 + age * 0.24) * turnBoost
+        const s = (0.065 + age * 0.11 + (i % 3) * 0.018) * turnBoost
         sp.scale.setScalar(s)
-        sp.material.opacity = 0.68 * Math.sin(age * Math.PI) * (1 - age * 0.35)
+        sp.material.opacity = 0.42 * Math.sin(age * Math.PI) * (1 - age * 0.4)
       }
       for (const a of islands) {
         let z = a.z + ((d * 0.2) % 88)
