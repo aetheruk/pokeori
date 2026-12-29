@@ -89,8 +89,9 @@ describe('Three.js mini-game visual polish invariants', () => {
       expect(source).toContain('normalizePokemonModelMaterials')
     }
 
-    // Flap antialiasing + no non-uniform rubber bird scaling
+    // Flap antialiasing + GLB texture resourcePath + no non-uniform rubber bird scaling
     expect(flap).toContain('antialias: true')
+    expect(flap).not.toContain("parseAsync(await response.arrayBuffer(), '')")
     expect(flap).not.toContain('bird.root.scale.set(sx, sy')
     expect(flapLand).toContain('sun.shadow.mapSize.set(1024, 1024)')
 

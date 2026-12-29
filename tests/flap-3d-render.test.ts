@@ -24,11 +24,15 @@ test('Flap 3D uses the collision-coordinate domain, not a second physics system'
   expect(leftTop.y).toBeCloseTo(0.96)
   expect(rightBottom.y).toBeCloseTo(-0.96)
   const aspect = 390 / 844
-  const mobile = flapVisualAnchor(
-    { x: 270, y: 270, width: 60, height: 60 },
+  const mobileTop = flapVisualAnchor({ x: 0, y: 0, width: 0, height: 0 }, aspect)
+  const mobileBottom = flapVisualAnchor(
+    { x: 600, y: 600, width: 0, height: 0 },
     aspect,
   )
-  expect(mobile.width * 390).toBeCloseTo(mobile.height * 844)
+  expect(mobileTop.y).toBeCloseTo(0.96)
+  expect(mobileBottom.y).toBeCloseTo(-0.96)
+  expect(mobileTop.x).toBeCloseTo(-0.96)
+  expect(mobileBottom.x).toBeCloseTo(0.96)
 })
 
 test('the supported 3D flock corresponds to frozen sprite variants and mask dimensions', () => {
