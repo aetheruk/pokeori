@@ -157,10 +157,14 @@ try {
     const adminToken = (await payload.login({ collection: 'users', data: { email: admin.email, password } })).token!
     const request = async (path: string, method: string, body: unknown, token?: string) => {
       const response = await fetch(`${origin}${path}`, {
-        method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `JWT ${token}` } : {}) },
+        method, headers: { accept: 'application/json', 'content-type': 'application/json', ...(token ? { authorization: `JWT ${token}` } : {}) },
         body: JSON.stringify(body),
       })
-      return { status: response.status, body: await response.json() as any }
+      const result = await response.json() as any
+      if (path === '/api/graphql') {
+        assert.ok(result, 'Expected a GraphQL response, received status ' + response.status)
+      }
+      return { status: response.status, body: result }
     }
     assert.equal((await request(`/api/pokemon/${pokemon.id}`, 'PATCH', { level: 7 }, adminToken)).status, 200)
     assert.ok([401, 403].includes((await request(`/api/pokemon/${pokemon.id}`, 'PATCH', { level: 100 }, ownerToken)).status))

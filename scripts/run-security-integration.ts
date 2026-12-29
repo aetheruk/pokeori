@@ -1,4 +1,4 @@
-import { mkdtempSync, openSync, closeSync } from 'node:fs'
+import { mkdtempSync, openSync, closeSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
@@ -52,4 +52,11 @@ try {
     server.once('exit', () => { clearTimeout(timeout); resolve() })
   })
   closeSync(log)
+  if (process.exitCode) {
+    // Restrict CI diagnostics to known failure classes. Never print the raw
+    // Next log, which may include request data, cookies or action arguments.
+    const text = readFileSync(logPath, 'utf8')
+    const failures = text.match(/(?:[A-Za-z]+Error|Cannot use GraphQL|Cannot use Graphql|Cannot find module|Cannot resolve|Module not found|Failed to compile|Body is unusable|Body already used|duplicate graphql|POST \/api\/graphql \d{3})/gi)
+    if (failures) console.error('Server diagnostics:', [...new Set(failures)].slice(-15))
+  }
 }
