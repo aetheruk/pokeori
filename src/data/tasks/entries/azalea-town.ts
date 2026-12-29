@@ -276,7 +276,7 @@ export const azaleaTownTasks: Task[] = [
       ['Excellent! Then consider me your next opponent! I’m Bugsy, it’s a pleasure to meet you!', 'Hey, Bugsy!'],
       ['How many Badges do you have already?', 'Six!'],
       ['Oh wow, impressive! You’ll be facing the Elite Four in no time! I’m sure by now you’re used to unique trials…', 'Yup…'],
-      ['Great! For my Gym you’re restricted to Bug types only! You’ll also need this. See you in there!', 'Erm…'],
+      ['Great! For our battle you’re restricted to Bug types only! You’ll also need this. See you in there!', 'Erm…'],
     ].map(([message, text], i, lines) => ({
       id: i + 1, background, title: 'Bugsy', icon: AZALEA_BUGSY_ICON, message,
       buttons: i === lines.length - 1

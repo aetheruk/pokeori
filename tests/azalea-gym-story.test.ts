@@ -35,7 +35,7 @@ describe('Azalea Gym story and rules', () => {
     expect(journalEntries.findIndex(e => e.taskId === talk.id)).toBeGreaterThan(journalEntries.findIndex(e => e.taskId === AZALEA_SLOW_SUCCESS_TASK_ID))
   })
 
-  test('the player must equip Spinarak and every battle team member must be Bug-type', () => {
+  test('the player must equip Spinarak for the trial; only Bug types can battle Bugsy', () => {
     expect(taskConditionSchema.safeParse(azaleaGymTeam).success).toBe(true)
     expect(taskConditionSchema.safeParse(azaleaGymIcon).success).toBe(true)
     const eligible = (forms: string[], boxed: string[] = []) => checkRequirement(data({
@@ -71,7 +71,14 @@ describe('Azalea Gym story and rules', () => {
     expect(items.find(i => i.id === 'tm-shed')).toMatchObject({ category: 'tm', moveId: 'shed' })
     const trial = getGameById(AZALEA_GYM_TRIAL_ID)!
     expect(trial.requirements).toContainEqual({ ...azaleaGymTrialWin, inverse: true })
-    expect(trial.criteria).toContainEqual(azaleaGymTeam)
-    expect(trial.criteria).toContainEqual(azaleaGymIcon)
+    expect(trial.criteria).toEqual([azaleaGymIcon])
+    const trialEligible = (forms: string[], icon: string) => trial.criteria!.every(r => checkRequirement(data({
+      user: { icon } as RequirementData['user'],
+      pokemon: forms.map(formId => ({ formId, onBattleTeam: true })) as RequirementData['pokemon'],
+    }), r))
+    expect(trialEligible(['25', '123'], AZALEA_SPINARAK_ICON_ID)).toBe(true)
+    expect(trialEligible(['25'], AZALEA_SPINARAK_ICON_ID)).toBe(true)
+    expect(trialEligible([], AZALEA_SPINARAK_ICON_ID)).toBe(true)
+    expect(trialEligible(['123'], 'trainer-red')).toBe(false)
   })
 })
