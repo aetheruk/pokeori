@@ -194,7 +194,7 @@ test('all animation URLs carry a revision and only current URLs get long cache h
   const revision = config.env?.NEXT_PUBLIC_BATTLE_ANIMATION_REVISION
   expect(revision).toMatch(/^[a-f0-9]{24}$/)
   const rules = await config.headers?.()
-  const rule = rules.find(
+  const rule = rules?.find(
     (entry) => entry.source === '/battle-animations/:path*',
   )
   expect(rule?.has).toEqual([{ type: 'query', key: 'v', value: revision }])
