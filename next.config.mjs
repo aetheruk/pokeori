@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { withPayload } from '@payloadcms/next/withPayload'
 
 const packageVersion = JSON.parse(
@@ -7,10 +10,35 @@ const packageVersion = JSON.parse(
 ).version
 const deploymentId = `pokeori-${packageVersion.replaceAll('.', '-')}`
 
+// Content-derived revision: unrelated releases reuse cached animation assets.
+const animationRoot = fileURLToPath(
+  new URL('./public/battle-animations/', import.meta.url),
+)
+const animationHash = createHash('sha256')
+function hashAnimationDirectory(directory, prefix = '') {
+  for (const entry of readdirSync(directory, { withFileTypes: true }).sort(
+    (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  )) {
+    const relative = prefix + entry.name
+    if (entry.isDirectory())
+      hashAnimationDirectory(join(directory, entry.name), relative + '/')
+    else if (entry.isFile()) {
+      const content = readFileSync(join(directory, entry.name))
+      animationHash.update(JSON.stringify([relative, content.length]))
+      animationHash.update(content)
+    }
+  }
+}
+hashAnimationDirectory(animationRoot)
+const animationRevision = animationHash.digest('hex').slice(0, 24)
+
 // Payload's source/type generation tools are not production runtime roots.
 // Next may still trace an individual file if a real runtime import needs it.
 const authoringOnlyPackages = new Set([
-  'typescript', 'typescript6', 'prettier', 'json-schema-to-typescript',
+  'typescript',
+  'typescript6',
+  'prettier',
+  'json-schema-to-typescript',
 ])
 
 function runtimePackageGlobs(rootPackages) {
@@ -20,13 +48,21 @@ function runtimePackageGlobs(rootPackages) {
 
   while (pending.length > 0) {
     const packageName = pending.pop()
-    if (!packageName || visited.has(packageName) || authoringOnlyPackages.has(packageName)) continue
+    if (
+      !packageName ||
+      visited.has(packageName) ||
+      authoringOnlyPackages.has(packageName)
+    )
+      continue
     visited.add(packageName)
 
     try {
       const packageJson = JSON.parse(
         readFileSync(
-          new URL(`./node_modules/${packageName}/package.json`, import.meta.url),
+          new URL(
+            `./node_modules/${packageName}/package.json`,
+            import.meta.url,
+          ),
           'utf8',
         ),
       )
@@ -59,6 +95,7 @@ const nextConfig = {
     : {}),
   output: 'standalone',
   deploymentId,
+  env: { NEXT_PUBLIC_BATTLE_ANIMATION_REVISION: animationRevision },
   outputFileTracingIncludes: {
     '/*': standaloneRuntimeGlobs,
   },
@@ -155,6 +192,18 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        // Only current content-revision URLs get a long shared-cache lifetime.
+        // Unversioned URLs and older revisions retain Next's default caching.
+        source: '/battle-animations/:path*',
+        has: [{ type: 'query', key: 'v', value: animationRevision }],
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, s-maxage=604800',
           },
         ],
       },

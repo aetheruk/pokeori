@@ -83,6 +83,7 @@ import {
   type LegacyFile,
 } from '../src/utilities/battle/animation-compat/legacy'
 import {
+  animationAssetUrl,
   resolveAnimation,
   type Manifest,
 } from '../src/utilities/battle/animation-compat/catalogue'
@@ -176,4 +177,29 @@ test('authored impact matches the existing HP-update deadline', () => {
   expect(frameAtBattleTime(0, 60, 24)).toBe(0)
   expect(frameAtBattleTime(300 / 700, 60, 24)).toBe(24)
   expect(frameAtBattleTime(1, 60, 24)).toBe(60)
+})
+
+test('all animation URLs carry a revision and only current URLs get long cache headers', async () => {
+  for (const path of [
+    'manifest.json',
+    'clips/icebeam.json',
+    'graphics/icebeam.webp',
+    'v22/test.png',
+  ]) {
+    const url = new URL(animationAssetUrl(path), 'https://pokeori.app')
+    expect(url.pathname).toBe('/battle-animations/' + path)
+    expect(url.searchParams.get('v')).toBeTruthy()
+  }
+  const { default: config } = await import('../next.config.mjs')
+  const revision = config.env?.NEXT_PUBLIC_BATTLE_ANIMATION_REVISION
+  expect(revision).toMatch(/^[a-f0-9]{24}$/)
+  const rules = await config.headers?.()
+  const rule = rules.find(
+    (entry) => entry.source === '/battle-animations/:path*',
+  )
+  expect(rule?.has).toEqual([{ type: 'query', key: 'v', value: revision }])
+  expect(rule?.headers).toContainEqual({
+    key: 'Cache-Control',
+    value: 'public, max-age=86400, s-maxage=604800',
+  })
 })

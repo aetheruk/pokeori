@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../../app-version'
 import type { Animation } from './essentials-v22'
 import type { LegacyFile } from './legacy'
 import type { AnimationCue } from './cues'
@@ -15,6 +16,11 @@ type V22File = {
 }
 export type ClipFile = LegacyFile | V22File
 const root = '/battle-animations'
+const revision =
+  process.env.NEXT_PUBLIC_BATTLE_ANIMATION_REVISION ?? APP_VERSION
+export function animationAssetUrl(path: string) {
+  return root + '/' + path + '?v=' + encodeURIComponent(revision)
+}
 let manifestPromise: Promise<Manifest> | undefined
 const clips = new Map<string, Promise<ClipFile>>()
 const images = new Map<string, Promise<VisualAsset>>()
@@ -26,12 +32,12 @@ const fetchJson = async <T>(url: string): Promise<T> => {
 }
 export const loadManifest = () => {
   if (!manifestPromise)
-    manifestPromise = fetchJson<Manifest>(root + '/manifest.json').catch(
-      (e) => {
-        manifestPromise = undefined
-        throw e
-      },
-    )
+    manifestPromise = fetchJson<Manifest>(
+      animationAssetUrl('manifest.json'),
+    ).catch((e) => {
+      manifestPromise = undefined
+      throw e
+    })
   return manifestPromise
 }
 export function resolveAnimation(
@@ -55,10 +61,12 @@ function bounded<K, V>(map: Map<K, V>, key: K, value: V, max: number) {
 function cachedClip(filename: string) {
   const hit = clips.get(filename)
   if (hit) return hit
-  const p = fetchJson<ClipFile>(root + '/clips/' + filename).catch((e) => {
-    clips.delete(filename)
-    throw e
-  })
+  const p = fetchJson<ClipFile>(animationAssetUrl('clips/' + filename)).catch(
+    (e) => {
+      clips.delete(filename)
+      throw e
+    },
+  )
   bounded(clips, filename, p, 32)
   return p
 }
@@ -108,7 +116,7 @@ export async function loadClip(
     await Promise.all(
       Object.entries(file.assets).map(async ([id, meta]) =>
         assets.set(id, {
-          ...(await cachedImage(root + '/v22/' + meta.file)),
+          ...(await cachedImage(animationAssetUrl('v22/' + meta.file))),
           frameWidth: meta.frameWidth,
         }),
       ),
@@ -124,7 +132,9 @@ export async function loadClip(
     ]
     await Promise.all(
       ids.map(async (id) => {
-        const a = await cachedImage(root + '/graphics/' + id + '.webp')
+        const a = await cachedImage(
+          animationAssetUrl('graphics/' + id + '.webp'),
+        )
         assets.set(
           id,
           id === clip.sheet ? { ...a, frameWidth: 192, frameHeight: 192 } : a,
