@@ -287,16 +287,16 @@ export const azaleaTownTasks: Task[] = [
       },
       {
         id: 2, background, title: 'Lass Kera', icon: lassIcon,
-        message: 'I’d like to introduce you to our boss! He can confirm everything we said before.',
+        message: 'I’d like to introduce you to our boss, Proton! He can confirm everything we said before.',
         buttons: [{ text: 'Hello?', type: 'navigate', id: 3 }],
       },
       {
-        id: 3, background, title: 'Man', icon: protonIcon,
+        id: 3, background, title: 'Proton', icon: protonIcon,
         message: 'I already told you I’m not your boss. It’s been years, although I appreciate your loyalty. There’s nothing to be loyal to, go live your life. Team Rocket is a distant, sour memory.',
         buttons: [{ text: 'Team Rocket?!', type: 'navigate', id: 4 }],
       },
       {
-        id: 4, background, title: 'Man', icon: protonIcon,
+        id: 4, background, title: 'Proton', icon: protonIcon,
         message: 'Ex-Team Rocket. I want and have nothing to do with them now.',
         buttons: [{ text: 'Continue', type: 'navigate', id: 5 }],
       },
@@ -306,17 +306,17 @@ export const azaleaTownTasks: Task[] = [
         buttons: [{ text: 'Continue', type: 'navigate', id: 6 }],
       },
       {
-        id: 6, background, title: 'Man', icon: protonIcon,
+        id: 6, background, title: 'Proton', icon: protonIcon,
         message: 'Hiring kids and attempted murder? Doesn’t surprise me. It was heading that way when I left. Sure, you know, not all the decisions we made were entirely ethical or technically fully legal, but there was at least respect and honour when Giovanni was there?',
         buttons: [{ text: 'Was there?', type: 'navigate', id: 7 }],
       },
       {
-        id: 7, background, title: 'Man', icon: protonIcon,
+        id: 7, background, title: 'Proton', icon: protonIcon,
         message: 'Oh, he’s gone. Gone gone. And he isn’t coming back. I don’t want to get into the details. But he’s gone. My ex-colleague, an Executive by the name of Ariana, is running the place now, but by the sounds of it you’ve already met.',
         buttons: [{ text: 'Erm, actually no.', type: 'navigate', id: 8 }],
       },
       {
-        id: 8, background, title: 'Man', icon: protonIcon,
+        id: 8, background, title: 'Proton', icon: protonIcon,
         message: 'Wow, impressive! You managed to get under her skin so much she took a hit out on you and you’ve never even met. I’m not even going to ask how that happens. Not my circus, not my Mankeys.',
         buttons: [{ text: 'Continue', type: 'navigate', id: 9 }],
       },
@@ -326,7 +326,7 @@ export const azaleaTownTasks: Task[] = [
         buttons: [{ text: 'Continue', type: 'navigate', id: 10 }],
       },
       {
-        id: 10, background, title: 'Man', icon: protonIcon,
+        id: 10, background, title: 'Proton', icon: protonIcon,
         message: 'I already told you I’m not your boss, but yeah, that sounds good. Hey, kid, you’re interesting. Fancy sticking around for some food? We can get a campfire going. I can share some stories, maybe it’ll help with whatever you’ve got going on. An enemy of Ariana is a friend of mine.',
         buttons: [{ text: 'Sounds Good', type: 'success' }],
       },

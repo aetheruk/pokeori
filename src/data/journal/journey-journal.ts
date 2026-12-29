@@ -523,6 +523,6 @@ export const journalEntries = [
   },
   {
     taskId: AZALEA_BOSS_MAN_TASK_ID,
-    message: 'The trainers’ ex-boss confirmed he left Team Rocket. Giovanni is gone and Ariana is running things now. He offered me food and stories, but I’m keeping Shadow Pokémon, the poison and the Saffron incident to myself.',
+    message: 'Proton, the trainers’ ex-boss, confirmed he left Team Rocket. Giovanni is gone and Ariana is running things now. He offered me food and stories, but I’m keeping Shadow Pokémon, the poison and the Saffron incident to myself.',
   },
 ] as const

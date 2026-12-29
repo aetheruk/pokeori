@@ -34,6 +34,8 @@ describe('The Boss Man', () => {
     const steps = task.enterModal!
     expect(steps).toHaveLength(10)
     expect(steps.filter(step => step.title === 'Lass Kera').map(step => step.id)).toEqual([1, 2, 9])
+    expect(steps[1].message).toContain('our boss, Proton!')
+    expect(steps.filter(step => step.title === 'Proton').map(step => step.id)).toEqual([3, 4, 6, 7, 8, 10])
     for (const [i, step] of steps.entries()) {
       expect(step.id).toBe(i + 1)
       expect(step.icon?.id).toBe(step.title === 'Lass Kera' ? 'lass' : 'proton')
