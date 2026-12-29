@@ -4,7 +4,7 @@ After **Slow Success**, **Talk of the Town** opens at the same time as Kurt’s 
 
 ## Web routing trial
 
-The `azalea-gym-trial` is a one-time clear of the grid-adventure web-routing variant. The same movement and switch state is used by the client and the server's rock-push transcript verifier. It has eight rooms with wooden platforms, silk strands, numbered passages, and four colour-coded reels. Each reel toggles a global flag, so previously visited rooms can change. A disabled silk tile cannot be crossed. Passages preserve the flags and allow return travel, and Undo/Restart restore the appropriate earlier state. The final interaction is with Bugsy's overworld sprite, not a battle.
+The `azalea-gym-trial` is a one-time clear of the grid-adventure web-routing variant. The same movement and switch state is used by the client and the server's rock-push transcript verifier. It has eight rooms with wooden platforms, silk strands, rope ladder passages, and four colour-coded reels. Each reel toggles a global flag, so previously visited rooms can change. A disabled silk tile cannot be crossed. Passages preserve the flags and allow return travel, and Undo/Restart restore the appropriate earlier state. The final interaction is with Bugsy's overworld sprite, not a battle.
 
 For another trial, provide `settings.webRouting` on a rock-push grid adventure: grid size, entrance and room IDs, initial flags, platforms, conditional strands, reciprocal doors, switch locations and the final NPC/finish point. The schema validates authored geometry and topology; use the shared `solveWebRouting` helper to verify a solution and test the desired room and switch sequence. A completion proof must replay legal moves from the initial state and end with the finish interaction.
 

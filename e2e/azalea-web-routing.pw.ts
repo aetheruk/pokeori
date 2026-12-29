@@ -21,6 +21,13 @@ test('mobile Azalea Gym puzzle uses Spinarak, globally changes silk, and reaches
   await expect(board).toBeVisible()
   await expect(board.locator('[data-grid-player-sprite]')).toHaveAttribute('data-grid-player-sprite', /SPINARAK/i)
   await expect(board.getByRole('img', { name: 'blue silk reel' })).toBeVisible()
+  const exits = board.locator('[data-web-passage]')
+  await expect(exits).toHaveCount(3)
+  for (const exit of await exits.all()) {
+    await expect(exit).toBeVisible()
+    await expect(exit).toHaveText('')
+    await expect(exit).toHaveAttribute('aria-label', /^Passage to room [0-9]+$/)
+  }
   const keyFor: Record<string,string> = { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight' }
   const solution = solveWebRouting(azaleaWebRouting)!
   const game = page.locator('[data-web-routing-game]')
