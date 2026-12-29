@@ -53,12 +53,12 @@ export async function createSurfScene(
   renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMappingExposure = 1.04
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   const env = createProceduralEnvMap(renderer, 'ocean')
   scene.environment = env.texture
-  scene.environmentIntensity = 0.78
+  scene.environmentIntensity = 0.56
   renderer.domElement.style.cssText =
     'display:block;width:100%;height:100%;pointer-events:none'
   renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -67,7 +67,7 @@ export async function createSurfScene(
   camera.position.set(0, 5.4, 11.6)
   camera.lookAt(0, -0.6, -12)
   scene.fog = new THREE.FogExp2(0xc4eaf2, 0.0038)
-  const hemi = new THREE.HemisphereLight(0xd2f1ff, 0x2d7e96, 1.15)
+  const hemi = new THREE.HemisphereLight(0xd2f1ff, 0x2d7e96, 0.92)
   scene.add(hemi)
   // 3/4 side-front sunlit key so Lapras, the boat deck, and obstacles are warmly lit
   // from the player's viewpoint instead of sitting in backlit shadow.

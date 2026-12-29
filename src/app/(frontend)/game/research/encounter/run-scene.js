@@ -28,12 +28,13 @@ export async function createRunScene(root, signal, onFailure) {
   renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMappingExposure = 1.0
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  scene.background = new THREE.Color(0x9fd2f0)
   const env = createProceduralEnvMap(renderer, 'outdoor')
   scene.environment = env.texture
-  scene.environmentIntensity = 0.65
+  scene.environmentIntensity = 0.36
   Object.assign(renderer.domElement.style, { width: '100%', height: '100%', display: 'block' })
   root.append(renderer.domElement)
   let disposed = false,
@@ -91,13 +92,26 @@ export async function createRunScene(root, signal, onFailure) {
       YAW = 0.3,
       COS = Math.cos(ANG)
     const SPAN = LOGICAL_W / UNIT
-    const camera = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, 1, -1, 0.1, 180)
+    const camera = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, 1, -1, 0.1, 220)
     let LOGICAL_H = LOGICAL_W * 2,
       visualGround = LOGICAL_H * 0.65,
-      SHEAR = 0
+      SHEAR = 0,
+      originX = 300,
+      originY = visualGround
     const groundPixel = 587.2
     const right = new THREE.Vector3(),
-      up = new THREE.Vector3()
+      up = new THREE.Vector3(),
+      originProj = new THREE.Vector3()
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(160, 32, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.82,.94,.99),vec3(.16,.52,.88),pow(h,.58));vec3 sd=normalize(vec3(-.58,.58,-.52));float g=pow(max(dot(n,sd),0.),12.);c+=vec3(.24,.17,.07)*g;c=mix(c,vec3(1.,.98,.88),smoothstep(.9991,.9998,dot(n,sd)));gl_FragColor=vec4(c,1.);}`,
+      }),
+    )
+    scene.add(sky)
     function resize() {
       if (disposed) return
       const w = Math.max(1, root.clientWidth),
@@ -117,9 +131,13 @@ export async function createRunScene(root, signal, onFailure) {
       camera.lookAt(0, targetY, 0)
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld(true)
+      sky.position.set(0, targetY, 0)
       right.setFromMatrixColumn(camera.matrixWorld, 0)
       up.setFromMatrixColumn(camera.matrixWorld, 1)
       SHEAR = -up.x / right.x
+      originProj.set(0, 0, 0).project(camera)
+      originX = 300 + (originProj.x * LOGICAL_W) / 2
+      originY = (0.5 - originProj.y * 0.5) * LOGICAL_H - SHEAR * (originX - 300)
       renderer.setPixelRatio(getPreferredPixelRatio(1.75))
       renderer.setSize(w, h, false)
       boundsGeneration++
@@ -127,16 +145,16 @@ export async function createRunScene(root, signal, onFailure) {
     }
     resize()
     const toWorldX = (x) => (x - 300) / UNIT / right.x
-    scene.fog = new THREE.FogExp2(0xc2e3f5, 0.0062)
+    scene.fog = new THREE.FogExp2(0xbbe0f2, 0.0058)
     let seed = 324562
     const random = () => {
       seed = (1664525 * seed + 1013904223) >>> 0
       return seed / 4294967296
     }
     const pick = (a, b) => a + (b - a) * random()
-    const hemi = new THREE.HemisphereLight(0xc2e6ff, 0x688d47, 1.18)
+    const hemi = new THREE.HemisphereLight(0xbce2ff, 0x486e30, 0.8)
     scene.add(hemi)
-    const sun = new THREE.DirectionalLight(0xfff0ce, 2.65)
+    const sun = new THREE.DirectionalLight(0xffeec7, 2.5)
     sun.position.set(-9, 16, 8)
     sun.target.position.set(2, 0, 0)
     scene.add(sun, sun.target)
@@ -155,19 +173,9 @@ export async function createRunScene(root, signal, onFailure) {
     sun.shadow.bias = -0.00022
     sun.shadow.normalBias = 0.028
     sun.shadow.radius = 2.4
-    const fill = new THREE.DirectionalLight(0x8ec6ff, 0.52)
+    const fill = new THREE.DirectionalLight(0x8ec6ff, 0.34)
     fill.position.set(6, 5, -8)
     scene.add(fill)
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(100, 32, 16),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.84,.95,1.),vec3(.16,.54,.90),pow(h,.58));vec3 sd=normalize(vec3(-.58,.58,-.52));float g=pow(max(dot(n,sd),0.),12.);c+=vec3(.26,.19,.08)*g;c=mix(c,vec3(1.,.98,.88),smoothstep(.9991,.9998,dot(n,sd)));gl_FragColor=vec4(c,1.);}`,
-      }),
-    )
-    scene.add(sky)
 
     const mat = (color, roughness = 0.88) => {
       const m = new THREE.MeshStandardMaterial({ color, roughness })
@@ -200,7 +208,7 @@ export async function createRunScene(root, signal, onFailure) {
       s.fragmentShader =
         'uniform float shift; varying vec3 wp; varying vec3 localp;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}\n' +
         s.fragmentShader
-      // Sunlit Pokémon route dirt path with pebble highlights and vibrant emerald meadow verge
+      // Linear-space sunlit Pokémon route dirt path and velvety emerald meadow
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -210,19 +218,21 @@ export async function createRunScene(root, signal, onFailure) {
  float macro=noise(uv*.34);
  float n=noise(uv*1.8)*.43+noise(uv*7.)*.26+noise(uv*22.)*.20+noise(uv*54.)*.11;
  float track=exp(-pow((abs(uv.y)-.72)*7.,2.));
- vec3 soil=mix(vec3(.38,.23,.11),vec3(.76,.56,.34),n*.84+macro*.16);
- soil*=1.-track*.09;
+ vec3 soil=mix(vec3(.17,.085,.032),vec3(.44,.26,.115),n*.84+macro*.16);
+ soil*=1.-track*.10;
  float pebble=smoothstep(.68,.90,noise(uv*31.))*smoothstep(.45,.72,noise(uv*15.));
- soil=mix(soil,vec3(.82,.75,.62),pebble*.34);
- vec3 grass=mix(vec3(.11,.29,.07),vec3(.35,.60,.16),n*.68+macro*.32);
+ soil=mix(soil,vec3(.58,.50,.38),pebble*.32);
+ vec3 grass=mix(vec3(.028,.145,.024),vec3(.105,.31,.045),n*.68+macro*.32);
  float roots=smoothstep(.71,.88,noise(uv*3.))*noise(uv*12.);
- grass=mix(grass,vec3(.36,.32,.14),roots*.22);
+ grass=mix(grass,vec3(.16,.13,.048),roots*.22);
  diffuseColor.rgb*=mix(grass,soil,dirt);`,
       )
     }
-    const plan = new THREE.PlaneGeometry(240, 180, 1, 1)
+    // Terminate the ground plane behind farRidge (z=-54) so it never peeks
+    // above the distant mountains into the sky on tall portrait displays.
+    const plan = new THREE.PlaneGeometry(240, 114, 1, 1)
     plan.rotateX(-Math.PI / 2)
-    const ground = mesh(plan, groundMat, 0, 0, -4)
+    const ground = mesh(plan, groundMat, 0, 0, 3)
     ground.receiveShadow = true
     scene.add(ground)
     // Distant terrain and low foothills, the route's landscape rather than a billboard.
@@ -251,14 +261,14 @@ export async function createRunScene(root, signal, onFailure) {
             Math.sin(x * 1.4 + z * 0.73) * 0.18
           const y = Math.max(-0.7, ridge + waves * Math.sin(zh * Math.PI) - 0.6)
           verts.push(x, y, z)
-          const c = new THREE.Color(far ? 0x669ec4 : 0x4e8e52)
+          const c = new THREE.Color(far ? 0x528db8 : 0x3b7b41)
           const v =
             0.84 +
             0.15 * Math.sin(x * 0.36 + z * 0.67) +
             0.09 * Math.sin(x * 0.78 - z * 0.46) +
             0.05 * Math.cos(x * 1.9 + z)
           c.multiplyScalar(v)
-          if (far && y > 5.2) c.lerp(new THREE.Color(0x9fb8c9), Math.min(0.65, (y - 5.2) * 0.09))
+          if (far && y > 5.2) c.lerp(new THREE.Color(0x96b0c4), Math.min(0.65, (y - 5.2) * 0.09))
           colors.push(c.r, c.g, c.b)
         }
       for (let j = 0; j < rows; j++)
@@ -290,7 +300,7 @@ export async function createRunScene(root, signal, onFailure) {
     const distant = [{ o: farRidge, x: 0 }],
       middle = [{ o: nearRidge, x: 0 }]
     // Additional silhouettes on the hillside (rendered solid geometry with atmospheric fog).
-    const hillFirMat = mat(0x3a7c3e),
+    const hillFirMat = mat(0x2b6630),
       hillFirs = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 8), hillFirMat, 240),
       hillDummy = new THREE.Object3D()
     for (let i = 0; i < 80; i++) {
@@ -366,16 +376,16 @@ export async function createRunScene(root, signal, onFailure) {
     }
     // Batch each repeating strip of vegetation for low draw-call cost.
     const leafMats = [
-      mat(0x3c7d32, 0.84),
-      mat(0x52963a, 0.84),
-      mat(0x70b246, 0.82),
-      mat(0x8cc654, 0.82),
+      mat(0x2c6825, 0.84),
+      mat(0x3e822e, 0.84),
+      mat(0x569a38, 0.82),
+      mat(0x70b044, 0.82),
     ]
-    const barkM = mat(0x6e4f34, 0.92),
-      twigM = mat(0x896141, 0.9),
-      stoneMats = [mat(0x7b837e, 0.88), mat(0x9b9e93, 0.88), mat(0xbcb5a2, 0.86)],
-      grassMats = [mat(0x3a7c2c, 0.86), mat(0x589d38, 0.86), mat(0x7cbe46, 0.84)],
-      petals = mat(0xffdf6b, 0.72),
+    const barkM = mat(0x5e4129, 0.92),
+      twigM = mat(0x785234, 0.9),
+      stoneMats = [mat(0x6d7570, 0.88), mat(0x8d9085, 0.88), mat(0xada693, 0.86)],
+      grassMats = [mat(0x2c6822, 0.86), mat(0x46882d, 0.86), mat(0x64a63a, 0.84)],
+      petals = mat(0xffd84f, 0.72),
       whitePetal = mat(0xfffdf2, 0.72)
     function mottled(m, scale, strength, anis = [1, 1, 1]) {
       m.onBeforeCompile = (s) => {
@@ -927,8 +937,6 @@ export async function createRunScene(root, signal, onFailure) {
       o.scale.setScalar(1)
       o.rotation.set(0, 0, 0)
       const b = projectBounds(o)
-      const originX = 300
-      const originY = 0.5 * LOGICAL_H
       const ref = {
         gen: boundsGeneration,
         width: Math.max(1, b.maxX - b.minX),
@@ -949,11 +957,9 @@ export async function createRunScene(root, signal, onFailure) {
       o.scale.set(f * squashX, f * squashY, f)
       const cx = box.x + box.width / 2
       const cy = shiftedY + box.height / 2
-      const originX = 300
-      const originY = 0.5 * LOGICAL_H
       o.position.set(
-        (cx - (originX + ref.offsetX * f)) / UNIT / right.x,
-        -(cy - (originY + ref.offsetY * f)) / UNIT / up.y,
+        (cx - (originX + ref.offsetX * f * squashX)) / UNIT / right.x,
+        -(cy - (originY + ref.offsetY * f * squashY)) / UNIT / up.y,
         0,
       )
     }
