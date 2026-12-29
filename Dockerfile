@@ -32,8 +32,8 @@ RUN bun scripts/generate-game-image-manifest.ts public
 FROM base AS builder
 
 COPY --from=deps /app/node_modules ./node_modules
-# Public assets are copied directly into the runner. Artwork-only changes do
-# not need to invalidate the compiler layer.
+# Public assets are copied directly into the runner. Only battle animation
+# assets are mounted during compilation for their content-derived cache revision.
 COPY package.json next.config.mjs tsconfig.json postcss.config.mjs ./
 COPY src ./src
 COPY icons-new ./icons-new
@@ -44,7 +44,8 @@ ENV POKEORI_BUILD_LIBC=musl
 # GitHub Actions supplies the production build key through the BuildKit file
 # mount below. Local Docker builds can provide the same key. Never compile a
 # production image with a public placeholder key (Next embeds it in output).
-RUN --mount=type=secret,id=NEXT_SERVER_ACTIONS_ENCRYPTION_KEY,required=false \
+RUN --mount=type=bind,source=public/battle-animations,target=/app/public/battle-animations,readonly \
+    --mount=type=secret,id=NEXT_SERVER_ACTIONS_ENCRYPTION_KEY,required=false \
     --mount=type=cache,id=pokeori-next-cache,target=/app/.next/cache,sharing=locked \
     export DATABASE_URI="${DATABASE_URI:-mongodb://127.0.0.1:27017/pokeori}" && \
     export PAYLOAD_SECRET="${PAYLOAD_SECRET:-pokeori-build-only-placeholder}" && \
