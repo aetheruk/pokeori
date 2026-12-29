@@ -14,6 +14,12 @@ import {
 const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
 const kurtIcon = { type: 'trainer', id: 'kurt' } as const
+const charcoalMakerIcon = { type: 'trainer', id: 'firebreather' } as const
+const charcoalIcon = { type: 'item', id: 'unstable-charcoal' } as const
+const charcoalWorkshopBackground = KURT_WORKSHOP_BACKGROUND
+
+export const AZALEA_FOREST_FIRES_TASK_ID = 'azalea-only-you-can-start-forest-fires'
+export const AZALEA_CHARCOAL_EXCHANGE_TASK_ID = 'azalea-unstable-charcoal-exchange'
 const { background } = azaleaStory
 const storyTask = {
   ...azaleaStory, repeatable: false, secret: false, completionTrigger: 'manual' as const,
@@ -313,6 +319,47 @@ export const azaleaTownTasks: Task[] = [
       title: 'Kurt’s Workshop', background: KURT_WORKSHOP_BACKGROUND, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'I’m not sure you could consider it a reward in the traditional sense, but honing my crafting skills from an actual master could be very useful.',
     },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_FOREST_FIRES_TASK_ID,
+    name: 'Only You Can Start Forest Fires',
+    description: 'There sure is a lot of smoke coming from that building. It’s making me nervous given the amount of wood and trees around here!',
+    icon: charcoalMakerIcon,
+    completeButtonText: 'Check it out.',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SLOW_SUCCESS_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      ['Welcome, Trainer, to Azalea’s most famous charcoal manufacturer!', 'Most famous?'],
+      ['Well, technically the only charcoal manufacturer, but by proxy also the most famous!', 'Hmm.'],
+      ['So, need some charcoal to keep yourself warm or just looking to power up your Fire types? Actually! You might be interested in our Unstable Charcoal!', 'Unstable?'],
+      ['Oh, I wouldn’t worry about “unstable” too much. Besides, I’m sure you won’t be placing it in your house. It’s perfect for Fire-type Pokémon. It burns hot!… And unreliably!', 'Great?'],
+      ['Best of all, we can’t sell it for legal reasons! But if you happen to have any wood, we’d be happy to trade so we can make some less unstable charcoal with it!', 'Sounds good?'],
+    ].map(([message, text], i, lines) => ({
+      id: i + 1, background: charcoalWorkshopBackground, title: 'Charcoal Maker', icon: charcoalMakerIcon, message,
+      buttons: i === lines.length - 1
+        ? [{ text, type: 'success' as const }]
+        : [{ text, type: 'navigate' as const, id: i + 2 }],
+    })),
+    exitModal: {
+      title: 'Only You Can Start Forest Fires', background: charcoalWorkshopBackground, icon: charcoalIcon, closeButtonText: 'Continue',
+      message: 'Erm, do I want unstable charcoal? Is that a good thing? I’m actually not sure.',
+    },
+  },
+  {
+    ...azaleaStory,
+    id: AZALEA_CHARCOAL_EXCHANGE_TASK_ID,
+    name: 'Unstable Charcoal',
+    description: 'I can trade 30 pieces of perfectly stable regular wood for 1 piece of unstable charcoal. Is this a good deal?',
+    background: charcoalWorkshopBackground,
+    icon: charcoalIcon,
+    repeatable: true,
+    secret: false,
+    completionTrigger: 'manual',
+    completeButtonText: 'Exchange',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_FOREST_FIRES_TASK_ID }],
+    criteria: [{ type: 'item_owned', targetId: 'wood-scraps-t1', count: 30, consume: true }],
+    rewards: [{ type: 'item', targetId: 'unstable-charcoal', quantity: 1, dropChance: 100 }],
   },
   {
     ...storyTask,
