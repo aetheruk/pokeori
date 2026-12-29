@@ -21,6 +21,7 @@ import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ON
 import { AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '../johto-azalea-gym'
 import { KURT_WORKSHOP_TASK_ID, KURT_MYTHICAL_BALL_TASK_ID } from '../kurt-workshop'
 import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID } from '../slowpoke-well'
+import { AZALEA_BOSS_MAN_TASK_ID } from '../tasks/entries/azalea-town'
 import { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../tasks/entries/union-cave'
 import { UNION_CAVE_EXIT_TASK_ID } from '../union-cave'
 import { SAGE_NICOS_TRIAL_TASK_ID, SUFFICIENTLY_SQUASHED_TASK_ID, SAGE_JINS_TRIAL_TASK_ID, SAGE_EDMONDS_TRIAL_TASK_ID, CLEANSING_THE_TOWER_TASK_ID, DETERMINATION_TASK_ID, LOSS_OF_AN_ONIX_TASK_ID, SAGE_NEALS_TRIAL_TASK_ID, SAGE_TROYS_TRIAL_TASK_ID, TRAINING_WITH_SIX_SAGES_TASK_ID, VIOLET_CITY_GYM_TASK_ID, VIOLET_SWAYING_SAGE_TASK_ID } from '../johto-sprout-tower'
@@ -519,5 +520,9 @@ export const journalEntries = [
   {
     taskId: KURT_MYTHICAL_BALL_TASK_ID,
     message: 'The golden and silver Apricorns really exist! Kurt turned them into the GS Ball, a mysterious ball he says can capture a Pokémon of myth. I wonder where I’ll need it.',
+  },
+  {
+    taskId: AZALEA_BOSS_MAN_TASK_ID,
+    message: 'The trainers’ ex-boss confirmed he left Team Rocket. Giovanni is gone and Ariana is running things now. He offered me food and stories, but I’m keeping Shadow Pokémon, the poison and the Saffron incident to myself.',
   },
 ] as const

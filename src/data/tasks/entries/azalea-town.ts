@@ -14,10 +14,12 @@ import {
 const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
 const kurtIcon = { type: 'trainer', id: 'kurt' } as const
+const lassIcon = { type: 'trainer', id: 'lass' } as const
 const charcoalMakerIcon = { type: 'trainer', id: 'firebreather' } as const
 const charcoalIcon = { type: 'item', id: 'unstable-charcoal' } as const
 const charcoalWorkshopBackground = KURT_WORKSHOP_BACKGROUND
 
+export const AZALEA_BOSS_MAN_TASK_ID = 'azalea-the-boss-man'
 export const AZALEA_FOREST_FIRES_TASK_ID = 'azalea-only-you-can-start-forest-fires'
 export const AZALEA_CHARCOAL_EXCHANGE_TASK_ID = 'azalea-unstable-charcoal-exchange'
 const { background } = azaleaStory
@@ -266,6 +268,72 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'Kurt', background, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'Nice work, I really appreciate your help with all this. Come by my workshop when you get a chance so I can give you something to say thanks. Those trainers you met in the well were asking where you’d got to as well. It might be worth hearing them out.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_BOSS_MAN_TASK_ID,
+    name: 'The Boss Man',
+    description: 'I should probably meet the boss, well, ex-boss of those trainers. I owe them that at least.',
+    icon: protonIcon,
+    completeButtonText: 'Hey, sorry about before.',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SLOW_SUCCESS_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      {
+        id: 1, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Water under the bridge, actually, I guess well.',
+        buttons: [{ text: 'Good one.', type: 'navigate', id: 2 }],
+      },
+      {
+        id: 2, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'I’d like to introduce you to our boss! He can confirm everything we said before.',
+        buttons: [{ text: 'Hello?', type: 'navigate', id: 3 }],
+      },
+      {
+        id: 3, background, title: 'Man', icon: protonIcon,
+        message: 'I already told you I’m not your boss. It’s been years, although I appreciate your loyalty. There’s nothing to be loyal to, go live your life. Team Rocket is a distant, sour memory.',
+        buttons: [{ text: 'Team Rocket?!', type: 'navigate', id: 4 }],
+      },
+      {
+        id: 4, background, title: 'Man', icon: protonIcon,
+        message: 'Ex-Team Rocket. I want and have nothing to do with them now.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 5 }],
+      },
+      {
+        id: 5, background, title: 'The Boss Man', icon: protonIcon,
+        message: 'You strangely trust this man for no other reason than gut instinct and the fact you 100% believe what he’s saying. You briefly mention your run-in with Team Rocket and why you’re in Johto, omitting almost every specific detail. You trust him, but you’re not an idiot.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 6 }],
+      },
+      {
+        id: 6, background, title: 'Man', icon: protonIcon,
+        message: 'Hiring kids and attempted murder? Doesn’t surprise me. It was heading that way when I left. Sure, you know, not all the decisions we made were entirely ethical or technically fully legal, but there was at least respect and honour when Giovanni was there?',
+        buttons: [{ text: 'Was there?', type: 'navigate', id: 7 }],
+      },
+      {
+        id: 7, background, title: 'Man', icon: protonIcon,
+        message: 'Oh, he’s gone. Gone gone. And he isn’t coming back. I don’t want to get into the details. But he’s gone. My ex-colleague, an Executive by the name of Ariana, is running the place now, but by the sounds of it you’ve already met.',
+        buttons: [{ text: 'Erm, actually no.', type: 'navigate', id: 8 }],
+      },
+      {
+        id: 8, background, title: 'Man', icon: protonIcon,
+        message: 'Wow, impressive! You managed to get under her skin so much she took a hit out on you and you’ve never even met. I’m not even going to ask how that happens. Not my circus, not my Mankeys.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 9 }],
+      },
+      {
+        id: 9, background, title: 'Lass Kera', icon: lassIcon,
+        message: 'Boss, you’re looking hungry. We’ve brought Slowpoke Tails, you should really eat.',
+        buttons: [{ text: 'Continue', type: 'navigate', id: 10 }],
+      },
+      {
+        id: 10, background, title: 'Man', icon: protonIcon,
+        message: 'I already told you I’m not your boss, but yeah, that sounds good. Hey, kid, you’re interesting. Fancy sticking around for some food? We can get a campfire going. I can share some stories, maybe it’ll help with whatever you’ve got going on. An enemy of Ariana is a friend of mine.',
+        buttons: [{ text: 'Sounds Good', type: 'success' }],
+      },
+    ],
+    exitModal: {
+      title: 'The Boss Man', background, icon: protonIcon, closeButtonText: 'Continue',
+      message: 'What are the odds… One minute you’re chasing Slowpoke around a well, the next minute you’re hanging out with the ex-colleague of the woman that’s trying to murder you. Funny how life goes. I think I’m going to stick around for the food and stories. Maybe he’ll share something useful. He’s still Ex-Rocket though, I should be careful not to mention anything about Shadow Pokémon, the poison, or the incident in Saffron.',
     },
   },
   {
