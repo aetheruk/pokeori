@@ -87,7 +87,8 @@ Explore combines static entries from `src/data/{tasks,locations,battles,games,sh
 6. **Azalea Town, Slowpoke Well, Kurt's Workshop & Azalea Gym (Hive Badge)**:
    - `Explore Azalea Town` → `Eavesdropping` (Proton & **Silver** rival 3v3 rematch) → `Silver` → Kurt asks the player to investigate **Slowpoke Well**.
    - **Slowpoke Well**: navigate sleeping Slowpoke, cavern deeper exploration, and confront the tail-collecting ex-Rocket trio → report to Kurt → **Slowpoke Roundup** (round up 30 Slowpoke away from Shellder/Cloyster) → `Slow Success`.
-   - `Slow Success` branches into three concurrent milestones:
+   - `Slow Success` branches into four concurrent milestones:
+     - **The Boss Man**: reunite with the former Rocket trainers, meet their ex-boss Proton, learn Ariana has taken over, and accept his invitation to a campfire without revealing Shadow Pokémon, the poison, or the Saffron incident. Giovanni’s fate remains undisclosed.
      - **Only You Can Start Forest Fires**: meet Azalea’s charcoal maker and unlock a repeatable exchange of 30 basic Wood Scraps for one Unstable Charcoal.
      - **Kurt's Workshop**: Apricorn crafting lessons and **GS Ball** creation (`KURT_MYTHICAL_BALL_TASK_ID`) from the golden and silver Apricorns.
      - **Azalea Gym** (`docs/features/azalea-gym.md`): `Talk of the Town` grants the Spinarak icon (equip to wear costume; puzzle has no team type restriction) → 8-room **Web Routing** silk-reel & rope-ladder Grid Adventure → **Bugsy** (Bug-only Battle Team including reserves, 3v3 active, Lv. 50 cap: Scyther, Butterfree, Beedrill) → **Hive Badge** & **TM: Shed**.
