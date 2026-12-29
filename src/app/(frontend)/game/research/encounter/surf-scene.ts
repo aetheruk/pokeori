@@ -9,6 +9,13 @@ import type {
   SurfVisualFrame,
   SurfVisualObject,
 } from './surf-scene-types'
+import {
+  createProceduralEnvMap,
+  createSoftParticleTexture,
+  drawCrispRewardSprite,
+  getPreferredPixelRatio,
+  normalizePokemonModelMaterials,
+} from './three-scene-polish'
 
 const PLAYER_Y = 0.79
 const CAMERA_FOV = 52
@@ -43,12 +50,15 @@ export async function createSurfScene(
     powerPreference: 'high-performance',
     alpha: false,
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35))
+  renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.1
+  renderer.toneMappingExposure = 1.08
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  const env = createProceduralEnvMap(renderer, 'ocean')
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.78
   renderer.domElement.style.cssText =
     'display:block;width:100%;height:100%;pointer-events:none'
   renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -56,28 +66,35 @@ export async function createSurfScene(
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 600)
   camera.position.set(0, 5.4, 11.6)
   camera.lookAt(0, -0.6, -12)
-  scene.fog = new THREE.FogExp2(0xc5e4e9, 0.0045)
-  const hemi = new THREE.HemisphereLight(0xd9f0ff, 0x4f8093, 1.13)
+  scene.fog = new THREE.FogExp2(0xc4eaf2, 0.0038)
+  const hemi = new THREE.HemisphereLight(0xd2f1ff, 0x2d7e96, 1.15)
   scene.add(hemi)
-  const sun = new THREE.DirectionalLight(0xffedce, 3.15)
-  sun.position.set(-6, 12, -8)
-  sun.target.position.set(0, 0, 1.5)
+  // 3/4 side-front sunlit key so Lapras, the boat deck, and obstacles are warmly lit
+  // from the player's viewpoint instead of sitting in backlit shadow.
+  const sun = new THREE.DirectionalLight(0xfff2d6, 2.55)
+  sun.position.set(-10, 14, 10)
+  sun.target.position.set(0, 0, -2)
   sun.castShadow = true
-  sun.shadow.mapSize.set(512, 512)
+  sun.shadow.mapSize.set(1024, 1024)
   Object.assign(sun.shadow.camera, {
-    left: -6,
-    right: 6,
-    top: 7,
-    bottom: -7,
-    near: 1,
+    left: -7,
+    right: 7,
+    top: 8,
+    bottom: -8,
+    near: 2,
     far: 38,
   })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.bias = -0.0005
-  sun.shadow.normalBias = 0.055
+  sun.shadow.bias = -0.00035
+  sun.shadow.normalBias = 0.035
+  sun.shadow.radius = 2.2
   scene.add(sun, sun.target)
-  const fill = new THREE.DirectionalLight(0xb2dfff, 0.35)
-  fill.position.set(10, 6, -12)
+  // Golden horizon rim light matching the sun disk on the ocean horizon.
+  const rimLight = new THREE.DirectionalLight(0xffdfab, 0.95)
+  rimLight.position.set(-8, 7, -14)
+  scene.add(rimLight)
+  const fill = new THREE.DirectionalLight(0x9bdcff, 0.45)
+  fill.position.set(10, 6, 4)
   scene.add(fill)
   const ownedTextures = new Set<THREE.Texture>()
   const sharedDisposables = new Set<{ dispose(): void }>()
@@ -116,6 +133,7 @@ export async function createSurfScene(
     disposeObject(scene, true)
     for (const t of ownedTextures) t.dispose()
     for (const d of sharedDisposables) d.dispose()
+    env.dispose()
     signal.removeEventListener('abort', dispose)
     sun.shadow.dispose()
     renderer.dispose()
@@ -195,41 +213,84 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       }),
     )
     scene.add(water)
-    const rockMats = [0x777d77, 0x9b9b89, 0x53656b, 0xb0aa92].map(
+    const rockMats = [0x6f7c7e, 0x8d9590, 0x526973, 0xa8a596].map(
       (c) =>
         new THREE.MeshStandardMaterial({
           color: c,
-          roughness: 1,
-          flatShading: true,
+          roughness: 0.76,
+          metalness: 0.04,
+          envMapIntensity: 0.9,
         }),
     )
-    const grassMats = [0x326a40, 0x4b864b, 0x65994c, 0x235e3a].map(
+    const grassMats = [0x2e8b47, 0x45a352, 0x67ba59, 0x247347].map(
       (c) =>
         new THREE.MeshStandardMaterial({
           color: c,
-          roughness: 1,
-          flatShading: true,
+          roughness: 0.86,
+          envMapIntensity: 0.65,
         }),
     )
 
     const trunkMat = new THREE.MeshStandardMaterial({
-      color: 0x876e53,
-      roughness: 1,
+      color: 0x916e4c,
+      roughness: 0.92,
     })
     const palmMat = new THREE.MeshStandardMaterial({
-      color: 0x3f9064,
+      color: 0x3ba666,
       side: THREE.DoubleSide,
-      roughness: 1,
+      roughness: 0.78,
       flatShading: false,
     })
-    const paleFoam = new THREE.MeshBasicMaterial({
-      color: 0xd9fffa,
-      transparent: true,
-      opacity: 0.49,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
+    const foamTimeUniform = { value: 0 }
+    const createFoamMaterial = (opacity: number) =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        uniforms: { uTime: foamTimeUniform, uOpacity: { value: opacity } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            vec2 d = (vUv - 0.5) * 2.0;
+            float r = length(d);
+            float ang = atan(d.y, d.x);
+            float ripple = sin(ang * 7.0 + uTime * 2.4) * 0.045 + cos(ang * 13.0 - uTime * 1.8) * 0.025;
+            float ring = smoothstep(0.60, 0.82, r + ripple) * (1.0 - smoothstep(0.84, 0.99, r + ripple));
+            float foamTex = 0.65 + 0.35 * sin(ang * 19.0 + uTime * 3.1 + r * 14.0);
+            float alpha = ring * foamTex * uOpacity;
+            if (alpha < 0.01) discard;
+            gl_FragColor = vec4(0.93, 0.99, 1.0, alpha);
+          }
+        `,
+      })
+    const paleFoam = createFoamMaterial(0.6)
     const rockGeo = new THREE.IcosahedronGeometry(1, 2)
+    {
+      const pos = rockGeo.attributes.position
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i),
+          y = pos.getY(i),
+          z = pos.getZ(i)
+        const d =
+          1 +
+          0.11 * Math.sin(x * 3.7 + y * 2.9) +
+          0.07 * Math.cos(z * 4.3 - x * 3.1) +
+          0.04 * Math.sin(y * 6.5 + z * 5.2)
+        pos.setXYZ(i, x * d, y * d, z * d)
+      }
+      rockGeo.computeVertexNormals()
+    }
     function mesh(
       geo: THREE.BufferGeometry,
       mat: THREE.Material,
@@ -264,8 +325,12 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
           ? o.geometry.toNonIndexed()
           : o.geometry.clone()
         geo.applyMatrix4(inverse.clone().multiply(o.matrixWorld))
+        const keepUv = o.material instanceof THREE.ShaderMaterial
         for (const key of Object.keys(geo.attributes)) {
-          if (!['position', 'normal', 'color'].includes(key))
+          if (
+            !['position', 'normal', 'color'].includes(key) &&
+            !(keepUv && key === 'uv')
+          )
             geo.deleteAttribute(key)
         }
         item.geos.push(geo)
@@ -368,14 +433,14 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       )
       island.add(surface)
       const foam = mesh(
-        new THREE.RingGeometry(0.98, 1.09, 38).rotateX(-Math.PI / 2),
+        new THREE.PlaneGeometry(2.2, 2.2).rotateX(-Math.PI / 2),
         paleFoam,
         0,
-        0.035,
+        0.04,
         0,
-        r * 1.09,
+        r * 1.15,
         1,
-        r * 0.71,
+        r * 0.76,
       )
       island.add(foam)
       for (let j = 0; j < 54; j++) {
@@ -554,10 +619,15 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       wrap.add(swimmer)
       playerAnchor = 0.7
       playerModelWidth = size.x * scale
+      normalizePokemonModelMaterials(model, {
+        bodyRoughness: 0.54,
+        eyeRoughness: 0.12,
+        envMapIntensity: 0.92,
+        castShadow: true,
+        receiveShadow: true,
+      })
       model.traverse((o) => {
         if (o instanceof THREE.Mesh && !Array.isArray(o.material)) {
-          o.castShadow = true
-          o.receiveShadow = false
           o.material.onBeforeCompile = (
             shader: WebGLProgramParametersWithUniforms,
           ) => {
@@ -574,29 +644,23 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
     } else {
       wrap.add(createSurfBoat())
     }
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xeaffff,
-      transparent: true,
-      opacity: 0.3,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
+    const ringMat = createFoamMaterial(0.58)
 
     function foamRing(r: number) {
       return mesh(
-        new THREE.RingGeometry(r * 0.82, r, 43).rotateX(-Math.PI / 2),
+        new THREE.PlaneGeometry(r * 2.25, r * 2.25).rotateX(-Math.PI / 2),
         ringMat,
         0,
-        0.05,
+        0.055,
         0,
         1,
         1,
-        0.82,
+        0.84,
       )
     }
     function rock() {
       const g = new THREE.Group()
-      g.add(foamRing(0.89))
+      g.add(foamRing(0.92))
       for (let i = 0; i < 5; i++) {
         const x = (rand() - 0.5) * 0.72,
           z = (rand() - 0.5) * 0.7
@@ -617,22 +681,33 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
     }
     function buoy() {
       const g = new THREE.Group()
-      g.add(foamRing(0.52))
+      g.add(foamRing(0.58))
       const red = new THREE.MeshStandardMaterial({
-          color: 0xf15a49,
-          roughness: 0.4,
+          color: 0xf45242,
+          roughness: 0.28,
+          metalness: 0.08,
+          envMapIntensity: 1.05,
         }),
         white = new THREE.MeshStandardMaterial({
-          color: 0xfff5d8,
-          roughness: 0.5,
+          color: 0xfff8e6,
+          roughness: 0.34,
+          envMapIntensity: 0.9,
         }),
         metal = new THREE.MeshStandardMaterial({
-          color: 0x607077,
-          roughness: 0.7,
+          color: 0xb8c6cc,
+          metalness: 0.82,
+          roughness: 0.24,
+          envMapIntensity: 1.3,
+        }),
+        beacon = new THREE.MeshStandardMaterial({
+          color: 0xffe49a,
+          emissive: 0xffb84d,
+          emissiveIntensity: 0.65,
+          roughness: 0.18,
         })
       g.add(
         mesh(
-          new THREE.SphereGeometry(0.34, 14, 10),
+          new THREE.SphereGeometry(0.34, 18, 12),
           red,
           0,
           0.17,
@@ -644,7 +719,7 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
       )
       g.add(
         mesh(
-          new THREE.CylinderGeometry(0.24, 0.19, 0.54, 12),
+          new THREE.CylinderGeometry(0.24, 0.19, 0.54, 16),
           white,
           0,
           0.48,
@@ -652,52 +727,81 @@ float foam=noise(vPos.xz*10.+vec2(time*1.9,-time*5.));col=mix(col,vec3(.93,1.,.9
         ),
       )
       g.add(
-        mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12), red, 0, 0.63, 0),
+        mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 16), red, 0, 0.63, 0),
       )
       g.add(
         mesh(
-          new THREE.CylinderGeometry(0.035, 0.035, 0.4, 8),
+          new THREE.CylinderGeometry(0.035, 0.035, 0.4, 10),
           metal,
           0,
           0.87,
           0,
         ),
       )
-      g.add(mesh(new THREE.SphereGeometry(0.1, 12, 8), red, 0, 1.06, 0))
+      g.add(mesh(new THREE.SphereGeometry(0.095, 14, 10), beacon, 0, 1.07, 0))
       return g
     }
     function coral() {
       const g = new THREE.Group()
-      g.add(foamRing(0.8))
-      const colors = [0xeb846b, 0xe2a075, 0xce6e7d].map(
+      g.add(foamRing(0.86))
+      const colors = [0xf2796b, 0xf4a46e, 0xd9668e].map(
         (color) =>
           new THREE.MeshStandardMaterial({
             color,
-            flatShading: true,
-            roughness: 1,
+            roughness: 0.68,
+            metalness: 0.02,
+            envMapIntensity: 0.8,
           }),
       )
+      // Sculpted reef base + organic branching staghorn prongs
+      const base = mesh(
+        rockGeo,
+        colors[0],
+        0,
+        0.1,
+        0,
+        0.58,
+        0.24,
+        0.48,
+      )
+      g.add(base)
       for (let i = 0; i < 8; i++) {
-        const b = mesh(
-          new THREE.CylinderGeometry(0.055, 0.14, 0.6, 7),
-          colors[i % 3],
-          (rand() - 0.5) * 0.85,
-          0.23 + rand() * 0.2,
-          (rand() - 0.5) * 0.5,
-          1,
-          0.5 + rand(),
-          1,
+        const mat = colors[i % 3]
+        const ang = (i / 8) * Math.PI * 2 + (rand() - 0.5) * 0.35
+        const rad = 0.14 + rand() * 0.26
+        const bx = Math.cos(ang) * rad
+        const bz = Math.sin(ang) * rad * 0.78
+        const len = 0.42 + rand() * 0.36
+        const tilt = 0.25 + rand() * 0.45
+        const stem = mesh(
+          new THREE.CylinderGeometry(0.042, 0.105, len, 10),
+          mat,
+          bx,
+          0.16 + len * 0.44,
+          bz,
         )
-        b.rotation.z = (rand() - 0.5) * 1.3
-        g.add(b)
-        const tip = mesh(
-          new THREE.SphereGeometry(0.1, 8, 6),
-          colors[i % 3],
-          b.position.x,
-          0.56 + rand() * 0.16,
-          b.position.z,
-        )
-        g.add(tip)
+        stem.rotation.set(Math.sin(ang) * tilt, ang, -Math.cos(ang) * tilt)
+        g.add(stem)
+        const tipX = bx + Math.cos(ang) * Math.sin(tilt) * len * 0.52
+        const tipY = 0.16 + len * 0.86
+        const tipZ = bz + Math.sin(ang) * Math.sin(tilt) * len * 0.52
+        g.add(mesh(new THREE.SphereGeometry(0.056, 10, 8), mat, tipX, tipY, tipZ))
+        // Forked secondary twig for natural reef silhouette
+        if (i % 2 === 0) {
+          const twig = mesh(
+            new THREE.CylinderGeometry(0.028, 0.058, len * 0.48, 8),
+            mat,
+            tipX + Math.cos(ang + 0.7) * 0.08,
+            tipY - 0.06,
+            tipZ + Math.sin(ang + 0.7) * 0.08,
+          )
+          twig.rotation.set(
+            Math.sin(ang + 0.7) * (tilt + 0.35),
+            ang,
+            -Math.cos(ang + 0.7) * (tilt + 0.35),
+          )
+          g.add(twig)
+        }
       }
       return g
     }
@@ -722,18 +826,18 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
     const texLoader = new THREE.TextureLoader()
     const textureCache = new Map<string, THREE.Texture>()
     const placeholderCanvas = document.createElement('canvas')
-    placeholderCanvas.width = 64
-    placeholderCanvas.height = 64
+    placeholderCanvas.width = 128
+    placeholderCanvas.height = 128
     const placeholderCtx = placeholderCanvas.getContext('2d')
     if (placeholderCtx) {
       placeholderCtx.fillStyle = '#fff'
       placeholderCtx.beginPath()
-      placeholderCtx.roundRect(12, 12, 40, 40, 9)
+      placeholderCtx.roundRect(24, 24, 80, 80, 18)
       placeholderCtx.fill()
       placeholderCtx.fillStyle = '#287f7a'
-      placeholderCtx.font = 'bold 30px sans-serif'
+      placeholderCtx.font = 'bold 58px sans-serif'
       placeholderCtx.textAlign = 'center'
-      placeholderCtx.fillText('?', 32, 43)
+      placeholderCtx.fillText('?', 64, 84)
     }
     const placeholder = new THREE.CanvasTexture(placeholderCanvas)
     placeholder.colorSpace = THREE.SRGBColorSpace
@@ -743,14 +847,15 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       const key = source + '|' + (filter || '')
       const existing = textureCache.get(key)
       if (existing) return existing
-      // Use an owned canvas texture so the same reference stays valid after async load.
+      // Use an owned 128x128 canvas texture so pixel sprites stay crisp inside bubbles.
       const canvas = document.createElement('canvas')
-      canvas.width = 64
-      canvas.height = 64
+      canvas.width = 128
+      canvas.height = 128
       const ctx = canvas.getContext('2d')
       ctx?.drawImage(placeholderCanvas, 0, 0)
       const texture = new THREE.CanvasTexture(canvas)
       texture.colorSpace = THREE.SRGBColorSpace
+      texture.anisotropy = 4
       ownedTextures.add(texture)
       textureCache.set(key, texture)
       texLoader.load(
@@ -762,13 +867,7 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
           }
           const image = loaded.image as HTMLImageElement
           if (ctx) {
-            ctx.clearRect(0, 0, 64, 64)
-            if (filter) ctx.filter = filter
-            const fit = Math.min(64 / image.width, 64 / image.height)
-            const w = image.width * fit,
-              h = image.height * fit
-            ctx.drawImage(image, (64 - w) / 2, (64 - h) / 2, w, h)
-            ctx.filter = 'none'
+            drawCrispRewardSprite(ctx, image, 128, filter)
             texture.needsUpdate = true
             dirty = true
           }
@@ -862,43 +961,52 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       nearModels.set(o.id, data)
       return data
     }
+    const softParticleTex = createSoftParticleTexture(64)
+    if (softParticleTex) ownedTextures.add(softParticleTex)
     const popGroup = new THREE.Group()
     scene.add(popGroup)
     const popRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.47, 32),
+      new THREE.RingGeometry(0.42, 0.49, 32),
       new THREE.MeshBasicMaterial({
-        color: 0xf5ffff,
+        color: 0xfffef4,
         transparent: true,
         opacity: 0,
+        toneMapped: false,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     )
     popGroup.add(popRing)
-    const popSparkGeo = new THREE.SphereGeometry(0.038, 7, 5),
-      popSparkMat = new THREE.MeshBasicMaterial({
-        color: 0xd7fffb,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      })
-    const popSparks = Array.from({ length: 14 }, () => {
-      const m = new THREE.Mesh(popSparkGeo, popSparkMat)
+    const popSparks = Array.from({ length: 12 }, (_, idx) => {
+      const m = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: softParticleTex || undefined,
+          color: idx % 2 === 0 ? 0xfff3be : 0xc2fcff,
+          transparent: true,
+          opacity: 0,
+          toneMapped: false,
+          depthWrite: false,
+        }),
+      )
       popGroup.add(m)
       return m
     })
     popGroup.visible = false
     const trail = Array.from({ length: 16 }, () => new THREE.Vector2(0, 1.55))
-    const sprayGeo = new THREE.SphereGeometry(0.022, 5, 4),
-      sprayMat = new THREE.MeshBasicMaterial({
-        color: 0xf2ffff,
-        transparent: true,
-        opacity: 0.65,
-        depthWrite: false,
-      })
-    const spray = new THREE.InstancedMesh(sprayGeo, sprayMat, 40)
-    scene.add(spray)
-    const dummy = new THREE.Object3D()
+    const spraySprites = Array.from({ length: 32 }, (_, idx) => {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: softParticleTex || undefined,
+          color: idx % 3 === 0 ? 0xffffff : 0xdffbff,
+          transparent: true,
+          opacity: 0.65,
+          toneMapped: false,
+          depthWrite: false,
+        }),
+      )
+      scene.add(sp)
+      return sp
+    })
     let lastFrame: SurfVisualFrame | undefined,
       popTime = -10,
       trailInitialized = false
@@ -943,6 +1051,7 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       if (disposed) return
       width = Math.max(1, container.clientWidth)
       height = Math.max(1, container.clientHeight)
+      renderer.setPixelRatio(getPreferredPixelRatio(1.75))
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       camera.updateProjectionMatrix()
@@ -971,13 +1080,15 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
         playerAnchor,
         playerModelWidth,
       )
+      const turnIntensity = Math.min(1, Math.abs(frame.steeringLean))
       player.position.y = 0.02 + 0.05 * Math.sin(t * 7)
       player.rotation.set(
-        0.04 * Math.sin(t * 7),
-        -frame.steeringLean * 0.38,
-        -frame.steeringLean * 0.16,
+        0.045 * Math.sin(t * 7) + turnIntensity * 0.03,
+        -frame.steeringLean * 0.42,
+        -frame.steeringLean * 0.22,
       )
       swimTime.value = t
+      foamTimeUniform.value = t
       waterUniforms.time.value = t
       waterUniforms.distance.value = d
       waterUniforms.playerX.value = player.position.x
@@ -995,20 +1106,21 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       }
       trail[0].set(player.position.x, player.position.z + 0.15)
       waterUniforms.foamPaths.value = trail
-      for (let i = 0; i < 40; i++) {
-        const age = (t * (1.75 + (i % 4) * 0.14) + i * 0.079) % 1,
+      for (let i = 0; i < spraySprites.length; i++) {
+        const sp = spraySprites[i]
+        const age = (t * (1.8 + (i % 4) * 0.15) + i * 0.097) % 1,
           side = i % 2 === 0 ? -1 : 1
         const tx = trail[Math.min(15, Math.floor(age * 15))].x
-        dummy.position.set(
-          tx + side * (0.55 + age * 0.6) + Math.sin(i * 17) * 0.12,
-          0.03 + Math.sin(age * Math.PI) * (0.33 + (i % 3) * 0.08),
-          player.position.z + 0.1 + age * 3.3,
+        const turnBoost = 1 + turnIntensity * 0.55
+        sp.position.set(
+          tx + side * (0.52 + age * 0.72 * turnBoost) + Math.sin(i * 17) * 0.12,
+          0.04 + Math.sin(age * Math.PI) * (0.36 + (i % 3) * 0.09) * turnBoost,
+          player.position.z + 0.1 + age * 3.4,
         )
-        dummy.scale.setScalar((1 - age) * 1.2 + 0.2)
-        dummy.updateMatrix()
-        spray.setMatrixAt(i, dummy.matrix)
+        const s = (0.14 + age * 0.24) * turnBoost
+        sp.scale.setScalar(s)
+        sp.material.opacity = 0.68 * Math.sin(age * Math.PI) * (1 - age * 0.35)
       }
-      spray.instanceMatrix.needsUpdate = true
       for (const a of islands) {
         let z = a.z + ((d * 0.2) % 88)
         if (z > -22) z -= 88
@@ -1083,17 +1195,20 @@ vec3 iridescent=.56+.44*cos(vec3(0.,2.09,4.18)+(N.x*2.9+N.y*2.6+facing*5.6));vec
       const age = t - popTime
       popGroup.visible = age >= 0 && age < 0.5
       if (popGroup.visible) {
+        const tn = age / 0.5
         popRing.quaternion.copy(camera.quaternion)
-        popRing.scale.setScalar(1 + age * 4.5)
-        popRing.material.opacity = (1 - age * 2) * 0.76
-        popSparkMat.opacity = (1 - age * 2) * 0.9
+        popRing.scale.setScalar(1 + tn * 2.4)
+        popRing.material.opacity = (1 - tn) * 0.86
         for (let i = 0; i < popSparks.length; i++) {
-          const a = (i * Math.PI * 2) / popSparks.length
-          popSparks[i].position.set(
-            Math.cos(a) * (0.4 + age * 1.35),
-            Math.sin(a) * (0.4 + age * 1.35),
-            age * 0.35,
+          const a = (i * Math.PI * 2) / popSparks.length + tn * 0.35
+          const sp = popSparks[i]
+          sp.position.set(
+            Math.cos(a) * (0.35 + tn * 1.45),
+            Math.sin(a) * (0.35 + tn * 1.45),
+            tn * 0.35,
           )
+          sp.scale.setScalar(0.32 * (1 - tn * 0.65))
+          sp.material.opacity = (1 - tn) * 0.95
         }
       }
       lastFrame = frame

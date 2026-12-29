@@ -3,31 +3,30 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /** Procedurally authored scenic layer. It never reads or writes gameplay state. */
 export function createFlapLandscape(scene) {
-  // 3D Celadon valley: a perspective camera, hand-shaped relief, baked microtextures,
-  // terrain normals, overlapping forest ridges and apricot sunlight.
-  scene.fog = new THREE.FogExp2(0xafc9db, 0.0098)
-  const hemi = new THREE.HemisphereLight(0xd4eaff, 0x8c876b, 1.26)
+  // 3D Celadon valley: sunlit stylized relief, crisp shadows, layered mountain haze.
+  scene.fog = new THREE.FogExp2(0xbde2f5, 0.0068)
+  const hemi = new THREE.HemisphereLight(0xbbe4ff, 0x6b8f4e, 1.18)
   scene.add(hemi)
-  const sun = new THREE.DirectionalLight(0xffefd7, 2.9)
-  sun.position.set(-15, 28, 12)
+  const sun = new THREE.DirectionalLight(0xfff1d4, 2.65)
+  sun.position.set(-15, 28, 14)
   sun.target.position.set(0, 3, -8)
   scene.add(sun, sun.target)
   sun.castShadow = true
-  sun.shadow.mapSize.set(512, 512)
+  sun.shadow.mapSize.set(1024, 1024)
   Object.assign(sun.shadow.camera, {
-    left: -16,
-    right: 16,
-    top: 13,
-    bottom: -13,
-    near: 1,
-    far: 60,
+    left: -15,
+    right: 15,
+    top: 12,
+    bottom: -12,
+    near: 2,
+    far: 58,
   })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.bias = -0.00032
-  sun.shadow.normalBias = 0.025
-  sun.shadow.radius = 1.4
-  const fill = new THREE.DirectionalLight(0xc0d8ff, 0.45)
-  fill.position.set(7, 4, -15)
+  sun.shadow.bias = -0.00028
+  sun.shadow.normalBias = 0.022
+  sun.shadow.radius = 2.2
+  const fill = new THREE.DirectionalLight(0x8ec5ff, 0.58)
+  fill.position.set(8, 6, -15)
   scene.add(fill)
   let seed = 73501
   function rnd() {
@@ -101,35 +100,35 @@ export function createFlapLandscape(scene) {
           f = tileNoise(u, v),
           detail = periodicNoise(u * 128, v * 128, 128),
           k = (y * S + x) * 4
-        let n = 0.71 + f * 0.5,
+        let n = 0.78 + f * 0.42,
           base =
             kind === 'leaf'
-              ? [166, 178, 123]
+              ? [196, 214, 152]
               : kind === 'rock'
-                ? [188, 177, 155]
+                ? [206, 200, 184]
                 : kind === 'wall'
-                  ? [226, 216, 198]
+                  ? [244, 236, 222]
                   : kind === 'roof'
-                    ? [177, 153, 134]
-                    : [197, 204, 157]
-        if (kind === 'leaf') n *= 0.7 + 0.3 * detail
-        if (kind === 'rock') n *= 0.75 + 0.25 * detail
+                    ? [208, 178, 156]
+                    : [212, 224, 178]
+        if (kind === 'leaf') n *= 0.74 + 0.26 * detail
+        if (kind === 'rock') n *= 0.78 + 0.22 * detail
         const seams =
           kind === 'roof'
             ? Math.abs(Math.sin(v * Math.PI * 22)) < 0.14
               ? 0.76
               : 1
             : 1
-        im.data[k] = base[0] * n * seams
-        im.data[k + 1] = base[1] * n * seams
-        im.data[k + 2] = base[2] * n * seams
+        im.data[k] = Math.min(255, base[0] * n * seams)
+        im.data[k + 1] = Math.min(255, base[1] * n * seams)
+        im.data[k + 2] = Math.min(255, base[2] * n * seams)
         im.data[k + 3] = 255
       }
     ctx.putImageData(im, 0, 0)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
     t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.anisotropy = 2
+    t.anisotropy = 4
     return t
   }
   const grassTex = texture('grass'),
@@ -137,16 +136,16 @@ export function createFlapLandscape(scene) {
     rockTex = texture('rock'),
     wallTex = texture('wall'),
     roofTex = texture('roof')
-  const mat = (c, roughness = 0.9, map = null) =>
-    new THREE.MeshStandardMaterial({ color: c, roughness, map })
-  // Realistic gradient horizon and broad sun halo, using the view ray not CSS.
+  const mat = (c, roughness = 0.86, map = null, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color: c, roughness, metalness, map })
+  // Crisp sunlit sky gradient with warm horizon glow and subtle sun disk.
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(190, 32, 18),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 p;void main(){vec3 d=normalize(p);float t=clamp((d.y+.035)*2.7,0.,1.);vec3 c=mix(vec3(.75,.85,.88),vec3(.15,.43,.69),pow(t,.58));float s=max(0.,dot(d,normalize(vec3(-.48,.55,-.8))));c+=vec3(.45,.32,.13)*pow(s,16.);gl_FragColor=vec4(c,1.);}`,
+      fragmentShader: `varying vec3 p;void main(){vec3 d=normalize(p);float t=clamp((d.y+.04)*2.5,0.,1.);vec3 c=mix(vec3(.82,.94,.99),vec3(.14,.52,.88),pow(t,.56));vec3 sd=normalize(vec3(-.48,.52,-.8));float s=max(0.,dot(d,sd));c+=vec3(.50,.36,.16)*pow(s,14.);c=mix(c,vec3(1.,.98,.88),smoothstep(.9991,.9998,s));gl_FragColor=vec4(c,1.);}`,
     }),
   )
   scene.add(sky)
@@ -285,39 +284,38 @@ export function createFlapLandscape(scene) {
     scene.add(G)
     ridges.push({ g: G, speed })
   }
-  ridge(-116, -1, 9.8, 0x6d939d, 1, 0.025)
-  ridge(-89, -2, 8.7, 0x6e9295, 9, 0.056)
-  ridge(-62, -3, 6.5, 0x568270, 16, 0.112)
-  ridge(-43, -3, 5.8, 0x50775b, 29, 0.18)
-  // Near 3D valley tiles with land-use patches, banks, winding stream and
-  // stone/wood architecture. Repeated microtexture keeps it crisp on mobile.
+  ridge(-116, -1, 9.8, 0x5d9ac2, 1, 0.025)
+  ridge(-89, -2, 8.7, 0x5292ab, 9, 0.056)
+  ridge(-62, -3, 6.5, 0x488a78, 16, 0.112)
+  ridge(-43, -3, 5.8, 0x428359, 29, 0.18)
+  // Near 3D valley tiles with lush sunlit meadow tones, winding river, and crisp cottages.
   const groundMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: grassTex,
-    roughness: 0.93,
+    roughness: 0.88,
   })
   const leafMats = [
-      mat(0x567834, 0.94, leafTex),
-      mat(0x456939, 0.94, leafTex),
-      mat(0x7d9341, 0.95, leafTex),
-      mat(0x355e42, 0.95, leafTex),
+      mat(0x4e9638, 0.84, leafTex),
+      mat(0x3b7d42, 0.86, leafTex),
+      mat(0x75b043, 0.84, leafTex),
+      mat(0x2f6b47, 0.88, leafTex),
     ],
-    trunkMat = mat(0x775941, 0.98),
+    trunkMat = mat(0x7f5b3f, 0.94),
     roofMats = [
-      mat(0xad5e43, 0.82, roofTex),
-      mat(0x72584d, 0.88, roofTex),
-      mat(0x697c81, 0.83, roofTex),
+      mat(0xc86342, 0.78, roofTex),
+      mat(0x9a5c46, 0.82, roofTex),
+      mat(0x58768c, 0.78, roofTex),
     ],
     wallMats = [
-      mat(0xe2d4ba, 0.93, wallTex),
-      mat(0xccb99a, 0.93, wallTex),
-      mat(0xe7ddd0, 0.93, wallTex),
+      mat(0xf3e8d4, 0.88, wallTex),
+      mat(0xe4d5bc, 0.88, wallTex),
+      mat(0xf7efe2, 0.88, wallTex),
     ],
-    woodMat = mat(0x725b44, 0.9),
-    windowMat = mat(0x415763, 0.58),
-    roadMat = mat(0xb5a386, 0.95, rockTex),
-    bankMat = mat(0x98896e, 0.98, rockTex),
-    stoneMat = mat(0x9a9380, 0.93, rockTex)
+    woodMat = mat(0x7b5c41, 0.86),
+    windowMat = mat(0x5b8ca8, 0.22, null, 0.22),
+    roadMat = mat(0xd2bfa0, 0.92, rockTex),
+    bankMat = mat(0xb8a586, 0.94, rockTex),
+    stoneMat = mat(0xa8a18e, 0.88, rockTex)
   const box = new THREE.BoxGeometry(1, 1, 1),
     leafGeo = new THREE.IcosahedronGeometry(1, 1),
     crownGeo = new THREE.SphereGeometry(1, 8, 6),
@@ -329,7 +327,7 @@ export function createFlapLandscape(scene) {
     uniforms: { t: waterTime },
     side: THREE.DoubleSide,
     vertexShader: `varying vec3 wp;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader: `varying vec3 wp;uniform float t;void main(){float w=sin(wp.x*8.5+wp.z*11.4-t*1.9)*.45+sin(wp.x*22.-wp.z*15.-t*1.0)*.25+sin(wp.z*31.+wp.x*2.4+t*.7)*.12;vec3 n=normalize(vec3(.08*sin(wp.z*13.+wp.x*8.-t),1.,.10*cos(wp.x*10.-wp.z*22.+t)));vec3 v=normalize(cameraPosition-wp);float fres=.12+.62*pow(1.-max(0.,dot(n,v)),3.);vec3 c=mix(vec3(.13,.32,.34),vec3(.55,.75,.81),fres);float sp=pow(max(0.,dot(reflect(-normalize(vec3(-.30,.56,.77)),n),v)),50.);c+=vec3(.11,.15,.15)*w+vec3(.6,.54,.38)*sp;float haze=exp(-length(cameraPosition-wp)*.011);c=mix(vec3(.67,.78,.83),c,haze);gl_FragColor=vec4(c,1.);}`,
+    fragmentShader: `varying vec3 wp;uniform float t;void main(){float w=sin(wp.x*8.5+wp.z*11.4-t*1.9)*.45+sin(wp.x*22.-wp.z*15.-t*1.0)*.25+sin(wp.z*31.+wp.x*2.4+t*.7)*.12;vec3 n=normalize(vec3(.08*sin(wp.z*13.+wp.x*8.-t),1.,.10*cos(wp.x*10.-wp.z*22.+t)));vec3 v=normalize(cameraPosition-wp);float fres=.16+.64*pow(1.-max(0.,dot(n,v)),3.);vec3 c=mix(vec3(.11,.45,.56),vec3(.62,.87,.96),fres);float sp=pow(max(0.,dot(reflect(-normalize(vec3(-.30,.56,.77)),n),v)),56.);c+=vec3(.12,.18,.18)*w+vec3(.78,.72,.52)*sp;float haze=exp(-length(cameraPosition-wp)*.008);c=mix(vec3(.74,.89,.96),c,haze);gl_FragColor=vec4(c,1.);}`,
   })
   function riverCenter(x) {
     return -12 + Math.sin(x * 0.14) * 2.65 + Math.sin(x * 0.32) * 0.6
@@ -354,10 +352,10 @@ export function createFlapLandscape(scene) {
     const pos = geo.attributes.position,
       uv = geo.attributes.uv,
       cols = []
-    const g1 = new THREE.Color(0x8f9d55),
-      g2 = new THREE.Color(0x557846),
-      g3 = new THREE.Color(0xafaa64),
-      sand = new THREE.Color(0xa89876)
+    const g1 = new THREE.Color(0x6db247),
+      g2 = new THREE.Color(0x468942),
+      g3 = new THREE.Color(0x98c254),
+      sand = new THREE.Color(0xd8c394)
     const trees = []
     for (let i = 0; i < 99; i++) {
       const x = range(-11.9, 11.9),
