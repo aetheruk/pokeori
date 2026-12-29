@@ -1,3 +1,5 @@
+> **Archived historical log (July 2026):** Superseded by [`docs/design/design-system.md`](../design/design-system.md). Retained only for historical context — do **not** follow its outdated "field journal", "no teal", serif, or "night mode" rules.
+
 # Pokeori frontend UI/UX audit
 
 This document tracks the whole-application frontend redesign. It is a working QA matrix, not a visual mood board. A surface is only complete after mobile, desktop, keyboard/focus, loading, empty, error, modal, and high-content states have been checked where applicable.

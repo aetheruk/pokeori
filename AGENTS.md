@@ -1,31 +1,45 @@
 # AGENTS.md
 
-Guidance for AI agents working in this repository.
+Guidance for AI agents working in this repository (Codex and Antigravity).
+
+## Workspace Skills
+
+Detailed procedures live in `.codex/skills/` (also discovered by Antigravity via `.agents/skills.json`):
+
+- **`pokeori-ui-ux`**: Live design tokens, shared UI components, mobile-first PWA ergonomics, and sprite-first conventions.
+- **`pokeori-architecture`**: `useGameAccountStore`, `GameDomainGate`, domain invalidation, bundle boundaries, CI JS budgets, and server-authoritative game verification.
+- **`pokeori-content-and-docs`**: `src/data/**` authoring, `requirements` vs `criteria`, `journey-journal.ts`, and anti-bloat doc hygiene.
+- **`release-versioning`**: Semantic version increments in `package.json` and `/api/app-version` PWA checks.
+- **`deploy-pokeori`**: Coolify builds from `main`, health checks, and rollback procedures.
 
 ## Project Shape
 
-This is a Bun + Next.js App Router + Payload CMS game app.
+This is a Bun + Next.js 16 App Router + Payload CMS 3 + MongoDB + Redis game app.
 
 Important paths:
 
 - `src/app/(frontend)/game`: player-facing game UI and server actions.
-- `src/app/(frontend)/game/battles`: battle UI, PVE/PVP actions, powers, and battle helpers.
+- `src/app/(frontend)/store`: client Zustand stores (`game-account-store.ts`, `story-state-store.ts`, `inventory-store.ts`).
+- `src/app/(frontend)/game/battles`: battle UI, PvE/PvP actions, powers, and battle helpers.
 - `src/app/(frontend)/game/research/encounter`: client mini-game implementations.
 - `src/app/(frontend)/game/research/games`: server actions for mini-games with custom session logic.
-- `src/data`: authored static game data for tasks, locations, battles, shops, voyages, games, Pokemon, items, moves, and rewards.
-- `src/utilities`: shared mechanics, requirements, battle engine, rewards, Redis helpers, and validation.
-- `docs/current-game-state.md`: current progression map and runtime notes.
-- `docs/game-data/battle-mechanics-inventory.md`: current abilities, moves, TMs, HMs, and battle powers inventory.
-- `tests`: Bun tests for data integrity, game mechanics, validation, and server helpers.
+- `src/components/game/shared` & `src/components/game/dex`: shared headers, route gates, panels, sprites, modals, and collection shells.
+- `src/data`: authored static game data for tasks, locations, battles, shops, voyages, expeditions, games, Pokemon, items, moves, and rewards.
+- `src/utilities`: shared mechanics, requirements, battle engine, rewards, data scopes, Redis helpers, and integrity validation.
+- `docs/design/design-system.md`: live UI tokens, typography, and component reuse hierarchy.
+- `docs/architecture/`: state management, tech stack, database schema, and folder structure.
+- `docs/current-game-state.md`: canonical current progression map, active frontiers, and known gates.
+- `docs/game-data/battle-mechanics-inventory.md`: canonical abilities, moves, TMs, HMs, and battle powers inventory.
+- `tests`: Bun tests for data integrity, game mechanics, performance regressions, validation, and server helpers.
 
 ## Working Rules
 
-- Prefer existing patterns over new architecture. This repo has many data-driven systems; check the relevant `src/data/**` and existing feature implementation before adding new behavior.
+- Prefer existing patterns over new architecture. Check relevant `src/data/**`, `src/components/game/shared/**`, and existing feature implementations before adding new behavior.
 - Use `rg` for search and `rg --files` for file discovery.
-- Use `apply_patch` for manual edits.
 - Do not revert unrelated user changes. The worktree may already contain edits.
 - Keep generated data and large source-data churn out of unrelated fixes.
-- For UI fixes, check both the client component and the server action/session state that backs it.
+- For UI fixes, check both the client component and the server action / store invalidation state that backs it.
+- Follow the live visual system in `docs/design/design-system.md` (clean light neutral surfaces, charcoal primary actions, teal accents/borders, `Nunito Sans`). Pokeori has **no user dark/night theme** (`game-night-*` tokens are dark gameplay/overlay stages only) and does not use "field journal" styling.
 
 ## Common Commands
 
@@ -34,10 +48,12 @@ bun run typecheck
 bun run lint
 bun test
 bun run validate:data
+bun run perf:check
+bun run generate:explore
 bun run dev
 ```
 
-Use targeted tests when possible, then run `typecheck` and `lint` for cross-file TypeScript/UI changes.
+Use targeted tests when possible, then run `typecheck` and `lint` for cross-file TypeScript/UI changes, `validate:data` after game-data edits, and `perf:check` after state, routing, bundle, or engine changes.
 
 ## Release Versioning
 
@@ -47,47 +63,43 @@ Use targeted tests when possible, then run `typecheck` and `lint` for cross-file
 
 ## Deployment
 
-- After GitHub auto-deployment is connected, Coolify builds the root `Dockerfile` from the public repository's protected `main` branch and deploys it on the Hetzner `pokeori-server` after a merge.
+- Coolify builds the root `Dockerfile` from the protected `main` branch and deploys it on the Hetzner `pokeori-server` after merge.
 - Run validation before merging. A local production/package build, registry publish, and manual deploy webhook are not release steps.
 - Preserve Docker layer, Bun download, and Next compiler caches on the Coolify host; do not prune them before routine deployments.
 - Keep Dockerfile syntax compatible with Coolify's secret environment mounts (1.10+; the file tracks stable `:1`). Configure the stable `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` for both build and runtime in Coolify.
 - Follow `docs/development/deployment.md` for settings, health checks, and rollback. A merge to `main` is the production trigger; do not merge solely to test deployment configuration.
 
-## Runtime State Patterns
+## Runtime & Architecture Patterns
 
-- Research encounters use Redis state under `research:${user.id}` from `src/app/(frontend)/game/research/actions.ts`.
-- Some mini-games have extra Redis session keys. Fishing uses `fishing:${user.id}` and location-style catch encounters use `encounter:${user.id}`.
-- Battle state is stored separately and rendered through a visual-state queue in `src/utilities/battle/engine/useBattleManager.ts`.
-- Server actions often use rate limits, idempotency keys, and action locks from `src/utilities/game-integrity.ts`. Preserve those patterns when adding or changing actions.
+- **Client account store**: `GameLayout` seeds core shell state on the server; main tabs use `GameDomainGate` + `useGameAccountStore` + `/api/game/sync?domains=...` scoped via `GAME_DATA_SCOPE_KEYS` (`src/utilities/game-data-scopes.ts`). Never add route-local full-account fetches or import heavy `src/data/**` registries directly into `'use client'` bundles.
+- **Domain invalidation**: Whenever rewards are granted or items/eggs/Pokémon are consumed, ensure `deriveInvalidatedDomainsFromRewardSummary` and task/action handlers mark every affected domain dirty so Explore/Inventory/Box stay in sync.
+- **CI JS budgets**: Route script budgets live in `e2e/production-js-budgets.json` and are enforced by `.github/workflows/performance.yml`.
+- **Redis session keys**: Research encounters use `research:${user.id}` (`src/app/(frontend)/game/research/actions.ts`), fishing uses `fishing:${user.id}`, and location catches use `encounter:${user.id}`. Clear stale session keys on timeout, cancel, or Try Again.
+- **Server authority & integrity**: Preserve rate limits, idempotency keys, and action locks from `src/utilities/game-integrity.ts` and `EconomyActionReceipts`. Arcade/grid/puzzle mini-games freeze their rules/seed at start and verify transcripts on the server before settlement.
+- **Battle visual queue**: Battle state renders through `src/utilities/battle/engine/useBattleManager.ts` and diffs old/new state in `src/utilities/battle/engine/event-generator.ts`. Never apply final active indices before faint/switch animations finish.
 
 ## Fragile Systems
 
-- Battle UI animations depend on diffing old and new battle state in `src/utilities/battle/engine/event-generator.ts`. Avoid applying final active indices too early; faint and switch animations need the outgoing Pokemon to remain rendered until the animation completes.
-- Match 3 normal mode is score-completion based. Client completion lives in `src/app/(frontend)/game/research/encounter/match3.tsx`; server verification in `completeResearchEncounter` treats `gameType === 'match3'` with `settings.winScore` as score based.
-- Fishing has both client timers and server session state. If a timer expires or the player presses Try Again, stale `fishing:${user.id}` state must be cleared or the next cast will be blocked as active.
-- Endless mini-games pass final scores for milestone/high-score handling. Score validation lives in `src/utilities/research/endless-milestones.ts`.
-- Requirements and criteria have different meanings. Check `src/utilities/requirements/index.ts` and tests before changing unlock logic.
+- Match 3 normal mode is score-completion based (`match3.tsx` + `completeResearchEncounter` with `settings.winScore`).
+- Endless mini-game score validation lives in `src/utilities/research/endless-milestones.ts`.
+- Requirements and criteria have different meanings (`requirements` = visibility/unlock, `criteria` = entry/completion/cost). Check `src/utilities/requirements/index.ts` and `tests/requirements-semantics.test.ts` before changing unlock logic.
 
 ## Data Authoring Notes
 
-- Static entries usually live in per-area files under `src/data/<system>/entries`.
-- Use existing trainer, Pokémon, item, or local sprites for story task cards and dialogue; don't substitute generic Lucide glyphs.
-- Keep numbered route activities under their associated town or existing Explore area. Use the route name on the activity cards; don’t add a separate area for each new route.
-- Imported but empty future Kanto area files are normal.
-- `requirements` control visibility/unlock. `criteria` control entry/completion/cost.
-- `hide` and `overrides` are used to replace older Explore entries.
-- After adding data, run `bun run validate:data`.
+- Static entries live in per-area files under `src/data/<system>/entries`.
+- Use existing trainer, Pokémon, item, or local sprites for story task cards and dialogue; do not substitute generic Lucide glyphs.
+- Keep numbered route activities under their associated town or existing Explore area with the route name on the activity cards; do not add a separate Explore area per route.
+- Imported but empty future area files are normal.
+- Use `hide` and `overrides` to replace older Explore entries.
+- After adding or changing Explore data, run `bun run generate:explore` and `bun run validate:data`.
 
 ## Documentation Expectations
 
-- When adding, moving, or rewriting a major main-story beat, check `src/data/journal/journey-journal.ts` in the same change. Add or revise a short first-person note if the beat changes what the player would need to remember or where they should go next. Use an existing one-time story task ID and keep entries in authored story order, not completion timestamp order.
-- Keep journal notes spoiler-safe for their checkpoint and valid across every route that reaches it. For parallel leads, prefer one briefing and one shared follow-up over separate entries for each lead. Do not add notes for routine activities, dailies, or side quests. If a mapped task is renamed or removed, update its journal entry and run `bun test tests/explore-journal.test.tsx`.
-
-- Always update `docs/current-game-state.md` whenever content progress is made. This includes new or changed tasks, locations, battles, rewards, unlocks, gates, route handoffs, hidden blockers, authored progression, and any meaningful change to what a player can do next.
-- Always update `docs/game-data/battle-mechanics-inventory.md` when changing Pokemon abilities, ability patches, battle moves, TMs, HMs, battle powers, power key items, Tera/Z/Mega/Dynamax data, or their authored unlock/reward locations.
-- When changing progression, unlock rules, authored content, or important runtime behavior, update `docs/current-game-state.md` for implemented progression and known gates.
-- Update feature docs under `docs/features/` when behavior changes at the system level.
-- Update testing docs if new validation coverage or commands are added.
+- **Edit canonical docs in place — never prepend or append raw version-stamped release blurbs** to `docs/current-game-state.md` or `docs/game-data/battle-mechanics-inventory.md`. Update the relevant section directly so each doc stays concise and reflects current truth.
+- When adding, moving, or rewriting a major main-story beat, check `src/data/journal/journey-journal.ts` in the same change. Add or revise a short, spoiler-safe first-person note using an existing one-time story task ID in authored story order (not dailies or side quests), and run `bun test tests/explore-journal.test.tsx`.
+- Update `docs/current-game-state.md` in place when progression, unlocks, gates, route handoffs, or core player capabilities change. Put deep system rules in `docs/features/` and link to them.
+- Update `docs/game-data/battle-mechanics-inventory.md` in place when changing Pokémon abilities, moves, TMs/HMs, battle powers, or unlock/reward locations.
+- Update `docs/design/design-system.md` when shared tokens or UI primitives change, `docs/architecture/` when runtime architecture changes, and `docs/development/testing.md` when validation commands change.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

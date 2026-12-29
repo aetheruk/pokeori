@@ -1,60 +1,51 @@
 # Technology Stack
 
-Full dependency list with versions and purposes.
+Current runtime, framework, UI, data, and quality tooling used by Pokeori.
 
-## Core Framework
-| Package | Version | Purpose |
-|---------|---------|---------|
-| bun | 1.5.0 | Package manager, production runtime, build environment, test runner, and data tooling |
-| next | 16.5.3 | React framework (App Router) |
-| react | 19.3.1 | UI library |
-| react-dom | 19.3.1 | React DOM rendering |
-| typescript | 7.1.2 | Type-safe JavaScript |
+## Core Runtime & Framework
+| Package | Role |
+| --- | --- |
+| **Bun (`>=1.5`)** | JavaScript runtime, package manager, test runner, and standalone/AOT builds |
+| **Next.js 16 (`--turbopack`)** | App Router, Server Components, Server Actions, standalone production server |
+| **React 19** | UI rendering, Suspense boundaries, transitions |
+| **TypeScript** | End-to-end strict typing (`bun run typecheck`) |
 
-## Backend & Database
-| Package | Version | Purpose |
-|---------|---------|---------|
-| payload | 3.97.0 | Headless CMS |
-| @payloadcms/db-mongodb | 3.97.0 | MongoDB adapter |
-| @payloadcms/next | 3.97.0 | Payload Next.js integration |
-| @payloadcms/richtext-lexical | 3.97.0 | Rich text editor |
-| @payloadcms/email-resend | 3.97.0 | Email service |
-| ioredis | 6.2.0 | Redis client |
+## Backend, Persistence & Integrity
+| Package | Role |
+| --- | --- |
+| **Payload CMS 3** (`@payloadcms/next`, `@payloadcms/db-mongodb`) | Collections, authentication, admin panel, and MongoDB ORM |
+| **MongoDB 8** | Primary persistent database (replica set for transactional economy writes) |
+| **Redis (`ioredis`)** | Active encounter/battle/mini-game sessions, rate limits, action locks |
+| **Zod 4** | Runtime validation for actions, data schemas, and replay transcripts |
+| **Resend** (`@payloadcms/email-resend`) | Transactional email |
+| **web-push** | PWA push notifications |
 
-## Styling & UI
-| Package | Version | Purpose |
-|---------|---------|---------|
-| tailwindcss | 4.3.5 | Utility-first CSS |
-| @tailwindcss/postcss | 4.3.5 | PostCSS integration |
-| tailwind-merge | 3.7.3 | Merge Tailwind classes |
-| class-variance-authority | 0.7.1 | Component variants |
-| @radix-ui/* | Various | Accessible UI primitives |
-| lucide-react | 1.94.0 | Icons |
-| framer-motion | 15.0.3 | Animations |
-| next-themes | 0.4.6 | Dark/light mode |
+## UI, Styling & Interaction
+| Package | Role |
+| --- | --- |
+| **Tailwind CSS 4** (`@tailwindcss/postcss`, `tw-animate-css`) | Utility styling and CSS custom-property design tokens (`src/styles/globals.css`) |
+| **Radix UI** & **`vaul`** | Accessible dialogs, drawers (`ResponsivePanel`), tabs, selects, dropdowns, popovers |
+| **Nunito Sans** (`next/font/google`) | Primary UI & display typeface (`src/app/fonts.ts`) |
+| **Lucide React** | Routine UI chrome icons (never a substitute for game sprites) |
+| **Framer Motion / `motion`** | Selected transitions and gameplay animations (respecting reduced motion) |
+| **`react-window`** | List/grid virtualization for Box, Pokédex, CardDex, MoveDex, and AbilityDex |
+| **`@dnd-kit/*`** | Drag-and-drop team & Box management |
+| **`matter-js`** | Physics helpers for applicable mini-games |
+| **`@haptics/react`** & **`use-sound`** | Mobile haptics and game audio |
+| **`sonner`** | Toast notifications |
+| **`next-themes`** | Installed as a dependency for `sonner`/`ThemeProvider`, **fixed to `light` mode** (`enableSystem={false}` — Pokeori has no dark/night theme) |
 
-## State & Data
-| Package | Version | Purpose |
-|---------|---------|---------|
-| zustand | 5.1.0 | Client state management |
-| swr | 2.5.1 | Data fetching/caching |
-| react-hook-form | 7.94.0 | Form handling |
-| zod | 4.6.7 | Schema validation |
-| cmdk | 1.1.1 | Command palette |
+## Client State & Data Fetching
+| Package | Role |
+| --- | --- |
+| **Zustand 5** | Normalized client account store (`useGameAccountStore`), story state, inventory UI state |
+| **`/api/game/sync`** | Scoped domain delta synchronization backed by `GAME_DATA_SCOPE_KEYS` |
+| **SWR** | Legacy/targeted client queries where needed (main navigation routes use `GameDomainGate` + `useGameAccountStore`) |
 
-## Game Features
-| Package | Version | Purpose |
-|---------|---------|---------|
-| @dnd-kit/* | 3.2.2-10.0.0 | Drag and drop |
-| matter-js | 0.20.0 | Physics engine |
-| canvas-confetti | 1.9.4 | Celebration effects |
-| react-window | 2.5.6 | Virtualized lists |
-| embla-carousel-react | 8.6.0 | Carousel |
-| sonner | 2.0.8 | Toast notifications |
-
-## Dev Tools
-| Package | Version | Purpose |
-|---------|---------|---------|
-| @biomejs/biome | 2.6.11 | Linting and formatting |
-| prettier | 3.10.3 | Formatting |
-| concurrently | 10.1.0 | Run multiple commands |
+## Quality, Performance & Deployment
+| Tool | Role |
+| --- | --- |
+| **Biome 2** | Linting and formatting (`bun run lint`, `bun run format`) |
+| **Bun Test** | Unit, data integrity (`validate:data`), and regression suites (`perf:check`) |
+| **Playwright** | E2E, CSP, mobile soak, and per-route compressed JS budget checks (`e2e/production-js-budgets.json`) |
+| **Docker + Coolify** | Automated production builds from `main` to Hetzner `pokeori-server` |

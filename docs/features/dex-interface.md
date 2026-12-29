@@ -1,8 +1,8 @@
 # Dex interface
 
-Player collection indexes use a shared field-journal structure: a compact,
-searchable index stays in the main workspace and a selected record opens as a
-field note. Detail views use `ResponsivePanel`, remaining a bottom sheet on
+Player collection indexes use a shared `DexPageShell` structure: a compact,
+searchable index stays in the main workspace and a selected record opens in a
+detail panel. Detail views use `ResponsivePanel`, remaining a bottom sheet on
 touch layouts and becoming a right-side inspector when the route has enough
 desktop space.
 

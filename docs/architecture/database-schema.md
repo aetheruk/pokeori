@@ -1,54 +1,22 @@
 # Database Schema
 
-Payload CMS collections and data structures.
+Payload CMS collections stored in MongoDB (`src/collections/`).
 
-## Collections
+## Core Collections
 
-### Users
-| Field | Type | Description |
-|-------|------|-------------|
-| email | string | Login email |
-| password | string | Hashed password |
-| trainerName | string | Display name |
-| banner/icon | image | Profile assets |
-| skills | object | Catching/battling/researching levels + XP |
-| currency | object | Crystals, mega-shards, pokedollars, League Tickets, etc. |
-| pokemon | relationship | Array of Pokemon collection entries |
-| dailyTasks | array | Active daily tasks |
-| friends | array | Friend user IDs |
+| Collection File | Slug / Role |
+| --- | --- |
+| `Users.ts` | Auth accounts, trainer profile (name, icon, banner, title, `kidMode`), skill XP/levels (`catching`, `battling`, `researching`, `artisan`), PvP Elo rating, currencies, friends, rival, dailies, story state, and Bank of M.O.M. savings. |
+| `Pokemon.ts` | Owned Pokémon instances: owner, `speciesId`, `formId`, level, XP, stats, IVs, EVs, nature, ability, held item, rarity flags (`shiny`, `isShadow`, `isRadiant`, `isAlpha`), `namedPokemonId`, `nameLocked`, `releaseLocked`, size, ball, background, markings, fusion links, box placement, `onBattleTeam`, `isCompanion`. |
+| `UserState.ts` | Normalized per-user progression & collection tables: `user-inventory-items`, `user-pokedex-entries`, `user-task-progress`, `user-activity-stats`, `user-shop-purchases`, and related domain records. |
+| `UserTCG.ts` | Owned TCG cards (`user-tcg-cards`) and saved TCG decks. |
+| `ExpeditionRuns.ts` | Active and completed multi-step expedition / voyage runs. |
+| `EconomyActionReceipts.ts` | Server-side idempotency receipts preventing double-claims and duplicate purchases/grants. |
+| `GameEvents.ts` | Server-side event/audit records and leaderboard/high-score logs. |
+| `PushSubscriptions.ts` | Web Push subscription endpoints per user for PWA notifications. |
 
-### User State
-| Collection | Description |
-|------------|-------------|
-| user-inventory-items | Owned item quantities |
-| user-pokedex-entries | Seen/caught status and research level per species/form |
-| user-task-progress | Completed task counts and timestamps |
-| user-activity-stats | Battle, location, research, and expedition results |
-| user-tcg-cards | Owned TCG card quantities |
-| user-shop-purchases | Purchased shop item counts and timestamps |
+## Relationships & Access Pattern
 
-### Pokemon
-| Field | Type | Description |
-|-------|------|-------------|
-| user | relationship | Owner (User ID) |
-| speciesId | number | Pokemon species (e.g., 1 for Bulbasaur) |
-| formId | string | Form identifier (default, alola, etc.) |
-| stats | object | HP, Attack, Defense, Sp.Attack, Sp.Defense, Speed |
-| ivs | object | Individual Values (0-31) |
-| evs | object | Effort Values (0-252 per stat) |
-| nature | string | Pokemon nature |
-| ability | string | Pokemon ability |
-| shiny | boolean | Is shiny? |
-| shadow | boolean | Is shadow Pokemon? |
-| radiant | boolean | Is radiant Pokemon? |
-| ball | string | Ball type used to catch |
-| box | number | Storage box number |
-| boxSlot | number | Slot in box |
-| battleTeam | boolean | Is in active battle team? |
-
-### ExpeditionRuns
-Tracks active voyage/expedition runs started by users.
-
-## Relationships
-- User (1) -> Pokemon (many)
-- User (1) -> ExpeditionRuns (many)
+- **User (1) → many** `Pokemon`, `UserState` domain records, `UserTCG` records, `ExpeditionRuns`, `EconomyActionReceipts`, and `PushSubscriptions`.
+- Client reads are served via scoped domain projections through `/api/game/sync?domains=...` (`src/utilities/game-data-scopes.ts`) rather than fetching every collection on every page load.
+- Economy and consumption mutations combine MongoDB transactions (replica set), `EconomyActionReceipts`, and Redis action locks (`src/utilities/game-integrity.ts`).
