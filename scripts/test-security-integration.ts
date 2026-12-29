@@ -266,11 +266,12 @@ try {
     const identified = await payload.findByID({ collection: 'pokemon', id: pokemon.id })
     assert.equal(identified.identified, true)
     assert.ok(identified.level >= 3 && identified.level <= 4, 'Caller level must not override authenticated catching level')
-    const boxId = await actionId('src/app/(frontend)/game/pokemon/actions/box.ts', 'getPokemon')
-    const box = await invoke('/game/pokemon', boxId, [1, 24], ownerToken)
+    // Box reads now use the scoped JSON route, not a client-bound server action.
+    const box = await request('/api/game/box?page=1&limit=24', 'GET', undefined, ownerToken)
     assert.equal(box.status, 200)
-    assert.ok(box.body.includes(stranger.trainerName), 'Public original trainer attribution is preserved')
-    assert.ok(!box.body.includes(stranger.email), 'Box relation projection must not disclose original trainer email')
+    const owned = box.body.docs.find((row: { id: string }) => row.id === pokemon.id)
+    assert.equal(owned?.originalTrainer?.trainerName, stranger.trainerName, 'Public original trainer attribution is preserved')
+    assert.ok(!JSON.stringify(box.body).includes(stranger.email), 'Box relation projection must not disclose original trainer email')
     assertions += 10
 
     const { allGames } = await import('../src/data/games')
