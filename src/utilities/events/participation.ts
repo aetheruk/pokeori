@@ -235,8 +235,8 @@ export async function acceptEventTaskForUser(
           : [],
       ),
     ),
-    readyAt: null,
-    claimedAt: null,
+    readyAt: existing ? null : undefined,
+    claimedAt: existing ? null : undefined,
   }
   const record = existing
     ? await payload.update({

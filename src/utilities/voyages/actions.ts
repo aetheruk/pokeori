@@ -72,7 +72,7 @@ export async function startVoyage(
 
   // 2. Check Requirements for Unlock (load only required domains)
   if (voyage.requirements?.length) {
-    const requiredKeys = analyzeRequirements(voyage.requirements)
+    const requiredKeys = analyzeRequirements(voyage.requirements as any)
     const gameData = await getGameUserData(freshUser, requiredKeys, {
       payload: transactionPayload,
       req,

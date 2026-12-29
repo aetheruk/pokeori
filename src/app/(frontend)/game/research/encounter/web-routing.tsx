@@ -214,9 +214,9 @@ export function WebRoutingGame({
     <div data-web-routing-game data-web-moves={count} className="relative flex min-h-dvh flex-col items-center overflow-hidden bg-game-canvas p-4">
       <header className="flex w-full items-center gap-2">
         <div role="status" className="rounded-full border border-game-border bg-game-surface-raised px-3 py-1 text-xs font-bold text-game-ink shadow-sm" aria-label={`Room ${currentRoom} of ${routing.rooms.length}`}>{currentRoom}/{routing.rooms.length}</div>
-        <div role="group" className="flex gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-2 shadow-sm" aria-label="Silk switch states">
+        <fieldset className="m-0 flex gap-2 rounded-full border border-game-border bg-game-surface-raised px-3 py-2 shadow-sm" aria-label="Silk switch states">
           {WEB_COLOURS.map(colour => <span key={colour} role="img" aria-label={`${colour}: ${state.flags[colour] ? 'on' : 'off'}`} title={`${colour}: ${state.flags[colour] ? 'on' : 'off'}`} className="h-3 w-3 rounded-full border-2" style={{ borderColor: palette[colour], backgroundColor: state.flags[colour] ? palette[colour] : '#392f25', boxShadow: state.flags[colour] ? `0 0 5px ${palette[colour]}` : undefined }} />)}
-        </div>
+        </fieldset>
         <GameTimer className="ml-auto shrink-0" timeLeft={timeLeft} totalTime={timer} />
       </header>
       <div className="flex w-full flex-1 items-center justify-center py-4">

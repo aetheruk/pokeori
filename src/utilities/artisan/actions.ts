@@ -174,7 +174,12 @@ async function getValidatedCraftContext(
     return { success: false as const, error: 'Recipe requirements not met' }
   }
 
-  const inventory = { ...(userData.inventory || {}) }
+  const inventory: Record<string, number> = {}
+  for (const entry of userData.inventory || []) {
+    if (entry.itemId && entry.quantity > 0) {
+      inventory[entry.itemId] = entry.quantity
+    }
+  }
   const currency = (freshUser.currency || {}) as Record<string, number>
   if (options.checkCosts !== false) {
     const costs = scaleArtisanCosts(recipe.costs, options.craftMultiplier || 1)

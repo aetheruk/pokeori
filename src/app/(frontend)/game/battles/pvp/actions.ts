@@ -30,7 +30,7 @@ async function validatePvpEntry(
   mode: 'friendly' | 'ranked',
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const battleConfig = getBattleById(configId)
-  if (!battleConfig || battleConfig.pvp !== true) {
+  if (battleConfig?.pvp !== true) {
     return { ok: false, error: 'Invalid PvP battle configuration' }
   }
   if (mode === 'ranked' && battleConfig.pvp_type !== 'ranked') {
@@ -48,7 +48,7 @@ async function validatePvpEntry(
     const requiredKeys = analyzeRequirements(allChecks)
     const userData = await getGameUserData(user, requiredKeys, { payload })
     for (const req of allChecks) {
-      if (!checkRequirement(req, userData)) {
+      if (!checkRequirement(userData, req)) {
         return { ok: false, error: 'Battle requirements not met' }
       }
     }

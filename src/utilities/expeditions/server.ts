@@ -12,6 +12,7 @@ import {
 } from '@/data/expeditions'
 import { tasks, type TaskExitModal, type TaskIcon } from '@/data/tasks'
 import { checkRequirement } from '@/utilities/requirements'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { getGameUserData } from '@/utilities/game-data'
 import { grantRewards, type RewardSummary } from '@/utilities/rewards/reward-logic'
 import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'

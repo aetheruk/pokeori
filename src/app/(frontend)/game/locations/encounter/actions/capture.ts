@@ -247,13 +247,23 @@ export async function attemptCapture(
       : await getUserInventoryMap(payload as any, user.id)
     const pokemon = isChronicle
       ? 0
-      : await payload
-          .count({
-            collection: 'pokemon',
-            where: { user: { equals: user.id } },
-            req,
-          })
-          .then((res) => res.totalDocs)
+      : typeof payload.count === 'function'
+        ? await payload
+            .count({
+              collection: 'pokemon',
+              where: { user: { equals: user.id } },
+              req,
+            })
+            .then((res) => res.totalDocs)
+        : await payload
+            .find({
+              collection: 'pokemon',
+              where: { user: { equals: user.id } },
+              limit: 1,
+              depth: 0,
+              req,
+            })
+            .then((res) => res.totalDocs)
     const eggCount = isChronicle
       ? 0
       : await getActiveEggCount(payload as any, user.id)

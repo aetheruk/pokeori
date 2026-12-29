@@ -1014,7 +1014,7 @@ export async function startEncounter(
     // Handle Updates (Inventory for break chance, Pokedex for Seen)
     let breakMessage: string | undefined
     let inventoryBroken = false
-    let pokedexUpdated = false
+    const updates: { pokedex?: Record<string, any> } = {}
 
     // Check Item Break
     if (!chronicleContext && requiredItem?.breakChance) {
@@ -1062,18 +1062,16 @@ export async function startEncounter(
           shinySeen: isShiny ? true : existingEntry.shinySeen,
         },
       }
-      pokedexUpdated = true
+      updates.pokedex = pokedexMap
     }
 
     // Save Updates
-    await Promise.all([
-      inventoryBroken
-        ? setUserInventoryMap(payload as any, user.id, inventoryMap)
-        : Promise.resolve(),
-      pokedexUpdated
-        ? setUserPokedexMap(payload as any, user.id, pokedexMap)
-        : Promise.resolve(),
-    ])
+    if (inventoryBroken) {
+      await setUserInventoryMap(payload as any, user.id, inventoryMap)
+    }
+    if (updates.pokedex) {
+      await setUserPokedexMap(payload as any, user.id, updates.pokedex)
+    }
 
     // Save to Redis
     await redis.set(encounterId, state, { ex: duration + 60 })

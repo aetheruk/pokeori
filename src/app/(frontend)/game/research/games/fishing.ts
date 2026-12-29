@@ -1440,9 +1440,12 @@ export async function getFishingState() {
       `fishing:${user.id}`,
     )) as FishingState | null
     if (!fishingState) return null
-    if (fishingState.status === 'waiting') {
-      const { hookedResult: _hiddenResult, appearTime: _hiddenAppearTime, ...safeState } =
-        fishingState
+    if (fishingState.phase !== 'hooked') {
+      const {
+        hookedResult: _hiddenResult,
+        appearTime: _hiddenAppearTime,
+        ...safeState
+      } = fishingState
       return safeState
     }
     return fishingState

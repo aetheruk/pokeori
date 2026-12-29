@@ -121,6 +121,14 @@ async function aggregatePublicCountsWithMongo(
   return result
 }
 
+function hasMongoPublicCountAggregators(payload: PayloadLike): boolean {
+  const collections = (payload as any)?.db?.collections
+  return (
+    typeof collections?.['user-tcg-cards']?.aggregate === 'function' &&
+    typeof collections?.['user-pokedex-entries']?.aggregate === 'function'
+  )
+}
+
 async function loadPublicCounts(
   payload: PayloadLike,
   ids: string[],
@@ -132,13 +140,15 @@ async function loadPublicCounts(
   const missing = ids.filter((id) => !stats.has(id))
   if (!missing.length) return stats
 
-  const aggregated = await aggregatePublicCountsWithMongo(payload, missing)
-  if (aggregated) {
-    for (const [id, value] of aggregated) {
-      stats.set(id, value)
+  if (hasMongoPublicCountAggregators(payload)) {
+    const aggregated = await aggregatePublicCountsWithMongo(payload, missing)
+    if (aggregated) {
+      for (const [id, value] of aggregated) {
+        stats.set(id, value)
+      }
+      cache?.write(aggregated)
+      return stats
     }
-    cache?.write(aggregated)
-    return stats
   }
 
   const [tcgResult, pokedexResult] = await Promise.all([

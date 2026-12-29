@@ -36,7 +36,7 @@ export const Users: CollectionConfig = {
     admin: superAdminCheck,
     create: superAdminCheck,
     read: adminOrSelf,
-    update: superAdminCheck,
+    update: adminOrSelf,
     delete: superAdminCheck,
     unlock: superAdminCheck,
   },
