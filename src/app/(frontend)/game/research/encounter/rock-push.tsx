@@ -1862,7 +1862,7 @@ export function RockPushGame({ encounter, initialState, actions }: RockPushGameP
               ) : pushablePokemonFormId && screenConfigs.length > 1 ? (
                 <>
                   {winTileSprite ? <Image src={winTileSprite} alt="" width={16} height={16} className="object-contain [image-rendering:pixelated]" /> : <CircleDot className="h-3 w-3 text-game-moss" />}
-                  <span aria-label={`Room ${screenConfigs.findIndex(screen => screen.id === activeScreenId) + 1} of ${screenConfigs.length}`}>
+                  <span role="status" aria-label={`Room ${screenConfigs.findIndex(screen => screen.id === activeScreenId) + 1} of ${screenConfigs.length}`}>
                     {screenConfigs.findIndex(screen => screen.id === activeScreenId) + 1} / {screenConfigs.length}
                   </span>
                 </>

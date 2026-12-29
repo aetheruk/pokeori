@@ -7,6 +7,16 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 const HEALTH_TIMEOUT_MS = 2_000
+const HEALTH_CACHE_TTL_MS = 2_000
+
+type HealthDependencies = {
+  mongo: boolean
+  mongoTransactions: boolean
+  dragonfly: boolean
+}
+
+let cachedResult: { checkedAt: number; dependencies: HealthDependencies } | null = null
+let inFlightCheck: Promise<HealthDependencies> | null = null
 
 async function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
   let timeout: ReturnType<typeof setTimeout> | undefined
@@ -25,22 +35,20 @@ async function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
   }
 }
 
-async function checkDependencies() {
+async function probeDependencies(): Promise<HealthDependencies> {
   const payload = await withTimeout(
     getPayload({ config: configPromise }),
     'MongoDB connection',
   )
   const admin = payload.db.connection.db?.admin()
   if (!admin) throw new Error('MongoDB is unavailable')
-  const mongo = await withTimeout(
-    admin.ping(),
-    'MongoDB',
-  )
-  const topology = await withTimeout(
-    admin.command({ hello: 1 }),
-    'MongoDB transaction topology',
-  )
-  const dragonfly = await withTimeout(redis.ping(), 'Dragonfly')
+
+  const [mongo, topology, dragonfly] = await Promise.all([
+    withTimeout(admin.ping(), 'MongoDB'),
+    withTimeout(admin.command({ hello: 1 }), 'MongoDB transaction topology'),
+    withTimeout(redis.ping(), 'Dragonfly'),
+  ])
+
   const mongoTransactions = Boolean(
     hasEconomyTransactionSupport(payload) &&
       topology.setName &&
@@ -52,6 +60,24 @@ async function checkDependencies() {
     mongoTransactions,
     dragonfly,
   }
+}
+
+async function checkDependencies(): Promise<HealthDependencies> {
+  const now = Date.now()
+  if (cachedResult && now - cachedResult.checkedAt < HEALTH_CACHE_TTL_MS) {
+    return cachedResult.dependencies
+  }
+  if (!inFlightCheck) {
+    inFlightCheck = probeDependencies()
+      .then((dependencies) => {
+        cachedResult = { checkedAt: Date.now(), dependencies }
+        return dependencies
+      })
+      .finally(() => {
+        inFlightCheck = null
+      })
+  }
+  return inFlightCheck
 }
 
 async function response(includeBody: boolean) {
@@ -70,6 +96,7 @@ async function response(includeBody: boolean) {
       },
     )
   } catch (error) {
+    cachedResult = null
     console.error('Health check failed:', error)
     return new Response(
       includeBody

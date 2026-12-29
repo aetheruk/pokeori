@@ -4,9 +4,7 @@ import { PwaEdgeNavigationGuard } from '@/components/pwa-edge-navigation-guard'
 import { appSans } from '@/app/fonts'
 import '@/styles/globals.css'
 import type { Metadata, Viewport } from 'next'
-import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
-import { headers } from 'next/headers'
 import { FrontendHapticsProvider } from '@/components/haptics/frontend-haptics-provider'
 
 export const metadata: Metadata = {
@@ -32,27 +30,18 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const nonce = (await headers()).get('x-nonce') || undefined
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <head>
         <meta name="apple-mobile-web-app-title" content="Pokeori" />
       </head>
       <body className={`${appSans.variable} bg-game-canvas text-game-ink antialiased`}>
-        <ThemeProvider
-          nonce={nonce}
-          attribute="class"
-          defaultTheme="light"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          <PwaRegister />
-          <PwaEdgeNavigationGuard />
-          <FrontendHapticsProvider>
-            {children}
-            <Toaster position="top-center" />
-          </FrontendHapticsProvider>
-        </ThemeProvider>
+        <PwaRegister />
+        <PwaEdgeNavigationGuard />
+        <FrontendHapticsProvider>
+          {children}
+          <Toaster position="top-center" />
+        </FrontendHapticsProvider>
       </body>
     </html>
   )

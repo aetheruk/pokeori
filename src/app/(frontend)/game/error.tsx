@@ -23,16 +23,16 @@ export default function GameError({ error, reset }: GameErrorProps) {
           />
         </div>
         <div>
-          <p className="game-field-label mb-2 before:hidden">Field note</p>
+          <p className="game-field-label mb-2 before:hidden">Something went wrong</p>
           <h1 className="font-display text-2xl font-semibold text-game-ink">
-            This page needs another look
+            This page could not finish loading
           </h1>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-game-muted">
-          The expedition page could not finish loading. Try the page again, or
-          reload the journal if the problem persists.
+          An unexpected error interrupted this screen. Try again, or reload the
+          page if the problem persists.
         </p>
-        {error.message && (
+        {process.env.NODE_ENV === 'development' && error.message && (
           <p
             className="max-h-24 w-full max-w-md overflow-auto rounded-md border border-game-danger/25 bg-game-danger/5 p-3 text-left font-mono text-xs text-game-danger"
             data-selectable="true"

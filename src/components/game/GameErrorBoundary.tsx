@@ -57,7 +57,7 @@ export class GameErrorBoundary extends Component<Props, State> {
             </div>
             <div>
               <p className="game-field-label mb-1.5 before:hidden">
-                Expedition interrupted
+                Something went wrong
               </p>
               <h2 className="font-display text-xl font-semibold text-game-ink">
                 This page could not be opened
@@ -67,25 +67,27 @@ export class GameErrorBoundary extends Component<Props, State> {
               className="max-w-md text-sm leading-relaxed text-game-muted"
               data-selectable="true"
             >
-              {this.state.error?.message || 'An unexpected error occurred'}
+              {process.env.NODE_ENV === 'development' && this.state.error?.message
+                ? this.state.error.message
+                : 'An unexpected error occurred. Try again or reload the page.'}
             </p>
             <div className="flex w-full max-w-xs flex-col gap-2 sm:flex-row">
               <Button
+                onClick={() => this.setState({ hasError: false, error: null })}
+                className="min-h-11 flex-1"
+              >
+                Try again
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => {
                   this.setState({ hasError: false, error: null })
                   window.location.reload()
                 }}
                 className="min-h-11 flex-1"
               >
-                <RefreshCw className="mr-2 h-4 w-4" />
+                <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
                 Reload page
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => this.setState({ hasError: false, error: null })}
-                className="min-h-11 flex-1"
-              >
-                Try again
               </Button>
             </div>
           </div>

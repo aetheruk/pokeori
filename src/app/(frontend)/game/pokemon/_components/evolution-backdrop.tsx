@@ -1,7 +1,7 @@
 'use client'
 
 import { Vortex } from '@/components/ui/vortex'
-import { useReducedMotion } from 'motion/react'
+import { useReducedMotion } from 'framer-motion'
 
 export function EvolutionBackdrop() {
   const reducedMotion = useReducedMotion()

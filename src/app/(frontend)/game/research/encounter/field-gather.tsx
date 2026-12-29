@@ -183,7 +183,7 @@ export function FieldGatherGame({ encounter, round, startTime }: {
     <main className="game-paper-first relative h-dvh overflow-hidden bg-cover bg-center"
       style={{ backgroundImage: `url(${encounter.background || '/backgrounds/grassy-route.avif'})` }}>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/35" />
-      <div ref={board} data-gather-board className="absolute inset-y-0 inset-x-0 mx-auto w-full max-w-[min(32rem,70dvh)] touch-none select-none overflow-hidden"
+      <div ref={board} data-gather-board role="application" aria-label="Gather playfield" className="absolute inset-y-0 inset-x-0 mx-auto w-full max-w-[min(32rem,70dvh)] touch-none select-none overflow-hidden"
         onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}
         onContextMenu={(event) => event.preventDefault()}>
         {round.objects.map((object) => {

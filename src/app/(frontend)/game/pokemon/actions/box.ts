@@ -56,7 +56,10 @@ function normalizeBoxName(name: unknown): string | null {
   if (typeof name !== 'string') return null
   const trimmed = name.trim()
   if (!trimmed || trimmed.length > MAX_BOX_NAME_LENGTH) return null
-  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return null
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return null
+  }
   return trimmed
 }
 

@@ -504,49 +504,54 @@ export function FishingGame({ encounter }: FishingGameProps) {
 
     // Simulate cast animation time
     castTimeoutRef.current = setTimeout(async () => {
-      if (!isHeadbutt) setPhase('waiting')
-      const res = await castFishingLine(selectedRod)
-      if (!res.success) {
-        if (res.recoverToExplore) {
-          router.replace('/game/explore')
+      try {
+        if (!isHeadbutt) setPhase('waiting')
+        const res = await castFishingLine(selectedRod)
+        if (!res.success) {
+          if (res.recoverToExplore) {
+            router.replace('/game/explore')
+            return
+          }
+          setPhase('idle')
           return
         }
+
+        setCastTime(res.castTime ?? null)
+        setAppearTime(res.appearTime ?? null)
+
+        setReactionTime(res.reactionTime ?? 2000)
+        setNibbleSymbol(res.symbol || null)
+        setKeepNet(res.keepNet || [])
+        if (isHeadbutt) setPhase('waiting')
+
+        // Interval only updates the countdown for UI, does NOT control logic
+        const updateTimer = () => {
+          const now = Date.now()
+          const targetAppearTime = res.appearTime ?? now
+          const timeLeft = Math.max(0, targetAppearTime - now)
+          setTimeUntilAppear(timeLeft)
+        }
+
+        timerRef.current = setInterval(updateTimer, 50)
+
+        const targetAppearTime = res.appearTime ?? Date.now()
+        const delay = Math.max(0, targetAppearTime - Date.now())
+
+        appearTimeoutRef.current = setTimeout(() => {
+          // If we are still waiting (user didn't early hook), transitions to nibble
+          setPhase((prev) => {
+            if (prev === 'waiting') {
+              clearInterval(timerRef.current!)
+              if (navigator.vibrate) navigator.vibrate(200) // Haptic feedback on bite
+              return 'nibble'
+            }
+            return prev
+          })
+        }, delay)
+      } catch (error) {
+        console.error('[Fishing] Failed to cast line:', error)
         setPhase('idle')
-        return
       }
-
-      setCastTime(res.castTime ?? null)
-      setAppearTime(res.appearTime ?? null)
-
-      setReactionTime(res.reactionTime ?? 2000)
-      setNibbleSymbol(res.symbol || null)
-      setKeepNet(res.keepNet || [])
-      if (isHeadbutt) setPhase('waiting')
-
-      // Interval only updates the countdown for UI, does NOT control logic
-      const updateTimer = () => {
-        const now = Date.now()
-        const targetAppearTime = res.appearTime ?? now
-        const timeLeft = Math.max(0, targetAppearTime - now)
-        setTimeUntilAppear(timeLeft)
-      }
-
-      timerRef.current = setInterval(updateTimer, 50)
-
-      const targetAppearTime = res.appearTime ?? Date.now()
-      const delay = Math.max(0, targetAppearTime - Date.now())
-
-      appearTimeoutRef.current = setTimeout(() => {
-        // If we are still waiting (user didn't early hook), transitions to nibble
-        setPhase((prev) => {
-          if (prev === 'waiting') {
-            clearInterval(timerRef.current!)
-            if (navigator.vibrate) navigator.vibrate(200) // Haptic feedback on bite
-            return 'nibble'
-          }
-          return prev
-        })
-      }, delay)
     }, isHeadbutt ? 0 : 600) // Cast animation duration
   }, [isHeadbutt, router, selectedRod])
 
