@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pokeori Content & Docs"
+  short_description: "Author Pokeori game data, story beats, and clean canonical docs."
+  default_prompt: "Use $pokeori-content-and-docs to author Pokeori game data, validate references, update My Journal, and keep canonical docs concise."

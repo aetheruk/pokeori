@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pokeori UI/UX"
+  short_description: "Build consistent Pokeori interfaces with live tokens and shared components."
+  default_prompt: "Use $pokeori-ui-ux to design or update Pokeori screens using the live design tokens, shared components, and mobile-first PWA rules."

@@ -1,37 +1,74 @@
-# State Management
+# State Management & Sync Architecture
 
-Patterns used for state management in Pokeori.
+Pokeori splits state cleanly across server-seeded shell data, a normalized client
+account store, domain-scoped delta sync, and server-side Redis activity sessions.
 
-## Zustand (Client UI State)
-Lightweight state for ephemeral UI state.
+---
 
-### Stores
-| Store | Location | Purpose |
-|-------|----------|---------|
-| gameAccountStore | `src/app/(frontend)/store/game-account-store.ts` | Account-scoped normalized player domains, confirmed mutation receipts, Pokémon box cache, and session tab UI state |
-| inventoryStore | `src/app/(frontend)/store/inventory-store.ts` | Item inventory mirror for legacy item-dialog consumers |
-| storyStateStore | `src/app/(frontend)/store/story-state-store.ts` | Saffron blackout takeover chrome mirror |
+## 1. Server-Seeded Shell (`GameLayout` -> `GameShell`)
 
-## React Context (Global State)
-Shared state accessed by many components.
+- `src/app/(frontend)/game/layout.tsx` loads the authenticated user's lightweight
+  core context (`accountId`, `initialCoreData`, `initialTakeover`, `samplePerformance`)
+  on the server via `getGameRequestContext()` and `buildCoreGameDataForUser()`.
+- `GameShell` hydrates navigation chrome (wallet, avatar, takeover state) immediately
+  without waiting on full collection fetches.
 
-### Contexts
-| Context | Location | Purpose |
-|---------|----------|---------|
-| UserContext | `src/context/UserContext.tsx` | Unified account-store provider in `GameShell` for the 6 main tabs; scoped SWR provider for sub-routes |
-| AudioContext | `src/context/AudioContext.tsx` | Split into memoized `useAudioActions` and playback state (`useAudio`) |
+## 2. Normalized Client Account Store (`useGameAccountStore`)
 
-## Server State (Payload CMS)
-Backend data managed via Payload CMS:
+Location: `src/app/(frontend)/store/game-account-store.ts`
 
-- **Users & Domains**: Fetched via `/api/game/sync?domains=...` (normalized delta reads) and `/api/game/sync?scope=...` (scoped sub-routes)
-- **Pokemon Box**: Fetched via `/api/game/box` and cached per account/box in `gameAccountStore`
-- **Game Data**: Static data imported from `src/data/` modules
+- Holds the authenticated player's normalized domains (`storyState`, `inventory`,
+  `pokedex`, `tcg`, `abilityDex`, `sketchedMoves`, `completedTasks`, `battleResults`,
+  `locationEncounterResults`, `gameResults`, `fieldResearchResults`, `expeditionResults`,
+  `shopPurchases`, `pokemon`, `ordinaryEggCount`, `activeExpedition`, `rivalTrainer`,
+  `weather`).
+- Tracks per-domain freshness (`domainMeta`) and loaded Pokémon payload tier
+  (`channeling` | `explore` | `full`).
+- Exposes `ensureDomains()`, `prefetchRouteIntent()`, and `prefetchPokemonBox()` so
+  switching tabs is instant once a domain is cached.
 
-## State Sync
-- `GameShell` mounts a single unified `UserProvider` backed by `gameAccountStore`, seeded from `GameLayout`'s authenticated read on cold boot
-- The six main navigational tabs (`/game`, `/game/inventory`, `/game/explore`, `/game/pokemon`, `/game/artisan`, `/game/dex`) use non-blocking `GameDomainGate` shells that render immediately when required domains are already in memory and fetch only missing or dirty domains via `/api/game/sync?domains=...`
-- Mutations mark affected domains dirty (rather than invalidating unrelated cached scopes) and apply confirmed receipts directly before background reconciliation
-- Failed syncs retain the latest usable snapshot; only independently confirmed authentication loss redirects to `/auth`
-- `GameAccountCache` resets `gameAccountStore`, `inventoryStore`, and SWR cache whenever the signed-in account changes
-- Payload CMS handles authentication through an HTTP-only cookie, while the persistent game shell refreshes active sessions before token expiry
+Supporting focused Zustand stores in `src/app/(frontend)/store/`:
+- `story-state-store.ts`: story progression/takeover UI flags gated by delta sync.
+- `inventory-store.ts`: local UI filter/pocket preferences.
+
+## 3. Non-Blocking Route Gates (`GameDomainGate`)
+
+Location: `src/components/game/shared/GameDomainGate.tsx`
+Scope definitions: `src/utilities/game-data-scopes.ts`
+
+- Every main tab (`/game`, `/game/explore`, `/game/pokemon`, `/game/inventory`,
+  `/game/artisan`, `/game/dex`, `/game/pokedex`, `/game/movedex`, `/game/abilitydex`,
+  `/game/tcg`, `/game/spirit-channeling`, `/game/shops/*`) wraps its view in
+  `GameDomainGate`.
+- **Cache hit**: If every domain in `GAME_DATA_SCOPE_KEYS[scope]` is already loaded,
+  children render on frame 1 (0 ms wait) while dirty or stale domains reconcile in
+  the background.
+- **Cold visit**: Displays the matching `GamePageSkeleton` and fetches only the
+  missing domains via `/api/game/sync?domains=...`.
+- `GameSyncNotice` surfaces non-blocking background sync/error status.
+
+## 4. Domain Invalidation After Mutations
+
+- After mutating server actions (task completion, reward claims, shop purchases,
+  crafting, battle/research settlement, Box/egg changes), the client marks affected
+  domains dirty using `deriveInvalidatedDomainsFromRewardSummary` and action-specific
+  invalidation hooks.
+- Any consumed requirement/criterion (such as consumed items, eggs, or Pokémon) must
+  invalidate its backing domain (`inventory`, `ordinaryEggCount`, `pokemon`,
+  `completedTasks`) so availability and Explore cards update immediately.
+
+## 5. Server-Side Ephemeral State (Redis)
+
+Active gameplay sessions live in Redis via `ioredis` so retries, reloads, and
+anti-cheat checks are server-authoritative:
+
+| Key Pattern | Purpose |
+| --- | --- |
+| `research:${user.id}` | Active Field Research / mini-game session & frozen rules |
+| `fishing:${user.id}` | Active fishing cast session & timers |
+| `encounter:${user.id}` | Active location catch encounter |
+| Battle session keys | Active PvE/PvP battle state |
+| Integrity lock / rate-limit keys | `src/utilities/game-integrity.ts` action locks & rate limits |
+
+Always clear expired or cancelled Redis session keys (e.g., on timeout or Try Again)
+so subsequent attempts are never blocked as already active.

@@ -1,28 +1,27 @@
-# Pokeori - Documentation
+# Pokeori Documentation
 
-Comprehensive documentation for the Pokeori full-stack game application.
+Canonical documentation index for Pokeori — a mobile-first Pokémon adventure, collection, crafting, battling, and mini-game web app built with Bun, Next.js 16, Payload CMS 3, MongoDB, and Redis.
 
-## Quick Links
-- [Audit Reports](/docs/audit/README.md) - Security, code quality, and performance findings
-- [Architecture Overview](/docs/architecture/README.md) - Tech stack, folder structure, database schema
-- [Feature Documentation](/docs/features/README.md) - Battle system, Pokedex, mini-games, TCG, and more
-- [Development Guide](/docs/development/README.md) - Setup, scripts, testing, deployment
-- [API Reference](/docs/api/README.md) - REST endpoints, GraphQL, authentication
-- [Game Data Reference](/docs/game-data/README.md) - Pokemon, moves, items, locations data structures
-- [Contributor Guide](/docs/contributors/README.md) - Code standards, PR process, issue templates
+## Start Here
 
-## Project Summary
-Pokeori is a Next.js 16 + Payload CMS 3 game with:
-- 18+ mini-games
-- Full battle system with advanced mechanics
-- Pokedex tracking with research levels
-- TCG card collection and booster packs
-- Voyage/expedition systems
-- Multi-region support (Gen 1-9 Pokemon)
+- **[Current Game State](current-game-state.md)** — Canonical progression map (Kanto & Johto), active frontier, live gameplay systems, and known future gates.
+- **[Design System](design/design-system.md)** — Live visual tokens, typography, shared UI components, and PWA ergonomics.
+- **[Architecture](architecture/README.md)** — Tech stack, `useGameAccountStore` + `GameDomainGate` sync, database schema, and folder structure.
+- **[Battle Mechanics Inventory](game-data/battle-mechanics-inventory.md)** — Abilities, moves, TMs/HMs, battle powers, and TCG battle coverage.
 
-## Public-repository safety
+## Sections
 
-Keep local `.env` files and deployment credentials out of version control. Start from the root
-`.env.example` file and rotate any credential that may have been exposed. The repository includes
-automated tests; see the [Testing Guide](/docs/development/testing.md) for the current coverage and
-commands.
+- **[`architecture/`](architecture/README.md)** — Runtime stack, client store & sync, MongoDB collections, and project layout.
+- **[`design/`](design/design-system.md)** — Living design system plus targeted feature specs (e.g. `my-journal.md`).
+- **[`features/`](features/battle-system.md)** — Deep per-feature documentation (Battles, TCG, Artisan Crafting, Navigation Performance, Economy Integrity, Pokémon Survival, Pinball, Auto Chess, Rumble, Tower Defence, Maze Chase, Azalea Gym, Bank of M.O.M., etc.).
+- **[`game-data/`](game-data/battle-mechanics-inventory.md)** — Canonical inventories and audits (battle mechanics, berries, speed moves, TCG audits, Gym Leader Chronicles).
+- **[`development/`](development/deployment.md)** — Coolify deployment, scripts, testing, registration/invitations, and performance runbook.
+- **[`contributors/`](contributors/code-standards.md)** — Coding, UI, and Biome standards.
+- **[`audit/`](audit/)** — Point-in-time QA, security, and authority audits (historical).
+- **[`archive/`](archive/release-history.md)** — Archived chronological release notes (kept separate from living canonical docs).
+
+## Documentation Rules
+
+1. **Edit living docs in place** — never prepend or append raw release blurbs to `current-game-state.md` or `battle-mechanics-inventory.md`.
+2. **Keep deep system specs in `docs/features/`** and link to them from `current-game-state.md`.
+3. **Keep `AGENTS.md` and `.codex/skills/` aligned** whenever core architecture or UI primitives change.

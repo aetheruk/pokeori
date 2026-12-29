@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pokeori Architecture"
+  short_description: "Enforce client store sync, bundle budgets, and server-authoritative game design."
+  default_prompt: "Use $pokeori-architecture to design or review state management, server actions, bundle boundaries, and game-authority flows in Pokeori."
