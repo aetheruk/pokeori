@@ -4,11 +4,12 @@
 import { Heart, Trophy } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { cn } from '@/lib/utils'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import type { DiglettSpawn } from '@/utilities/research/diglett-authority'
 import styles from './diglett-playfield.module.css'
-import { Diglett3D } from './diglett-3d'
+import { Diglett3D, type Diglett3DStatus } from './diglett-3d'
 
 export type TunnelImpact = {
   slot: number
@@ -69,7 +70,12 @@ export function DiglettPlayfield({
     family: 'home',
   })
   const playing = phase === 'playing'
-  const [threeReady, setThreeReady] = useState(false)
+  const supports3D = hazardPokemonId === '95'
+  const [threeStatus, setThreeStatus] = useState<Diglett3DStatus>(() =>
+    supports3D ? 'loading' : 'fallback',
+  )
+  const threeReady = supports3D && threeStatus === 'ready'
+  const threeLoading = supports3D && threeStatus === 'loading'
   return (
     <main
       className={styles.scene}
@@ -119,8 +125,20 @@ export function DiglettPlayfield({
         </div>
       </header>
       <div className={styles.stage}>
-        <section className={styles.board} data-three-ready={threeReady} aria-label="Tunnel playfield">
-          <Diglett3D cols={cols} rows={rows} hazardPokemonId={hazardPokemonId} activeMole={activeMole} impact={impact} onReady={setThreeReady} />
+        <section
+          className={styles.board}
+          data-three-ready={threeReady}
+          data-three-status={supports3D ? threeStatus : 'fallback'}
+          aria-label="Tunnel playfield"
+        >
+          <Diglett3D
+            cols={cols}
+            rows={rows}
+            hazardPokemonId={hazardPokemonId}
+            activeMole={activeMole}
+            impact={impact}
+            onStatusChange={setThreeStatus}
+          />
           {Array.from({ length: cols * rows }, (_, slot) => {
             const mole = activeMole?.slot === slot ? activeMole : null
             const effect = impact?.slot === slot ? impact : null
@@ -210,7 +228,7 @@ export function DiglettPlayfield({
               </button>
             )
           })}
-          {phase !== 'playing' && (
+          {!threeLoading && phase !== 'playing' && (
             <div
               className={styles.stageOverlay}
               data-finished={phase === 'finished'}
@@ -244,6 +262,14 @@ export function DiglettPlayfield({
           </span>
         </div>
       </footer>
+      {threeLoading ? (
+        <GameLoadingState
+          fullscreen
+          overlay
+          label="Entering the tunnel"
+          className="z-[60]"
+        />
+      ) : null}
       <span className={styles.status} role="status">
         {busy ? 'Confirming tap' : ''}
       </span>

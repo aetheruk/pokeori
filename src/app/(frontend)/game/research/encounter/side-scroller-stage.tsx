@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import type { SideScrollerSceneConfig } from '@/data/games/shared'
 import { cn } from '@/lib/utils'
 import {
@@ -69,10 +70,11 @@ interface SideScrollerStageProps {
   onOutsideTap?: () => void
   onOutsideSwipe?: (swipe: OutsideStageSwipe) => void
   overlay?: ReactNode
-  children: ReactNode
+  children?: ReactNode
   /** Optional full-screen WebGL presentation. Existing chrome and input remain here. */
   sceneLayer?: ReactNode
   threeReady?: boolean
+  threeLoading?: boolean
 }
 
 export function SideScrollerStage({
@@ -89,6 +91,7 @@ export function SideScrollerStage({
   children,
   sceneLayer,
   threeReady = false,
+  threeLoading = false,
 }: SideScrollerStageProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const outsidePointerStartRef = useRef<OutsidePointerStart | null>(null)
@@ -97,6 +100,7 @@ export function SideScrollerStage({
   const scale = stageSize / STAGE_SIZE
   const atmosphere = useMemo(() => getAtmosphere(scene), [scene])
   const timeTint = useMemo(() => getTimeTint(category), [category])
+  const show2DChrome = !threeReady && !threeLoading
 
   useEffect(() => {
     const node = wrapperRef.current
@@ -172,7 +176,7 @@ export function SideScrollerStage({
 
   return (
     <div className="game-activity-chrome relative min-h-dvh overflow-hidden bg-slate-950 select-none touch-none">
-      {!threeReady ? (
+      {show2DChrome ? (
         <>
           <Image
             src={backdrop}
@@ -194,7 +198,7 @@ export function SideScrollerStage({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-0',
+            'pointer-events-none absolute inset-0 transition-opacity duration-200',
             !threeReady && 'opacity-0',
           )}
           data-testid="side-scroller-3d-layer"
@@ -222,9 +226,9 @@ export function SideScrollerStage({
           ref={wrapperRef}
           className={cn(
             'relative aspect-square max-w-[600px] overflow-hidden rounded-md',
-            threeReady
-              ? 'pointer-events-none border-transparent bg-transparent'
-              : 'border border-[#f9f9f9]/18 bg-game-night-surface',
+            show2DChrome
+              ? 'border border-[#f9f9f9]/18 bg-game-night-surface'
+              : 'pointer-events-none border-transparent bg-transparent',
             hapticOutsideTaps && 'z-10',
           )}
           style={{ width: 'min(94vw, calc(100dvh - 12.25rem), 600px)' }}
@@ -233,20 +237,30 @@ export function SideScrollerStage({
             ref={stageRef}
             className={cn(
               'absolute left-0 top-0 h-[600px] w-[600px] origin-top-left overflow-hidden',
-              !threeReady && 'bg-sky-200',
+              show2DChrome && 'bg-sky-200',
             )}
             style={{ transform: `scale(${scale})` }}
           >
             {children}
           </div>
-          {!threeReady ? (
+          {show2DChrome ? (
             <div className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ring-white/15" />
           ) : null}
-          {overlay}
+          {show2DChrome ? overlay : null}
         </div>
 
         <div className="mt-auto h-[max(4.5rem,env(safe-area-inset-bottom))]" />
       </div>
+
+      {threeReady ? overlay : null}
+      {threeLoading ? (
+        <GameLoadingState
+          fullscreen
+          overlay
+          label="Preparing game"
+          className="z-[60]"
+        />
+      ) : null}
     </div>
   )
 }

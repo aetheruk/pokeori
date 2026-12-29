@@ -7,20 +7,28 @@ import type {
   SurfVisualFrame,
 } from './surf-scene-types'
 
+export type Surf3DStatus = 'loading' | 'ready' | 'fallback'
+
 /** Three.js is loaded only upon entering Surf. If WebGL is unavailable (or a
- * context is lost), the parent keeps the original, functional presentation. */
+ * context is lost), the parent falls back cleanly to the 2D presentation. */
 export function Surf3DStage({
   frame,
   vehicle,
   onReady,
+  onStatusChange,
 }: {
   frame: SurfVisualFrame
   vehicle: SurfVehicle
-  onReady: (ready: boolean) => void
+  onReady?: (ready: boolean) => void
+  onStatusChange?: (status: Surf3DStatus) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const currentFrame = useRef(frame)
   const scheduleRef = useRef<() => void>(() => {})
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
+  const onStatusChangeRef = useRef(onStatusChange)
+  onStatusChangeRef.current = onStatusChange
   currentFrame.current = frame
 
   useEffect(() => {
@@ -32,7 +40,11 @@ export function Surf3DStage({
     let engine: SurfScene | undefined
     let generation = 0
     let ready = false
-    const stop = () => {
+    const reportStatus = (status: Surf3DStatus) => {
+      onReadyRef.current?.(status === 'ready')
+      onStatusChangeRef.current?.(status)
+    }
+    const cleanup = () => {
       generation++
       controller.abort()
       if (raf) cancelAnimationFrame(raf)
@@ -40,42 +52,53 @@ export function Surf3DStage({
       engine?.dispose()
       engine = undefined
       ready = false
-      onReady(false)
+    }
+    const fallback = () => {
+      cleanup()
+      reportStatus('fallback')
+    }
+    const renderNow = () => {
+      if (!engine) return
+      try {
+        engine.render(currentFrame.current)
+        if (!ready) {
+          ready = true
+          reportStatus('ready')
+        }
+      } catch {
+        fallback()
+      }
     }
     const schedule = () => {
       if (raf || !engine) return
       raf = requestAnimationFrame(() => {
         raf = 0
-        try {
-          engine?.render(currentFrame.current)
-          if (!ready && engine) {
-            ready = true
-            onReady(true)
-          }
-        } catch {
-          stop()
-        }
+        renderNow()
       })
     }
     scheduleRef.current = schedule
     const start = async () => {
-      stop()
-      if (motion.matches) return
+      cleanup()
+      if (motion.matches) {
+        reportStatus('fallback')
+        return
+      }
+      reportStatus('loading')
       controller = new AbortController()
       const signal = controller.signal
       const version = generation
       try {
         const { createSurfScene } = await import('./surf-scene')
         if (signal.aborted || version !== generation) return
-        const next = await createSurfScene(root, vehicle, signal, stop)
+        const next = await createSurfScene(root, vehicle, signal, fallback)
         if (signal.aborted || version !== generation) {
           next.dispose()
           return
         }
         engine = next
-        schedule()
+        renderNow()
       } catch {
-        if (!signal.aborted && version === generation) stop()
+        if (!signal.aborted && version === generation) fallback()
       }
     }
     const observer = new ResizeObserver(() => {
@@ -86,12 +109,12 @@ export function Surf3DStage({
     motion.addEventListener('change', start)
     void start()
     return () => {
-      stop()
+      cleanup()
       observer.disconnect()
       motion.removeEventListener('change', start)
       scheduleRef.current = () => {}
     }
-  }, [vehicle, onReady])
+  }, [vehicle])
 
   useEffect(() => scheduleRef.current(), [frame])
   return (

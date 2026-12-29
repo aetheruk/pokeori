@@ -11,10 +11,12 @@ import {
   useState,
 } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
+import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { PokemonRaritySprite } from '@/components/game/shared/PokemonRaritySprite'
 import { AlphaIcon } from '@/components/game/shared/alpha-icon'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { SurfGameConfig } from '@/data/games/surf/types'
 import { chooseSurfPokemon } from '@/app/(frontend)/game/research/games/surf-catch'
 import { getPokemonForm } from '@/utilities/pokemon/pokedex'
@@ -27,7 +29,7 @@ import {
   getSurfParallaxFrames,
 } from '@/utilities/research/surf'
 import { EndlessCollectibleSprite } from './endless-collectibles'
-import { Surf3DStage } from './surf-3d'
+import { Surf3DStage, type Surf3DStatus } from './surf-3d'
 import { buildSurfVisualFrame } from './surf-visual-frame'
 
 const DESIGN_WIDTH = 390
@@ -41,8 +43,13 @@ interface SurfGameProps {
 export function SurfGame({ encounter, initialState }: SurfGameProps) {
   useGameMusic(encounter)
   const router = useRouter()
+  const [threeStatus, setThreeStatus] = useState<Surf3DStatus>('loading')
+  const threeReady = threeStatus === 'ready'
+  const threeLoading = threeStatus === 'loading'
+  const show2DFallback = threeStatus === 'fallback'
   const session = useArcadeSession('surf', encounter, undefined, {
     initialState,
+    paused: threeLoading,
   })
   const { simulation, countdown, result, timeLeft } = session
   const settings = encounter.settings
@@ -53,7 +60,6 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const targetXRef = useRef(0.5)
   const playerXRef = useRef(0.5)
-  const [threeReady, setThreeReady] = useState(false)
   const [spriteFramesFailed, setSpriteFramesFailed] = useState(false)
   const [choicePending, setChoicePending] = useState(false)
   const [choiceError, setChoiceError] = useState<string | null>(null)
@@ -176,15 +182,23 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
           }
         }}
       >
-        <Surf3DStage
-          frame={visualFrame}
-          vehicle={
-            settings.vehicle ||
-            (settings.sprite.includes('motorboat') ? 'boat' : 'lapras')
-          }
-          onReady={setThreeReady}
-        />
-        {!threeReady ? (
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0 transition-opacity duration-200',
+            !threeReady && 'opacity-0',
+          )}
+        >
+          <Surf3DStage
+            frame={visualFrame}
+            vehicle={
+              settings.vehicle ||
+              (settings.sprite.includes('motorboat') ? 'boat' : 'lapras')
+            }
+            onStatusChange={setThreeStatus}
+          />
+        </div>
+        {show2DFallback ? (
           <div className="pointer-events-none absolute inset-0">
             <Image
               src={settings.scene.backdrop}
@@ -430,7 +444,7 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
             })
           : null}
 
-        {!threeReady ? (
+        {show2DFallback ? (
           <div
             aria-hidden
             className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
@@ -532,7 +546,7 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
           </Button>
         </header>
 
-        {countdown > 0 && !startError ? (
+        {!threeLoading && countdown > 0 && !startError ? (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#071923]/35 px-6 backdrop-blur-[2px]">
             <GameTimer
               timeLeft={countdown}
@@ -562,6 +576,15 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
           </div>
         ) : null}
       </div>
+
+      {threeLoading ? (
+        <GameLoadingState
+          fullscreen
+          overlay
+          label={`Loading ${encounter.name}`}
+          className="z-[60]"
+        />
+      ) : null}
 
       {settings.mode === 'catch' && pendingPokemon ? (
         <div className="absolute inset-0 z-[60] flex items-center justify-center bg-[#071923]/65 p-5 backdrop-blur-sm">

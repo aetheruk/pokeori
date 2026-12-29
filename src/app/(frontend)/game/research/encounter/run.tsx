@@ -8,7 +8,7 @@ import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
 import { SideScrollerCanvas } from './side-scroller-canvas'
 import { SideScrollerStage } from './side-scroller-stage'
-import { Run3DStage } from './run-3d'
+import { Run3DStage, type Run3DStatus } from './run-3d'
 import { supportsRun3D } from './run-visual-frame'
 import type { RunGameConfig } from '@/data/games/run/types'
 
@@ -20,15 +20,21 @@ interface RunGameProps {
 
 export function RunGame({ encounter, initialState, actions }: RunGameProps) {
   useGameMusic(encounter)
+  const initialCanRender3D = supportsRun3D(encounter.settings)
+  const [threeStatus, setThreeStatus] = useState<Run3DStatus>(
+    initialCanRender3D ? 'loading' : 'fallback',
+  )
   const session = useArcadeSession('run', encounter, actions, {
     initialState,
+    paused: initialCanRender3D && threeStatus === 'loading',
     publishEveryTicks: 6,
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session
   const stageRef = useRef<HTMLDivElement>(null)
-  const [threeReady, setThreeReady] = useState(false)
   const settings = session.sessionSettings ?? encounter.settings
   const canRender3D = supportsRun3D(settings)
+  const threeReady = canRender3D && threeStatus === 'ready'
+  const threeLoading = canRender3D && threeStatus === 'loading'
   const score = simulation?.score || 0
   const isEndlessMode = encounter.settings.endless?.enabled || false
   const jump = useCallback(() => session.sendInput('jump'), [session.sendInput])
@@ -63,13 +69,14 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         scene={encounter.settings.scene}
         fallbackBackdrop="/games/run/backgrounds/sky.avif"
         stageRef={stageRef}
-        threeReady={canRender3D && threeReady}
+        threeReady={threeReady}
+        threeLoading={threeLoading}
         sceneLayer={
           canRender3D ? (
             <Run3DStage
               settings={settings}
               renderFrameRef={renderFrameRef}
-              onReady={setThreeReady}
+              onStatusChange={setThreeStatus}
             />
           ) : undefined
         }
@@ -91,7 +98,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         }
         overlay={
           countdown > 0 ? (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-game-ink/40">
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#081014]/45 backdrop-blur-sm">
               <GameTimer timeLeft={countdown} totalTime={3} size="xl" />
             </div>
           ) : undefined
@@ -99,7 +106,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         onOutsideTap={jump}
         onOutsideSwipe={boost}
       >
-        {(!canRender3D || !threeReady) && (
+        {(!canRender3D || threeStatus === 'fallback') && (
           <SideScrollerCanvas
             gameType="run"
             settings={settings}

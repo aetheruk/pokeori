@@ -5,19 +5,27 @@ import type { FlapGameConfig } from '@/data/games/flap/types'
 import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
 import type { FlapScene } from './flap-scene'
 
-/** The original 2D game remains mounted until this purely visual layer is ready. */
+export type Flap3DStatus = 'loading' | 'ready' | 'fallback'
+
+/** Purely visual 3D presentation layer; reports loading, ready, or fallback cleanly. */
 export function Flap3DStage({
   settings,
   renderFrameRef,
   onReady,
+  onStatusChange,
 }: {
   settings: FlapGameConfig['settings']
   renderFrameRef: RefObject<ArcadeRenderFrame | null>
-  onReady: (ready: boolean) => void
+  onReady?: (ready: boolean) => void
+  onStatusChange?: (status: Flap3DStatus) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const settingsRef = useRef(settings)
   settingsRef.current = settings
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
+  const onStatusChangeRef = useRef(onStatusChange)
+  onStatusChangeRef.current = onStatusChange
   // Checkpoint acknowledgements may replace a frozen settings object with an
   // equivalent copy. Do not recreate GPU assets for identical rules.
   const settingsKey = JSON.stringify(settings)
@@ -30,7 +38,11 @@ export function Flap3DStage({
     let raf = 0
     let generation = 0
     let ready = false
-    const stop = () => {
+    const reportStatus = (status: Flap3DStatus) => {
+      onReadyRef.current?.(status === 'ready')
+      onStatusChangeRef.current?.(status)
+    }
+    const cleanup = () => {
       generation++
       controller.abort()
       cancelAnimationFrame(raf)
@@ -38,7 +50,10 @@ export function Flap3DStage({
       engine?.dispose()
       engine = undefined
       ready = false
-      onReady(false)
+    }
+    const fallback = () => {
+      cleanup()
+      reportStatus('fallback')
     }
     const draw = () => {
       if (!engine) return
@@ -48,26 +63,33 @@ export function Flap3DStage({
           engine.render(frame)
           if (!ready) {
             ready = true
-            onReady(true)
+            reportStatus('ready')
           }
         }
         raf = requestAnimationFrame(draw)
       } catch {
-        stop()
+        fallback()
       }
     }
     const start = async () => {
-      stop()
-      if (motion.matches) return
+      cleanup()
+      if (motion.matches) {
+        reportStatus('fallback')
+        return
+      }
+      reportStatus('loading')
       controller = new AbortController()
       const signal = controller.signal
       const version = generation
       try {
         const rules = settingsRef.current
         const { createFlapScene, supportsFlap3D } = await import('./flap-scene')
-        if (signal.aborted || version !== generation || !supportsFlap3D(rules))
+        if (signal.aborted || version !== generation) return
+        if (!supportsFlap3D(rules)) {
+          fallback()
           return
-        const next = await createFlapScene(root, rules, signal, stop)
+        }
+        const next = await createFlapScene(root, rules, signal, fallback)
         if (signal.aborted || version !== generation) {
           next.dispose()
           return
@@ -75,25 +97,25 @@ export function Flap3DStage({
         engine = next
         draw()
       } catch {
-        if (!signal.aborted && version === generation) stop()
+        if (!signal.aborted && version === generation) fallback()
       }
     }
     const observer = new ResizeObserver(() => {
       try {
         engine?.resize()
       } catch {
-        stop()
+        fallback()
       }
     })
     observer.observe(root)
     motion.addEventListener('change', start)
     void start()
     return () => {
-      stop()
+      cleanup()
       observer.disconnect()
       motion.removeEventListener('change', start)
     }
-  }, [settingsKey, renderFrameRef, onReady])
+  }, [settingsKey, renderFrameRef])
 
   return (
     <div
