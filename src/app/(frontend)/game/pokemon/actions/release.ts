@@ -224,10 +224,16 @@ export async function releasePokemonBulk(pokemonIds: string[], clientActionId: s
     req,
   })
 
-  for (const pokemon of pokemonToRelease) {
+  const releaseIds = pokemonToRelease.map((pokemon) => pokemon.id)
+  if (releaseIds.length > 0) {
     await payload.delete({
       collection: 'pokemon',
-      id: pokemon.id,
+      where: {
+        and: [
+          { id: { in: releaseIds } },
+          { user: { equals: user.id } },
+        ],
+      },
       req,
     })
   }

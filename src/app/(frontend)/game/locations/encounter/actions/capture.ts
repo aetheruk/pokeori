@@ -248,10 +248,10 @@ export async function attemptCapture(
     const pokemon = isChronicle
       ? 0
       : await payload
-          .find({
+          .count({
             collection: 'pokemon',
             where: { user: { equals: user.id } },
-            limit: 0,
+            req,
           })
           .then((res) => res.totalDocs)
     const eggCount = isChronicle

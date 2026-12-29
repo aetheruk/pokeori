@@ -42,6 +42,7 @@ export async function decrementFaintedPokemonFriendship(params: {
     const storedPokemon = await payload.findByID({
       collection: 'pokemon',
       id: pokemon.id.toString(),
+      depth: 0,
     })
     const storedUserId = normalizeRelationshipId((storedPokemon as any)?.user)
     if (userId && storedUserId && storedUserId !== userId) return
@@ -54,6 +55,7 @@ export async function decrementFaintedPokemonFriendship(params: {
     await payload.update({
       collection: 'pokemon',
       id: pokemon.id.toString(),
+      depth: 0,
       data: {
         friendship: Math.max(0, storedFriendship - 1),
       },

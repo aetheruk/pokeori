@@ -45,13 +45,23 @@ export async function selectRivalTrainer(
     return { success: false, error: 'Not authenticated' }
   }
 
-  if (!targetUserId) {
+  if (!targetUserId || typeof targetUserId !== 'string') {
     return { success: false, error: 'Choose a rival trainer first.' }
+  }
+  if (targetUserId === jwtUser.id) {
+    return { success: false, error: 'You cannot select yourself as your rival.' }
+  }
+  const { checkActionRateLimit } = await import('@/utilities/game-integrity')
+  const rate = await checkActionRateLimit('rivals:select', jwtUser.id, 15, 60)
+  if (!rate.allowed) {
+    return { success: false, error: 'Too many requests. Please wait a moment.' }
   }
 
   const [freshUser, rivalUser] = (await Promise.all([
-    payload.findByID({ collection: 'users', id: jwtUser.id }),
-    payload.findByID({ collection: 'users', id: targetUserId }),
+    payload.findByID({ collection: 'users', id: jwtUser.id, depth: 0 }),
+    payload
+      .findByID({ collection: 'users', id: targetUserId, depth: 0 })
+      .catch(() => null),
   ])) as [User | null, User | null]
 
   if (!freshUser) {
@@ -61,10 +71,7 @@ export async function selectRivalTrainer(
     return { success: false, error: KID_MODE_ACCESS_ERROR }
   }
 
-  if (!rivalUser) {
-    return { success: false, error: 'Rival trainer not found' }
-  }
-  if (isKidModeUser(rivalUser)) {
+  if (!rivalUser || isKidModeUser(rivalUser)) {
     return { success: false, error: 'That trainer is not available.' }
   }
 

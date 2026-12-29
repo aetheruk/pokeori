@@ -40,8 +40,9 @@ async function GameContent({
         readStartedAt,
       )
     }
-  } catch {
+  } catch (error) {
     // Fall back to client-side derivation if the server query fails.
+    console.error('[GameLayout] Failed to seed core game shell data:', error)
   }
 
   return (

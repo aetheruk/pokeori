@@ -537,12 +537,16 @@ export async function startExpedition(
     const freshUser = (await payload.findByID({
       collection: 'users',
       id: user.id,
+      depth: 0,
       req,
     })) as User
 
-    const userData = await getGameUserData(freshUser, undefined, { payload, req })
-
     const expeditionGating = [...(expedition.requirements || []), ...(expedition.criteria || [])]
+    const requiredKeys = analyzeRequirements(expeditionGating)
+    if (expedition.mapItemId && !requiredKeys.includes('inventory')) {
+      requiredKeys.push('inventory')
+    }
+    const userData = await getGameUserData(freshUser, requiredKeys, { payload, req })
 
     if (
       expeditionGating.length > 0 &&

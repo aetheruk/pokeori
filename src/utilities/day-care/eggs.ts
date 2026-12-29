@@ -131,8 +131,20 @@ export function rollEggHatch(
 
 export async function canUseDayCareEggs(payload: Payload, user: any): Promise<boolean> {
   if (getSkillLevel(user.skills, 'researching') < 32) return false
-  const completed = await getUserCompletedTasksMap(payload as any, user.id)
-  return Boolean(completed[DAY_CARE_EGG_UNLOCK_TASK_ID])
+  const found = await payload.find({
+    collection: 'user-task-progress',
+    where: {
+      and: [
+        { user: { equals: user.id } },
+        { taskId: { equals: DAY_CARE_EGG_UNLOCK_TASK_ID } },
+      ],
+    },
+    limit: 1,
+    pagination: false,
+    depth: 0,
+    select: { id: true },
+  })
+  return found.docs.length > 0
 }
 
 export async function getActiveEggCount(payload: Payload, userId: string, req?: PayloadRequest): Promise<number> {

@@ -1,6 +1,6 @@
 const POKEAPI_SPRITES_BASE =
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites'
-const VALID_ID = /^[a-zA-Z0-9-]+$/
+const VALID_ID = /^[a-zA-Z0-9-]{1,64}$/
 
 function getPokemonSpriteUrl(params: URLSearchParams) {
   const id = params.get('id')

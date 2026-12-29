@@ -945,7 +945,13 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
       playBadSfx()
     }, 2800)
     const failTimer = window.setTimeout(async () => {
-      const result = await runAway()
+      let expeditionProgress: any
+      try {
+        const result = await runAway()
+        expeditionProgress = (result as any)?.expeditionProgress
+      } catch (error) {
+        console.error('[Encounter] Failed to clear ghost encounter:', error)
+      }
       setCaptureResult({
         success: true,
         caught: false,
@@ -953,7 +959,7 @@ function EncounterPageSession({ onReplay }: { onReplay: () => void }) {
           encounter.specialEncounter?.failMessage ||
           'The ghostly presence forced you away.',
         pokemonName: 'Ghost',
-        expeditionProgress: (result as any).expeditionProgress,
+        expeditionProgress,
       })
       setPhase('result')
     }, 3700)

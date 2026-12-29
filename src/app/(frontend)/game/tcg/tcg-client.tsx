@@ -1098,9 +1098,11 @@ export default function TcgExplorerPage({
                               if (result.ok && result.summary) {
                                 setRewardSummary(result.summary)
                                 void refreshCollection()
+                              } else if (!result.ok && result.error) {
+                                console.error('[TCG] Duplicate redistribution failed:', result.error)
                               }
-                            } catch (e) {
-                              // Silent error
+                            } catch (error) {
+                              console.error('[TCG] Duplicate redistribution error:', error)
                             } finally {
                               setRedistributing(false)
                             }

@@ -50,27 +50,67 @@ export async function getPokemonBoxInitialState() {
   return loadPokemonBoxInitialStateForUser(payload, user.id)
 }
 
+const MAX_BOX_NAME_LENGTH = 40
+
+function normalizeBoxName(name: unknown): string | null {
+  if (typeof name !== 'string') return null
+  const trimmed = name.trim()
+  if (!trimmed || trimmed.length > MAX_BOX_NAME_LENGTH) return null
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return null
+  }
+  return trimmed
+}
+
 export async function createBox(name: string) {
   const user = await getUser()
   if (!user) throw new Error('Unauthorized')
-  const payload = await getPayload({ config })
-
-  const boxes = user.boxes || []
-  const maxBoxes = user.maxBoxes || 5
-
-  if (boxes.length >= maxBoxes) {
-    return { success: false, message: 'Max boxes reached' }
+  const normalizedName = normalizeBoxName(name)
+  if (!normalizedName) {
+    return {
+      success: false,
+      message: `Box name must be 1–${MAX_BOX_NAME_LENGTH} characters`,
+    }
+  }
+  const { acquireActionLock, checkActionRateLimit, releaseActionLock } =
+    await import('@/utilities/game-integrity')
+  const rate = await checkActionRateLimit('pokemon:box:create', user.id, 15, 60)
+  if (!rate.allowed) {
+    return { success: false, message: 'Too many box changes. Please wait.' }
+  }
+  const lock = await acquireActionLock(`lock:pokemon:box:${user.id}`, 10)
+  if (!lock.acquired) {
+    return { success: false, message: 'Another box update is in progress' }
   }
 
-  await payload.update({
-    collection: 'users',
-    id: user.id,
-    data: {
-      boxes: [...boxes, { name }],
-    },
-  })
+  try {
+    const payload = await getPayload({ config })
+    const freshUser = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      depth: 0,
+    })
 
-  return { success: true }
+    const boxes = freshUser.boxes || []
+    const maxBoxes = freshUser.maxBoxes || 5
+
+    if (boxes.length >= maxBoxes) {
+      return { success: false, message: 'Max boxes reached' }
+    }
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        boxes: [...boxes, { name: normalizedName }],
+      },
+    })
+
+    return { success: true }
+  } finally {
+    await releaseActionLock(lock)
+  }
 }
 
 export async function movePokemonToBox(
@@ -93,6 +133,7 @@ export async function deleteBox(boxId: string) {
       boxId: { equals: boxId },
     },
     limit: 1,
+    depth: 0,
   })
 
   if (pokemonInBox.totalDocs > 0) {
@@ -116,23 +157,50 @@ export async function deleteBox(boxId: string) {
 export async function renameBox(boxId: string, newName: string) {
   const user = await getUser()
   if (!user) throw new Error('Unauthorized')
-  const payload = await getPayload({ config })
-
-  const boxes = user.boxes || []
-  const newBoxes = boxes.map((b: any) => {
-    if (b.id === boxId) {
-      return { ...b, name: newName }
+  const normalizedName = normalizeBoxName(newName)
+  if (!normalizedName) {
+    return {
+      success: false,
+      message: `Box name must be 1–${MAX_BOX_NAME_LENGTH} characters`,
     }
-    return b
-  })
+  }
+  const { acquireActionLock, checkActionRateLimit, releaseActionLock } =
+    await import('@/utilities/game-integrity')
+  const rate = await checkActionRateLimit('pokemon:box:rename', user.id, 20, 60)
+  if (!rate.allowed) {
+    return { success: false, message: 'Too many box changes. Please wait.' }
+  }
+  const lock = await acquireActionLock(`lock:pokemon:box:${user.id}`, 10)
+  if (!lock.acquired) {
+    return { success: false, message: 'Another box update is in progress' }
+  }
 
-  await payload.update({
-    collection: 'users',
-    id: user.id,
-    data: {
-      boxes: newBoxes,
-    },
-  })
+  try {
+    const payload = await getPayload({ config })
+    const freshUser = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      depth: 0,
+    })
 
-  return { success: true }
+    const boxes = freshUser.boxes || []
+    const newBoxes = boxes.map((b: any) => {
+      if (b.id === boxId) {
+        return { ...b, name: normalizedName }
+      }
+      return b
+    })
+
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: {
+        boxes: newBoxes,
+      },
+    })
+
+    return { success: true }
+  } finally {
+    await releaseActionLock(lock)
+  }
 }

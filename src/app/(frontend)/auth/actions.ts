@@ -11,14 +11,31 @@ import { hasConfiguredInvitationCode, verifyRegistrationInvitation } from '@/uti
 import { registerInvitedAccount } from '@/utilities/auth/register-invited-account'
 
 export async function login(prevState: unknown, formData: FormData) {
-  const email = formData.get('email') as string
-  const password = formData.get('password') as string
+  const rawEmail = formData.get('email')
+  const rawPassword = formData.get('password')
+  const email = typeof rawEmail === 'string' ? rawEmail.trim() : ''
+  const password = typeof rawPassword === 'string' ? rawPassword : ''
 
   if (!email || !password) {
     return { error: 'Email and password are required' }
   }
 
   try {
+    const requestHeaders = await headers()
+    const clientIp = getClientIp(requestHeaders)
+    const emailHash = createHash('sha256')
+      .update(email.toLowerCase())
+      .digest('hex')
+      .slice(0, 24)
+
+    const [ipLimit, emailLimit] = await Promise.all([
+      rateLimit('login-ip', clientIp, 20, 900),
+      rateLimit('login-email', emailHash, 10, 900),
+    ])
+    if (!ipLimit.allowed || !emailLimit.allowed) {
+      return { error: 'Too many login attempts. Please try again later.' }
+    }
+
     const payload = await getPayload({ config })
 
     const result = await payload.login({
@@ -28,7 +45,7 @@ export async function login(prevState: unknown, formData: FormData) {
         password,
       },
       req: {
-        headers: await headers(),
+        headers: requestHeaders,
       },
     })
 
@@ -43,8 +60,8 @@ export async function login(prevState: unknown, formData: FormData) {
       })
     }
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Invalid email or password'
-    return { error: message }
+    console.warn('[Auth] Login failed:', error instanceof Error ? error.message : 'unknown error')
+    return { error: 'Invalid email or password' }
   }
 
   redirect('/game')

@@ -112,6 +112,7 @@ export async function getGameDomainsDataForUser(
   user: User,
   readStartedAt: string,
   pokemonPayload: 'full' | 'explore' | 'channeling' = 'explore',
+  options?: { skipExploreReadModel?: boolean },
 ) {
   // Payload's local auth strategy loads the user from the database to check
   // the session. Reuse that read, but keep the same explicit projection so
@@ -124,6 +125,7 @@ export async function getGameDomainsDataForUser(
     {
       payload,
       pokemonPayload,
+      skipExploreReadModel: options?.skipExploreReadModel,
     },
   )
   return { ...snapshot, readStartedAt }

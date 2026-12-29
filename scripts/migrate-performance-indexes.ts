@@ -150,16 +150,33 @@ const uniqueIndexes: UniqueIndexPlan[] = [
       lastPurchasedAt: latest(documents, 'lastPurchasedAt'),
     }),
   },
+  {
+    slug: 'user-sketched-moves',
+    keys: { user: 1, moveId: 1 },
+    name: 'user_sketched_move_unique',
+    merge: (documents) => ({
+      recordedAt: earliest(documents, 'recordedAt'),
+    }),
+  },
 ]
 
 const queryIndexes: QueryIndexPlan[] = [
+  { slug: 'users', keys: { kidMode: 1, 'rankings.pvp.rating': -1 }, name: 'users_pvp_leaderboard' },
   { slug: 'game-events', keys: { status: 1, endAt: 1, startAt: 1 }, name: 'event_schedule' },
   { slug: 'event-participation', keys: { user: 1, claimedAt: 1 }, name: 'event_user_claims' },
+  { slug: 'event-participation', keys: { user: 1, claimedAt: 1, readyAt: 1 }, name: 'event_user_active' },
+  { slug: 'event-participation', keys: { user: 1, acceptedAt: -1 }, name: 'event_user_accepted' },
+  { slug: 'event-participation', keys: { user: 1, activityId: 1, acceptedAt: -1 }, name: 'event_user_activity' },
   { slug: 'event-participation', keys: { eventId: 1 }, name: 'eventId_1' },
   { slug: 'event-audit', keys: { eventId: 1, createdAt: -1 }, name: 'event_audit_history' },
   { slug: 'event-deliveries', keys: { eventId: 1 }, name: 'eventId_1' },
   { slug: 'push-subscriptions', keys: { nextCheckAt: 1 }, name: 'nextCheckAt_1' },
   { slug: 'push-subscriptions', keys: { user: 1 }, name: 'user_1' },
+  {
+    slug: 'economy-action-receipts',
+    keys: { committedAt: 1, responseEncoding: 1 },
+    name: 'economy_receipts_compaction',
+  },
   {
     slug: 'user-tcg-cards',
     keys: { user: 1, setId: 1 },
@@ -171,6 +188,16 @@ const queryIndexes: QueryIndexPlan[] = [
     name: 'user_status_hatch',
   },
   {
+    slug: 'user-eggs',
+    keys: { user: 1, createdAt: -1 },
+    name: 'user_eggs_created',
+  },
+  {
+    slug: 'user-eggs',
+    keys: { user: 1, status: 1, rarity: 1, foundAt: 1 },
+    name: 'user_eggs_ordinary',
+  },
+  {
     slug: 'expedition-runs',
     keys: { user: 1, status: 1, createdAt: -1 },
     name: 'user_status_created',
@@ -179,6 +206,11 @@ const queryIndexes: QueryIndexPlan[] = [
     slug: 'pokemon',
     keys: { user: 1, createdAt: -1 },
     name: 'user_created',
+  },
+  {
+    slug: 'pokemon',
+    keys: { user: 1, createdAt: -1, fusedIntoPokemonId: 1, updatedAt: 1, syncRevision: 1 },
+    name: 'pokemon_explore_delta_cover',
   },
   {
     slug: 'pokemon',

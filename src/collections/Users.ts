@@ -36,7 +36,7 @@ export const Users: CollectionConfig = {
     admin: superAdminCheck,
     create: superAdminCheck,
     read: adminOrSelf,
-    update: adminOrSelf,
+    update: superAdminCheck,
     delete: superAdminCheck,
     unlock: superAdminCheck,
   },
@@ -52,6 +52,20 @@ export const Users: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      validate: (value: unknown) => {
+        if (typeof value !== 'string') return 'Trainer name is required.'
+        const trimmed = value.trim()
+        if (trimmed.length < 1 || trimmed.length > 50) {
+          return 'Trainer name must be between 1 and 50 characters.'
+        }
+        for (let i = 0; i < trimmed.length; i += 1) {
+          const code = trimmed.charCodeAt(i)
+          if (code <= 0x1f || code === 0x7f) {
+            return 'Trainer name contains invalid characters.'
+          }
+        }
+        return true
+      },
     },
     // User Customization - Active selection
     {

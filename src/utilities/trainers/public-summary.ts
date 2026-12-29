@@ -55,6 +55,72 @@ const EMPTY_COUNTS: PublicTrainerCounts = {
   pokedexCaught: 0,
 }
 
+async function aggregatePublicCountsWithMongo(
+  payload: PayloadLike,
+  missing: string[],
+): Promise<Map<string, PublicTrainerCounts> | null> {
+  const collections = (payload as any)?.db?.collections
+  const tcgModel = collections?.['user-tcg-cards']
+  const pokedexModel = collections?.['user-pokedex-entries']
+  if (
+    typeof tcgModel?.aggregate !== 'function' ||
+    typeof pokedexModel?.aggregate !== 'function'
+  ) {
+    return null
+  }
+  const ObjectId = tcgModel?.db?.base?.Types?.ObjectId
+  const userMatchers = missing.flatMap((id) => {
+    if (ObjectId && typeof ObjectId.isValid === 'function' && ObjectId.isValid(id)) {
+      return [id, new ObjectId(id)]
+    }
+    return [id]
+  })
+  const [tcgAgg, pokedexAgg] = await Promise.all([
+    tcgModel.aggregate([
+      { $match: { user: { $in: userMatchers } } },
+      { $group: { _id: { user: '$user', cardId: '$cardId' } } },
+      { $group: { _id: '$_id.user', uniqueCards: { $sum: 1 } } },
+    ]),
+    pokedexModel.aggregate([
+      { $match: { user: { $in: userMatchers } } },
+      {
+        $group: {
+          _id: '$user',
+          pokedexSeen: {
+            $sum: {
+              $cond: [{ $or: [{ $eq: ['$seen', true] }, { $eq: ['$caught', true] }] }, 1, 0],
+            },
+          },
+          pokedexCaught: {
+            $sum: { $cond: [{ $eq: ['$caught', true] }, 1, 0] },
+          },
+        },
+      },
+    ]),
+  ])
+  const tcgByUser = new Map<string, number>()
+  for (const row of tcgAgg || []) {
+    tcgByUser.set(String(row._id), Number(row.uniqueCards || 0))
+  }
+  const pokedexByUser = new Map<string, { seen: number; caught: number }>()
+  for (const row of pokedexAgg || []) {
+    pokedexByUser.set(String(row._id), {
+      seen: Number(row.pokedexSeen || 0),
+      caught: Number(row.pokedexCaught || 0),
+    })
+  }
+  const result = new Map<string, PublicTrainerCounts>()
+  for (const id of missing) {
+    const pokedex = pokedexByUser.get(id)
+    result.set(id, {
+      uniqueCards: tcgByUser.get(id) || 0,
+      pokedexSeen: pokedex?.seen || 0,
+      pokedexCaught: pokedex?.caught || 0,
+    })
+  }
+  return result
+}
+
 async function loadPublicCounts(
   payload: PayloadLike,
   ids: string[],
@@ -65,6 +131,16 @@ async function loadPublicCounts(
     : new Map<string, PublicTrainerCounts>()
   const missing = ids.filter((id) => !stats.has(id))
   if (!missing.length) return stats
+
+  const aggregated = await aggregatePublicCountsWithMongo(payload, missing)
+  if (aggregated) {
+    for (const [id, value] of aggregated) {
+      stats.set(id, value)
+    }
+    cache?.write(aggregated)
+    return stats
+  }
+
   const [tcgResult, pokedexResult] = await Promise.all([
     payload.find({
       collection: 'user-tcg-cards',

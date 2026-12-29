@@ -21,10 +21,12 @@ export async function dispatchEventNotifications(
     },
     ttl: number,
   ) => Promise<void>,
+  preloadedEvents?: Awaited<ReturnType<typeof loadGameEvents>>,
 ) {
   if (!subscription.gameEvents || !subscription.eventsEnabledAt) return
   const now = Date.now()
-  const events = (await loadGameEvents()).filter(
+  const allEvents = preloadedEvents ?? (await loadGameEvents())
+  const events = allEvents.filter(
     (event) =>
       event.notify &&
       eventPhase(event, now) === 'active' &&
@@ -32,28 +34,41 @@ export async function dispatchEventNotifications(
       now - Date.parse(event.startAt) < 86400000,
   )
   if (!events.length) return
+
+  // Check already-delivered IDs in a single query BEFORE loading user/requirements.
+  const eventsWithIds = events.map((event) => ({
+    event,
+    id: createHash('sha256')
+      .update(`${subscription.id}:${eventNotificationRun(event)}`)
+      .digest('hex'),
+  }))
+  const existingDeliveries = await payload.find({
+    collection: 'event-deliveries',
+    where: { id: { in: eventsWithIds.map((entry) => entry.id) } },
+    pagination: false,
+    depth: 0,
+    select: { id: true },
+  })
+  const deliveredIds = new Set(existingDeliveries.docs.map((doc) => doc.id))
+  const pendingEvents = eventsWithIds.filter((entry) => !deliveredIds.has(entry.id))
+  if (!pendingEvents.length) return
+
   const userId =
     typeof subscription.user === 'string'
       ? subscription.user
       : subscription.user.id
-  const user = await payload.findByID({ collection: 'users', id: userId })
+  const user = await payload.findByID({
+    collection: 'users',
+    id: userId,
+    depth: 0,
+  })
   const data = await getGameUserData(
     user,
-    analyzeRequirements(events.flatMap((event) => event.requirements)),
+    analyzeRequirements(pendingEvents.flatMap(({ event }) => event.requirements)),
+    { payload },
   )
   let processed = 0
-  for (const event of events) {
-    const id = createHash('sha256')
-      .update(`${subscription.id}:${eventNotificationRun(event)}`)
-      .digest('hex')
-    if (
-      await payload.findByID({
-        collection: 'event-deliveries',
-        id,
-        disableErrors: true,
-      })
-    )
-      continue
+  for (const { event, id } of pendingEvents) {
     if (processed >= 5) break
     if (Date.now() >= Date.parse(event.endAt)) continue
     processed++

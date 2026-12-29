@@ -38,8 +38,23 @@ const requiredEnv = (name: string) => {
 }
 
 const databaseUrl = requiredEnv('DATABASE_URI')
+const csrfOrigins = Array.from(
+  new Set(
+    [process.env.NEXT_PUBLIC_SITE_URL, process.env.SITE_URL]
+      .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      .map((value) => {
+        try {
+          return new URL(value.trim()).origin
+        } catch {
+          return ''
+        }
+      })
+      .filter(Boolean),
+  ),
+)
 
 export default buildConfig({
+  ...(csrfOrigins.length > 0 ? { csrf: csrfOrigins } : {}),
   admin: {
     user: Users.slug,
     avatar: 'default',

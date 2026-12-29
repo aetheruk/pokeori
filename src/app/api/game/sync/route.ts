@@ -58,7 +58,14 @@ async function readCollection(
   const { readOwnedCollection } = await import('@/utilities/pokemon/explore-read-model')
   const result = await readOwnedCollection(payload, user.id, base)
   if (result) return result
-  const snapshot = await getGameDomainsDataForUser(['pokemon'], payload, user, readStartedAt, 'explore')
+  const snapshot = await getGameDomainsDataForUser(
+    ['pokemon'],
+    payload,
+    user,
+    readStartedAt,
+    'explore',
+    { skipExploreReadModel: true },
+  )
   return encodeCollection(user.id, snapshot.pokemon, base)
 }
 

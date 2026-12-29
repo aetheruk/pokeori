@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { getRemoteSpriteUrl } from '@/utilities/pokemon/sprite-proxy-server'
+import { getClientIp, rateLimit } from '@/utilities/rate-limiter'
 
 const CACHE_CONTROL =
   'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000'
@@ -31,6 +32,17 @@ export async function GET(
 
   const remoteUrl = getRemoteSpriteUrl(params)
   if (!remoteUrl) return new Response('Invalid sprite request', { status: 400 })
+
+  if (process.env.NODE_ENV === 'production') {
+    try {
+      const limit = await rateLimit('sprite-proxy', getClientIp(request.headers), 120, 60)
+      if (!limit.allowed) {
+        return new Response('Too many requests', { status: 429 })
+      }
+    } catch {
+      // Fail open if Redis is temporarily unavailable
+    }
+  }
 
   const upstream = await fetch(remoteUrl, {
     next: { revalidate: 60 * 60 * 24 * 7 },

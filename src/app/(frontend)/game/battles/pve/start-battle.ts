@@ -255,42 +255,34 @@ async function startResolvedBattle(
     ...(gridAdventurePlacement?.criteria || []),
   ]
 
-  if (battleRequirements.length > 0) {
-    const requiredKeys = analyzeRequirements(battleRequirements)
-    const userData = applyGridAdventureRollSnapshot(
-      await getGameUserData(user as User, requiredKeys),
-      gridAdventureRollSnapshot,
-    )
-    const meetsRequirements = battleRequirements.every((req) =>
-      checkRequirement(userData, req, {
-        category: battleConfig.category,
-        subCategory: battleConfig.subCategory,
-      }),
-    )
-    if (!meetsRequirements)
-      return { success: false, error: 'Requirements not met' }
-  }
-
-  // Check criteria - these can also be consumed!
-  if (battleCriteria.length > 0) {
-    const requiredKeys = analyzeRequirements(battleCriteria)
-    const userData = applyGridAdventureRollSnapshot(
-      await getGameUserData(user as User, requiredKeys),
-      gridAdventureRollSnapshot,
-    )
-    const criteriaMet = battleCriteria.every((req) =>
-      checkRequirement(userData, req, {
-        category: battleConfig.category,
-        subCategory: battleConfig.subCategory,
-      }),
-    )
-    if (!criteriaMet) return { success: false, error: 'Entry criteria not met' }
-  }
-
   const allReqsAndCriteria = [
     ...battleRequirements,
     ...battleCriteria,
   ]
+
+  if (allReqsAndCriteria.length > 0) {
+    const requiredKeys = analyzeRequirements(allReqsAndCriteria)
+    const userData = applyGridAdventureRollSnapshot(
+      await getGameUserData(user as User, requiredKeys),
+      gridAdventureRollSnapshot,
+    )
+    const context = {
+      category: battleConfig.category,
+      subCategory: battleConfig.subCategory,
+    }
+    if (
+      battleRequirements.length > 0 &&
+      !battleRequirements.every((req) => checkRequirement(userData, req, context))
+    ) {
+      return { success: false, error: 'Requirements not met' }
+    }
+    if (
+      battleCriteria.length > 0 &&
+      !battleCriteria.every((req) => checkRequirement(userData, req, context))
+    ) {
+      return { success: false, error: 'Entry criteria not met' }
+    }
+  }
 
   if (
     battleConfig.isWildBattle && getRoamingRegion(battleConfig.category) &&
@@ -1160,7 +1152,6 @@ export async function startBattleFromConfig(
   }
 
   await interruptCatchStreak(payload, user.id)
-  await redis.del(`battle:${user.id}`)
   await redis.set(`battle:${user.id}`, initialState, { ex: BATTLE_TTL })
   revalidatePath('/game/battles/encounter')
   return { success: true, state: initialState }

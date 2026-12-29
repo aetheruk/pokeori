@@ -42,6 +42,7 @@ interface RivalTrainerDisplayData {
 
 type GameUserDataOptions = {
   pokemonPayload?: 'full' | 'explore' | 'channeling'
+  skipExploreReadModel?: boolean
   payload?: Payload
   req?: PayloadRequest
 }
@@ -64,7 +65,11 @@ export async function getGameUserData(
     let pokemonData: Pokemon[] = []
 
     if (shouldFetch('pokemon')) {
-      if (options.pokemonPayload === 'explore' && !options.req) {
+      if (
+        options.pokemonPayload === 'explore' &&
+        !options.req &&
+        !options.skipExploreReadModel
+      ) {
         const readModel = await loadExplorePokemonReadModel(payload, user.id)
         if (readModel) return readModel.map(compactExplorePokemonForWire)
       }

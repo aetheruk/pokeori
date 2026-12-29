@@ -89,21 +89,6 @@
   --font-display: var(--font-sans);
   --font-sans: 'Nunito Sans', 'Avenir Next', Avenir, 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --animate-aurora: aurora 60s linear infinite;
-
-  @keyframes aurora {
-    from {
-      background-position:
-        50% 50%,
-        50% 50%;
-    }
-    to {
-      background-position:
-        350% 50%,
-        350% 50%;
-    }
-  }
 }
 
 @keyframes field-observation-drop-enter {
@@ -1843,40 +1828,6 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-.dark {
-  --background: #f5f5f5;
-  --foreground: #293532;
-  --card: #f9f9f9;
-  --card-foreground: #293532;
-  --popover: #fcfcfc;
-  --popover-foreground: #293532;
-  --primary: var(--game-charcoal);
-  --primary-foreground: #f9f9f9;
-  --secondary: #f1f1f1;
-  --secondary-foreground: #293532;
-  --muted: #f3f3f3;
-  --muted-foreground: #6b6f6d;
-  --accent: #f1f1f1;
-  --accent-foreground: #293532;
-  --destructive: #a9473c;
-  --border: rgb(40 127 122 / 0.18);
-  --input: rgb(40 127 122 / 0.24);
-  --ring: var(--game-charcoal);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: #f9f9f9;
-  --sidebar-foreground: #293532;
-  --sidebar-primary: var(--game-charcoal);
-  --sidebar-primary-foreground: #f9f9f9;
-  --sidebar-accent: #f1f1f1;
-  --sidebar-accent-foreground: #293532;
-  --sidebar-border: rgb(40 127 122 / 0.18);
-  --sidebar-ring: var(--game-charcoal);
 }
 
 @layer base {

@@ -12086,8 +12086,9 @@ export async function joinTcgPvpQuickMatch(encounterId: string) {
         }
       }
 
-      await redis.rpush(queueKey, user.id)
       await Promise.all([
+        redis.rpush(queueKey, user.id),
+        redis.expire(queueKey, PVP_QUEUE_TTL_SECONDS * 2),
         redis.set(memberKey, '1', { ex: PVP_QUEUE_TTL_SECONDS }),
         redis.set(
           pvpStatusKey(user.id),

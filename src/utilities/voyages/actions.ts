@@ -9,6 +9,7 @@ import { ActiveVoyage, VoyageConfig } from '@/data/voyages/types'
 import { revalidatePath } from 'next/cache'
 import { checkTaskRequirements } from '@/utilities/tasks/task-logic'
 import { RequirementData } from '@/utilities/requirements'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { StartVoyageSchema } from '@/utilities/validators'
 import { getExplorerVoyageSlotCount, getSkillLevel } from '@/utilities/skills/unlocks'
 import { recordDailyActivityProgress } from '@/utilities/tasks/daily-progress'
@@ -47,20 +48,15 @@ export async function startVoyage(
         const freshUser = await transactionPayload.findByID({
           collection: 'users',
           id: currentUser.id,
+          depth: 0,
           req,
         })
 
-  // Use full gameData to ensure RequirementData shape is met (completedTasks as array etc)
-  const gameData = await getGameUserData(freshUser, undefined, {
-    payload: transactionPayload,
-    req,
-  })
-  const { user } = gameData
-
-  if (!user) return { success: false, message: 'User not found' }
-
   const voyage = getVoyage(voyageId)
   if (!voyage) return { success: false, message: 'Voyage not found' }
+
+  const user = freshUser
+  if (!user) return { success: false, message: 'User not found' }
 
   // 1. Check if user already has THIS active voyage
   const activeVoyages = (user.activeVoyages || []) as ActiveVoyage[]
@@ -74,20 +70,24 @@ export async function startVoyage(
     return { success: false, message: `Active voyage limit reached (${maxVoyages})` }
   }
 
-  // 2. Check Requirements for Unlock
-  // Cast gameData to any/RequirementData to satisfy checkTaskRequirements
-  if (
-    voyage.requirements &&
-    !checkTaskRequirements(
-      gameData as unknown as RequirementData,
-      { requirements: voyage.requirements } as any,
-    )
-  ) {
-    return { success: false, message: 'Voyage requirements not met' }
+  // 2. Check Requirements for Unlock (load only required domains)
+  if (voyage.requirements?.length) {
+    const requiredKeys = analyzeRequirements(voyage.requirements)
+    const gameData = await getGameUserData(freshUser, requiredKeys, {
+      payload: transactionPayload,
+      req,
+    })
+    if (
+      !checkTaskRequirements(
+        gameData as unknown as RequirementData,
+        { requirements: voyage.requirements } as any,
+      )
+    ) {
+      return { success: false, message: 'Voyage requirements not met' }
+    }
   }
 
   // 3. Validate Pokemon
-  // Fetch full pokemon data
   const { docs: userPokemon } = await transactionPayload.find({
     collection: 'pokemon',
     where: {
@@ -96,6 +96,7 @@ export async function startVoyage(
     },
     limit: 100,
     pagination: false,
+    depth: 0,
     req,
   })
 
@@ -176,11 +177,16 @@ export async function startVoyage(
   const startTime = new Date()
   const endTime = new Date(startTime.getTime() + voyage.durationMinutes * 60000)
 
-  // DELETE Pokemon (Consumption)
-  for (const pid of pokemonIds) {
+  // DELETE Pokemon (Consumption) in one bulk operation
+  if (pokemonIds.length > 0) {
     await transactionPayload.delete({
       collection: 'pokemon',
-      id: pid,
+      where: {
+        and: [
+          { id: { in: pokemonIds } },
+          { user: { equals: user.id } },
+        ],
+      },
       req,
     })
   }
@@ -198,6 +204,7 @@ export async function startVoyage(
     data: {
       activeVoyages: [...activeVoyages, newActiveVoyage],
     },
+    depth: 0,
     req,
   })
 
@@ -229,22 +236,14 @@ export async function completeVoyage(
     const result = await runEconomyAction<VoyageResult>(
       { userId: currentUser.id, action: 'complete-voyage', requestId: clientActionId },
       async ({ payload: transactionPayload, req }) => {
-        const freshUser = await transactionPayload.findByID({
+        const user = await transactionPayload.findByID({
           collection: 'users',
           id: currentUser.id,
+          depth: 0,
           req,
         })
 
-  const { user } = await getGameUserData(freshUser, undefined, {
-    payload: transactionPayload,
-    req,
-  })
-
   const activeVoyages = (user.activeVoyages || []) as ActiveVoyage[]
-  if (process.env.NODE_ENV === 'development') console.log('Completing Voyage:', {
-    inputId: voyageId,
-    activeVoyages: JSON.stringify(activeVoyages),
-  })
 
   const active = activeVoyages.find((v) => v.voyageId === voyageId)
 
