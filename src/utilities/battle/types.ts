@@ -318,6 +318,10 @@ export type BattlePresentationEvent =
       damage: number
       hpAfter: number
       attackType?: string
+      moveId?: string
+      stance?: BattleStance
+      visualTargetSelf?: boolean
+      visualMissed?: boolean
       simultaneousGroup?: string
       animateActor?: boolean
       stanceWinner?: boolean
@@ -335,6 +339,7 @@ export type BattlePresentationEvent =
     })
   | (BattlePresentationEventBase & {
       type: 'message'
+      animationCue?: import('./animation-compat/cues').AnimationCue
       message: string
     })
   | (BattlePresentationEventBase & {
@@ -567,6 +572,12 @@ export interface BattleState {
 }
 
 export interface BattleLogEntry {
+  playerMoveId?: string
+  enemyMoveId?: string
+  playerMoveTargetSelf?: boolean
+  enemyMoveTargetSelf?: boolean
+  playerMoveMissed?: boolean
+  enemyMoveMissed?: boolean
   playerExecutedAttack?: boolean
   enemyExecutedAttack?: boolean
   turn: number

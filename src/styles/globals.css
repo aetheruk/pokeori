@@ -3903,3 +3903,15 @@ body.pokeori-blackout .game-battle-stance-drawer[data-type],
     transition-duration: 1ms !important;
   }
 }
+
+/* Authored visual clips are an enhancement; the existing lunge/impact stays
+   available if the clip was not loaded or reduced motion is requested. */
+[data-move-animation-active='true'] {
+  translate: var(--move-animation-x, 0px) var(--move-animation-y, 0px) !important;
+  opacity: var(--move-animation-opacity, 1) !important;
+  transition-property: none !important;
+  animation: none !important;
+}
+[data-move-animation-active='true'] .battle-type-effect {
+  visibility: hidden;
+}

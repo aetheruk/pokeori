@@ -2586,6 +2586,12 @@ export async function useMove(
     state.history.unshift({
       turn: state.turn,
       playerExecutedAttack: !moveFailed && !continuousInterrupted,
+      playerMoveId: isBasicAttack ? undefined : move.id,
+      enemyMoveId: enemyBattleAction.isBasicAttack ? undefined : enemyBattleAction.move.id,
+      playerMoveTargetSelf: move.target === 'self',
+      enemyMoveTargetSelf: enemyBattleAction.move.target === 'self',
+      playerMoveMissed: moveMissed,
+      enemyMoveMissed,
       enemyExecutedAttack: enemyCanMove && !enemySwapped && !trainerItemResult.skipsEnemyAction && !enemyMoveInterrupted && !enemyMoveFailed,
       playerStance: resolvedMoveStance,
       enemyStance: enemyStanceForLog,

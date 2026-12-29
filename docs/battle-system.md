@@ -75,6 +75,13 @@ The move loadout module (`src/utilities/battle/move-loadout.ts`) lazily indexes 
 
 Animation state still receives independent authoritative snapshots at turn boundaries and switches. During HP impacts and log reveals the presentation state copies only changed entries rather than cloning the entire team, prior turns and rewards. Target snapshots are initialized lazily once per mount, not during every render. Animation durations, sequencing, and server-side settlement are unchanged.
 
+### Authored battle animations
+
+Resolved move IDs travel with the existing presentation event or optional visual-only message cue; basic actions select an animation by attack type and stance. A local, lazily loaded canvas overlay anchors effects to the currently rendered battlers, including both doubles lanes and the flipped PvP perspective. No animation data participates in authoritative damage or reward computation. Unavailable clips, reduced-motion preferences, and missed/failed attacks retain the existing lightweight presentation.
+
+The visual catalogue covers 947 authored moves (791 direct animation names and 156 thematic adaptations), plus 54 type/stance combinations. It uses the [Gen 9 Move Animation Project](https://eeveeexpo.com/resources/1480/) fixed sprite-cell animation format and seven selected newer V22 clips. The data is split by animation ID and graphics are loaded on demand; decoded image memory is bounded and there is no audio in the imported catalogue. Source credits are in public/battle-animations/CREDITS.md. Frame positioning, backgrounds, and particle/colour motion are browser adaptations, not a full Essentials/Ruby emulator. Existing HP and log impact timing remains authoritative.
+
+
 Run `bun scripts/benchmark-battle-engine.ts` for reproducible CPU-only measurements. Comparative run on 29 December 2026 (Bun 1.5.0, same cloud machine, one warm batch, CPU milliseconds; not network latency):
 
 | Workload | v0.69.236 | Optimised | Speedup |

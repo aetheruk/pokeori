@@ -1,3 +1,4 @@
+import { BattleMoveAnimationOverlay } from './battle-move-animation-overlay'
 import { MdCatchingPokemon } from 'react-icons/md'
 import { ArrowDown } from 'lucide-react'
 import type { BattlePokemon, BattleState } from '@/utilities/battle/types'
@@ -140,6 +141,7 @@ function LaneSprite({
       />
       <PokemonDisplay
         key={mon.id}
+        animationAnchor={`${side}:${mon.id}`}
         formId={mon.battleAbilityState?.illusionMask?.formId || mon.formId}
         isPlayer={isPlayer}
         isAttacking={effect?.attacking}
@@ -287,6 +289,7 @@ export function DoubleBattleScene({
 
   return (
     <div className="relative flex min-h-[21rem] flex-[36] flex-col items-center justify-center overflow-hidden bg-game-night-surface text-game-night-ink xl:min-h-0">
+      <BattleMoveAnimationOverlay state={state} animation={anim?.moveAnimation} />
       <div
         className="absolute inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-game-night-canvas"
         aria-hidden

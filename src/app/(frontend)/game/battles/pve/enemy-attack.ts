@@ -669,6 +669,9 @@ export async function processEnemyAttackOnly(
   state.history.unshift({
     turn: state.turn,
     playerExecutedAttack: false,
+    enemyMoveId: enemyBattleAction.isBasicAttack ? undefined : enemyBattleAction.move.id,
+    enemyMoveTargetSelf: enemyBattleAction.move.target === 'self',
+    enemyMoveMissed,
     enemyExecutedAttack:
       enemyCanMove &&
       !enemySwapped &&

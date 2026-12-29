@@ -22,6 +22,9 @@ function flipBattlePresentation(
   return {
     ...presentation,
     events: presentation.events.map((event) => {
+      if (event.type === 'message' && event.animationCue) {
+        return {...event, animationCue:{...event.animationCue,actorSide:flipPresentationSide(event.animationCue.actorSide),targetSide:flipPresentationSide(event.animationCue.targetSide)}}
+      }
       if (event.type === 'attack') {
         return {
           ...event,
@@ -132,6 +135,14 @@ export function flipPvpState(state: BattleState, battleId: string): BattleState 
       damageDealt: entry.damageTaken,
       damageTaken: entry.damageDealt,
       playerAttackType: entry.enemyAttackType,
+      playerMoveId: entry.enemyMoveId,
+      enemyMoveId: entry.playerMoveId,
+      playerMoveTargetSelf: entry.enemyMoveTargetSelf,
+      enemyMoveTargetSelf: entry.playerMoveTargetSelf,
+      playerMoveMissed: entry.enemyMoveMissed,
+      enemyMoveMissed: entry.playerMoveMissed,
+      playerExecutedAttack: entry.enemyExecutedAttack,
+      enemyExecutedAttack: entry.playerExecutedAttack,
       enemyAttackType: entry.playerAttackType,
     })),
     presentation: flipBattlePresentation(state.presentation),

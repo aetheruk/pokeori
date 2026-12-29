@@ -896,6 +896,12 @@ export async function resolvePvpTurn(
   if (logMessage.trim()) {
     state.history.unshift({
       turn: state.turn,
+      playerMoveId: p1Move.specialMoveId,
+      enemyMoveId: p2Move.specialMoveId,
+      playerMoveTargetSelf: p1Move.specialMoveId ? getMove(p1Move.specialMoveId)?.target === 'self' : false,
+      enemyMoveTargetSelf: p2Move.specialMoveId ? getMove(p2Move.specialMoveId)?.target === 'self' : false,
+      playerMoveMissed: p1Resolution.didAttack && !p1Resolution.usedType,
+      enemyMoveMissed: p2Resolution.didAttack && !p2Resolution.usedType,
       playerExecutedAttack: p1Resolution.didAttack || !!p1SimplePower?.effects.some((event) => event.type === 'attack'),
       enemyExecutedAttack: p2Resolution.didAttack || !!p2SimplePower?.effects.some((event) => event.type === 'attack'),
       playerStance: p1Move.stance,

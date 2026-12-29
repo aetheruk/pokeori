@@ -416,6 +416,10 @@ function buildPresentation(
         damage,
         hpAfter,
         attackType: line.match(/\[icon:type:([^\]]+)\]/i)?.[1],
+        moveId: actorSide === 'player' ? log.playerMoveId : log.enemyMoveId,
+        stance: actorSide === 'player' ? log.playerStance : log.enemyStance,
+        visualTargetSelf: actorSide === 'player' ? log.playerMoveTargetSelf : log.enemyMoveTargetSelf,
+        visualMissed: actorSide === 'player' ? log.playerMoveMissed : log.enemyMoveMissed,
         animateActor: actorSide === 'player'
           ? (log.playerExecutedAttack ?? (log.result !== 'loss'))
           : (log.enemyExecutedAttack ?? (log.result !== 'win')),

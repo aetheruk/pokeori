@@ -1,3 +1,4 @@
+import type { AnimationCue } from '../animation-compat/cues'
 export type { BattleState, BattleStance } from '../types'
 import type { TcgCard } from '@/data/tcg/types'
 import type { TaskExitModal } from '@/data/tasks'
@@ -17,6 +18,7 @@ export interface BattleEvent {
 }
 
 export interface AnimationState {
+  moveAnimation?: { id:number; cues:AnimationCue[] }
   doublesPokemon: Record<string, DoublesPokemonAnimation>
   playerAttacking: boolean
   enemyAttacking: boolean

@@ -73,6 +73,7 @@ export function PokemonSpriteDisplay({
           <>
             <div className="absolute bottom-4 z-0 h-6 w-28 rounded-[50%] border border-white/5 bg-black/30 blur-[2px] shadow-[0_0_10px_rgba(0,0,0,0.35)]" />
             <PokemonDisplay
+              animationAnchor={`player:${activePlayerMon.id}`}
               formId={activePlayerMon.battleAbilityState?.illusionMask?.formId || activePlayerMon.formId}
               isPlayer
               isAttacking={playerAttacking}
@@ -107,6 +108,7 @@ export function PokemonSpriteDisplay({
       <div className="relative flex flex-col items-center gap-2 origin-bottom-right -translate-y-8 sm:-translate-y-10 z-0">
         <div className="absolute bottom-7 z-0 h-6 w-28 rounded-[50%] border border-white/5 bg-black/30 blur-[2px] shadow-[0_0_10px_rgba(0,0,0,0.35)]" />
         <PokemonDisplay
+          animationAnchor={`enemy:${activeEnemyMon.id}`}
           formId={activeEnemyMon.battleAbilityState?.illusionMask?.formId || activeEnemyMon.formId}
           isPlayer={false}
           isAttacking={enemyAttacking}

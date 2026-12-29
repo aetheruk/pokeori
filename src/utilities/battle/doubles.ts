@@ -409,7 +409,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
       const failure = checkMoveBattleCondition({ move, state, side, attacker: actor })
       if (failure) { messages.push(failure); continue }
     }
-    const rememberSuccessfulAction = () => {
+    const rememberSuccessfulAction = (visualTargetIndex?:number) => {
+      if (visualTargetIndex !== undefined && move) {
+        pushEvent({type:'message', message:'', animationCue:{actorSide:side,actorIndex:index,targetSide:side,targetIndex:visualTargetIndex,moveId:move.id,attackType:move.forcedType==='random'?actor.types[0]:move.forcedType??actor.types[0],stance}})
+      }
       state.moveHistory ??= {}
       state.moveHistory.doublesLastSuccessful ??= {}
       const history = state.moveHistory.doublesLastSuccessful
@@ -419,26 +422,26 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
     }
     if (move?.id==='helping-hand') {
       const partner=getDoublesPokemon(state,side,currentSlot===0?1:0)
-      if(partner?.currentHp) {partner.nextDamageModifier={percent:50,remainingUses:1,sourceMoveName:'Helping Hand'};messages.push(`${actor.name} gave ${partner.name} a Helping Hand!`);rememberSuccessfulAction()}
+      if(partner?.currentHp) {partner.nextDamageModifier={percent:50,remainingUses:1,sourceMoveName:'Helping Hand'};messages.push(`${actor.name} gave ${partner.name} a Helping Hand!`);rememberSuccessfulAction(getDoublesTeam(state,side).indexOf(partner))}
       continue
     }
-    if (move?.id==='follow-me'||move?.id==='rage-powder') {redirection[side]={index,kind:move.id};messages.push(`${actor.name} drew attacks toward itself with ${move.name}!`);rememberSuccessfulAction();continue}
+    if (move?.id==='follow-me'||move?.id==='rage-powder') {redirection[side]={index,kind:move.id};messages.push(`${actor.name} drew attacks toward itself with ${move.name}!`);rememberSuccessfulAction(index);continue}
     if (move?.id==='ally-switch') {
       const partner=getDoublesPokemon(state,side,currentSlot===0?1:0)
-      if(partner?.currentHp) {slots.reverse();if(side==='player')state.activePlayerSlots=slots;else state.activeEnemySlots=slots;messages.push(`${actor.name} switched battle lanes with ${partner.name}!`);rememberSuccessfulAction()}
+      if(partner?.currentHp) {slots.reverse();if(side==='player')state.activePlayerSlots=slots;else state.activeEnemySlots=slots;messages.push(`${actor.name} switched battle lanes with ${partner.name}!`);rememberSuccessfulAction(index)}
       continue
     }
     if (move?.id==='after-you') {
       const partnerIndex=getDoublesSlots(state,side)[action.target?.slot??(currentSlot===0?1:0)]
       const nextPosition=all.findIndex((entry,position)=>position>actionPosition&&entry.phase===phase&&entry.side===side&&entry.actorIndex===partnerIndex)
-      if(nextPosition>actionPosition) {const [next]=all.splice(nextPosition,1);all.splice(actionPosition+1,0,next);messages.push(`${actor.name} let ${getDoublesTeam(state,side)[partnerIndex!]?.name} act next!`);rememberSuccessfulAction()}
+      if(nextPosition>actionPosition) {const [next]=all.splice(nextPosition,1);all.splice(actionPosition+1,0,next);messages.push(`${actor.name} let ${getDoublesTeam(state,side)[partnerIndex!]?.name} act next!`);rememberSuccessfulAction(index)}
       continue
     }
     if (move && ['wide-guard','quick-guard','mat-block','crafty-shield'].includes(move.id)) {
       guards[side]??=new Set()
       guards[side]!.add(move.id)
       messages.push(`${actor.name} protected its team with ${move.name}!`)
-      rememberSuccessfulAction()
+      rememberSuccessfulAction(index)
       continue
     }
     if (move?.id==='decorate') {
@@ -448,7 +451,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
         target.statStages.attack=Math.min(6,target.statStages.attack+2)
         target.statStages.specialAttack=Math.min(6,target.statStages.specialAttack+2)
         messages.push(`${actor.name} decorated ${target.name}, sharply raising Attack and Sp. Atk!`)
-        rememberSuccessfulAction()
+        rememberSuccessfulAction(index)
       }
       continue
     }
@@ -524,7 +527,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
           }
           messages.push(combat.message)
           messages.push(...processDoublesPartnerProtection(state,t.side,t.slot,previousStatus,previousStages))
-          pushEvent({type:'attack',actorSide:side,targetSide:t.side,actorIndex:index,targetIndex,damage:combat.dmg,hpAfter:target.currentHp,attackType:combat.usedType??actor.types[0],message:combat.message})
+          pushEvent({type:'attack',actorSide:side,targetSide:t.side,actorIndex:index,targetIndex,damage:combat.dmg,hpAfter:target.currentHp,attackType:combat.usedType??actor.types[0],moveId:move?.id,stance,visualTargetSelf:move?.target==='self',visualMissed:!combat.didAttack||!combat.usedType,message:combat.message})
           if (combat.reflectedDamage) {
             pushEvent({ type: 'hp-change', side, pokemonIndex: index, amount: combat.reflectedDamage,
               hpAfter: actor.currentHp, kind: 'damage', message: `${actor.name} took the reflected hit.` })
@@ -620,7 +623,7 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
       const line = `${actor.name} used ${label} on ${target.name}!${damage ? ` [icon:damage:${damage}]` : ''}`
       messages.push(line)
       if (heldItemMessage) messages.push(heldItemMessage)
-      pushEvent({type:'attack', actorSide:side, targetSide:t.side, actorIndex:index, targetIndex, damage, hpAfter:target.currentHp, attackType:type, message:line})
+      pushEvent({type:'attack', actorSide:side, targetSide:t.side, actorIndex:index, targetIndex, damage, hpAfter:target.currentHp, attackType:type, moveId:move?.id,stance,visualTargetSelf:move?.target==='self',message:line})
       if (move && !blockedByHeldItem) applySimpleMoveEffects(state, side, actor, target, move, damage, random, messages,targetPosition===0 || move.doublesTarget!=='both-allies')
       if (!blockedByHeldItem) rememberSuccessfulAction()
       if (move?.absorb && damage > 0) {

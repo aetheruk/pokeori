@@ -32,6 +32,7 @@ interface PokemonDisplayProps {
   statusDamageSplat?: number | null
   attackEffectType?: string | null
   className?: string
+  animationAnchor?: string
 }
 
 const ATTACK_EFFECT_TYPES = new Set([
@@ -88,6 +89,7 @@ export function PokemonDisplay({
   statusDamageSplat,
   attackEffectType,
   className,
+  animationAnchor,
 }: PokemonDisplayProps) {
   const getTeraShardItemId = (type: string) => {
     return `tera-shard-${type.toLowerCase()}`
@@ -95,6 +97,7 @@ export function PokemonDisplay({
 
   return (
     <div
+      data-battle-animation-anchor={animationAnchor}
       className={cn(
         'relative w-16 h-16 transition-all duration-300',
         className,
