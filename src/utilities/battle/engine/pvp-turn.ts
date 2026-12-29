@@ -297,7 +297,7 @@ export function preparePvpCombatAction(params: {
   const specialMove = params.move.specialMoveId
     ? getMove(params.move.specialMoveId)
     : undefined
-  const beforeMoveStatus = resolveBeforeMoveStatus(params.attacker)
+  const beforeMoveStatus = resolveBeforeMoveStatus(params.attacker, specialMove)
   const beforeMoveAbility = beforeMoveStatus.canMove
     ? resolveBattleAbilityBeforeMove(params.attacker, params.currentTurn)
     : { canMove: true, message: '' }

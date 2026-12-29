@@ -2,6 +2,44 @@ import type { MoveConfig } from '../types'
 
 export const BUG_TM_MOVES: MoveConfig[] = [
   {
+    id: 'shed',
+    name: 'Shed',
+    description: 'Sheds an afflicting status condition, fully restores HP, raises Speed by two stages, and lowers Defense by one stage. Fails without a status condition.',
+    stance: 'tech',
+    target: 'self',
+    forcedType: 'bug',
+    damage: 0,
+    accuracy: 100,
+    alwaysHits: true,
+    statusCure: {
+      target: 'self',
+      statuses: ['burn', 'frostbite', 'paralysis', 'poison', 'bad-poison', 'sleep', 'confusion', 'freeze'],
+      failIfNoStatus: true,
+      bypassMatchingStatusMoveBlock: true,
+      healUserPercent: 100,
+      userStatChanges: [
+        { stat: 'speed', stages: 2 },
+        { stat: 'defense', stages: -1 },
+      ],
+    },
+    aiUse: {
+      conditions: [{ type: 'status', target: 'self', status: ['burn', 'frostbite', 'paralysis', 'poison', 'bad-poison', 'sleep', 'confusion', 'freeze'] }],
+    },
+    formId: [
+      '10', '11', '12', '10198', '13', '14', '15', '10090', '46', '47', '48', '49',
+      '123', '127', '10040', '165', '166', '167', '168', '193', '204', '205', '212', '10046',
+      '213', '214', '10047', '265', '266', '267', '268', '269', '283', '284', '290', '291',
+      '292', '313', '314', '347', '348', '401', '402', '412', '412-sandy', '412-trash', '413', '10004',
+      '10005', '414', '415', '416', '451', '469', '540', '541', '542', '543', '544', '545',
+      '10288', '557', '558', '588', '589', '595', '596', '616', '617', '632', '636', '637',
+      '649', '649-douse', '649-shock', '649-burn', '649-chill', '664', '665', '666', '666-icy-snow', '666-polar', '666-tundra', '666-continental',
+      '666-garden', '666-elegant', '666-modern', '666-marine', '666-archipelago', '666-high-plains', '666-sandstorm', '666-river', '666-monsoon', '666-savanna', '666-sun', '666-ocean',
+      '666-jungle', '666-fancy', '666-poke-ball', '736', '737', '738', '742', '743', '751', '752', '767', '768',
+      '10316', '794', '795', '824', '825', '826', '10213', '850', '851', '10220', '872', '873',
+      '900', '917', '918', '919', '920', '953', '954', '988',
+    ],
+  },
+  {
     id: 'attack-order',
     name: 'Attack Order',
     description: 'High critical hit ratio.',

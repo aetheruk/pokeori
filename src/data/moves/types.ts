@@ -334,6 +334,10 @@ export type MoveStatusCure = {
   statuses: StatusEffectId[] | 'all'
   healUserPercent?: number
   failIfNoStatus?: boolean
+  /** A self-cure can resolve despite its matching status normally blocking moves. */
+  bypassMatchingStatusMoveBlock?: boolean
+  /** Stat stages granted to the user only if a status was actually cured. */
+  userStatChanges?: Pick<BuffConfig, 'stat' | 'stages'>[]
 }
 export type MoveStatusTransfer = {
   from: 'self'

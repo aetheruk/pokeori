@@ -1,5 +1,5 @@
 import type { BattlePokemon, StatStages } from './types'
-import { StatusEffectId, type MoveSelfDamageConfig } from '@/data/moves/types'
+import { StatusEffectId, type MoveConfig, type MoveSelfDamageConfig } from '@/data/moves/types'
 import { STATUS_EFFECTS } from '@/data/moves/entries/status-effects'
 import { applyHeldItemIfTriggered } from './held-items'
 import { getHeldItemDefinition } from '@/utilities/pokemon/held-items'
@@ -188,7 +188,7 @@ export function applyMoveAbsorbHealing(
   }
 }
 
-export function resolveBeforeMoveStatus(pokemon: BattlePokemon): {
+export function resolveBeforeMoveStatus(pokemon: BattlePokemon, move?: MoveConfig): {
   canMove: boolean
   message: string
   selfDamage: number
@@ -207,6 +207,14 @@ export function resolveBeforeMoveStatus(pokemon: BattlePokemon): {
   }
 
   const statusId = pokemon.status.id
+
+  // Some self-curing moves deliberately work through their afflicting status.
+  // Keep normal item, ability and secondary-status behaviour unchanged.
+  const cure = move?.statusCure
+  if (cure?.target === 'self' && cure.bypassMatchingStatusMoveBlock &&
+      (cure.statuses === 'all' || cure.statuses.includes(statusId as StatusEffectId))) {
+    return { canMove: true, message: '', selfDamage: 0 }
+  }
 
   if (statusId === 'paralysis' && Math.random() < 0.25) {
     return {

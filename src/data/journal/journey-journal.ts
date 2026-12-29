@@ -18,6 +18,7 @@ import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-
 import { roadToVioletCityTaskId } from '../route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
 import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '../route-33'
+import { AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '../johto-azalea-gym'
 import { KURT_WORKSHOP_TASK_ID, KURT_MYTHICAL_BALL_TASK_ID } from '../kurt-workshop'
 import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID } from '../slowpoke-well'
 import { UNION_CAVE_SHADY_SELLER_TASK_ID } from '../tasks/entries/union-cave'
@@ -506,6 +507,10 @@ export const journalEntries = [
   {
     taskId: AZALEA_SLOW_SUCCESS_TASK_ID,
     message: 'I rounded up 30 Slowpoke and got them away from the Shellder and Cloyster. Kurt invited me to his workshop to thank me, and those trainers from the well are looking for me too.',
+  },
+  {
+    taskId: AZALEA_TALK_OF_THE_TOWN_TASK_ID,
+    message: 'I met Bugsy, who was impressed by my help at Slowpoke Well. His Gym Trial only allows Bug-type Pokémon, and he gave me a life-size Spinarak costume to wear. This should be interesting.',
   },
   {
     taskId: KURT_WORKSHOP_TASK_ID,

@@ -10,7 +10,7 @@ import { resolveStance } from './turn-resolution'
 import { getEffectiveBattleSpeed } from './stats-calc'
 import { applyStatus, applyMoveAbsorbHealing, applyMoveSelfDamage } from './status-effects-logic'
 import { applyBattleAbilityDamageModifiers, applyBattleAbilityOpposingMoveUseDepletion } from './abilities'
-import { applyMoveRuntimeEffects, doesBattleMoveHit, getEffectiveMoveAccuracy, resolveCalledMove } from './move-effects'
+import { applyMoveRuntimeEffects, checkMoveBattleCondition, doesBattleMoveHit, getEffectiveMoveAccuracy, resolveCalledMove } from './move-effects'
 import { applyHeldBerryAfterDamage, applyHeldDamageBlock, applyHeldItemDurabilityOnHit, applyHeldItemIfTriggered, getHeldAttackImmunityMessage, healHeldItemFromDamage } from './held-items'
 import { restoreConsumedBerryByAbility } from './held-items'
 import { processEndTurnStatusDamage, processEndTurnWeatherDamageForState } from './turn-logic'
@@ -405,6 +405,10 @@ export function resolveDoublesTurn(state: BattleState, playerActions: DoublesAct
     recordPokemonMoveUse(state, actor)
     if (mirrorFailure) { messages.push(mirrorFailure); continue }
     if (mirrorMessage) messages.push(mirrorMessage)
+    if (move?.statusCure?.target === 'self' && move.statusCure.failIfNoStatus) {
+      const failure = checkMoveBattleCondition({ move, state, side, attacker: actor })
+      if (failure) { messages.push(failure); continue }
+    }
     const rememberSuccessfulAction = () => {
       state.moveHistory ??= {}
       state.moveHistory.doublesLastSuccessful ??= {}

@@ -4,6 +4,7 @@ import {
 } from '../../route-33'
 import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { GS_BALL_ITEM_ID, KURT_MYTHICAL_BALL_TASK_ID, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
+import { AZALEA_BUGSY_ICON, AZALEA_SPINARAK_ICON_ID, AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '@/data/johto-azalea-gym'
 import type { Task } from '../types'
 import {
   AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
@@ -259,6 +260,32 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'Kurt', background, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'Nice work, I really appreciate your help with all this. Come by my workshop when you get a chance so I can give you something to say thanks. Those trainers you met in the well were asking where you’d got to as well. It might be worth hearing them out.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_TALK_OF_THE_TOWN_TASK_ID,
+    name: 'Talk of the Town',
+    description: 'What’s with the getups in this town? Everyone’s dressed kinda funky.',
+    icon: AZALEA_BUGSY_ICON,
+    completeButtonText: 'Hello!',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SLOW_SUCCESS_TASK_ID }],
+    rewards: [{ type: 'icon', targetId: AZALEA_SPINARAK_ICON_ID, quantity: 1, secret: true }],
+    enterModal: [
+      ['Hey, Trainer! Kurt told me all about your battle earlier and how you’d helped with our Slowpoke problem. I’m impressed! Are you doing the Gym Trial?', 'I sure am.'],
+      ['Excellent! Then consider me your next opponent! I’m Bugsy, it’s a pleasure to meet you!', 'Hey, Bugsy!'],
+      ['How many Badges do you have already?', 'Six!'],
+      ['Oh wow, impressive! You’ll be facing the Elite Four in no time! I’m sure by now you’re used to unique trials…', 'Yup…'],
+      ['Great! For my Gym you’re restricted to Bug types only! You’ll also need this. See you in there!', 'Erm…'],
+    ].map(([message, text], i, lines) => ({
+      id: i + 1, background, title: 'Bugsy', icon: AZALEA_BUGSY_ICON, message,
+      buttons: i === lines.length - 1
+        ? [{ text, type: 'success' as const }]
+        : [{ text, type: 'navigate' as const, id: i + 2 }],
+    })),
+    exitModal: {
+      title: 'Talk of the Town', background, icon: { type: 'pokemon', id: '167' }, closeButtonText: 'Continue',
+      message: 'Erm. Well, this is a first. I’ve just been handed a life-size Spinarak costume. What kind of Gym Trial is this going to be…',
     },
   },
   {

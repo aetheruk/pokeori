@@ -616,7 +616,7 @@ export async function useMove(
     // --- PVE LOGIC ---
     const isZMove = isBasicAttack && !!playerMon.zMoveReady
 
-    const playerStatusCheck = resolveBeforeMoveStatus(playerMon)
+    const playerStatusCheck = resolveBeforeMoveStatus(playerMon, move)
     const playerAbilityCheck = playerStatusCheck.canMove
       ? resolveBattleAbilityBeforeMove(playerMon, state.turn)
       : { canMove: true, message: '' }
@@ -882,7 +882,7 @@ export async function useMove(
       `Enemy Check: Status=${enemyMon.status?.id}, Counter=${enemyMon.status?.counter}`,
     )
     if (enemyCanMove) {
-      const enemyStatusCheck = resolveBeforeMoveStatus(enemyMon)
+      const enemyStatusCheck = resolveBeforeMoveStatus(enemyMon, enemyBattleAction.move)
       const enemyAbilityCheck = enemyStatusCheck.canMove
         ? resolveBattleAbilityBeforeMove(enemyMon, state.turn)
         : { canMove: true, message: '' }

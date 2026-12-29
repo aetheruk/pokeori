@@ -688,6 +688,9 @@ export function getMovePresentation(
       ),
     )
   }
+  move.statusCure?.userStatChanges?.forEach((change, index) => {
+    effects.push(detail(`cure-stat-${index}`, 'effect', 'On status cure', `${statChange(change)} after curing a status.`, { recipient: recipient('self') }))
+  })
   if (move.postDamageStatusCure) {
     effects.push(
       detail(

@@ -3,6 +3,10 @@
 import { useState } from 'react'
 import { SWRConfig } from 'swr'
 import { GridPuzzleGame } from '@/app/(frontend)/game/research/encounter/grid-puzzle'
+import { WebRoutingGame } from '@/app/(frontend)/game/research/encounter/web-routing'
+import { azaleaWebRouting } from '@/data/games/rock-push/entries/azalea-gym'
+import { AZALEA_GYM_TRIAL_ID } from '@/data/johto-azalea-gym'
+import { verifyRockPushProof } from '@/utilities/research/rock-push-verification'
 import { RockPushGame } from '@/app/(frontend)/game/research/encounter/rock-push'
 import { AudioProvider } from '@/context/AudioContext'
 import { UserProvider } from '@/context/UserContext'
@@ -21,10 +25,10 @@ import {
 
 export function GridAppearanceFixture() {
   const [gender, setGender] = useState<TrainerGender>('neither')
-  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well' | 'slowpoke-well-2'>('rock-push')
+  const [variant, setVariant] = useState<GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well' | 'slowpoke-well-2' | 'azalea-web'>('rock-push')
   const [palette, setPalette] = useState<GridTilePaletteId | ''>('')
   const source = gridPuzzleGames.find(
-    (entry) => variant === 'slowpoke-well' ? entry.id === SLOWPOKE_WELL_PASSAGE_GAME_ID : variant === 'slowpoke-well-2' ? entry.id === SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID : entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' || variant === 'rarity' ? 'rock-push' : variant),
+    (entry) => variant === 'azalea-web' ? entry.id === AZALEA_GYM_TRIAL_ID : variant === 'slowpoke-well' ? entry.id === SLOWPOKE_WELL_PASSAGE_GAME_ID : variant === 'slowpoke-well-2' ? entry.id === SLOWPOKE_WELL_DEEP_PASSAGE_GAME_ID : entry.settings.variant === (variant === 'adventure' || variant === 'side-exits' || variant === 'rarity' ? 'rock-push' : variant),
   )!
   const encounter = {
     ...source,
@@ -106,7 +110,7 @@ export function GridAppearanceFixture() {
           aria-label="Grid variant"
           value={variant}
           onChange={(event) =>
-            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well' | 'slowpoke-well-2')
+            setVariant(event.target.value as GridPuzzleVariant | 'adventure' | 'side-exits' | 'rarity' | 'slowpoke-well' | 'slowpoke-well-2' | 'azalea-web')
           }
         >
           <option>rock-push</option>
@@ -115,6 +119,7 @@ export function GridAppearanceFixture() {
           <option>side-exits</option>
           <option>slowpoke-well</option>
           <option>slowpoke-well-2</option>
+          <option>azalea-web</option>
           <option>voltorb</option>
           <option>echo-map</option>
         </select>
@@ -143,7 +148,18 @@ export function GridAppearanceFixture() {
         >
           <AudioProvider>
             <div className="h-[780px]">
-              {variant === 'rarity'
+              {variant === 'azalea-web'
+                ? <WebRoutingGame encounter={encounter as import('@/data/games/grid-puzzle').GridPuzzleRockPushGameConfig}
+                    routing={azaleaWebRouting}
+                    actions={{
+                      start: async () => ({ success: true }),
+                      complete: async (_id, success, _score, _losses, _endless, _prizes, _drawing, proof) => ({
+                        success: true, activitySuccess: !!success && verifyRockPushProof(
+                          encounter.settings as import('@/data/games/grid-puzzle').GridPuzzleRockPushSettings, proof,
+                        ).solved,
+                      }),
+                    }} />
+                : variant === 'rarity'
                 ? <RockPushGame encounter={encounter as import('@/data/games/grid-puzzle').GridPuzzleRockPushGameConfig}
                     actions={rarityActions} />
                 : <GridPuzzleGame encounter={encounter} />}

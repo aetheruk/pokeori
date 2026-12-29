@@ -336,13 +336,21 @@ describe('VS Seeker battle generation', () => {
     expect(config?.trainerItems).toBeUndefined()
   })
 
-  test('reports 30-minute cooldown remaining', () => {
+  test('enforces the one-hour cooldown, including the exact expiry boundary', () => {
     const remaining = getVsSeekerCooldownRemaining(
       '2026-05-14T12:00:00.000Z',
       new Date('2026-05-14T12:05:00.000Z').getTime(),
     )
 
-    expect(remaining).toBe(25 * 60 * 1000)
-    expect(formatVsSeekerCooldown(remaining)).toBe('25m')
+    expect(remaining).toBe(55 * 60 * 1000)
+    expect(formatVsSeekerCooldown(remaining)).toBe('55m')
+    const lastUsedAt = new Date('2026-05-14T12:00:00.000Z').getTime()
+    expect(getVsSeekerCooldownRemaining(lastUsedAt, lastUsedAt)).toBe(60 * 60 * 1000)
+    expect(formatVsSeekerCooldown(60 * 60 * 1000)).toBe('1h')
+    expect(getVsSeekerCooldownRemaining(lastUsedAt, lastUsedAt + 30 * 60 * 1000)).toBe(30 * 60 * 1000)
+    expect(getVsSeekerCooldownRemaining(lastUsedAt, lastUsedAt + 60 * 60 * 1000 - 1)).toBe(1)
+    expect(getVsSeekerCooldownRemaining(lastUsedAt, lastUsedAt + 60 * 60 * 1000)).toBe(0)
+    expect(getVsSeekerCooldownRemaining(lastUsedAt, lastUsedAt + 61 * 60 * 1000)).toBe(0)
+    expect(getVsSeekerCooldownRemaining(undefined, lastUsedAt)).toBe(0)
   })
 })
