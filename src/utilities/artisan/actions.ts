@@ -5,6 +5,7 @@ import payloadConfig from '@/payload.config'
 import { checkUserAuth } from '@/utilities/auth/server-auth'
 import { artisanRecipes, type ArtisanRecipe } from '@/data/artisan'
 import { checkRequirement } from '@/utilities/requirements'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { getGameUserData } from '@/utilities/game-data'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import { getSkillLevel } from '@/utilities/skills/unlocks'
@@ -141,9 +142,18 @@ async function getValidatedCraftContext(
   const freshUser = await payload.findByID({
     collection: 'users',
     id: userId,
+    depth: 0,
     req: options.req,
   })
-  const userData = await getGameUserData(freshUser, undefined, {
+  const gateRequirements = [
+    ...(recipe.requirements || []),
+    ...(recipe.criteria || []),
+  ]
+  const requiredKeys = analyzeRequirements(gateRequirements)
+  if (!requiredKeys.includes('inventory')) {
+    requiredKeys.push('inventory')
+  }
+  const userData = await getGameUserData(freshUser, requiredKeys, {
     payload,
     req: options.req,
   })
@@ -164,7 +174,7 @@ async function getValidatedCraftContext(
     return { success: false as const, error: 'Recipe requirements not met' }
   }
 
-  const inventory = await getUserInventoryMap(payload as any, userId, { req: options.req })
+  const inventory = { ...(userData.inventory || {}) }
   const currency = (freshUser.currency || {}) as Record<string, number>
   if (options.checkCosts !== false) {
     const costs = scaleArtisanCosts(recipe.costs, options.craftMultiplier || 1)
@@ -323,7 +333,17 @@ export async function completeArtisanCraft(
       session.craftMultiplier,
     )
 
-    const duration = session.endAt - session.startAt
+    const duration = Math.max(1, session.endAt - session.startAt)
+    const elapsedMs = Date.now() - session.startAt
+    const minRequiredElapsedMs =
+      session.craftType === 'crush' ||
+      session.craftType === 'mix' ||
+      session.craftType === 'scatter'
+        ? Math.floor(duration * 0.5)
+        : 250
+    if (elapsedMs < minRequiredElapsedMs) {
+      return { success: false, error: 'Crafting completed too quickly' }
+    }
     const quality =
       session.craftType === 'crush'
         ? getArtisanCrushQuality(

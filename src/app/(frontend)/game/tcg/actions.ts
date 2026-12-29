@@ -155,7 +155,7 @@ export async function getTcgDecks(): Promise<TcgDeckActionResult> {
     return { ok: true, generationDecks, generations, ownedGenerations, validation, resetLegacyDecks }
   } catch (error) {
     console.error('[TCG Decks] Failed to load decks.', error)
-    return { ok: false, error: error instanceof Error ? error.message : 'Unable to load decks.' }
+    return { ok: false, error: 'Unable to load decks.' }
   }
 }
 
@@ -165,6 +165,9 @@ export async function saveTcgDeck(
   energyTypeInput?: string | null,
 ): Promise<TcgDeckActionResult> {
   try {
+    if (!Array.isArray(cardIds) || !cardIds.every((id) => typeof id === 'string')) {
+      return { ok: false, error: 'Invalid card list.' }
+    }
     const generation = ensureGeneration(generationInput)
     if (!generation) return { ok: false, error: 'Invalid generation.' }
     const energyType = energyTypeInput ? normalizeTcgBattleEnergyType(energyTypeInput) : null
@@ -236,7 +239,7 @@ export async function saveTcgDeck(
     }
   } catch (error) {
     console.error('[TCG Decks] Failed to save deck.', error)
-    return { ok: false, error: error instanceof Error ? error.message : 'Unable to save deck.' }
+    return { ok: false, error: 'Unable to save deck.' }
   }
 }
 

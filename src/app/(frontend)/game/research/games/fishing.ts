@@ -1439,6 +1439,12 @@ export async function getFishingState() {
     const fishingState = (await redis.get(
       `fishing:${user.id}`,
     )) as FishingState | null
+    if (!fishingState) return null
+    if (fishingState.status === 'waiting') {
+      const { hookedResult: _hiddenResult, appearTime: _hiddenAppearTime, ...safeState } =
+        fishingState
+      return safeState
+    }
     return fishingState
   } catch (error) {
     console.error('Error getting fishing state:', error)

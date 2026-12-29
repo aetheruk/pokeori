@@ -41,9 +41,14 @@ import {
   selectScratchCardReward,
 } from '@/utilities/research/scratch-cards'
 import {
+  createEconomyRequestId,
   getEconomyActionErrorMessage,
   runEconomyAction,
 } from '@/utilities/economy/transactions'
+import {
+  getIdempotentResult,
+  setIdempotentResult,
+} from '@/utilities/game-integrity'
 
 function buildScratchRewardRequirementData(params: {
   user: User
@@ -521,10 +526,32 @@ export async function useConsumable(
     itemDef.effects?.startMinigame
   ) {
     try {
+      const scopedRequestId = createEconomyRequestId(
+        `event-item:${itemId}:${clientActionId}`,
+      )
+      const launchIdemKey = `event-item:launch:${user.id}:${scopedRequestId}`
+      const cachedLaunch = await getIdempotentResult<{
+        success: boolean
+        redirect?: string
+        error?: string
+      }>(launchIdemKey)
+      if (cachedLaunch) {
+        return cachedLaunch
+      }
+
       const consumed = await runEconomyAction(
-        { userId: user.id, action: 'consume-event-item', requestId: clientActionId },
+        {
+          userId: user.id,
+          action: 'consume-event-item',
+          requestId: scopedRequestId,
+        },
         async ({ payload: transactionPayload, req }) => {
-          const freshUser = await transactionPayload.findByID({ collection: 'users', id: user.id, req })
+          const freshUser = await transactionPayload.findByID({
+            collection: 'users',
+            id: user.id,
+            depth: 0,
+            req,
+          })
           const skillLockReason = getItemSkillLockReason(itemDef, freshUser.skills)
           if (skillLockReason) return { success: false, error: skillLockReason, consumed: false }
           const inventory = await getUserInventoryMap(transactionPayload, user.id, { req })
@@ -542,14 +569,19 @@ export async function useConsumable(
 
       // 2. Start the game session and determine redirect
       let redirect = ''
+      const failAndRefund = async (error: string) => {
+        if (consumed.consumed) {
+          await refundConsumedEventItem(user.id, itemId, scopedRequestId)
+        }
+        const failure = { success: false, error }
+        await setIdempotentResult(launchIdemKey, failure, 300)
+        return failure
+      }
+
       if (itemDef.effects.startBattle) {
         const battleResult = await startBattle(itemDef.effects.startBattle.id)
         if (!battleResult.success) {
-          if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
-          return {
-            success: false,
-            error: battleResult.error || 'Failed to start battle',
-          }
+          return failAndRefund(battleResult.error || 'Failed to start battle')
         }
         redirect = '/game/battles/encounter'
       } else if (itemDef.effects.startEncounter) {
@@ -557,8 +589,7 @@ export async function useConsumable(
           itemDef.effects.startEncounter.id,
         )
         if (!encounterResult.success) {
-          if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
-          return { success: false, error: 'Failed to start encounter' }
+          return failAndRefund('Failed to start encounter')
         }
         redirect = '/game/locations/encounter'
       } else if (
@@ -568,13 +599,11 @@ export async function useConsumable(
         const researchStart =
           itemDef.effects.startResearch || itemDef.effects.startMinigame
         if (!researchStart) {
-          if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
-          return { success: false, error: 'Failed to start research' }
+          return failAndRefund('Failed to start research')
         }
         const activity = getGameById(researchStart.id)
         if (!activity) {
-          if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
-          return { success: false, error: 'Game not found' }
+          return failAndRefund('Game not found')
         }
         const domain = getGameActivityDomain(activity.gameType)
         const activityResult =
@@ -582,21 +611,19 @@ export async function useConsumable(
             ? await startGame(researchStart.id)
             : await startFieldResearch(researchStart.id)
         if (!activityResult.success) {
-          if (consumed.consumed) await refundConsumedEventItem(user.id, itemId, clientActionId)
-          return {
-            success: false,
-            error: activityResult.error || 'Failed to start activity',
-          }
+          return failAndRefund(activityResult.error || 'Failed to start activity')
         }
         redirect =
           getGameActivityRouteForId(researchStart.id) ||
           getGameActivityRoute(activity.gameType)
       }
 
-      return {
+      const successResult = {
         success: true,
         redirect,
       }
+      await setIdempotentResult(launchIdemKey, successResult, 300)
+      return successResult
     } catch (error) {
       console.error('Error starting event from item:', error)
       return { success: false, error: getEconomyActionErrorMessage(error) }
@@ -606,9 +633,9 @@ export async function useConsumable(
   return { success: false, error: 'This item cannot be used' }
 }
 
-async function refundConsumedEventItem(userId: string, itemId: string, clientActionId: string) {
+async function refundConsumedEventItem(userId: string, itemId: string, scopedRequestId: string) {
   await runEconomyAction(
-    { userId, action: 'refund-event-item', requestId: clientActionId },
+    { userId, action: 'refund-event-item', requestId: scopedRequestId },
     async ({ payload, req }) => {
       const inventory = await getUserInventoryMap(payload, userId, { req })
       inventory[itemId] = (inventory[itemId] || 0) + 1

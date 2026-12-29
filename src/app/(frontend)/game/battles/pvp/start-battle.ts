@@ -32,7 +32,7 @@ export async function initializeSharedPvpBattle(
 ): Promise<BattleState | null> {
   const payload = await getPayload({ config: configPromise })
   const battleConfig = getBattleById(matchData.configId)
-  if (!battleConfig) return null
+  if (!battleConfig || battleConfig.pvp !== true) return null
 
   // Fetch Team Helper
   const maxPokemon = battleConfig.maxPokemon || 6
@@ -46,6 +46,7 @@ export async function initializeSharedPvpBattle(
         },
         limit: maxPokemon,
         sort: 'battleTeamPosition',
+        depth: 0,
       })
     ).docs
   }
@@ -64,8 +65,8 @@ export async function initializeSharedPvpBattle(
   ] = await Promise.all([
     getTeam(matchData.player1),
     getTeam(matchData.player2),
-    payload.findByID({ collection: 'users', id: matchData.player1 }),
-    payload.findByID({ collection: 'users', id: matchData.player2 }),
+    payload.findByID({ collection: 'users', id: matchData.player1, depth: 0 }),
+    payload.findByID({ collection: 'users', id: matchData.player2, depth: 0 }),
     getUserPokedexMap(payload as any, matchData.player1),
     getUserPokedexMap(payload as any, matchData.player2),
     getUserInventoryMap(payload as any, matchData.player1),

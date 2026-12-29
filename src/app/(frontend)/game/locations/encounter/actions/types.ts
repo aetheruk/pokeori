@@ -45,6 +45,7 @@ export interface EncounterState {
   baseCatchRate: number
   currentCatchRate: number
   questionsAnswered: string[]
+  pendingQuestionId?: string
   itemsUsed: string[]
   /** Chosen before entering the encounter, unlike items used during it. */
   encounterItemId?: string

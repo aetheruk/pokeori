@@ -125,14 +125,22 @@ export async function getQuizQuestion(
   try {
     const user = await getUser()
     if (!user) return null
-    const state = (await redis.get(`encounter:${user.id}`)) as EncounterState | null
+    const encounterId = `encounter:${user.id}`
+    const state = (await redis.get(encounterId)) as EncounterState | null
     if (!state) return null
-    return buildEncounterQuizQuestion({
+    const question = buildEncounterQuizQuestion({
       pokemonId: state.pokemonId,
       kidMode: user.kidMode === true,
       formId: state.formId,
       state,
     })
+    if (question?.id) {
+      state.pendingQuestionId = question.id
+      await redis.set(encounterId, state, {
+        ex: getEncounterRedisTtlSeconds(state),
+      })
+    }
+    return question
   } catch (error) {
     console.error('Error loading quiz:', error)
     return null
@@ -377,10 +385,21 @@ export async function submitAnswer(
       }
 
       let isCorrect = false
+      const isKidMode = (user as any).kidMode === true
+
+      if (state.pendingQuestionId && questionId !== state.pendingQuestionId) {
+        return { success: false, error: 'Invalid or expired question' }
+      }
 
       if (questionId.startsWith('kid-')) {
+        if (!isKidMode || questionId !== `kid-${state.pokemonId}`) {
+          return { success: false, error: 'Invalid question' }
+        }
         isCorrect = state.formId === answer
       } else {
+        if (isKidMode) {
+          return { success: false, error: 'Invalid question' }
+        }
         // Load quiz to verify answer
         const questions = getQuizData(state.pokemonId)
         if (!questions) return { success: false, error: 'Quiz data not found' }
@@ -392,6 +411,7 @@ export async function submitAnswer(
         isCorrect = question.correctAnswer === answer
       }
 
+      state.pendingQuestionId = undefined
       const payload = await getPayload({ config: configPromise })
 
       const response = await applyEncounterPromptResult({
@@ -409,12 +429,14 @@ export async function submitAnswer(
         !(response as any).qte &&
         ((response as any).newCatchRate ?? state.currentCatchRate) < 255
       ) {
-        ;(response as any).nextQuestion = buildEncounterQuizQuestion({
+        const nextQuestion = buildEncounterQuizQuestion({
           pokemonId: state.pokemonId,
-          kidMode: !!(user as any).kidMode,
+          kidMode: isKidMode,
           formId: state.formId,
           state,
         })
+        ;(response as any).nextQuestion = nextQuestion
+        state.pendingQuestionId = nextQuestion?.id
       }
 
       if (!(response as any).encounterFailed) {

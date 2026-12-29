@@ -621,9 +621,20 @@ export async function applyItemToPokemon(
           })
         } else if (itemDef.effects.maximizeOneIv) {
           // Bottle Cap: Maximize one IV
+          const VALID_IV_STATS = new Set([
+            'hp',
+            'attack',
+            'defense',
+            'specialAttack',
+            'specialDefense',
+            'speed',
+          ] as const)
 
-          if (!options?.targetStat) {
-            throw new Error('Target stat is required for this item.')
+          if (
+            !options?.targetStat ||
+            !VALID_IV_STATS.has(options.targetStat)
+          ) {
+            throw new Error('A valid target stat is required for this item.')
           }
 
           const stat = options.targetStat
@@ -639,6 +650,7 @@ export async function applyItemToPokemon(
           updatedPokemon = await payload.findByID({
             collection: 'pokemon',
             id: pokemonId,
+            depth: 0,
           })
         } else if (itemDef.effects.increaseFriendship) {
           const amount = itemDef.effects.increaseFriendship

@@ -10,6 +10,7 @@ import {
   runEconomyAction,
 } from '@/utilities/economy/transactions'
 import { isKidModeUser, KID_MODE_ACCESS_ERROR } from '@/utilities/kid-mode'
+import { checkActionRateLimit } from '@/utilities/game-integrity'
 import { buildPublicTrainerSummaries } from '@/utilities/trainers/public-summary'
 import { getPvpRecord } from '@/utilities/battle/pvp-rating'
 
@@ -35,9 +36,17 @@ export async function searchTrainers(query: string) {
   if (isKidModeUser(currentUser)) {
     return { success: false, error: KID_MODE_ACCESS_ERROR }
   }
+  const rate = await checkActionRateLimit('trainer:search', currentUser.id, 30, 60)
+  if (!rate.allowed) {
+    return { success: false, error: 'Too many searches. Please wait a moment.' }
+  }
 
-  if (!query || query.length < 3) {
+  const trimmedQuery = typeof query === 'string' ? query.trim() : ''
+  if (trimmedQuery.length < 3) {
     return { success: false, error: 'Search query too short' }
+  }
+  if (trimmedQuery.length > 50) {
+    return { success: false, error: 'Search query too long' }
   }
 
   try {
@@ -45,7 +54,7 @@ export async function searchTrainers(query: string) {
       collection: 'users',
       where: {
         and: [
-          { trainerName: { contains: query } },
+          { trainerName: { contains: trimmedQuery } },
           { kidMode: { not_equals: true } },
         ],
       },
@@ -150,10 +159,17 @@ export async function redeemMysteryGift(code: string, clientActionId: string) {
   if (isKidModeUser(user)) {
     return { success: false, error: KID_MODE_ACCESS_ERROR }
   }
+  const rate = await checkActionRateLimit('trainer:mystery-gift', user.id, 10, 300)
+  if (!rate.allowed) {
+    return { success: false, error: 'Too many redemption attempts. Please wait a few minutes.' }
+  }
   if (!clientActionId)
     return { success: false, error: 'Missing action identifier' }
 
-  const normalizedCode = code.toUpperCase().trim()
+  const normalizedCode = typeof code === 'string' ? code.toUpperCase().trim() : ''
+  if (!normalizedCode || normalizedCode.length > 64) {
+    return { success: false, error: 'Invalid code' }
+  }
   const gift = mysteryGifts.find((g) => g.code === normalizedCode)
 
   if (!gift) {

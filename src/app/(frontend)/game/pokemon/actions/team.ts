@@ -326,6 +326,15 @@ export async function toggleLock(pokemonId: string) {
   return { success: true, locked: newLockedState }
 }
 
+const ALLOWED_POKEMON_MARKINGS = new Set<
+  'markingSquare' | 'markingCircle' | 'markingTriangle' | 'markingDiamond'
+>([
+  'markingSquare',
+  'markingCircle',
+  'markingTriangle',
+  'markingDiamond',
+])
+
 export async function toggleMarking(
   pokemonId: string,
   marking:
@@ -334,6 +343,9 @@ export async function toggleMarking(
     | 'markingTriangle'
     | 'markingDiamond',
 ) {
+  if (!ALLOWED_POKEMON_MARKINGS.has(marking)) {
+    throw new Error('Invalid marking')
+  }
   const user = await getUser()
   if (!user) throw new Error('Unauthorized')
   const payload = await getPayload({ config })
@@ -351,7 +363,7 @@ export async function toggleMarking(
     throw new Error('Pokemon not owned by user')
   }
 
-  const currentMarking = pokemon[marking]
+  const currentMarking = Boolean(pokemon[marking])
   const newMarkingState = !currentMarking
 
   await payload.update({

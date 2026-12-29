@@ -15,7 +15,7 @@ class RedisWrapper {
   }
 
   private getClient(): Redis {
-    if (this.client) return this.client
+    if (this.client && this.client.status !== 'end') return this.client
 
     const commonOptions = {
       enableAutoPipelining: true,
@@ -25,31 +25,37 @@ class RedisWrapper {
       noDelay: true,
       maxRetriesPerRequest: 2,
       retryStrategy(times: number) {
-        return times > 5 ? null : Math.min(times * 100, 1_000)
+        // Never return null; keep retrying with capped exponential backoff so a
+        // Dragonfly/Redis restart or transient network blip never permanently
+        // wedges this process.
+        return Math.min(times * 250, 5_000)
       },
     }
 
-    if (this.url?.startsWith('rediss://')) {
-      this.client = new Redis(this.url, {
-        ...commonOptions,
-        tls: {
-          rejectUnauthorized: true,
-        },
-      })
-    } else if (this.url) {
-      this.client = new Redis(this.url, commonOptions)
-    } else {
-      this.client = new Redis(commonOptions)
-    }
+    const client = this.url?.startsWith('rediss://')
+      ? new Redis(this.url, {
+          ...commonOptions,
+          tls: {
+            rejectUnauthorized: true,
+          },
+        })
+      : this.url
+        ? new Redis(this.url, commonOptions)
+        : new Redis(commonOptions)
 
     // Create the connection only when Redis is actually used. This keeps
     // Next's build/static-generation process independent of a live Redis host.
-    this.client.on('error', (err) => {
-      // For now, log to stderr but don't crash
+    client.on('error', (err) => {
       console.error('Redis Client Error:', err.message)
     })
+    client.on('end', () => {
+      if (this.client === client) {
+        this.client = undefined
+      }
+    })
 
-    return this.client
+    this.client = client
+    return client
   }
 
   async get<T>(key: string): Promise<T | null> {

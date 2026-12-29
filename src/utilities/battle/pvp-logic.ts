@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { getBattleById } from '@/data/battles'
 import { redis } from '@/utilities/redis'
 
 /**
@@ -15,6 +16,7 @@ const BATTLE_PREFIX = 'pvp:battle:'
 // TTLs
 const LOBBY_TTL = 3600 // 1 hour
 const MATCH_TTL = 3600 // 1 hour
+const QUEUE_TTL = 600 // 10 minutes
 const FRIENDLY_CODE_PATTERN = /^\d{6}$/
 
 export interface PvpLobby {
@@ -38,13 +40,19 @@ export async function createFriendlyLobby(
   configId: string,
   userId: string,
 ): Promise<{ success: boolean; code?: string; error?: string }> {
-  if (!configId.trim()) return { success: false, error: 'Invalid battle configuration' }
+  const trimmedConfigId = typeof configId === 'string' ? configId.trim() : ''
+  if (!trimmedConfigId) return { success: false, error: 'Invalid battle configuration' }
+
+  const battleConfig = getBattleById(trimmedConfigId)
+  if (!battleConfig || battleConfig.pvp !== true || battleConfig.pvp_type === 'ranked') {
+    return { success: false, error: 'Invalid friendly PvP battle configuration' }
+  }
 
   const code = randomInt(100000, 1000000).toString()
 
   const lobby: PvpLobby = {
     code,
-    configId,
+    configId: trimmedConfigId,
     hostUserId: userId,
     status: 'waiting',
   }
@@ -54,12 +62,11 @@ export async function createFriendlyLobby(
   // Check collision just in case
   const existing = await redis.get(key)
   if (existing) {
-    return createFriendlyLobby(configId, userId) // Retry
+    return createFriendlyLobby(trimmedConfigId, userId) // Retry
   }
 
   await redis.set(key, lobby, { ex: LOBBY_TTL })
 
-  // Also map user to lobby for easy lookup? Not strictly necessary if we return code.
   return { success: true, code }
 }
 
@@ -243,57 +250,62 @@ export async function joinRankedQueue(
   userId: string,
   isUserEligible: (userId: string) => Promise<boolean> = async () => true,
 ): Promise<{ success: boolean; status: 'queued' | 'matched'; battleId?: string; error?: string }> {
-  if (!configId.trim()) {
+  const trimmedConfigId = typeof configId === 'string' ? configId.trim() : ''
+  if (!trimmedConfigId) {
     return { success: false, status: 'queued', error: 'Invalid battle configuration' }
   }
 
-  const queueKey = `${QUEUE_KEY}${configId}`
-  const memberKey = getQueueMemberKey(configId, userId)
+  const battleConfig = getBattleById(trimmedConfigId)
+  if (!battleConfig || battleConfig.pvp !== true || battleConfig.pvp_type !== 'ranked') {
+    return { success: false, status: 'queued', error: 'Invalid ranked PvP battle configuration' }
+  }
+
+  const queueKey = `${QUEUE_KEY}${trimmedConfigId}`
+  const memberKey = getQueueMemberKey(trimmedConfigId, userId)
 
   const alreadyQueued = await redis.get<string>(memberKey)
   if (alreadyQueued) {
-    await redis.set(`pvp:status:${userId}`, { status: 'queued', configId }, { ex: 300 })
+    await redis.set(`pvp:status:${userId}`, { status: 'queued', configId: trimmedConfigId }, { ex: 300 })
     return { success: true, status: 'queued' }
   }
 
   // Check if anyone is waiting
-  const waitingUser = await popValidQueuedUser(configId, isUserEligible)
+  const waitingUser = await popValidQueuedUser(trimmedConfigId, isUserEligible)
 
   if (waitingUser && waitingUser !== userId) {
     // MATCH FOUND!
     const battleId = `pvp_ranked_${randomUUID()}`
 
-    // Set match data for both users
-    // We need a way for the waiting user to know they matched.
-    // We can store a direct key "pvp:status:userId" -> battleId
-
-    // Store match details for initialization
-    await redis.set(
-      `pvp:match:${battleId}`,
-      { player1: waitingUser, player2: userId, configId },
-      { ex: MATCH_TTL },
-    )
-
-    await redis.set(`pvp:status:${userId}`, { status: 'matched', battleId }, { ex: MATCH_TTL })
-    await redis.set(`pvp:status:${waitingUser}`, { status: 'matched', battleId }, { ex: MATCH_TTL })
-
-    // In case this user had an old queued marker from a race, clear it.
-    await redis.del(memberKey)
+    await Promise.all([
+      redis.set(
+        `pvp:match:${battleId}`,
+        { player1: waitingUser, player2: userId, configId: trimmedConfigId },
+        { ex: MATCH_TTL },
+      ),
+      redis.set(`pvp:status:${userId}`, { status: 'matched', battleId }, { ex: MATCH_TTL }),
+      redis.set(`pvp:status:${waitingUser}`, { status: 'matched', battleId }, { ex: MATCH_TTL }),
+      redis.del(memberKey),
+    ])
 
     return { success: true, status: 'matched', battleId }
   } else if (waitingUser === userId) {
     // User was already at head of queue (re-join?), push back
-    await redis.rpush(queueKey, userId)
-    await redis.set(memberKey, '1', { ex: 300 })
-    await redis.set(`pvp:status:${userId}`, { status: 'queued', configId }, { ex: 300 })
+    await Promise.all([
+      redis.rpush(queueKey, userId),
+      redis.expire(queueKey, QUEUE_TTL),
+      redis.set(memberKey, '1', { ex: 300 }),
+      redis.set(`pvp:status:${userId}`, { status: 'queued', configId: trimmedConfigId }, { ex: 300 }),
+    ])
     return { success: true, status: 'queued' }
   }
 
   // No one waiting, add to queue
-  await redis.rpush(queueKey, userId)
-  await redis.set(memberKey, '1', { ex: 300 })
-  // Set status
-  await redis.set(`pvp:status:${userId}`, { status: 'queued', configId }, { ex: 300 }) // 5 min timeout
+  await Promise.all([
+    redis.rpush(queueKey, userId),
+    redis.expire(queueKey, QUEUE_TTL),
+    redis.set(memberKey, '1', { ex: 300 }),
+    redis.set(`pvp:status:${userId}`, { status: 'queued', configId: trimmedConfigId }, { ex: 300 }),
+  ])
 
   return { success: true, status: 'queued' }
 }
