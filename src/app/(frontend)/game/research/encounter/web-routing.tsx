@@ -70,6 +70,26 @@ function SilkReel({ colour, active }: { colour: WebColour; active: boolean }) {
     </svg>
   )
 }
+/** A rope ladder leads between platforms; its destination remains accessible to screen readers. */
+function SilkLadder({ destination }: { destination: number }) {
+  return (
+    <svg role="img" aria-label={`Passage to room ${destination}`} data-web-passage
+      viewBox="0 0 48 48" className="absolute inset-[3%] h-[94%] w-[94%] drop-shadow-sm">
+      <rect x="6" y="4" width="36" height="40" rx="5" fill="#533c25" stroke="#362b1e" strokeWidth="2" />
+      <rect x="10" y="8" width="28" height="32" rx="3" fill="#241d16" stroke="#b78851" strokeWidth="1.8" />
+      <path d="M15 6V41 M33 6V41" stroke="#18150f" strokeWidth="5.5" strokeLinecap="round" />
+      <path d="M15 6V41 M33 6V41" stroke="#e9d5a0" strokeWidth="3.8" strokeLinecap="round" />
+      <path d="M15 8V41 M33 8V41" stroke="#ac8750" strokeWidth="1.1" strokeDasharray="2 3" />
+      {[13, 22, 31, 39].map(y => <g key={y}>
+        <path d={`M14 ${y}H34`} stroke="#352719" strokeWidth="5.5" strokeLinecap="round" />
+        <path d={`M14 ${y - .5}H34`} stroke="#b9854a" strokeWidth="3.4" strokeLinecap="round" />
+        <path d={`M15 ${y - 1.5}H33`} stroke="#efd2a0" strokeWidth="1" strokeLinecap="round" />
+      </g>)}
+      <circle cx="15" cy="6" r="3.2" fill="#bb8f4d" stroke="#4b3621" strokeWidth="1.3" />
+      <circle cx="33" cy="6" r="3.2" fill="#bb8f4d" stroke="#4b3621" strokeWidth="1.3" />
+    </svg>
+  )
+}
 export function WebRoutingGame({
   encounter, initialState: _initialState, routing,
   actions,
@@ -221,9 +241,7 @@ export function WebRoutingGame({
               boxShadow: platform ? platformEdge || undefined : 'inset 0 0 0 100px #102f20a8',
             }}>
               {strand && <Silk strand={strand} active={webConditionMet(strand.condition, state.flags)} />}
-              {door && <div className="absolute inset-[8%] grid place-items-center rounded-full border border-[#c9ac74] bg-[#332a20] text-[10px] font-black text-[#f6e9c8] shadow-inner" aria-label={`Passage to room ${routing.rooms.findIndex(candidate => candidate.id === door.targetRoom) + 1}`}>
-                {routing.rooms.findIndex(candidate => candidate.id === door.targetRoom) + 1}
-              </div>}
+              {door && <SilkLadder destination={routing.rooms.findIndex(candidate => candidate.id === door.targetRoom) + 1} />}
               {reel && <div role="img" className="absolute inset-0" aria-label={`${reel.colour} silk reel`}><SilkReel colour={reel.colour} active={state.flags[reel.colour]} /></div>}
               {goal && npc && <span role="img" aria-label="Bugsy" className="absolute inset-0 z-20" style={{ backgroundImage: `url('${npc.src}')`, backgroundSize: npc.backgroundSize, backgroundPosition: npc.backgroundPosition, imageRendering: 'pixelated' }} />}
             </div>
