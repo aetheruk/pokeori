@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { ExploreDetailsModal } from '@/components/game/features/explore/ExploreDetailsModal'
 import { UserProvider } from '@/context/UserContext'
 import { pokemonTowerBattles } from '@/data/battles/entries/pokemon-tower'
+import { azaleaGymBattles } from '@/data/battles/entries/azalea-gym'
 import type { RequirementData } from '@/utilities/requirements'
 
-const battle = pokemonTowerBattles.find((entry) => entry.id === 'pokemon-tower-channeler-patricia')!
+const towerBattle = pokemonTowerBattles.find((entry) => entry.id === 'pokemon-tower-channeler-patricia')!
 const userData = {
   user: { id: 'tower-test', skills: {}, currency: {} },
   pokemon: [
@@ -19,14 +20,23 @@ const userData = {
 } as unknown as RequirementData
 const noop = () => {}
 
-export function TowerTrialsFixture() {
+export function TowerTrialsFixture({ bugsy = false }: { bugsy?: boolean }) {
+  const battle = bugsy ? azaleaGymBattles[0]! : towerBattle
+  const data = bugsy ? {
+    ...userData,
+    pokemon: [
+      { id: 'forretress', name: 'Forretress', speciesId: 205, formId: '205', onBattleTeam: true, battleTeamPosition: 1 },
+      { id: 'parasect', name: 'Parasect', speciesId: 47, formId: '47', onBattleTeam: true, battleTeamPosition: 2 },
+      { id: 'venomoth', name: 'Venomoth', speciesId: 49, formId: '49', onBattleTeam: true, battleTeamPosition: 3 },
+    ] as RequirementData['pokemon'],
+  } : userData
   const [open, setOpen] = useState(true)
   return (
-    <UserProvider initialUser={null} initialGameData={userData}>
+    <UserProvider initialUser={null} initialGameData={data}>
       <ExploreDetailsModal
         open={open} onOpenChange={setOpen}
         item={{ ...battle, type: 'battle', originalData: battle }}
-        userData={userData} trainerName="Trainer"
+        userData={data} trainerName="Trainer"
         activeVoyages={[]} activeExpedition={null} selectedPokemonIds={[]}
         togglePokemonSelection={noop} selectedEncounterItemId={null}
         setSelectedEncounterItemId={noop} handleConfirmTaskWithSelection={noop}

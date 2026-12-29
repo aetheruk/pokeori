@@ -1,6 +1,6 @@
 # Azalea Gym: Web routing and Bugsy
 
-After **Slow Success**, **Talk of the Town** opens at the same time as Kurt’s Workshop. Bugsy gives the player the Spinarak profile icon; equip it to wear the costume. Every Pokémon on the Battle Team must be Bug type, including reserves.
+After **Slow Success**, **Talk of the Town** opens at the same time as Kurt’s Workshop. Bugsy gives the player the Spinarak profile icon; equip it to wear the costume. The puzzle only requires the costume; there is no team type restriction.
 
 ## Web routing trial
 
@@ -10,6 +10,6 @@ For another trial, provide `settings.webRouting` on a rock-push grid adventure: 
 
 ## Gym Leader
 
-The separate `azalea-gym-bugsy` encounter is gated by a completed trial. A loss does not reset the puzzle. The repeatable-until-win singles battle permits only Bug types and caps the team at three active Pokémon, with a level cap of 50. Bugsy uses Scyther Lv.50, Butterfree Lv.45 and Beedrill Lv.45, with deliberately moderate IVs and EVs. Each can use Shed. Winning awards the Hive Badge and the Shed TM.
+The separate `azalea-gym-bugsy` encounter is gated by a completed trial. A loss does not reset the puzzle. The repeatable-until-win singles battle permits only Bug types on the entire Battle Team, including reserves, and caps the team at three active Pokémon, with a level cap of 50. Bugsy uses Scyther Lv.50, Butterfree Lv.45 and Beedrill Lv.45, with deliberately moderate IVs and EVs. Each can use Shed. Winning awards the Hive Badge and the Shed TM.
 
 Shed is a Bug-type, Tech-stance self-targeting status move. It fails without a harmful status and does not remove protective or beneficial effects. While afflicted it can act through sleep, confusion, freeze or paralysis, cures the condition, restores full HP, raises Speed two stages and lowers Defense one stage. Normal stage limits still apply. All registered Bug forms can learn it.

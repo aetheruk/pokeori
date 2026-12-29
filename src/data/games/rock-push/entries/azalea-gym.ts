@@ -1,6 +1,6 @@
 import {
   AZALEA_TALK_OF_THE_TOWN_TASK_ID, AZALEA_GYM_TRIAL_ID, AZALEA_GYM_BACKGROUND,
-  AZALEA_BUGSY_ICON, azaleaGymTeam, azaleaGymIcon, azaleaGymTrialWin,
+  AZALEA_BUGSY_ICON, azaleaGymIcon, azaleaGymTrialWin,
 } from '@/data/johto-azalea-gym'
 import type { RockPushGameConfig } from '../types'
 import {
@@ -87,7 +87,7 @@ export const azaleaGymGridAdventure: RockPushGameConfig = {
     { type: 'task_completed', targetId: AZALEA_TALK_OF_THE_TOWN_TASK_ID },
     { ...azaleaGymTrialWin, inverse: true },
   ],
-  criteria: [azaleaGymTeam, azaleaGymIcon],
+  criteria: [azaleaGymIcon],
   isEligibleForReplay: false,
   rewards: [],
   settings: {
