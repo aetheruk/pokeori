@@ -220,7 +220,7 @@ export function applyTcgBattleGardevoirGxEnergyAbility(state: TcgBattleState, si
   if (source.abilityUses?.[`${abilityIndex}:${ability.name}`] === state.turnNumber) return 'That Ability has already been used this turn.'
   const energyType = birdAbility?.energyType || 'fairy'
   if (side.selectedEnergy?.toLowerCase() !== energyType || side.energy >= TCG_BATTLE_FORMATS[state.format].energyCap) return `You need room for ${energyType[0].toUpperCase()}${energyType.slice(1)} Energy in the shared Energy pool.`
-  if (birdAbility && birdAbility.requiredPokemon.some((name) => ![...side.front, ...side.back].some((card) => card.currentHp > 0 && normalizeTcgBattleAbilityCardName(card.name) === name))) return 'The other two Legendary Birds must be in play to use this Ability.'
+  if (birdAbility?.requiredPokemon.some((name) => ![...side.front, ...side.back].some((card) => card.currentHp > 0 && normalizeTcgBattleAbilityCardName(card.name) === name))) return 'The other two Legendary Birds must be in play to use this Ability.'
   const target = [...side.front, ...side.back].find((card) => card.instanceId === targetId && card.currentHp > 0)
   if (!target || birdAbility && target.instanceId !== source.instanceId) return birdAbility ? 'Choose this Legendary Bird to receive the Energy.' : 'Choose one of your Pokémon to receive the Energy.'
   side.energy += 1

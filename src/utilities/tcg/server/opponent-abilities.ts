@@ -1296,7 +1296,7 @@ export function tryOpponentGardevoirGxEnergyAbility(state: TcgBattleState): bool
     const bird = getTcgBattleLegendaryBirdEnergyAbility(source.name, source.abilities?.[abilityIndex]?.text)
     const energyType = bird?.energyType || 'fairy'
     if (side.selectedEnergy?.toLowerCase() !== energyType) continue
-    if (bird && bird.requiredPokemon.some((name) => ![...side.front, ...side.back].some((card) => card.currentHp > 0 && card.instanceId !== source.instanceId && normalizeTcgBattleAbilityCardName(card.name) === name))) continue
+    if (bird?.requiredPokemon.some((name) => ![...side.front, ...side.back].some((card) => card.currentHp > 0 && card.instanceId !== source.instanceId && normalizeTcgBattleAbilityCardName(card.name) === name))) continue
     const target = bird ? source : [...side.front, ...side.back].find((card) => card.currentHp > 0)
     if (!target) continue
     if (!applyTcgBattleGardevoirGxEnergyAbility(state, 'opponent', source.instanceId, target.instanceId, abilityIndex)) return true
@@ -1490,7 +1490,7 @@ export function tryOpponentDamageCounterMoveAbility(state: TcgBattleState): 'use
 
 export function tryOpponentSwitchDamageCounterAbility(state: TcgBattleState): boolean {
   const switched = state.lastEffectEvents?.filter((event) => event.kind === 'switch' && event.side === 'opponent').at(-1)
-  if (!switched || switched.kind !== 'switch') return false
+  if (switched?.kind !== 'switch') return false
   for (const source of state.opponent.front.filter((card) => card.instanceId === switched.targetId && card.currentHp > 0 && !isTcgBattleAbilitySuppressedByShadyTail(card, [state.player, state.opponent]))) {
     for (const [abilityIndex, ability] of (source.abilities || []).entries()) {
       const effect = getTcgBattleAbilityDamageCounterEffect(ability.text)
@@ -1702,7 +1702,7 @@ export function tryOpponentSuicuneAquaRecovery(state: TcgBattleState): boolean {
   const action = state.lastAction
   if (action?.kind !== 'bench' || action.side !== 'opponent' || !action.frontId) return false
   const source = state.opponent.back.find((card) => card.instanceId === action.frontId && card.currentHp > 0 && card.playedToBenchTurn === state.turnNumber)
-  if (!source || source.name.toLowerCase() !== 'suicune' || isTcgBattleAbilitySuppressedByShadyTail(source, [state.player, state.opponent])) return false
+  if (source?.name.toLowerCase() !== 'suicune' || isTcgBattleAbilitySuppressedByShadyTail(source, [state.player, state.opponent])) return false
   const abilityIndex = source.abilities?.findIndex((ability) => ability.text.replace(/[’]/g, "'").toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/pokémon/g, 'pokemon').replace(/\s+/g, ' ').trim() === 'once during your turn, when you put suicune from your hand onto your bench, you may search your discard pile for up to 3 water pokemon, show them to your opponent, and put them into your hand.') ?? -1
   const ability = source.abilities?.[abilityIndex]
   const usageKey = ability && `${abilityIndex}:${ability.name}`

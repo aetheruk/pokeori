@@ -542,7 +542,7 @@ export function applyTcgBattleClaydolCosmicPower(state: TcgBattleState, sideKey:
   const ability = source?.abilities?.[abilityIndex]
   const text = ability?.text.replace(/[’]/g, "'").toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, ' ').trim()
   const expected = "once during your turn (before your attack), you may choose up to 2 cards from your hand and put them on the bottom of your deck in any order. if you do, draw cards until you have 6 cards in your hand. this power can't be used if claydol is affected by a special condition."
-  if (!source || source.name.toLowerCase() !== 'claydol' || !ability || text !== expected) return 'Cosmic Power is unavailable.'
+  if (source?.name.toLowerCase() !== 'claydol' || !ability || text !== expected) return 'Cosmic Power is unavailable.'
   if (isTcgBattleAbilitySuppressedByShadyTail(source, [state.player, state.opponent])) return 'This Pokémon has no usable Abilities while an opposing Ability suppresses it.'
   if (source.statusConditions?.length) return 'Claydol cannot use Cosmic Power while affected by a Special Condition.'
   if (source.abilityUses?.[`${abilityIndex}:${ability.name}`] === state.turnNumber) return 'Claydol has already used Cosmic Power this turn.'

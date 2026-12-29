@@ -164,7 +164,7 @@ export function recordDamageEvent(
   if (event.damage <= 0) return
   const owner = state[event.targetSide]
   const target = [...owner.front, ...owner.back].find((card) => card.instanceId === event.targetId)
-  if (!target || target.currentHp !== 10 || target.statusConditions?.some((status) => ['asleep', 'confused', 'paralyzed'].includes(status)) || isTcgBattleAbilitySuppressedByShadyTail(target, [state.player, state.opponent])) return
+  if (target?.currentHp !== 10 || target.statusConditions?.some((status) => ['asleep', 'confused', 'paralyzed'].includes(status)) || isTcgBattleAbilitySuppressedByShadyTail(target, [state.player, state.opponent])) return
   const scram = target.abilities?.find((ability) => {
     const text = ability.text.replace(/[’]/g, "'").toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
     return text === "if brock's primeape ever has exactly 10 hp left, shuffle it and all cards attached to it into your deck. this power stops working while brock's primeape is asleep, confused, or paralyzed."

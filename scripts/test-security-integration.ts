@@ -27,7 +27,8 @@ const { runEconomyAction } = await import('../src/utilities/economy/transactions
 const { planFriendship, friendRequests } = await import('../src/utilities/trainers/friendship')
 const { redis } = await import('../src/utilities/redis')
 const payload = await getPayload({ config })
-const prefix = `security-${randomUUID()}`
+// Trainer names include role and invitation suffixes and must fit 50 characters.
+const prefix = `security-${randomUUID().slice(0, 18)}`
 const password = 'integration-only-password-123'
 const users: string[] = []
 const pokemonIds: string[] = []

@@ -26,7 +26,7 @@ import { getTcgPvpPromotionQueue } from './ability-effects'
 
 export function applyTcgBattleReactivePowerDamage(state: TcgBattleState): boolean {
   const action = state.lastAction
-  if (!action || action.kind !== 'ability' || action.id === state.lastReactiveAbilityId || state.phase !== 'battle') return false
+  if (action?.kind !== 'ability' || action.id === state.lastReactiveAbilityId || state.phase !== 'battle') return false
   state.lastReactiveAbilityId = action.id
   const attacker = [...state[action.side].front, ...state[action.side].back].find((card) => card.instanceId === action.frontId && card.currentHp > 0)
   if (!attacker || !action.abilityName || !attacker.abilities?.some((ability) =>
