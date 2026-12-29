@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -26,6 +27,8 @@ import {
   getSurfParallaxFrames,
 } from '@/utilities/research/surf'
 import { EndlessCollectibleSprite } from './endless-collectibles'
+import { Surf3DStage } from './surf-3d'
+import { buildSurfVisualFrame } from './surf-visual-frame'
 
 const DESIGN_WIDTH = 390
 const DESIGN_HEIGHT = 844
@@ -38,12 +41,19 @@ interface SurfGameProps {
 export function SurfGame({ encounter, initialState }: SurfGameProps) {
   useGameMusic(encounter)
   const router = useRouter()
-  const session = useArcadeSession('surf', encounter, undefined, { initialState })
+  const session = useArcadeSession('surf', encounter, undefined, {
+    initialState,
+  })
   const { simulation, countdown, result, timeLeft } = session
   const settings = encounter.settings
+  const visualFrame = useMemo(
+    () => buildSurfVisualFrame(simulation, settings),
+    [simulation, settings],
+  )
   const stageRef = useRef<HTMLDivElement>(null)
   const targetXRef = useRef(0.5)
   const playerXRef = useRef(0.5)
+  const [threeReady, setThreeReady] = useState(false)
   const [spriteFramesFailed, setSpriteFramesFailed] = useState(false)
   const [choicePending, setChoicePending] = useState(false)
   const [choiceError, setChoiceError] = useState<string | null>(null)
@@ -166,55 +176,39 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
           }
         }}
       >
-        <Image
-          src={settings.scene.backdrop}
-          alt="A sunlit Kanto coastal route"
-          fill
-          priority
-          sizes="(max-width: 520px) 100vw, 520px"
-          className="object-cover"
+        <Surf3DStage
+          frame={visualFrame}
+          vehicle={
+            settings.vehicle ||
+            (settings.sprite.includes('motorboat') ? 'boat' : 'lapras')
+          }
+          onReady={setThreeReady}
         />
+        {!threeReady ? (
+          <div className="pointer-events-none absolute inset-0">
+            <Image
+              src={settings.scene.backdrop}
+              alt="A sunlit Kanto coastal route"
+              fill
+              priority
+              sizes="(max-width: 520px) 100vw, 520px"
+              className="object-cover"
+            />
 
-        {parallax ? (
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            {farCloudFrames.map((frame, index) => (
-              <div
-                key={`far-cloud-${index}`}
-                className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
-                style={{
-                  opacity: frame.opacity,
-                  transform: `translate3d(${cloudDrift}%, 0, 0) scale(${1 + frame.phase * 0.035})`,
-                  transformOrigin: `50% ${horizonY * 100}%`,
-                }}
-              >
-                <Image
-                  src={parallax.cloudsFar}
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 520px) 100vw, 520px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-
-            <div
-              className="absolute inset-x-0 top-0 overflow-hidden"
-              style={{ height: `${horizonY * 100}%` }}
-            >
-              {nearCloudFrames.map((frame, index) => (
-                <div
-                  key={`near-cloud-${index}`}
-                  className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
-                  style={{
-                    opacity: frame.opacity,
-                    transform: `translate3d(${cloudDrift * 1.35}%, 0, 0) scale(${1 + frame.phase * 0.06})`,
-                    transformOrigin: '50% 100%',
-                  }}
-                >
-                  <div className="absolute inset-x-0 top-[-35%] h-[351%]">
+            {parallax ? (
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                {farCloudFrames.map((frame, index) => (
+                  <div
+                    key={`far-cloud-${index}`}
+                    className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
+                    style={{
+                      opacity: frame.opacity,
+                      transform: `translate3d(${cloudDrift}%, 0, 0) scale(${1 + frame.phase * 0.035})`,
+                      transformOrigin: `50% ${horizonY * 100}%`,
+                    }}
+                  >
                     <Image
-                      src={parallax.cloudsNear}
+                      src={parallax.cloudsFar}
                       alt=""
                       fill
                       priority
@@ -222,145 +216,180 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
                       className="object-cover"
                     />
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
 
-            {islandFrames.map((frame, index) => (
-              <div
-                key={`islands-${index}`}
-                className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
-                style={{
-                  opacity: frame.opacity,
-                  transform: `scale(${1 + frame.phase * 0.23})`,
-                  transformOrigin: `50% ${horizonY * 100}%`,
-                }}
-              >
-                <Image
-                  src={parallax.islands}
-                  alt=""
-                  fill
-                  priority
-                  sizes="(max-width: 520px) 100vw, 520px"
-                  className="object-cover"
+                <div
+                  className="absolute inset-x-0 top-0 overflow-hidden"
+                  style={{ height: `${horizonY * 100}%` }}
+                >
+                  {nearCloudFrames.map((frame, index) => (
+                    <div
+                      key={`near-cloud-${index}`}
+                      className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
+                      style={{
+                        opacity: frame.opacity,
+                        transform: `translate3d(${cloudDrift * 1.35}%, 0, 0) scale(${1 + frame.phase * 0.06})`,
+                        transformOrigin: '50% 100%',
+                      }}
+                    >
+                      <div className="absolute inset-x-0 top-[-35%] h-[351%]">
+                        <Image
+                          src={parallax.cloudsNear}
+                          alt=""
+                          fill
+                          priority
+                          sizes="(max-width: 520px) 100vw, 520px"
+                          className="object-cover"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {islandFrames.map((frame, index) => (
+                  <div
+                    key={`islands-${index}`}
+                    className={`surf-parallax-layer absolute inset-0 ${index === 1 ? 'surf-parallax-previous' : ''}`}
+                    style={{
+                      opacity: frame.opacity,
+                      transform: `scale(${1 + frame.phase * 0.23})`,
+                      transformOrigin: `50% ${horizonY * 100}%`,
+                    }}
+                  >
+                    <Image
+                      src={parallax.islands}
+                      alt=""
+                      fill
+                      priority
+                      sizes="(max-width: 520px) 100vw, 520px"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+
+                <div
+                  className="absolute inset-x-[-8%] h-[5%] bg-[linear-gradient(to_bottom,transparent,rgba(228,251,250,0.34)_48%,transparent)] blur-[3px] mix-blend-screen"
+                  style={{ top: `${(horizonY - 0.022) * 100}%` }}
                 />
               </div>
-            ))}
+            ) : null}
 
             <div
-              className="absolute inset-x-[-8%] h-[5%] bg-[linear-gradient(to_bottom,transparent,rgba(228,251,250,0.34)_48%,transparent)] blur-[3px] mix-blend-screen"
-              style={{ top: `${(horizonY - 0.022) * 100}%` }}
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 top-[38%] opacity-35 mix-blend-screen motion-reduce:hidden"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(176deg, transparent 0 34px, rgba(255,255,255,0.3) 36px, transparent 40px 68px)',
+                backgroundPosition: `center ${waterMotionOffset}px`,
+              }}
             />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 top-[43%] opacity-30 mix-blend-screen motion-reduce:hidden"
+              style={{
+                backgroundImage:
+                  'radial-gradient(ellipse at 50% 0%, transparent 0 30%, rgba(219,252,255,0.3) 32%, transparent 36%), repeating-linear-gradient(4deg, transparent 0 44px, rgba(202,248,250,0.2) 46px, transparent 50px 82px)',
+                backgroundPosition: `${waterSway}px ${waterMotionOffset * 0.68}px`,
+                backgroundSize: '150% 118px, 112% 132px',
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-[-12%] bottom-[-8%] h-[44%] opacity-35 mix-blend-screen motion-reduce:hidden"
+              style={{
+                backgroundImage:
+                  'repeating-radial-gradient(ellipse at center top, transparent 0 29px, rgba(238,255,255,0.27) 31px, transparent 35px 65px)',
+                backgroundPosition: `${-waterSway}px ${waterMotionOffset * 1.12}px`,
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,37,48,0.08),transparent_42%,rgba(3,42,55,0.18))]"
+            />
+
+            {obstacles.map((obstacle) => {
+              const position = getSurfCoursePosition(
+                obstacle.x,
+                obstacle.progress,
+              )
+              const emergenceOpacity = getSurfEmergenceOpacity(
+                obstacle.progress,
+              )
+              const width = obstacle.config.width * position.scale
+              const height = obstacle.config.height * position.scale
+              return (
+                <div
+                  key={obstacle.id}
+                  className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+                  style={{
+                    left: `${position.x * 100}%`,
+                    top: `${position.y * 100}%`,
+                    width,
+                    height,
+                    opacity: emergenceOpacity,
+                    filter: `blur(${(1 - emergenceOpacity) * 1.4}px) saturate(${0.82 + emergenceOpacity * 0.18})`,
+                  }}
+                >
+                  <div className="absolute inset-x-[14%] bottom-[8%] z-0 h-[18%] rounded-[50%] bg-[#073b49]/35 blur-[2px] mix-blend-multiply" />
+                  <Image
+                    src={obstacle.config.sprite}
+                    alt=""
+                    fill
+                    sizes={`${Math.ceil(width)}px`}
+                    className="z-10 object-contain drop-shadow-[0_10px_9px_rgba(0,36,48,0.28)]"
+                  />
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 z-20 bg-[linear-gradient(to_top,rgba(189,247,250,0.34),rgba(157,231,239,0.1)_38%,transparent_66%)] mix-blend-screen"
+                    style={{
+                      WebkitMaskImage: `url("${obstacle.config.sprite}")`,
+                      maskImage: `url("${obstacle.config.sprite}")`,
+                      WebkitMaskPosition: 'center',
+                      maskPosition: 'center',
+                      WebkitMaskRepeat: 'no-repeat',
+                      maskRepeat: 'no-repeat',
+                      WebkitMaskSize: 'contain',
+                      maskSize: 'contain',
+                    }}
+                  />
+                </div>
+              )
+            })}
+
+            {collectibles.map((collectible) => {
+              const position = getSurfCoursePosition(
+                collectible.x,
+                collectible.progress,
+              )
+              const emergenceOpacity = getSurfEmergenceOpacity(
+                collectible.progress,
+              )
+              const size = 46 * position.scale
+              return (
+                <div
+                  key={collectible.id}
+                  className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
+                  style={{
+                    left: `${position.x * 100}%`,
+                    top: `${position.y * 100}%`,
+                    width: size,
+                    height: size,
+                    opacity: emergenceOpacity,
+                    filter: `blur(${(1 - emergenceOpacity) * 1.2}px) saturate(${0.86 + emergenceOpacity * 0.14})`,
+                  }}
+                >
+                  <div className="absolute inset-x-[12%] bottom-[-2%] h-[22%] rounded-[50%] bg-[#073b49]/30 blur-[2px] mix-blend-multiply" />
+                  <div className="relative z-10 h-full w-full">
+                    <EndlessCollectibleSprite
+                      reward={collectible.reward}
+                      size={size}
+                    />
+                  </div>
+                </div>
+              )
+            })}
           </div>
         ) : null}
-
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 top-[38%] opacity-35 mix-blend-screen motion-reduce:hidden"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(176deg, transparent 0 34px, rgba(255,255,255,0.3) 36px, transparent 40px 68px)',
-            backgroundPosition: `center ${waterMotionOffset}px`,
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 top-[43%] opacity-30 mix-blend-screen motion-reduce:hidden"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse at 50% 0%, transparent 0 30%, rgba(219,252,255,0.3) 32%, transparent 36%), repeating-linear-gradient(4deg, transparent 0 44px, rgba(202,248,250,0.2) 46px, transparent 50px 82px)',
-            backgroundPosition: `${waterSway}px ${waterMotionOffset * 0.68}px`,
-            backgroundSize: '150% 118px, 112% 132px',
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-[-12%] bottom-[-8%] h-[44%] opacity-35 mix-blend-screen motion-reduce:hidden"
-          style={{
-            backgroundImage:
-              'repeating-radial-gradient(ellipse at center top, transparent 0 29px, rgba(238,255,255,0.27) 31px, transparent 35px 65px)',
-            backgroundPosition: `${-waterSway}px ${waterMotionOffset * 1.12}px`,
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(8,37,48,0.08),transparent_42%,rgba(3,42,55,0.18))]"
-        />
-
-        {obstacles.map((obstacle) => {
-          const position = getSurfCoursePosition(obstacle.x, obstacle.progress)
-          const emergenceOpacity = getSurfEmergenceOpacity(obstacle.progress)
-          const width = obstacle.config.width * position.scale
-          const height = obstacle.config.height * position.scale
-          return (
-            <div
-              key={obstacle.id}
-              className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${position.x * 100}%`,
-                top: `${position.y * 100}%`,
-                width,
-                height,
-                opacity: emergenceOpacity,
-                filter: `blur(${(1 - emergenceOpacity) * 1.4}px) saturate(${0.82 + emergenceOpacity * 0.18})`,
-              }}
-            >
-              <div className="absolute inset-x-[14%] bottom-[8%] z-0 h-[18%] rounded-[50%] bg-[#073b49]/35 blur-[2px] mix-blend-multiply" />
-              <Image
-                src={obstacle.config.sprite}
-                alt=""
-                fill
-                sizes={`${Math.ceil(width)}px`}
-                className="z-10 object-contain drop-shadow-[0_10px_9px_rgba(0,36,48,0.28)]"
-              />
-              <div
-                aria-hidden
-                className="absolute inset-0 z-20 bg-[linear-gradient(to_top,rgba(189,247,250,0.34),rgba(157,231,239,0.1)_38%,transparent_66%)] mix-blend-screen"
-                style={{
-                  WebkitMaskImage: `url("${obstacle.config.sprite}")`,
-                  maskImage: `url("${obstacle.config.sprite}")`,
-                  WebkitMaskPosition: 'center',
-                  maskPosition: 'center',
-                  WebkitMaskRepeat: 'no-repeat',
-                  maskRepeat: 'no-repeat',
-                  WebkitMaskSize: 'contain',
-                  maskSize: 'contain',
-                }}
-              />
-            </div>
-          )
-        })}
-
-        {collectibles.map((collectible) => {
-          const position = getSurfCoursePosition(
-            collectible.x,
-            collectible.progress,
-          )
-          const emergenceOpacity = getSurfEmergenceOpacity(collectible.progress)
-          const size = 46 * position.scale
-          return (
-            <div
-              key={collectible.id}
-              className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${position.x * 100}%`,
-                top: `${position.y * 100}%`,
-                width: size,
-                height: size,
-                opacity: emergenceOpacity,
-                filter: `blur(${(1 - emergenceOpacity) * 1.2}px) saturate(${0.86 + emergenceOpacity * 0.14})`,
-              }}
-            >
-              <div className="absolute inset-x-[12%] bottom-[-2%] h-[22%] rounded-[50%] bg-[#073b49]/30 blur-[2px] mix-blend-multiply" />
-              <div className="relative z-10 h-full w-full">
-                <EndlessCollectibleSprite
-                  reward={collectible.reward}
-                  size={size}
-                />
-              </div>
-            </div>
-          )
-        })}
 
         {settings.mode === 'catch'
           ? surfPokemon.map((pokemon) => {
@@ -401,68 +430,70 @@ export function SurfGame({ encounter, initialState }: SurfGameProps) {
             })
           : null}
 
-        <div
-          aria-hidden
-          className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
-          style={{
-            left: `${playerX * 100}%`,
-            top: `${PLAYER_Y * 100}%`,
-            width: playerWidth,
-            height: playerHeight,
-          }}
-        >
+        {!threeReady ? (
           <div
-            className="absolute left-1/2 top-1/2 h-[166%] w-[138%]"
+            aria-hidden
+            className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
             style={{
-              transform: `translate(-50%, -50%) rotate(${steeringLean * 4}deg)`,
+              left: `${playerX * 100}%`,
+              top: `${PLAYER_Y * 100}%`,
+              width: playerWidth,
+              height: playerHeight,
             }}
           >
-            <div className="surf-wake-soft absolute left-1/2 top-[43%] h-[112%] w-[118%] motion-reduce:opacity-60" />
-            <div className="surf-wake-plume surf-wake-plume-left absolute left-[15%] top-[62%] h-[116%] w-[42%] motion-reduce:opacity-40" />
-            <div className="surf-wake-plume surf-wake-plume-right absolute right-[15%] top-[62%] h-[116%] w-[42%] motion-reduce:opacity-40" />
-            <div className="surf-spray surf-spray-left absolute left-[8%] top-[57%] h-2.5 w-2.5 rounded-full bg-white/55 shadow-[16px_13px_5px_-2px_rgba(232,255,255,0.58),-7px_27px_6px_-3px_rgba(232,255,255,0.46)] blur-[1px] motion-reduce:hidden" />
-            <div className="surf-spray surf-spray-right absolute right-[8%] top-[57%] h-2.5 w-2.5 rounded-full bg-white/55 shadow-[-16px_13px_5px_-2px_rgba(232,255,255,0.58),7px_27px_6px_-3px_rgba(232,255,255,0.46)] blur-[1px] motion-reduce:hidden" />
-          </div>
-          <div
-            className="absolute left-1/2 top-1/2 h-[166%] w-[138%]"
-            style={{
-              transform: `translate(-50%, -50%) rotate(${steeringLean * 4}deg)`,
-            }}
-          >
-            <div className="surf-player-art relative h-full w-full">
-              <Image
-                src={settings.sprite}
-                alt=""
-                fill
-                priority
-                sizes={`${Math.ceil(playerWidth * 1.4)}px`}
-                className={`object-contain drop-shadow-[0_10px_7px_rgba(1,35,47,0.42)] ${
-                  settings.spriteFrames?.length && !spriteFramesFailed
-                    ? 'hidden motion-reduce:block'
-                    : ''
-                }`}
-              />
-              {settings.spriteFrames?.map((frame, index) => (
+            <div
+              className="absolute left-1/2 top-1/2 h-[166%] w-[138%]"
+              style={{
+                transform: `translate(-50%, -50%) rotate(${steeringLean * 4}deg)`,
+              }}
+            >
+              <div className="surf-wake-soft absolute left-1/2 top-[43%] h-[112%] w-[118%] motion-reduce:opacity-60" />
+              <div className="surf-wake-plume surf-wake-plume-left absolute left-[15%] top-[62%] h-[116%] w-[42%] motion-reduce:opacity-40" />
+              <div className="surf-wake-plume surf-wake-plume-right absolute right-[15%] top-[62%] h-[116%] w-[42%] motion-reduce:opacity-40" />
+              <div className="surf-spray surf-spray-left absolute left-[8%] top-[57%] h-2.5 w-2.5 rounded-full bg-white/55 shadow-[16px_13px_5px_-2px_rgba(232,255,255,0.58),-7px_27px_6px_-3px_rgba(232,255,255,0.46)] blur-[1px] motion-reduce:hidden" />
+              <div className="surf-spray surf-spray-right absolute right-[8%] top-[57%] h-2.5 w-2.5 rounded-full bg-white/55 shadow-[-16px_13px_5px_-2px_rgba(232,255,255,0.58),7px_27px_6px_-3px_rgba(232,255,255,0.46)] blur-[1px] motion-reduce:hidden" />
+            </div>
+            <div
+              className="absolute left-1/2 top-1/2 h-[166%] w-[138%]"
+              style={{
+                transform: `translate(-50%, -50%) rotate(${steeringLean * 4}deg)`,
+              }}
+            >
+              <div className="surf-player-art relative h-full w-full">
                 <Image
-                  key={frame}
-                  src={frame}
+                  src={settings.sprite}
                   alt=""
                   fill
-                  loading="eager"
+                  priority
                   sizes={`${Math.ceil(playerWidth * 1.4)}px`}
-                  onError={() => setSpriteFramesFailed(true)}
-                  className={`surf-player-frame object-contain drop-shadow-[0_10px_7px_rgba(1,35,47,0.42)] motion-reduce:hidden ${
-                    spriteFramesFailed
-                      ? 'hidden'
-                      : index === spriteFrameIndex
-                        ? 'opacity-100'
-                        : 'opacity-0'
+                  className={`object-contain drop-shadow-[0_10px_7px_rgba(1,35,47,0.42)] ${
+                    settings.spriteFrames?.length && !spriteFramesFailed
+                      ? 'hidden motion-reduce:block'
+                      : ''
                   }`}
                 />
-              ))}
+                {settings.spriteFrames?.map((frame, index) => (
+                  <Image
+                    key={frame}
+                    src={frame}
+                    alt=""
+                    fill
+                    loading="eager"
+                    sizes={`${Math.ceil(playerWidth * 1.4)}px`}
+                    onError={() => setSpriteFramesFailed(true)}
+                    className={`surf-player-frame object-contain drop-shadow-[0_10px_7px_rgba(1,35,47,0.42)] motion-reduce:hidden ${
+                      spriteFramesFailed
+                        ? 'hidden'
+                        : index === spriteFrameIndex
+                          ? 'opacity-100'
+                          : 'opacity-0'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
         <header
           className={`pointer-events-none absolute inset-x-0 top-0 z-40 grid items-start gap-3 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${

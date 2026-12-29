@@ -1312,6 +1312,7 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   surf: z
     .object({
       mode: z.enum(['course', 'catch']).optional(),
+      vehicle: z.enum(['lapras', 'boat']).optional(),
       speed: z.number().positive(),
       maxSpeed: z.number().positive().optional(),
       acceleration: z.number().nonnegative().optional(),
