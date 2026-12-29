@@ -9,7 +9,9 @@ import {
   checkRequirement,
   getRequirementProgress,
   isPokemonEligible,
+  type RequirementData,
 } from '@/utilities/requirements'
+import { analyzeRequirements } from '@/utilities/requirements/analysis'
 import { getEffectiveContent } from './server'
 
 export function participationId(userId: string, activityId: string) {
@@ -95,33 +97,60 @@ async function refreshProgress(
   record: Participation,
   event?: EventActivityEvent,
   req?: PayloadRequest,
+  options?: {
+    eventCache?: Map<string, any>
+    preloadedData?: RequirementData
+  },
 ) {
-  const document = await payload.findByID({
-    collection: 'game-events',
-    id: record.eventId,
-    req,
-  })
+  if (record.claimedAt || record.readyAt) return record
+  let document = options?.eventCache?.get(record.eventId)
+  if (!document) {
+    document = await payload.findByID({
+      collection: 'game-events',
+      id: record.eventId,
+      depth: 0,
+      req,
+    })
+    options?.eventCache?.set(record.eventId, document)
+  }
   if (
-    record.claimedAt ||
-    record.readyAt ||
     document.status !== 'published' ||
     Date.now() >= Date.parse(document.endAt)
   )
     return record
+
   const task = record.snapshot as unknown as Task
-  const progress = { ...((record.progress as Record<string, number>) || {}) }
-  const data = await getGameUserData(user, undefined, { payload, req })
+  const prevProgress = (record.progress as Record<string, number>) || {}
+  const progress = { ...prevProgress }
+
+  // Only load user state for non-consume, non-event-counter criteria.
+  const stateCriteria = task.criteria.filter(
+    (condition) => !condition.consume && !isEventCounter(condition),
+  )
+  let data = options?.preloadedData
+  if (!data && stateCriteria.length > 0) {
+    const requiredKeys = analyzeRequirements(stateCriteria)
+    data = await getGameUserData(user, requiredKeys, { payload, req })
+  }
+
+  let changed = false
   task.criteria.forEach((condition, index) => {
     if (condition.consume) return
     const key = String(index)
+    const prevValue = progress[key] || 0
     if (isEventCounter(condition)) {
-      if (event && eventCounterMatches(condition, event))
-        progress[key] = Math.min(
+      if (event && eventCounterMatches(condition, event)) {
+        const nextValue = Math.min(
           condition.count || 1,
-          (progress[key] || 0) + Math.max(1, Math.floor(event.amount || 1)),
+          prevValue + Math.max(1, Math.floor(event.amount || 1)),
         )
-    } else if (cumulativeTypes.has(condition.type)) {
-      progress[key] = Math.min(
+        if (nextValue !== prevValue) {
+          progress[key] = nextValue
+          changed = true
+        }
+      }
+    } else if (data && cumulativeTypes.has(condition.type)) {
+      const nextValue = Math.min(
         condition.count || 1,
         Math.max(
           0,
@@ -129,18 +158,31 @@ async function refreshProgress(
             (progress[`baseline:${index}`] || 0),
         ),
       )
-    } else if (checkRequirement(data, condition, task))
-      progress[key] = condition.count || 1
+      if (nextValue !== prevValue) {
+        progress[key] = nextValue
+        changed = true
+      }
+    } else if (data && checkRequirement(data, condition, task)) {
+      const target = condition.count || 1
+      if (target !== prevValue) {
+        progress[key] = target
+        changed = true
+      }
+    }
   })
   const ready = task.criteria.every(
     (condition, index) =>
       condition.consume ||
       (progress[String(index)] || 0) >= (condition.count || 1),
   )
+  if (!changed && !ready) {
+    return record
+  }
   return payload.update({
     collection: 'event-participation',
     id: record.id,
     data: { progress, readyAt: ready ? new Date().toISOString() : undefined },
+    depth: 0,
     req,
   })
 }
@@ -159,11 +201,16 @@ export async function acceptEventTaskForUser(
   const existing = await payload.findByID({
     collection: 'event-participation',
     id,
+    depth: 0,
     disableErrors: true,
     req,
   })
   if (existing && (!existing.claimedAt || !task.repeatable)) return existing
-  const data = await getGameUserData(user, undefined, { payload, req })
+  const requiredKeys = analyzeRequirements([
+    ...(task.requirements || []),
+    ...(task.criteria || []),
+  ])
+  const data = await getGameUserData(user, requiredKeys, { payload, req })
   if (
     !task.requirements.every((condition) =>
       checkRequirement(data, condition, task),
@@ -196,14 +243,18 @@ export async function acceptEventTaskForUser(
         collection: 'event-participation',
         id,
         data: value,
+        depth: 0,
         req,
       })
     : await payload.create({
         collection: 'event-participation',
         data: { ...value, id },
+        depth: 0,
         req,
       })
-  return refreshProgress(payload, user, record, undefined, req)
+  return refreshProgress(payload, user, record, undefined, req, {
+    preloadedData: data,
+  })
 }
 /** Freeze state-based objectives in the same transaction as the gameplay change. */
 export async function recordEventStateProgress(
@@ -226,12 +277,37 @@ export async function recordEventStateProgress(
       ],
     },
     pagination: false,
+    depth: 0,
     req,
   })
   if (!records.docs.length) return
-  const user = await payload.findByID({ collection: 'users', id: userId, req })
-  for (const record of records.docs)
-    await refreshProgress(payload, user, record, undefined, req)
+  // Collect only the non-counter state criteria across active tasks so we run
+  // at most ONE scoped getGameUserData call instead of N × 13 collections.
+  const allStateCriteria = records.docs.flatMap((record) => {
+    const task = record.snapshot as unknown as Task
+    return (task?.criteria || []).filter(
+      (condition) => !condition.consume && !isEventCounter(condition),
+    )
+  })
+  if (!allStateCriteria.length) return
+  const user = await payload.findByID({
+    collection: 'users',
+    id: userId,
+    depth: 0,
+    req,
+  })
+  const requiredKeys = analyzeRequirements(allStateCriteria)
+  const preloadedData = await getGameUserData(user, requiredKeys, {
+    payload,
+    req,
+  })
+  const eventCache = new Map<string, any>()
+  for (const record of records.docs) {
+    await refreshProgress(payload, user, record, undefined, req, {
+      eventCache,
+      preloadedData,
+    })
+  }
 }
 export async function recordEventActivityProgress(
   payload: Payload,
@@ -243,13 +319,40 @@ export async function recordEventActivityProgress(
     collection: 'event-participation',
     where: {
       user: { equals: user.id },
-      or: [{ claimedAt: { exists: false } }, { claimedAt: { equals: null } }],
+      and: [
+        {
+          or: [
+            { claimedAt: { exists: false } },
+            { claimedAt: { equals: null } },
+          ],
+        },
+        { or: [{ readyAt: { exists: false } }, { readyAt: { equals: null } }] },
+      ],
     },
     pagination: false,
+    depth: 0,
     req,
   })
-  for (const record of records.docs)
-    await refreshProgress(payload, user, record, event, req)
+  if (!records.docs.length) return
+  const allStateCriteria = records.docs.flatMap((record) => {
+    const task = record.snapshot as unknown as Task
+    return (task?.criteria || []).filter(
+      (condition) => !condition.consume && !isEventCounter(condition),
+    )
+  })
+  const preloadedData = allStateCriteria.length
+    ? await getGameUserData(user, analyzeRequirements(allStateCriteria), {
+        payload,
+        req,
+      })
+    : undefined
+  const eventCache = new Map<string, any>()
+  for (const record of records.docs) {
+    await refreshProgress(payload, user, record, event, req, {
+      eventCache,
+      preloadedData,
+    })
+  }
 }
 export async function resolveEventTaskClaim(
   payload: Payload,

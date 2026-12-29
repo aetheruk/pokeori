@@ -75,6 +75,7 @@ export async function handleWin(
       const freshUser = await payload.findByID({
         collection: 'users',
         id: user.id,
+        depth: 0,
         req,
       })
       const awardedWin = await settleBattleWin(nextState, freshUser, battleConfig, payload, req)

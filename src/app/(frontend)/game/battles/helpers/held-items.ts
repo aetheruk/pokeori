@@ -306,8 +306,17 @@ export async function persistConsumedHeldItems(
       typeof pokemon.user === 'object'
         ? (pokemon.user as any).id
         : pokemon.user
-    if (pokemonId && typeof pokemon.itemCharge === 'number') {
-      chargeUpdatesByPokemon[pokemonId] = Math.max(0, Math.min(100, pokemon.itemCharge || 0))
+    const heldDef = getHeldItemDefinition(getRuntimeHeldItemId(pokemon))
+    if (
+      pokemonId &&
+      typeof pokemon.itemCharge === 'number' &&
+      (heldDef?.heldConfig.effect?.type === 'item-charge' ||
+        pokemon.itemCharge > 0)
+    ) {
+      chargeUpdatesByPokemon[pokemonId] = Math.max(
+        0,
+        Math.min(100, pokemon.itemCharge || 0),
+      )
     }
     if (!pokemon.consumedHeldItems?.length) continue
     const consumedItem = [...pokemon.consumedHeldItems]

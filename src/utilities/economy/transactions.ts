@@ -233,11 +233,20 @@ async function executeEconomyAction<T>(
   const identities = [...new Set([options.requestId, ...(options.aliasRequestIds || [])])]
   const receiptKeys = identities.map((id) => buildReceiptKey(options.userId, options.action, id))
   async function findCommitted(req?: PayloadRequest): Promise<{ response: T } | null> {
-    for (const key of receiptKeys) {
-      const response = await findReceipt<T>(payload, key, req)
-      if (response !== null) return response
+    if (receiptKeys.length === 1) {
+      return findReceipt<T>(payload, receiptKeys[0]!, req)
     }
-    return null
+    const result = await (payload as any).find({
+      collection: RECEIPT_COLLECTION,
+      where: { key: { in: receiptKeys } },
+      limit: 1,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      ...(req ? { req } : {}),
+    })
+    const receipt = result.docs?.[0]
+    return receipt ? { response: (await decodeReceiptResponse(receipt)) as T } : null
   }
   const existing = await findCommitted()
   if (existing !== null) { replay(); return existing.response }
@@ -259,13 +268,6 @@ async function executeEconomyAction<T>(
       if (!started) throw new EconomyTransactionsUnavailableError()
 
       try {
-        const transactionalReceipt = await findCommitted(req)
-        if (transactionalReceipt !== null) {
-          await PayloadAPI.commitTransaction(req)
-          replay()
-          return transactionalReceipt.response
-        }
-
         const response = await operation({
           payload: createTransactionPayload(payload, req),
           req,

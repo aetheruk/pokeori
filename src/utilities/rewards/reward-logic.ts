@@ -329,6 +329,7 @@ export async function grantRewards(
   const user = await payload.findByID({
     collection: 'users',
     id: userId,
+    depth: 0,
     ...requestOptions,
   })
   if (!user) throw new Error('User not found')
@@ -378,6 +379,7 @@ export async function grantRewards(
         where: { user: { equals: userId } },
         limit: 1000,
         pagination: false,
+        depth: 0,
         ...requestOptions,
       })
       pokemonList = pokemonDocs.docs

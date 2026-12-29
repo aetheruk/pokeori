@@ -9,7 +9,6 @@ import { getItemSpriteUrl } from '@/data/items'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { getUtcDateKey } from '@/utilities/date-utils'
 import { acquireActionLock, releaseActionLock } from '@/utilities/game-integrity'
-import { getUserCompletedTasksMap } from '@/utilities/user-state'
 import { getPushConfig } from './config'
 import { dailyResetDue, dueVoyages, pushSubscriptionSchema, voyageNotificationKey } from './model'
 import { DAILIES_NOTIFICATION_URL, voyageCompletionNotificationUrl } from './explore-links'
@@ -20,7 +19,11 @@ function voyageIcon(voyage: NonNullable<ReturnType<typeof getVoyage>>) {
   return `/${voyage.icon.id.replace(/^\/+/, '')}`
 }
 
-async function processSubscription(payload: Payload, id: string) {
+async function processSubscription(
+  payload: Payload,
+  id: string,
+  preloadedEvents?: Awaited<ReturnType<typeof import('@/utilities/events/server').loadGameEvents>>,
+) {
   const lock = await acquireActionLock(`push:${id}`, 120)
   if (!lock.acquired) return
   try {
@@ -61,15 +64,27 @@ async function processSubscription(payload: Payload, id: string) {
       await payload.update({ collection: 'push-subscriptions', id, data: { sentVoyages: sent } })
     }
     if (record.dailyReset && dailyResetDue(cursor, now)) {
-      const tasks = await getUserCompletedTasksMap(payload, userId)
-      if (tasks['tutorial-16']) {
+      const tutorialDone = await payload.find({
+        collection: 'user-task-progress',
+        where: {
+          and: [
+            { user: { equals: userId } },
+            { taskId: { equals: 'tutorial-16' } },
+          ],
+        },
+        limit: 1,
+        pagination: false,
+        depth: 0,
+        select: { id: true },
+      })
+      if (tutorialDone.docs.length > 0) {
         await send({ title: 'Daily tasks have reset', body: 'A new day of challenges is ready. Tap to open Dailies.', icon: getItemSpriteUrl('explorers-journal'), tag: `daily:${getUtcDateKey(new Date(now))}`, url: DAILIES_NOTIFICATION_URL })
       }
       cursor = new Date(now).toISOString()
     }
     if (record.gameEvents) await (await import('@/utilities/events/notifications')).dispatchEventNotifications(payload, record, async (message, ttl) => {
       await sendNotification(subscription, JSON.stringify(message), { vapidDetails: settings, TTL: ttl, urgency: 'normal', timeout: 5000 })
-    })
+    }, preloadedEvents)
     await payload.update({ collection: 'push-subscriptions', id, data: { sentVoyages: sent, dailyCursor: cursor, nextCheckAt: new Date(now + 60_000).toISOString(), failures: 0 } })
   } catch (error) {
     const status = error && typeof error === 'object' && 'statusCode' in error ? Number(error.statusCode) : 0
@@ -87,24 +102,66 @@ async function processSubscription(payload: Payload, id: string) {
   } finally { await releaseActionLock(lock) }
 }
 
+type PushWorkerState = {
+  pokeoriPushWorker?: boolean
+  pokeoriPushWorkerStopped?: boolean
+  pokeoriPushWorkerTimer?: ReturnType<typeof setTimeout>
+  pokeoriPushWorkerInFlight?: Promise<void>
+}
+
 export async function dispatchNotifications() {
   if (!getPushConfig()) return
   const payload = await getPayload({ config })
-  const due = await payload.find({ collection: 'push-subscriptions', where: { nextCheckAt: { less_than_equal: new Date().toISOString() } }, sort: 'nextCheckAt', limit: 100, depth: 0, select: { id: true } })
+  const due = await payload.find({ collection: 'push-subscriptions', where: { nextCheckAt: { less_than_equal: new Date().toISOString() } }, sort: 'nextCheckAt', limit: 100, depth: 0, select: { id: true, gameEvents: true } })
+  if (!due.docs.length) return
+  const needsEvents = due.docs.some((record: any) => Boolean(record.gameEvents))
+  const preloadedEvents = needsEvents
+    ? await (await import('@/utilities/events/server')).loadGameEvents()
+    : []
   for (let index = 0; index < due.docs.length; index += 5) {
-    const results = await Promise.allSettled(due.docs.slice(index, index + 5).map((record: Pick<PushSubscription, 'id'>) => processSubscription(payload, record.id)))
+    const results = await Promise.allSettled(due.docs.slice(index, index + 5).map((record: Pick<PushSubscription, 'id'>) => processSubscription(payload, record.id, preloadedEvents)))
     if (results.some((result) => result.status === 'rejected')) console.warn('Push notification batch will retry')
   }
 }
 
 export function startNotificationWorker() {
-  const globalState = globalThis as typeof globalThis & { pokeoriPushWorker?: boolean }
+  const globalState = globalThis as typeof globalThis & PushWorkerState
   if (globalState.pokeoriPushWorker || !getPushConfig()) return
   globalState.pokeoriPushWorker = true
+  globalState.pokeoriPushWorkerStopped = false
+  const schedule = () => {
+    if (globalState.pokeoriPushWorkerStopped) return
+    globalState.pokeoriPushWorkerTimer = setTimeout(() => void tick(), 15_000)
+    globalState.pokeoriPushWorkerTimer.unref()
+  }
   const tick = async () => {
-    try { await dispatchNotifications() } catch { console.warn('Push notification worker will retry') }
-    setTimeout(() => void tick(), 15_000).unref()
+    if (globalState.pokeoriPushWorkerStopped) return
+    const run = (async () => {
+      try { await dispatchNotifications() } catch { console.warn('Push notification worker will retry') }
+    })()
+    globalState.pokeoriPushWorkerInFlight = run
+    try {
+      await run
+    } finally {
+      if (globalState.pokeoriPushWorkerInFlight === run) {
+        globalState.pokeoriPushWorkerInFlight = undefined
+      }
+    }
+    schedule()
   }
   // Do not delay Next startup or initialize Payload during register().
-  setTimeout(() => void tick(), 15_000).unref()
+  schedule()
+}
+
+export async function stopNotificationWorker() {
+  const globalState = globalThis as typeof globalThis & PushWorkerState
+  globalState.pokeoriPushWorkerStopped = true
+  if (globalState.pokeoriPushWorkerTimer) {
+    clearTimeout(globalState.pokeoriPushWorkerTimer)
+    globalState.pokeoriPushWorkerTimer = undefined
+  }
+  if (globalState.pokeoriPushWorkerInFlight) {
+    await globalState.pokeoriPushWorkerInFlight.catch(() => {})
+  }
+  globalState.pokeoriPushWorker = false
 }
