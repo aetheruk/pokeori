@@ -31,6 +31,7 @@ import { ceruleanCaveShops } from './entries/cerulean-cave'
 import { newBarkTownShops } from './entries/new-bark-town'
 import { cherrygroveCityShops } from './entries/cherrygrove-city'
 import { violetCityShops } from './entries/violet-city'
+import { azaleaTownShops } from './entries/azalea-town'
 import { darkCaveShops } from './entries/dark-cave'
 
 export * from './types'
@@ -68,4 +69,5 @@ export const shops: ShopConfig[] = [
   ...cherrygroveCityShops,
   ...violetCityShops,
   ...darkCaveShops,
+  ...azaleaTownShops,
 ]

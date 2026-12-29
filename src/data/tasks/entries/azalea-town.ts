@@ -2,6 +2,8 @@ import {
   EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID,
   azaleaStory, azaleaSilverWin, route33Activity, route33AnthonyWin, ROUTE_33_ANTHONY_TASK_ID,
 } from '../../route-33'
+import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
+import { GS_BALL_ITEM_ID, KURT_MYTHICAL_BALL_TASK_ID, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
 import type { Task } from '../types'
 import {
   AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
@@ -16,6 +18,17 @@ const storyTask = {
   ...azaleaStory, repeatable: false, secret: false, completionTrigger: 'manual' as const,
   chat: true, criteria: [], icon: silverIcon,
 }
+const workshopDialogue = (lines: ReadonlyArray<readonly [string, string]>) =>
+  lines.map(([message, text], index) => ({
+    id: index + 1,
+    title: 'Kurt',
+    background: KURT_WORKSHOP_BACKGROUND,
+    icon: kurtIcon,
+    message,
+    buttons: index === lines.length - 1
+      ? [{ text, type: 'success' as const }]
+      : [{ text, type: 'navigate' as const, id: index + 2 }],
+  }))
 const continueListening = (id: number) => [{ text: 'Continue listening', type: 'navigate' as const, id }]
 
 export const azaleaTownTasks: Task[] = [
@@ -246,6 +259,65 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'Kurt', background, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'Nice work, I really appreciate your help with all this. Come by my workshop when you get a chance so I can give you something to say thanks. Those trainers you met in the well were asking where you’d got to as well. It might be worth hearing them out.',
+    },
+  },
+  {
+    ...storyTask,
+    id: KURT_WORKSHOP_TASK_ID,
+    name: 'Kurt’s Workshop',
+    description: 'I can’t wait to get my reward!',
+    background: KURT_WORKSHOP_BACKGROUND,
+    icon: kurtIcon,
+    completeButtonText: 'Hey Kurt!',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SLOW_SUCCESS_TASK_ID }],
+    rewards: [],
+    enterModal: workshopDialogue([
+      ['Hey… Sorry, I never actually got your name.', '{Trainer}'],
+      ['Well, {Trainer}, I suppose you’re here for your promised reward.', 'I sure am.'],
+      ['And your reward is just that, a promise.', 'Excuse me?'],
+      ['Have you heard of Apricorns?', 'Of course, I squash them into dye!'],
+      ['You what?! Such a waste! No, no, no! I make Poké Balls in the ways of the old masters, hollowing out Apricorns and fine-tuning their performance for every specific encounter!', 'Huh?'],
+      ['It’s simple, instead of crushing them to dust, shape them and perfect them. Obviously, we still use modern components from old spare balls for the actual workings…', 'Hmmm.'],
+      ['It’s a shame, but my craft only goes so far. The actual techniques of how the ancient Poké Balls worked are lost to time. They say it has origins in Hisui, what’s known today as Sinnoh.', 'And my reward?'],
+      ['Oh, apologies, yes, your reward: a promise. There are rumours of two legendary Apricorns, a Gold and a Silver. You bring them to me, and I’ll fashion you a ball capable of capturing Pokémon of myth. That is, of course, if they exist.', 'The Apricorns or the Pokémon?'],
+      ['Both. That’s not to say we can’t help each other out now. Crafting in the old style takes a lot of time and even more Apricorns. I’ll do you a deal: if you can bring me a supply of Apricorns so I don’t need to traipse the forest myself, I’ll teach you some of my techniques.', 'Hmm, deal!'],
+    ]),
+    exitModal: {
+      title: 'Kurt’s Workshop', background: KURT_WORKSHOP_BACKGROUND, icon: kurtIcon, closeButtonText: 'Continue',
+      message: 'I’m not sure you could consider it a reward in the traditional sense, but honing my crafting skills from an actual master could be very useful.',
+    },
+  },
+  {
+    ...storyTask,
+    id: KURT_MYTHICAL_BALL_TASK_ID,
+    name: 'The Mythical Ball',
+    description: 'I can’t believe the Apricorns were real. Kurt is going to be so impressed.',
+    background: KURT_WORKSHOP_BACKGROUND,
+    icon: kurtIcon,
+    completeButtonText: 'Kurt!',
+    requirements: [
+      { type: 'task_completed', targetId: KURT_WORKSHOP_TASK_ID },
+      { type: 'item_owned', targetId: GOLDEN_APRICORN_ID, count: 1, secret: true },
+      { type: 'item_owned', targetId: SILVER_APRICORN_ID, count: 1, secret: true },
+    ],
+    criteria: [
+      { type: 'item_owned', targetId: GOLDEN_APRICORN_ID, count: 1, consume: true, secret: true },
+      { type: 'item_owned', targetId: SILVER_APRICORN_ID, count: 1, consume: true, secret: true },
+    ],
+    rewards: [
+      { type: 'item', targetId: GS_BALL_ITEM_ID, quantity: 1, dropChance: 100, secret: true },
+      { type: 'xp', skill: 'artisan', quantity: 10000 },
+    ],
+    enterModal: [
+      ...workshopDialogue([
+        ['I don’t believe it! How did you even come across these? They’re beautiful! Stay here, please. I’ve been waiting for this moment my whole life.', 'Sure.'],
+        ['Kurt disappears further into his workshop. Minutes turn into hours before he returns.', 'Wait.'],
+        ['{Trainer}, I’ve done it, my magnum opus. The GS Ball. Please take it, you’ll know exactly when to use it.', 'Thank you!'],
+      ]).map(step => step.id === 2 ? { ...step, title: 'The Mythical Ball' } : step),
+    ],
+    exitModal: {
+      title: 'The Mythical Ball', background: KURT_WORKSHOP_BACKGROUND, icon: { type: 'item', id: GS_BALL_ITEM_ID }, closeButtonText: 'Continue',
+      message: 'Wow, that is a nice Poké Ball. I’m going to have to trust Kurt on this one as I have absolutely no idea right now when I need to use it.',
     },
   },
 ]

@@ -368,29 +368,6 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
     rewards: [{ type: 'item', targetId: 'net-ball', quantity: 3, dropChance: 100 }],
   },
   {
-    id: 'craft-friend-ball',
-    name: 'Friend Ball',
-    description: 'Craft soothing balls that help build friendship.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 2 },
-      { id: 'paint-green', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'friend-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
-    id: 'craft-lure-ball',
-    name: 'Lure Ball',
-    description: 'Craft specialty balls designed for hooked encounters.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 2 },
-      { id: 'paint-blue', amount: 1 },
-      { id: 'aqua-solvent-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'lure-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
     id: 'craft-dive-ball',
     name: 'Dive Ball',
     description: 'Craft pressure-resistant capture balls for aquatic hunts.',
@@ -425,42 +402,6 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
       { id: 'mind-thread-t1', amount: 1 },
     ],
     rewards: [{ type: 'item', targetId: 'repeat-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
-    id: 'craft-level-ball',
-    name: 'Level Ball',
-    description: 'Craft calibrating balls keyed to level advantage.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 3 },
-      { id: 'paint-yellow', amount: 1 },
-      { id: 'mind-thread-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'level-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
-    id: 'craft-fast-ball',
-    name: 'Fast Ball',
-    description: 'Craft low-drag balls for speedy targets.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 3 },
-      { id: 'paint-yellow', amount: 1 },
-      { id: 'electric-component-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'fast-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
-    id: 'craft-heavy-ball',
-    name: 'Heavy Ball',
-    description: 'Craft dense impact balls effective on heavy Pokémon.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 3 },
-      { id: 'paint-blue', amount: 1 },
-      { id: 'small-stone-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'heavy-ball', quantity: 2, dropChance: 100 }],
   },
   {
     id: 'craft-moon-ball',
@@ -533,18 +474,6 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
     rewards: [{ type: 'item', targetId: 'luxury-ball', quantity: 2, dropChance: 100 }],
   },
   {
-    id: 'craft-quick-ball',
-    name: 'Quick Ball',
-    description: 'Craft pre-primed balls optimized for opening throws.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 4 },
-      { id: 'paint-blue', amount: 1 },
-      { id: 'electric-component-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'quick-ball', quantity: 2, dropChance: 100 }],
-  },
-  {
     id: 'craft-rocket-ball',
     name: 'Rocket Ball',
     description: 'Craft a specialised ball for capturing Shadow Pokémon.',
@@ -555,18 +484,6 @@ const BALL_RECIPES: ArtisanRecipeDraft[] = [
       { id: 'shadow-fiber-t1', amount: 1 },
     ],
     rewards: [{ type: 'item', targetId: 'rocket-ball', quantity: 1, dropChance: 100 }],
-  },
-  {
-    id: 'craft-dream-ball',
-    name: 'Dream Ball',
-    description: 'Craft oneiric balls tuned to sleeping targets.',
-    artisanLevel: 100,
-    costs: [
-      { id: 'broken-ball-t1', amount: 4 },
-      { id: 'paint-purple', amount: 1 },
-      { id: 'spirit-wisp-t1', amount: 1 },
-    ],
-    rewards: [{ type: 'item', targetId: 'dream-ball', quantity: 1, dropChance: 100 }],
   },
   {
     id: 'craft-cherish-ball',

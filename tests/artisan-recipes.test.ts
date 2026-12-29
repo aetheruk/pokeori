@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { artisanRecipes } from '@/data/artisan'
+import { KURT_APRICORN_RECIPES } from '@/data/kurt-workshop'
 import { battles } from '@/data/battles'
 import { allGames } from '@/data/games'
 import { items } from '@/data/items'
@@ -422,6 +423,14 @@ describe('artisan recipes', () => {
     for (const recipe of paintRecipes) {
       expect(recipe.category).toBe('materials')
       expect(recipe.craftType).toBe('crush')
+      if (KURT_APRICORN_RECIPES.some(({ ballId }) => recipe.id === `craft-${ballId}`)) {
+        expect(recipe.fail).toBe(false)
+        expect(recipe.outputQuantity).toEqual({ min: 1, max: 1 })
+        for (const quality of ['bad', 'good', 'perfect'] as const) {
+          expect(resolveCraftRewards(recipe, quality).find(reward => reward.type === 'item')).toMatchObject({ quantity: 1 })
+        }
+        continue
+      }
       expect(recipe.fail).toBe(true)
       expect(recipe.outputQuantity).toEqual({ min: 0, max: 2 })
       expect(resolveCraftRewards(recipe, 'bad')).toEqual([])
@@ -1742,6 +1751,7 @@ describe('artisan recipes', () => {
       ['net-ball', 16],
       ['moon-ball', 12],
       ['nest-ball', 29],
+      ...KURT_APRICORN_RECIPES.map(({ ballId }) => [ballId, 48] as const),
     ])
     const ballRecipes = artisanRecipes.filter((recipe) =>
       recipe.rewards.some((reward) => {
@@ -1765,7 +1775,7 @@ describe('artisan recipes', () => {
     }
   })
 
-  test('ball recipes fail on bad quality and craft one or two balls on success', () => {
+  test('ordinary ball recipes fail on bad quality while Kurt’s recipes always produce one ball', () => {
     const ballRecipes = artisanRecipes.filter((recipe) =>
       recipe.rewards.some((reward) => {
         const output = items.find((item) => item.id === reward.targetId)
@@ -1775,6 +1785,14 @@ describe('artisan recipes', () => {
 
     expect(ballRecipes.length).toBeGreaterThan(0)
     for (const recipe of ballRecipes) {
+      if (KURT_APRICORN_RECIPES.some(({ ballId }) => recipe.id === `craft-${ballId}`)) {
+        expect(recipe.fail).toBe(false)
+        expect(recipe.outputQuantity).toEqual({ min: 1, max: 1 })
+        for (const quality of ['bad', 'good', 'perfect'] as const) {
+          expect(resolveCraftRewards(recipe, quality).find(reward => reward.type === 'item')).toMatchObject({ quantity: 1 })
+        }
+        continue
+      }
       expect(recipe.fail).toBe(true)
       expect(recipe.outputQuantity).toEqual({ min: 0, max: 2 })
       expect(resolveCraftRewards(recipe, 'bad')).toEqual([])
