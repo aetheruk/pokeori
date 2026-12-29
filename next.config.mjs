@@ -48,6 +48,7 @@ const standaloneRuntimeGlobs = runtimePackageGlobs([
   '@payloadcms/db-mongodb',
   '@payloadcms/email-resend',
   'graphql',
+  'graphql-http',
   'sharp',
 ])
 
@@ -127,7 +128,10 @@ const nextConfig = {
     '@payloadcms/graphql',
     '@payloadcms/db-mongodb',
     '@payloadcms/email-resend',
+    // Resolve the HTTP handler alongside Payload's schema at runtime. A bundled
+    // handler can load a second GraphQL constructor and reject a valid schema.
     'graphql',
+    'graphql-http',
     'sharp',
   ],
   // Security headers

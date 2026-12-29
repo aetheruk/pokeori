@@ -22,6 +22,9 @@ describe('Payload dependency compatibility', () => {
     const { default: config } = await import('../next.config.mjs')
 
     expect(config.serverExternalPackages).not.toContain('@payloadcms/next')
-    expect(config.serverExternalPackages).toContain('graphql')
+    for (const dependency of ['@payloadcms/graphql', 'graphql', 'graphql-http']) {
+      expect(config.serverExternalPackages).toContain(dependency)
+    }
+    expect(config.outputFileTracingIncludes?.['/*']).toContain('./node_modules/graphql-http/**/*')
   })
 })
