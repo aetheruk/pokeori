@@ -1,5 +1,5 @@
 import type { LocationReward } from '@/data/types'
-import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, flapSpritesOverlap, getFlapAnimationTime } from './flap-collision'
+import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, flapSpritesOverlap, getFlapAnimationTime, resolveFlapEnemyVariant } from './flap-collision'
 import {
   createTrajectoryState,
   stepTrajectoryState,
@@ -627,7 +627,7 @@ export function stepArcadeSimulation(
         const spriteHit = settings.enemyCollision === 'sprite'
           ? flapSpritesOverlap(
               settings.sprite,
-              settings.enemySprite,
+              resolveFlapEnemyVariant(settings, enemy.id).sprite,
               sim.playerY,
               enemy,
               getFlapAnimationTime(sim.tick, ARCADE_TICK_RATE),

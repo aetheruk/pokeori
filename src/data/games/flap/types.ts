@@ -37,7 +37,9 @@ export interface FlapGameConfig extends BaseGameConfig {
     wallWidth?: number // Width of wall obstacles in pixels
     wallSprite: string // URL for wall sprite
     enemyFrequency: { min: number; max: number } // Frames between enemy spawns
-    enemySprite: string | SpriteConfig // URL for flying enemy sprite
+    enemySprite: string | SpriteConfig // Default flying enemy sprite
+    /** Deterministic visual/collision variants selected by persistent enemy ID. */
+    enemyVariants?: Array<{ speciesId: number; sprite: string | SpriteConfig }>
     enemySize?: number // Size of enemy in pixels
     enemyCollision?: 'sprite' // Shared, precomputed sprite masks instead of rectangular hitboxes
     // Endless mode

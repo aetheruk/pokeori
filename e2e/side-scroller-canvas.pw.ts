@@ -23,6 +23,8 @@ async function openCanvasFixture(
   page: Page,
   gameType: 'run' | 'flap',
 ) {
+  // Explicitly exercise the permanent 2D reduced-motion fallback.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/ui-test')
   await page
     .getByRole('button', {
@@ -62,6 +64,7 @@ test('Flap canvas paints interpolated frames in the desktop stage', async ({
   const start = new Date('2026-01-01T00:00:00Z')
   await page.clock.install({ time: start })
   await page.clock.pauseAt(start)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/ui-test')
   await page.getByRole('button', { name: 'Test Flap canvas' }).dispatchEvent('click')
   const canvas = page.getByTestId('side-scroller-canvas-flap')
@@ -87,3 +90,36 @@ test('Flap canvas paints interpolated frames in the desktop stage', async ({
   expect(bounds?.width).toBeLessThanOrEqual(600)
   expect(Math.abs((bounds?.width || 0) - (bounds?.height || 0))).toBeLessThan(1)
 })
+
+for (const gameType of ['run', 'flap'] as const) {
+  test(`${gameType} remaster fills the mobile stage and falls back on reduced motion`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'WebGL verification is run in Chromium')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/ui-test')
+    const supported = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      const gl = canvas.getContext('webgl2')
+      if (!gl) return false
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      return true
+    })
+    test.skip(!supported, 'The browser has no WebGL2 context; fallback is covered separately')
+    await page.getByRole('button', {
+      name: gameType === 'run' ? 'Test Rattata canvas' : 'Test Flap canvas',
+    }).click()
+    const scene = page.getByTestId('side-scroller-3d-layer')
+    await expect(scene).toBeVisible()
+    await expect(scene).not.toHaveClass(/opacity-0/, { timeout: 30_000 })
+    const canvas = scene.locator('canvas')
+    await expect(canvas).toBeVisible()
+    const box = await canvas.boundingBox()
+    expect(box?.width).toBeCloseTo(390, 0)
+    expect(box?.height).toBeCloseTo(844, 0)
+    await expect(page.getByText(/^Score:/)).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const fallback = page.getByTestId(`side-scroller-canvas-${gameType}`)
+    await expect(fallback).toBeVisible()
+    await expect.poll(async () => (await readCanvasFrame(fallback)).paintedSamples).toBeGreaterThan(0)
+  })
+}

@@ -4,6 +4,28 @@ import generatedMasks from './flap-collision-masks.json'
 export const FLAP_PLAYER_X = 100
 export const FLAP_PLAYER_SIZE = 60
 
+export interface FlapEnemyVariant {
+  speciesId?: number
+  sprite: string | SpriteConfig
+}
+
+/** Variant choice is a pure function of the frozen round settings and enemy ID.
+ *  Older rounds omit variants and keep their exact original Pidgey masks.
+ *  Do not consume the simulator RNG: spawn timing and positions stay unchanged.
+ */
+export function resolveFlapEnemyVariant(
+  settings: {
+    enemySprite: string | SpriteConfig
+    enemyVariants?: FlapEnemyVariant[]
+  },
+  id?: number,
+): FlapEnemyVariant {
+  const variants = settings.enemyVariants
+  if (!variants?.length) return { sprite: settings.enemySprite }
+  const index = (Math.max(1, Math.floor(id ?? 1)) - 1) % variants.length
+  return variants[index] ?? { sprite: settings.enemySprite }
+}
+
 interface SheetMask {
   width: number
   height: number
@@ -92,6 +114,41 @@ function placeMask(
     rows,
     flipX,
   }
+}
+
+/** Bounding box of the same opaque pixels used in the authoritative mask test.
+ *  A renderer can conservatively fit posed geometry within this rectangle.
+ *  Offsets are relative to the original authored enemy/player canvas origin.
+ */
+export function getFlapCollisionVisualBounds(
+  sprite: string | SpriteConfig | undefined,
+  size: number,
+  now: number,
+  flipX = false,
+): { x: number; y: number; width: number; height: number } | undefined {
+  const m = placeMask(sprite, 0, 0, size, now, flipX)
+  if (!m) return
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity
+  for (let y = 0; y < m.rows.length; y++) {
+    const row = m.rows[y]
+    for (let j = 0; j < row.length; j += 2) {
+      const x0 = m.flipX
+        ? m.width - row[j + 1] * m.pixelWidth
+        : row[j] * m.pixelWidth
+      const x1 = m.flipX
+        ? m.width - row[j] * m.pixelWidth
+        : row[j + 1] * m.pixelWidth
+      left = Math.min(left, m.x + x0)
+      right = Math.max(right, m.x + x1)
+      top = Math.min(top, m.y + y * m.pixelHeight)
+      bottom = Math.max(bottom, m.y + (y + 1) * m.pixelHeight)
+    }
+  }
+  if (!Number.isFinite(left)) return
+  return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
 function rowsOverlap(

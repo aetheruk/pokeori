@@ -85,3 +85,17 @@
 .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media(max-height: 690px) { .stage { padding: 18px 10px 6px; } .guide { padding-bottom: 8px; } .board { width: min(100%, 450px, calc((100dvh - 171px) * .78)); } }
 @media(prefers-reduced-motion: reduce) { .pokemon, .struck, .mallet, .burst, .points, .penalty, .missed { animation-duration: 1ms; } }
+
+.threeStage {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 20px;
+  pointer-events: none; opacity: 0;
+}
+.threeStage canvas { display: block; width: 100%; height: 100%; }
+.board[data-three-ready='true'] { background: transparent; }
+.board[data-three-ready='true'] .threeStage { opacity: 1; }
+.board[data-three-ready='true'] .hole,
+.board[data-three-ready='true'] .lip,
+.board[data-three-ready='true'] .spriteWindow,
+.board[data-three-ready='true'] .mallet,
+.board[data-three-ready='true'] .burst { visibility: hidden; }
+/* Original buttons remain the authoritative touch/keyboard targets. */

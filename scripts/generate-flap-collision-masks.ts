@@ -5,7 +5,7 @@ import { basicEntries } from '../src/data/games/flap'
 const output = 'src/utilities/research/flap-collision-masks.json'
 const sprites = new Map(
   basicEntries.flatMap(({ settings }) =>
-    [settings.sprite, settings.enemySprite].map((sprite) => {
+    [settings.sprite, settings.enemySprite, ...(settings.enemyVariants || []).map(variant => variant.sprite)].map((sprite) => {
       const url = typeof sprite === 'string' ? sprite : sprite.sheetUrl
       return [url, sprite] as const
     }),

@@ -5,7 +5,7 @@ export const celadonCityFlapEntries: FlapGameConfig[] = [
     id: 'pidgey-training',
     name: 'Pidgey Training',
     description:
-      'Soar through the air while avoiding other Pidgey and collecting Lucky Feathers.',
+      'Soar through the air while avoiding Pidgey and Spearow and collecting Lucky Feathers.',
     category: 'Kanto',
     subCategory: 'Celadon City',
     icon: { type: 'pokemon', id: '16' },
@@ -44,6 +44,16 @@ export const celadonCityFlapEntries: FlapGameConfig[] = [
         frameHeight: 97,
         frameRate: 100,
       },
+      enemyVariants: [
+        { speciesId: 16, sprite: {
+          sheetUrl: '/games/run/sprites/pidgey-sprite.avif',
+          renderWidth: 60, renderHeight: 58, frameWidth: 100, frameHeight: 97, frameRate: 100,
+        } },
+        { speciesId: 21, sprite: {
+          sheetUrl: '/games/fly/sprites/spearow-sprite.png',
+          renderWidth: 60, renderHeight: 58, frameWidth: 100, frameHeight: 97, frameRate: 100, frameCount: 4,
+        } },
+      ],
       wallGap: { min: 0, max: 0 },
       wallFrequency: { min: 0, max: 0 },
       wallWidth: 0,

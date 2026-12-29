@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,8 @@ import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
 import { SideScrollerCanvas } from './side-scroller-canvas'
 import { SideScrollerStage } from './side-scroller-stage'
+import { Run3DStage } from './run-3d'
+import { supportsRun3D } from './run-visual-frame'
 import type { RunGameConfig } from '@/data/games/run/types'
 
 interface RunGameProps {
@@ -24,13 +26,13 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session
   const stageRef = useRef<HTMLDivElement>(null)
+  const [threeReady, setThreeReady] = useState(false)
+  const settings = session.sessionSettings ?? encounter.settings
+  const canRender3D = supportsRun3D(settings)
   const score = simulation?.score || 0
   const isEndlessMode = encounter.settings.endless?.enabled || false
   const jump = useCallback(() => session.sendInput('jump'), [session.sendInput])
-  const boost = useCallback(
-    () => session.sendInput('boost'),
-    [session.sendInput],
-  )
+  const boost = useCallback(() => session.sendInput('boost'), [session.sendInput])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -40,11 +42,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
       )
         return
       if (event.repeat) return
-      if (
-        event.key === ' ' ||
-        event.key === 'ArrowUp' ||
-        event.key === 'w'
-      ) {
+      if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'w') {
         event.preventDefault()
         jump()
       } else if (event.key === 'Shift') {
@@ -56,8 +54,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [jump, boost])
 
-  const backdrop =
-    encounter.settings.scene?.backdrop || '/games/run/backgrounds/sky.avif'
+  const backdrop = encounter.settings.scene?.backdrop || '/games/run/backgrounds/sky.avif'
 
   return (
     <div className="game-night relative min-h-dvh overflow-hidden bg-game-night-canvas">
@@ -66,6 +63,16 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         scene={encounter.settings.scene}
         fallbackBackdrop="/games/run/backgrounds/sky.avif"
         stageRef={stageRef}
+        threeReady={canRender3D && threeReady}
+        sceneLayer={
+          canRender3D ? (
+            <Run3DStage
+              settings={settings}
+              renderFrameRef={renderFrameRef}
+              onReady={setThreeReady}
+            />
+          ) : undefined
+        }
         score={
           <span className="text-sm">
             {isEndlessMode ? (
@@ -79,10 +86,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         }
         timer={
           encounter.settings.timeLimit ? (
-            <GameTimer
-              timeLeft={timeLeft}
-              totalTime={encounter.settings.timeLimit}
-            />
+            <GameTimer timeLeft={timeLeft} totalTime={encounter.settings.timeLimit} />
           ) : undefined
         }
         overlay={
@@ -95,14 +99,16 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
         onOutsideTap={jump}
         onOutsideSwipe={boost}
       >
-        <SideScrollerCanvas
-          gameType="run"
-          settings={session.sessionSettings ?? encounter.settings}
-          renderFrameRef={renderFrameRef}
-          backdrop={backdrop}
-          label={`${encounter.name} playfield`}
-          active={countdown <= 0}
-        />
+        {(!canRender3D || !threeReady) && (
+          <SideScrollerCanvas
+            gameType="run"
+            settings={settings}
+            renderFrameRef={renderFrameRef}
+            backdrop={backdrop}
+            label={`${encounter.name} playfield`}
+            active={countdown <= 0}
+          />
+        )}
       </SideScrollerStage>
 
       {result && (
@@ -115,11 +121,7 @@ export function RunGame({ encounter, initialState, actions }: RunGameProps) {
           title={result.success ? 'Success' : 'Fail'}
           secondaryAction={
             encounter?.isEligibleForReplay ? (
-              <Button
-                size="lg"
-                onClick={() => void session.replay()}
-                className="w-full"
-              >
+              <Button size="lg" onClick={() => void session.replay()} className="w-full">
                 Play Again
               </Button>
             ) : undefined
