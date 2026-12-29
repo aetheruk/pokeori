@@ -9,7 +9,7 @@ import {
   normalizeVsSeekerDifficulty,
 } from '@/utilities/vs-seeker-difficulty'
 
-export const VS_SEEKER_COOLDOWN_MS = 30 * 60 * 1000
+export const VS_SEEKER_COOLDOWN_MS = 60 * 60 * 1000
 export const VS_SEEKER_BACKGROUND = '/backgrounds/battle.avif'
 export const VS_SEEKER_HELD_BERRY_CHANCE = 0.3
 export const VS_SEEKER_TRAINER_HEALING_ITEM_CHANCE = 0.5

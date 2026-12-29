@@ -1019,7 +1019,7 @@ export const keyItems: Item[] = [
     name: 'VS Seeker',
     unique: true,
     consume: false,
-    description: 'A device that finds a nearby trainer for a 3-on-3 rematch every 20 minutes.',
+    description: 'A device that finds a nearby trainer for a 3-on-3 rematch once per hour.',
     category: 'key',
     spriteId: 'vs-seeker',
   },
