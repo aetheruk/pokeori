@@ -1307,11 +1307,24 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
   flap: z
     .object({
       speed: z.number().positive().optional(),
+      enemyVariants: z.array(z.object({
+        speciesId: z.number().int().positive(),
+        sprite: z.union([z.string().min(1), z.object({
+          sheetUrl: z.string().min(1),
+          renderWidth: z.number().positive(),
+          renderHeight: z.number().positive(),
+          frameWidth: z.number().int().min(1).max(255),
+          frameHeight: z.number().int().positive(),
+          frameRate: z.number().positive().optional(),
+          frameCount: z.number().int().positive().optional(),
+        }).passthrough()]),
+      }).strict()).min(1).max(20).optional(),
     })
     .passthrough(),
   surf: z
     .object({
       mode: z.enum(['course', 'catch']).optional(),
+      vehicle: z.enum(['lapras', 'boat']).optional(),
       speed: z.number().positive(),
       maxSpeed: z.number().positive().optional(),
       acceleration: z.number().nonnegative().optional(),

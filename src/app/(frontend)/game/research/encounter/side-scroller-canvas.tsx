@@ -10,7 +10,12 @@ import type { LocationReward, SpriteConfig } from '@/data/games/shared'
 import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import { ARCADE_TICK_RATE } from '@/utilities/research/arcade-authority'
-import { FLAP_PLAYER_SIZE, FLAP_PLAYER_X, getFlapAnimationTime } from '@/utilities/research/flap-collision'
+import {
+  FLAP_PLAYER_SIZE,
+  FLAP_PLAYER_X,
+  getFlapAnimationTime,
+  resolveFlapEnemyVariant,
+} from '@/utilities/research/flap-collision'
 
 const STAGE_SIZE = 600
 const RUN_PLAYER_X = 100
@@ -33,7 +38,9 @@ const loadCanvasImage = createImageCache<CanvasImage>((src) => {
   })
 })
 
-function isSpriteConfig(value: string | SpriteConfig | undefined): value is SpriteConfig {
+function isSpriteConfig(
+  value: string | SpriteConfig | undefined,
+): value is SpriteConfig {
   return Boolean(value && typeof value !== 'string')
 }
 
@@ -76,13 +83,20 @@ function getBackgroundSize(image: CanvasImage, backgroundSize?: string) {
   }
 }
 
-function getBackgroundY(backgroundPosition: string | undefined, height: number) {
+function getBackgroundY(
+  backgroundPosition: string | undefined,
+  height: number,
+) {
   const tokens = backgroundPosition?.trim().split(/\s+/) || ['center']
   const verticalToken = tokens.length > 1 ? tokens.at(-1)! : tokens[0]
 
   if (verticalToken === 'top') return 0
   if (verticalToken === 'bottom') return STAGE_SIZE - height
-  if (verticalToken === 'center' || verticalToken === 'left' || verticalToken === 'right') {
+  if (
+    verticalToken === 'center' ||
+    verticalToken === 'left' ||
+    verticalToken === 'right'
+  ) {
     return (STAGE_SIZE - height) / 2
   }
 
@@ -204,12 +218,18 @@ function getCollectibleImageSource(reward: LocationReward) {
     return getItemSpriteUrl(String(reward.targetId))
   }
   if (reward.type === 'pokemon_research_xp' && reward.targetId) {
-    return getBundledPokemonSpriteUrl({ formId: String(reward.targetId), family: 'gen-v' })
+    return getBundledPokemonSpriteUrl({
+      formId: String(reward.targetId),
+      family: 'gen-v',
+    })
   }
   return null
 }
 
-function collectImageSources(gameType: 'run' | 'flap', settings: SideScrollerSettings) {
+function collectImageSources(
+  gameType: 'run' | 'flap',
+  settings: SideScrollerSettings,
+) {
   const sources = new Set<string>()
   for (const layer of settings.parallaxLayers || []) sources.add(layer.url)
 
@@ -232,6 +252,13 @@ function collectImageSources(gameType: 'run' | 'flap', settings: SideScrollerSet
     else if (flap.sprite) sources.add(flap.sprite)
     if (isSpriteConfig(flap.enemySprite)) sources.add(flap.enemySprite.sheetUrl)
     else if (flap.enemySprite) sources.add(flap.enemySprite)
+    for (const variant of flap.enemyVariants || []) {
+      sources.add(
+        isSpriteConfig(variant.sprite)
+          ? variant.sprite.sheetUrl
+          : variant.sprite,
+      )
+    }
     if (flap.wallSprite) sources.add(flap.wallSprite)
   }
 
@@ -308,9 +335,7 @@ function drawCollectibles(
       ? lerp(previous.y, collectible.y, frame.alpha)
       : collectible.y
     const y =
-      coordinateMode === 'run'
-        ? STAGE_SIZE - yValue - collectible.size
-        : yValue
+      coordinateMode === 'run' ? STAGE_SIZE - yValue - collectible.size : yValue
 
     if (image) {
       context.save()
@@ -373,11 +398,7 @@ function drawRun(
 
   if (current.tick < current.boostUntil) {
     const trailY =
-      STAGE_SIZE -
-      RUN_GROUND_Y -
-      playerY -
-      playerHeight * 0.36 -
-      16
+      STAGE_SIZE - RUN_GROUND_Y - playerY - playerHeight * 0.36 - 16
     const gradient = context.createLinearGradient(
       RUN_PLAYER_X - 68,
       0,
@@ -391,8 +412,7 @@ function drawRun(
     context.fillRect(RUN_PLAYER_X - 68, trailY, 80, 32)
   }
 
-  const playerTop =
-    STAGE_SIZE - RUN_GROUND_Y - playerY - playerHeight
+  const playerTop = STAGE_SIZE - RUN_GROUND_Y - playerY - playerHeight
   if (settings.player && !(current.isJumping && settings.jumpSprite)) {
     const image = images.get(settings.player.sheetUrl)
     if (image) {
@@ -428,11 +448,7 @@ function drawRun(
   drawCollectibles(context, frame, images, 'run')
 
   current.obstacles.forEach((obstacle, index) => {
-    const oldObstacle = getPreviousById(
-      previous.obstacles,
-      obstacle.id,
-      index,
-    )
+    const oldObstacle = getPreviousById(previous.obstacles, obstacle.id, index)
     const x = oldObstacle
       ? lerp(oldObstacle.x, obstacle.x, frame.alpha)
       : obstacle.x
@@ -462,13 +478,7 @@ function drawRun(
         : settings.groundObstacle.sprite
     const image = source ? images.get(source) : undefined
     if (image) {
-      context.drawImage(
-        image,
-        x,
-        y,
-        obstacle.width,
-        obstacle.height,
-      )
+      context.drawImage(image, x, y, obstacle.width, obstacle.height)
     }
   })
 }
@@ -504,9 +514,10 @@ function drawFlap(
   const alpha = current.status === 'playing' ? frame.alpha : 1
   const playerY = lerp(previous.playerY, current.playerY, alpha)
   const velocity = lerp(previous.velocity, current.velocity, frame.alpha)
-  const spriteTime = settings.enemyCollision === 'sprite'
-    ? getFlapAnimationTime(current.tick, ARCADE_TICK_RATE)
-    : now
+  const spriteTime =
+    settings.enemyCollision === 'sprite'
+      ? getFlapAnimationTime(current.tick, ARCADE_TICK_RATE)
+      : now
 
   if (active && velocity < -1) {
     const gradient = context.createLinearGradient(
@@ -586,31 +597,18 @@ function drawFlap(
     const x = oldEnemy ? lerp(oldEnemy.x, enemy.x, alpha) : enemy.x
     const y = oldEnemy ? lerp(oldEnemy.y, enemy.y, alpha) : enemy.y
 
-    if (isSpriteConfig(settings.enemySprite)) {
-      const image = images.get(settings.enemySprite.sheetUrl)
+    const enemySprite = resolveFlapEnemyVariant(settings, enemy.id).sprite
+    if (isSpriteConfig(enemySprite)) {
+      const image = images.get(enemySprite.sheetUrl)
       if (image) {
-        drawSprite(
-          context,
-          image,
-          settings.enemySprite,
-          x,
-          y,
-          spriteTime,
-        )
+        drawSprite(context, image, enemySprite, x, y, spriteTime)
       }
       return
     }
 
-    const image = images.get(settings.enemySprite)
+    const image = images.get(enemySprite)
     if (image) {
-      drawContainedImage(
-        context,
-        image,
-        x,
-        y,
-        enemy.size,
-        enemy.size,
-      )
+      drawContainedImage(context, image, x, y, enemy.size, enemy.size)
     }
   })
 }
@@ -659,13 +657,7 @@ export const SideScrollerCanvas = memo(function SideScrollerCanvas({
 
       context.imageSmoothingEnabled = true
       if (gameType === 'run') {
-        drawRun(
-          context,
-          settings as RunSettings,
-          frame,
-          images,
-          now,
-        )
+        drawRun(context, settings as RunSettings, frame, images, now)
       } else {
         drawFlap(
           context,

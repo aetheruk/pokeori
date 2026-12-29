@@ -9,6 +9,8 @@ import {
 import {
   flapSpritesOverlap,
   getFlapAnimationTime,
+  getFlapCollisionVisualBounds,
+  resolveFlapEnemyVariant,
 } from '@/utilities/research/flap-collision'
 
 const settings = celadonCityFlapEntries[0].settings
@@ -90,4 +92,62 @@ test('Flap stage boundaries and wall collisions still end the run', () => {
       ],
     }).status,
   ).toBe('lost')
+})
+
+test('Flap variants resolve deterministically from enemy ID, without changing the RNG', () => {
+  const pidgey = resolveFlapEnemyVariant(settings, 1)
+  const spearow = resolveFlapEnemyVariant(settings, 2)
+  expect(pidgey.speciesId).toBe(16)
+  expect(spearow.speciesId).toBe(21)
+  expect(resolveFlapEnemyVariant(settings, 3)).toEqual(pidgey)
+  expect(resolveFlapEnemyVariant(settings, 4)).toEqual(spearow)
+  expect(
+    resolveFlapEnemyVariant({ ...settings, enemyVariants: undefined }, 2),
+  ).toEqual({ sprite: settings.enemySprite })
+  const a = createArcadeRound('flap', settings, now, 42)
+  const b = createArcadeRound(
+    'flap',
+    { ...settings, enemyVariants: undefined },
+    now,
+    42,
+  )
+  a.simulation.nextEnemy = b.simulation.nextEnemy = 1
+  const aNext = stepArcadeSimulation('flap', settings, a.simulation)
+  const bNext = stepArcadeSimulation(
+    'flap',
+    { ...settings, enemyVariants: undefined },
+    b.simulation,
+  )
+  expect(aNext.rng).toBe(bNext.rng)
+  expect(aNext.enemies).toEqual(bNext.enemies)
+})
+
+test('Spearow has registered opaque masks and matching server-replay collision', () => {
+  const variant = resolveFlapEnemyVariant(settings, 2)
+  for (let frame = 0; frame < 4; frame++) {
+    const bounds = getFlapCollisionVisualBounds(variant.sprite, 72, frame * 100)
+    expect(bounds).toBeDefined()
+    expect(bounds!.width).toBeGreaterThan(0)
+    expect(bounds!.height).toBeGreaterThan(0)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(60)
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(58)
+  }
+  const round = roundWithEnemy(100, 200)
+  round.simulation.enemies[0].id = 2
+  const predicted = stepArcadeSimulation('flap', settings, round.simulation)
+  expect(predicted.status).toBe('lost')
+  const verified = verifyArcadeCheckpoint(
+    'flap',
+    settings,
+    round,
+    {
+      kind: 'arcade',
+      sessionId: round.sessionId,
+      revision: 0,
+      targetTick: 6,
+      inputs: [],
+    },
+    now + 100,
+  )
+  expect(verified.success && verified.roundData.simulation).toEqual(predicted)
 })

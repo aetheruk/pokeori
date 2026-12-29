@@ -12,6 +12,8 @@ export interface SurfObstacleConfig {
 
 export interface SurfGameSettings {
   mode?: 'course' | 'catch'
+  /** 3D presentation only; legacy sessions still infer this from the sprite. */
+  vehicle?: 'lapras' | 'boat'
   speed: number
   maxSpeed?: number
   acceleration?: number

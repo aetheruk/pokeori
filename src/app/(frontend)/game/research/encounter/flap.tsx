@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { Button } from '@/components/ui/button'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { useArcadeSession } from '@/hooks/use-arcade-session'
+import { Flap3DStage } from './flap-3d'
 import { SideScrollerCanvas } from './side-scroller-canvas'
 import { SideScrollerStage } from './side-scroller-stage'
 import type { FlapGameConfig } from '@/data/games/flap/types'
@@ -26,13 +27,13 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
   })
   const { simulation, renderFrameRef, countdown, result, timeLeft } = session
   const stageRef = useRef<HTMLDivElement>(null)
+  const [threeReady, setThreeReady] = useState(false)
+  const settings = (session.sessionSettings ??
+    encounter.settings) as FlapGameConfig['settings']
   const score = simulation?.score || 0
-  const isEndlessMode = encounter.settings.endless?.enabled || false
+  const isEndlessMode = settings.endless?.enabled || false
   const startError: string | null = null
-  const flap = useCallback(
-    () => session.sendInput('flap'),
-    [session.sendInput],
-  )
+  const flap = useCallback(() => session.sendInput('flap'), [session.sendInput])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -42,11 +43,7 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
       )
         return
       if (event.repeat) return
-      if (
-        event.key === ' ' ||
-        event.key === 'ArrowUp' ||
-        event.key === 'w'
-      ) {
+      if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'w') {
         event.preventDefault()
         flap()
       }
@@ -55,74 +52,80 @@ export function FlapGame({ encounter, initialState, actions }: FlapGameProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [flap])
 
-  const backdrop =
-    encounter.settings.scene?.backdrop || '/games/run/backgrounds/sky.avif'
+  const backdrop = settings.scene?.backdrop || '/games/run/backgrounds/sky.avif'
 
   return (
     <div className="game-night relative min-h-dvh overflow-hidden bg-game-night-canvas">
       <SideScrollerStage
-          category={encounter.category}
-          scene={encounter.settings.scene}
-          fallbackBackdrop="/games/run/backgrounds/sky.avif"
-          stageRef={stageRef}
-          score={
-            <span className="text-sm">
-              {isEndlessMode ? (
-                <>Score: {Math.floor(score)}</>
-              ) : (
-                <>
-                  Score: {Math.floor(score)} / {encounter.settings.winScore}
-                </>
-              )}
-            </span>
-          }
-          timer={
-            encounter.settings.timeLimit ? (
-              <GameTimer
-                timeLeft={timeLeft}
-                totalTime={encounter.settings.timeLimit}
-              />
-            ) : undefined
-          }
-          hapticOutsideTaps
-          onOutsideTap={flap}
-          overlay={
-            startError ? (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#081014]/60 p-6 backdrop-blur-sm">
-                <div className="max-w-sm rounded-xl border border-game-border bg-game-surface p-5 text-center text-game-ink shadow-xl">
-                  <p className="font-semibold">Unable to start</p>
-                  <p className="mt-2 text-sm text-game-ink-muted">{startError}</p>
-                  <Button
-                    className="mt-4"
-                    onClick={() => router.push('/game/explore')}
-                  >
-                    Back to Explore
-                  </Button>
-                </div>
+        category={encounter.category}
+        scene={settings.scene}
+        fallbackBackdrop="/games/run/backgrounds/sky.avif"
+        stageRef={stageRef}
+        threeReady={threeReady}
+        sceneLayer={
+          <Flap3DStage
+            settings={settings}
+            renderFrameRef={renderFrameRef}
+            onReady={setThreeReady}
+          />
+        }
+        score={
+          <span className="text-sm">
+            {isEndlessMode ? (
+              <>Score: {Math.floor(score)}</>
+            ) : (
+              <>
+                Score: {Math.floor(score)} / {settings.winScore}
+              </>
+            )}
+          </span>
+        }
+        timer={
+          settings.timeLimit ? (
+            <GameTimer timeLeft={timeLeft} totalTime={settings.timeLimit} />
+          ) : undefined
+        }
+        hapticOutsideTaps
+        onOutsideTap={flap}
+        overlay={
+          startError ? (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#081014]/60 p-6 backdrop-blur-sm">
+              <div className="max-w-sm rounded-xl border border-game-border bg-game-surface p-5 text-center text-game-ink shadow-xl">
+                <p className="font-semibold">Unable to start</p>
+                <p className="mt-2 text-sm text-game-ink-muted">{startError}</p>
+                <Button
+                  className="mt-4"
+                  onClick={() => router.push('/game/explore')}
+                >
+                  Back to Explore
+                </Button>
               </div>
-            ) : countdown > 0 ? (
-              <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#081014]/50 backdrop-blur-sm">
-                <div className="animate-pulse">
-                  <GameTimer
-                    timeLeft={countdown}
-                    totalTime={3}
-                    size="xl"
-                    className="text-[#f9f9f9] drop-shadow-2xl"
-                    colorOverride="text-game-ochre"
-                  />
-                </div>
+            </div>
+          ) : countdown > 0 ? (
+            <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#081014]/50 backdrop-blur-sm">
+              <div className="animate-pulse">
+                <GameTimer
+                  timeLeft={countdown}
+                  totalTime={3}
+                  size="xl"
+                  className="text-[#f9f9f9] drop-shadow-2xl"
+                  colorOverride="text-game-ochre"
+                />
               </div>
-            ) : undefined
-          }
+            </div>
+          ) : undefined
+        }
       >
+        {!threeReady && (
           <SideScrollerCanvas
             gameType="flap"
-            settings={encounter.settings}
+            settings={settings}
             renderFrameRef={renderFrameRef}
             backdrop={backdrop}
             label={`${encounter.name} playfield`}
             active={countdown <= 0}
           />
+        )}
       </SideScrollerStage>
 
       {result && (

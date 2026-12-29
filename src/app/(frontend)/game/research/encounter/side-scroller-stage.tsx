@@ -70,6 +70,9 @@ interface SideScrollerStageProps {
   onOutsideSwipe?: (swipe: OutsideStageSwipe) => void
   overlay?: ReactNode
   children: ReactNode
+  /** Optional full-screen WebGL presentation. Existing chrome and input remain here. */
+  sceneLayer?: ReactNode
+  threeReady?: boolean
 }
 
 export function SideScrollerStage({
@@ -84,6 +87,8 @@ export function SideScrollerStage({
   onOutsideSwipe,
   overlay,
   children,
+  sceneLayer,
+  threeReady = false,
 }: SideScrollerStageProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const outsidePointerStartRef = useRef<OutsidePointerStart | null>(null)
@@ -110,7 +115,9 @@ export function SideScrollerStage({
 
   const isInsideStage = (target: EventTarget | null) => {
     const node = wrapperRef.current
-    return !!node && target instanceof Node && node.contains(target)
+    return (
+      !threeReady && !!node && target instanceof Node && node.contains(target)
+    )
   }
 
   const handleOutsidePointerDown = (
@@ -165,26 +172,36 @@ export function SideScrollerStage({
 
   return (
     <div className="game-activity-chrome relative min-h-dvh overflow-hidden bg-slate-950 select-none touch-none">
-      <Image
-        src={backdrop}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover scale-110 blur-xl opacity-65"
-      />
-      <div
-        className={cn(
-          'absolute inset-0 bg-gradient-to-b',
-          atmosphere,
-        )}
-      />
-      <div
-        className={cn(
-          'absolute inset-0 mix-blend-multiply',
-          timeTint,
-        )}
-      />
+      {!threeReady ? (
+        <>
+          <Image
+            src={backdrop}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover scale-110 blur-xl opacity-65"
+          />
+          <div
+            className={cn('absolute inset-0 bg-gradient-to-b', atmosphere)}
+          />
+          <div
+            className={cn('absolute inset-0 mix-blend-multiply', timeTint)}
+          />
+        </>
+      ) : null}
+      {sceneLayer ? (
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0',
+            !threeReady && 'opacity-0',
+          )}
+          data-testid="side-scroller-3d-layer"
+        >
+          {sceneLayer}
+        </div>
+      ) : null}
 
       <div
         className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-start gap-3 px-3 py-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
@@ -204,19 +221,27 @@ export function SideScrollerStage({
         <div
           ref={wrapperRef}
           className={cn(
-            'relative aspect-square max-w-[600px] overflow-hidden rounded-md border border-[#f9f9f9]/18 bg-game-night-surface',
+            'relative aspect-square max-w-[600px] overflow-hidden rounded-md',
+            threeReady
+              ? 'pointer-events-none border-transparent bg-transparent'
+              : 'border border-[#f9f9f9]/18 bg-game-night-surface',
             hapticOutsideTaps && 'z-10',
           )}
           style={{ width: 'min(94vw, calc(100dvh - 12.25rem), 600px)' }}
         >
           <div
             ref={stageRef}
-            className="absolute left-0 top-0 h-[600px] w-[600px] origin-top-left overflow-hidden bg-sky-200"
+            className={cn(
+              'absolute left-0 top-0 h-[600px] w-[600px] origin-top-left overflow-hidden',
+              !threeReady && 'bg-sky-200',
+            )}
             style={{ transform: `scale(${scale})` }}
           >
             {children}
           </div>
-          <div className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ring-white/15" />
+          {!threeReady ? (
+            <div className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-inset ring-white/15" />
+          ) : null}
           {overlay}
         </div>
 

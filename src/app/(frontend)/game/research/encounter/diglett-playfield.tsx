@@ -2,12 +2,13 @@
 'use client'
 
 import { Heart, Trophy } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useState } from 'react'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { cn } from '@/lib/utils'
 import { getBundledPokemonSpriteUrl } from '@/utilities/pokemon/local-sprites'
 import type { DiglettSpawn } from '@/utilities/research/diglett-authority'
 import styles from './diglett-playfield.module.css'
+import { Diglett3D } from './diglett-3d'
 
 export type TunnelImpact = {
   slot: number
@@ -68,6 +69,7 @@ export function DiglettPlayfield({
     family: 'home',
   })
   const playing = phase === 'playing'
+  const [threeReady, setThreeReady] = useState(false)
   return (
     <main
       className={styles.scene}
@@ -117,7 +119,8 @@ export function DiglettPlayfield({
         </div>
       </header>
       <div className={styles.stage}>
-        <section className={styles.board} aria-label="Tunnel playfield">
+        <section className={styles.board} data-three-ready={threeReady} aria-label="Tunnel playfield">
+          <Diglett3D cols={cols} rows={rows} hazardPokemonId={hazardPokemonId} activeMole={activeMole} impact={impact} onReady={setThreeReady} />
           {Array.from({ length: cols * rows }, (_, slot) => {
             const mole = activeMole?.slot === slot ? activeMole : null
             const effect = impact?.slot === slot ? impact : null
