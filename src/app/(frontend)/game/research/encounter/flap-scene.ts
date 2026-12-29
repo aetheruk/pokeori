@@ -13,6 +13,13 @@ import {
 } from '@/utilities/research/flap-collision'
 import { createFlapLandscape } from './flap-landscape.js'
 import { getSurfRewardTexture } from './surf-reward-texture'
+import {
+  createProceduralEnvMap,
+  createSoftParticleTexture,
+  drawCrispRewardSprite,
+  getPreferredPixelRatio,
+  normalizePokemonModelMaterials,
+} from './three-scene-polish'
 
 type Settings = FlapGameConfig['settings']
 type Sprite = string | SpriteConfig
@@ -103,7 +110,9 @@ interface Bird {
   wings: Wing[]
   legs: Leg[]
   phase: number
-  samples: { center: THREE.Vector3; size: THREE.Vector3 }[]
+  baseYaw: number
+  refCenter: THREE.Vector3
+  refSize: THREE.Vector3
 }
 const q = new THREE.Quaternion()
 const zaxis = new THREE.Vector3(0, 0, 1)
@@ -135,10 +144,20 @@ function createBird(
     .getCenter(new THREE.Vector3())
   model.position.sub(center)
   pose.add(model)
-  pose.rotation.y = enemy ? -0.98 : 0.98
+  const baseYaw = enemy ? -0.98 : 0.98
+  pose.rotation.y = baseYaw
   root.add(pose)
   root.updateMatrixWorld(true)
-  const bird: Bird = { root, pose, wings: [], legs: [], phase, samples: [] }
+  const bird: Bird = {
+    root,
+    pose,
+    wings: [],
+    legs: [],
+    phase,
+    baseYaw,
+    refCenter: new THREE.Vector3(),
+    refSize: new THREE.Vector3(1, 1, 1),
+  }
   model.traverse((obj) => {
     if (!(obj instanceof THREE.Bone) || !obj.parent) return
     const name = obj.name
@@ -165,17 +184,19 @@ function createBird(
         axis: xaxis.clone().applyQuaternion(inv),
       })
   })
-  // Sample actual animated geometry once: steady-state rendering need not rescan
-  // skinned vertices. Match each pose's displayed envelope to the sprite mask.
+  // Measure an average envelope across the wing cycle once so the bird uses a
+  // uniform, rigid scale instead of squishing/stretching its body every beat.
+  const centerSum = new THREE.Vector3()
+  const sizeSum = new THREE.Vector3()
   for (let i = 0; i < POSE_SAMPLES; i++) {
     poseBird(bird, (i * Math.PI * 2) / POSE_SAMPLES)
     root.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(root, true)
-    bird.samples.push({
-      center: box.getCenter(new THREE.Vector3()),
-      size: box.getSize(new THREE.Vector3()),
-    })
+    centerSum.add(box.getCenter(new THREE.Vector3()))
+    sizeSum.add(box.getSize(new THREE.Vector3()))
   }
+  bird.refCenter.copy(centerSum).divideScalar(POSE_SAMPLES)
+  bird.refSize.copy(sizeSum).divideScalar(POSE_SAMPLES)
   return bird
 }
 
@@ -213,16 +234,19 @@ export async function createFlapScene(
 ): Promise<FlapScene> {
   const scene = new THREE.Scene()
   const renderer = new THREE.WebGLRenderer({
-    antialias: false,
+    antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25))
+  renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.16
+  renderer.toneMappingExposure = 1.1
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  const env = createProceduralEnvMap(renderer, 'outdoor')
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.65
   renderer.domElement.style.cssText =
     'display:block;width:100%;height:100%;pointer-events:none'
   renderer.domElement.setAttribute('aria-hidden', 'true')
@@ -252,11 +276,21 @@ export async function createFlapScene(
       rewardKey: string
     }
   >()
-  const bubbleGeo = new THREE.SphereGeometry(1, 20, 16)
-  const itemGeo = new THREE.PlaneGeometry(1.35, 1.35)
-  const popGeometry = new THREE.RingGeometry(0.92, 1.0, 28)
+  const bubbleGeo = new THREE.SphereGeometry(1, 28, 20)
+  const itemGeo = new THREE.PlaneGeometry(1.38, 1.38)
+  const popGeometry = new THREE.RingGeometry(0.88, 1.0, 32)
+  const softParticleTex = createSoftParticleTexture(64)
+  const puffs: Array<{
+    sprite: THREE.Sprite
+    vx: number
+    vy: number
+    born: number
+    life: number
+    baseScale: number
+  }> = []
   const pops: Array<{
     mesh: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+    sparks: THREE.Sprite[]
     at: number
     width: number
     height: number
@@ -266,7 +300,7 @@ export async function createFlapScene(
     depthWrite: false,
     side: THREE.FrontSide,
     vertexShader: `varying vec3 N,V;void main(){vec4 p=modelViewMatrix*vec4(position,1.);N=normalize(normalMatrix*normal);V=normalize(-p.xyz);gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 N,V;void main(){vec3 n=normalize(N);float d=max(0.,dot(n,normalize(V)));float r=pow(1.-d,2.);float s=pow(max(0.,dot(n,normalize(vec3(-.45,.65,.62)))),30.);vec3 c=mix(vec3(.75,.94,.99),vec3(.89,.98,.99),r);gl_FragColor=vec4(c+.6*s,min(.88,.09+.70*r+.7*s));}`,
+    fragmentShader: `varying vec3 N,V;void main(){vec3 n=normalize(N),v=normalize(V);float d=max(0.,dot(n,v));float r=pow(1.-d,2.15);float rim=smoothstep(.65,.96,1.-d);float s=pow(max(0.,dot(n,normalize(vec3(-.48,.70,.58)))),44.);float s2=pow(max(0.,dot(n,normalize(vec3(.55,-.35,.72)))),64.);vec3 irid=.56+.44*cos(vec3(0.,2.09,4.18)+(n.x*2.6+n.y*2.4+d*5.2));vec3 c=mix(vec3(.74,.95,1.),irid,r*.48);c=mix(c,vec3(1.,.99,.94),min(1.,s*1.45+s2*.6+rim*.42));gl_FragColor=vec4(c,min(.92,.08+.62*r+.22*rim+.75*s+.35*s2));}`,
   })
   const contextLost = (event: Event) => {
     event.preventDefault()
@@ -284,10 +318,12 @@ export async function createFlapScene(
     for (const source of sources.values()) scene.add(source)
     disposeScene(scene)
     for (const texture of textureCache.values()) texture.dispose()
+    softParticleTex?.dispose()
     popGeometry.dispose()
     bubbleGeo.dispose()
     itemGeo.dispose()
     shellMat.dispose()
+    env.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
     renderer.domElement.remove()
@@ -300,6 +336,7 @@ export async function createFlapScene(
     const height = Math.max(1, container.clientHeight)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    renderer.setPixelRatio(getPreferredPixelRatio(1.75))
     renderer.setSize(width, height, false)
     dirty = true
   }
@@ -314,18 +351,12 @@ export async function createFlapScene(
       disposeScene(gltf.scene)
       throw new Error('Bird model loading cancelled')
     }
-    gltf.scene.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return
-      obj.castShadow = true
-      obj.receiveShadow = true
-      for (const m of Array.isArray(obj.material)
-        ? obj.material
-        : [obj.material]) {
-        if (m instanceof THREE.MeshStandardMaterial) {
-          m.roughness = 0.83
-          m.metalness = 0
-        }
-      }
+    normalizePokemonModelMaterials(gltf.scene, {
+      bodyRoughness: 0.68,
+      eyeRoughness: 0.14,
+      envMapIntensity: 0.8,
+      castShadow: true,
+      receiveShadow: true,
     })
     sources.set(id, gltf.scene)
   }
@@ -338,20 +369,14 @@ export async function createFlapScene(
       if (disposed || signal.aborted) return
       try {
         const canvas = document.createElement('canvas')
-        canvas.width = 96
-        canvas.height = 96
+        canvas.width = 128
+        canvas.height = 128
         const ctx = canvas.getContext('2d')
         if (!ctx) throw new Error('Unable to prepare reward texture')
-        if (filter) ctx.filter = filter
-        const scale = Math.min(
-          96 / image.naturalWidth,
-          96 / image.naturalHeight,
-        )
-        const w = image.naturalWidth * scale,
-          h = image.naturalHeight * scale
-        ctx.drawImage(image, (96 - w) / 2, (96 - h) / 2, w, h)
+        drawCrispRewardSprite(ctx, image, 128, filter)
         const texture = new THREE.CanvasTexture(canvas)
         texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 4
         textureCache.set(key, texture)
         dirty = true
         pendingTextures.delete(key)
@@ -427,34 +452,73 @@ export async function createFlapScene(
         .add(camera.position)
       return { width: (anchor.width * w) / 2, height: (anchor.height * h) / 2 }
     }
-    const placeBird = (bird: Bird, rect: Rect, t: number) => {
+    const placeBird = (
+      bird: Bird,
+      rect: Rect,
+      t: number,
+      pitch = 0,
+      bank = 0,
+    ) => {
       const phase =
         (((t * 11.6 + bird.phase) % (Math.PI * 2)) + Math.PI * 2) %
         (Math.PI * 2)
       poseBird(bird, phase)
-      const sample =
-        bird.samples[
-          Math.round((phase / (Math.PI * 2)) * POSE_SAMPLES) % POSE_SAMPLES
-        ]
+      bird.pose.rotation.set(bank, bird.baseYaw, pitch)
       const { width, height } = view(rect)
       bird.root.quaternion.copy(camera.quaternion)
-      // Each opaque sprite envelope is matched in screen space. The animation
-      // and visual bounds never influence the server-side mask or contacts.
-      const sx = width / Math.max(0.01, sample.size.x)
-      const sy = height / Math.max(0.01, sample.size.y)
-      bird.root.scale.set(sx, sy, Math.min(sx, sy))
+      // Use a uniform scale derived from the bird's average envelope so wings
+      // flap naturally without stretching or squishing the body each frame.
+      const sx = width / Math.max(0.01, bird.refSize.x)
+      const sy = height / Math.max(0.01, bird.refSize.y)
+      const uniform = Math.min(sx, sy) * 1.08
+      bird.root.scale.setScalar(uniform)
       bird.root.position.copy(center)
       offset
-        .copy(sample.center)
-        .multiply(bird.root.scale)
+        .copy(bird.refCenter)
+        .multiplyScalar(uniform)
         .applyQuaternion(camera.quaternion)
       bird.root.position.sub(offset)
+    }
+
+    const emitFlapPuffs = (origin: THREE.Vector3, time: number) => {
+      if (!softParticleTex) return
+      for (let i = 0; i < 5; i++) {
+        const sprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: softParticleTex,
+            color: i % 2 === 0 ? 0xffffff : 0xfff6dc,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        )
+        const spread = (i - 2) * 0.16
+        sprite.position.set(
+          origin.x - 0.32 - Math.abs(spread) * 0.4,
+          origin.y - 0.18 + spread * 0.5,
+          origin.z + 0.05,
+        )
+        const baseScale = 0.28 + (i % 3) * 0.08
+        sprite.scale.setScalar(baseScale)
+        scene.add(sprite)
+        puffs.push({
+          sprite,
+          vx: -1.8 - (i % 3) * 0.45,
+          vy: -0.65 + spread * 1.1,
+          born: time,
+          life: 0.36 + (i % 2) * 0.08,
+          baseScale,
+        })
+      }
     }
 
     let lastTick = -1
     let lastAlpha = -1
     let lastCurrent: ArcadeRenderFrame['current'] | undefined
     let lastRewards: Readonly<Record<string, number>> = {}
+    let smoothedPitch = 0
+    let prevVy = 0
     const render = (frame: ArcadeRenderFrame) => {
       if (disposed) return
       const { current, previous } = frame
@@ -464,6 +528,9 @@ export async function createFlapScene(
       const spriteTime = getFlapAnimationTime(current.tick, 60)
       landscape?.render(time)
       const projectedPlayerY = lerp(previous.playerY, current.playerY, alpha)
+      const vy = current.playerY - previous.playerY
+      const targetPitch = THREE.MathUtils.clamp(-vy * 0.042, -0.44, 0.38)
+      smoothedPitch = lerp(smoothedPitch, targetPitch, 0.28)
       const nearTop = projectedPlayerY < 70
       const nearBottom = projectedPlayerY > 470
       const boundary = flapVisualAnchor(
@@ -496,10 +563,21 @@ export async function createFlapScene(
         {
           ...playerBounds,
           x: FLAP_PLAYER_X + playerBounds.x,
-          y: lerp(previous.playerY, current.playerY, alpha) + playerBounds.y,
+          y: projectedPlayerY + playerBounds.y,
         },
         time,
+        smoothedPitch,
+        Math.sin(time * 4.5) * 0.05,
       )
+      if (
+        current.status === 'playing' &&
+        current.tick > lastTick &&
+        vy < -2.2 &&
+        prevVy >= -1.2
+      ) {
+        emitFlapPuffs(player.root.position, time)
+      }
+      prevVy = vy
       if (current.walls.length) throw new Error('Unsupported Flap wall layout')
       const seen = new Set<number | string>()
       current.enemies.forEach((enemy, i) => {
@@ -517,6 +595,7 @@ export async function createFlapScene(
             ? previous.enemies[i]
             : previous.enemies.find((e) => e.id === enemy.id)
         const box = bounds(variant.sprite, enemy.size, spriteTime, false)
+        const enemyVy = old ? enemy.y - old.y : 0
         placeBird(
           bird,
           {
@@ -525,6 +604,8 @@ export async function createFlapScene(
             y: (old ? lerp(old.y, enemy.y, alpha) : enemy.y) + box.y,
           },
           time,
+          THREE.MathUtils.clamp(enemyVy * 0.03, -0.25, 0.25),
+          Math.sin(time * 5 + i * 1.3) * 0.06,
         )
       })
       for (const [key, entry] of activeEnemies) {
@@ -579,8 +660,8 @@ export async function createFlapScene(
           entry.sprite.material.map = texture
           entry.sprite.material.needsUpdate = true
         }
-        entry.sprite.rotation.y = Math.sin(time * 2.8) * 0.83
-        entry.sprite.rotation.z = Math.sin(time * 2) * 0.17
+        entry.sprite.rotation.y = Math.sin(time * 2.8) * 0.72
+        entry.sprite.rotation.z = Math.sin(time * 2) * 0.14
       }
       for (const [id, entry] of bubbles) {
         if (!seenBubbles.has(id)) {
@@ -592,18 +673,38 @@ export async function createFlapScene(
             const mesh = new THREE.Mesh(
               popGeometry,
               new THREE.MeshBasicMaterial({
-                color: 0xffffff,
+                color: 0xfffdf0,
                 transparent: true,
-                opacity: 0.85,
+                opacity: 0.9,
                 depthWrite: false,
+                toneMapped: false,
                 side: THREE.DoubleSide,
               }),
             )
             mesh.position.copy(entry.root.position)
             mesh.quaternion.copy(camera.quaternion)
             scene.add(mesh)
+            const sparks: THREE.Sprite[] = []
+            if (softParticleTex) {
+              for (let s = 0; s < 8; s++) {
+                const spark = new THREE.Sprite(
+                  new THREE.SpriteMaterial({
+                    map: softParticleTex,
+                    color: s % 2 === 0 ? 0xfff5c2 : 0xbcf7ff,
+                    transparent: true,
+                    opacity: 0.95,
+                    depthWrite: false,
+                    toneMapped: false,
+                  }),
+                )
+                spark.position.copy(entry.root.position)
+                scene.add(spark)
+                sparks.push(spark)
+              }
+            }
             pops.push({
               mesh,
+              sparks,
               at: time,
               width: entry.root.scale.x,
               height: entry.root.scale.y,
@@ -614,17 +715,51 @@ export async function createFlapScene(
           bubbles.delete(id)
         }
       }
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const puff = puffs[i]
+        const age = time - puff.born
+        if (age < 0 || age >= puff.life) {
+          scene.remove(puff.sprite)
+          puff.sprite.material.dispose()
+          puffs.splice(i, 1)
+        } else {
+          const tNorm = age / puff.life
+          puff.sprite.position.x += puff.vx * (1 / 60)
+          puff.sprite.position.y += puff.vy * (1 / 60)
+          puff.sprite.scale.setScalar(puff.baseScale * (1 + tNorm * 1.15))
+          puff.sprite.material.opacity = 0.72 * (1 - tNorm) * (1 - tNorm)
+        }
+      }
       for (let i = pops.length - 1; i >= 0; i--) {
         const pop = pops[i]
         const age = time - pop.at
-        if (age < 0 || age >= 0.4) {
+        if (age < 0 || age >= 0.42) {
           scene.remove(pop.mesh)
           pop.mesh.material.dispose()
+          for (const spark of pop.sparks) {
+            scene.remove(spark)
+            spark.material.dispose()
+          }
           pops.splice(i, 1)
         } else {
-          const scale = 1 + age * 2.5
+          const tNorm = age / 0.42
+          const scale = 1 + tNorm * 1.65
           pop.mesh.scale.set(pop.width * scale, pop.height * scale, 1)
-          pop.mesh.material.opacity = 0.85 * (1 - age / 0.4)
+          pop.mesh.material.opacity = 0.9 * (1 - tNorm)
+          const radius = Math.max(pop.width, pop.height) * (0.45 + tNorm * 1.75)
+          for (let s = 0; s < pop.sparks.length; s++) {
+            const angle = (s / pop.sparks.length) * Math.PI * 2 + tNorm * 0.4
+            const spark = pop.sparks[s]
+            spark.position.set(
+              pop.mesh.position.x + Math.cos(angle) * radius,
+              pop.mesh.position.y + Math.sin(angle) * radius,
+              pop.mesh.position.z + 0.08,
+            )
+            spark.scale.setScalar(
+              Math.max(pop.width, pop.height) * 0.48 * (1 - tNorm * 0.7),
+            )
+            spark.material.opacity = 0.95 * (1 - tNorm)
+          }
         }
       }
       renderer.render(scene, camera)

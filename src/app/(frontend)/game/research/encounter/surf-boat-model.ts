@@ -1,46 +1,66 @@
 import * as THREE from 'three'
+import { createWoodGrainTexture } from './three-scene-polish'
 
 /** Original wooden runabout model, styled after the existing Surf boat illustration.
  *  Bow points down -Z; sea level is Y=0. The engine remains visible from behind.
  */
 export function createSurfBoat() {
   const group = new THREE.Group()
+  const hullTex = createWoodGrainTexture([166, 94, 52], [118, 60, 31], 6, 256)
+  const deckTex = createWoodGrainTexture([224, 162, 92], [178, 114, 56], 8, 256)
+  const trimTex = createWoodGrainTexture([132, 60, 34], [88, 34, 19], 4, 256)
+
   const wood = new THREE.MeshStandardMaterial({
-    color: 0x92502b,
-    roughness: 0.61,
+    color: hullTex ? 0xffffff : 0xa65e34,
+    map: hullTex || undefined,
+    roughness: 0.44,
+    metalness: 0.04,
+    envMapIntensity: 0.9,
   })
   const mahogany = new THREE.MeshStandardMaterial({
-    color: 0x76341d,
-    roughness: 0.37,
+    color: trimTex ? 0xffffff : 0x843c22,
+    map: trimTex || undefined,
+    roughness: 0.28,
+    metalness: 0.06,
+    envMapIntensity: 1.05,
   })
   const deck = new THREE.MeshStandardMaterial({
-    color: 0xce8b49,
-    roughness: 0.7,
+    color: deckTex ? 0xffffff : 0xe0a25c,
+    map: deckTex || undefined,
+    roughness: 0.52,
+    metalness: 0.02,
+    envMapIntensity: 0.85,
   })
   const cream = new THREE.MeshStandardMaterial({
-    color: 0xf1e3c5,
-    roughness: 0.65,
+    color: 0xf7ebd2,
+    roughness: 0.58,
+    envMapIntensity: 0.75,
   })
   const brass = new THREE.MeshStandardMaterial({
-    color: 0xd0a356,
-    metalness: 0.65,
-    roughness: 0.31,
+    color: 0xe6bc68,
+    metalness: 0.85,
+    roughness: 0.22,
+    envMapIntensity: 1.35,
   })
   const navy = new THREE.MeshStandardMaterial({
-    color: 0x28597b,
-    roughness: 0.36,
-    metalness: 0.24,
+    color: 0x26638c,
+    roughness: 0.24,
+    metalness: 0.28,
+    envMapIntensity: 1.15,
   })
   const dark = new THREE.MeshStandardMaterial({
-    color: 0x243036,
-    roughness: 0.6,
+    color: 0x25333b,
+    roughness: 0.45,
+    metalness: 0.35,
+    envMapIntensity: 1.0,
   })
   const glass = new THREE.MeshStandardMaterial({
-    color: 0x9dd5ea,
+    color: 0xb6ecff,
     transparent: true,
-    opacity: 0.31,
-    roughness: 0.13,
-    metalness: 0.1,
+    opacity: 0.36,
+    roughness: 0.08,
+    metalness: 0.15,
+    envMapIntensity: 1.5,
     side: THREE.DoubleSide,
     depthWrite: false,
   })
@@ -78,17 +98,23 @@ export function createSurfBoat() {
     { z: 1.0, w: 0.53 },
   ]
   const vertices: number[] = []
-  for (const section of sections) {
-    for (const [fraction, height] of [
-      [-1, 0.38],
-      [-0.85, 0.1],
-      [-0.45, -0.055],
-      [0, -0.12],
-      [0.45, -0.055],
-      [0.85, 0.1],
-      [1, 0.38],
-    ]) {
+  const hullUvs: number[] = []
+  const profile = [
+    [-1, 0.38],
+    [-0.85, 0.1],
+    [-0.45, -0.055],
+    [0, -0.12],
+    [0.45, -0.055],
+    [0.85, 0.1],
+    [1, 0.38],
+  ] as const
+  for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+    const section = sections[sIdx]
+    const vCoord = sIdx / (sections.length - 1)
+    for (let pIdx = 0; pIdx < profile.length; pIdx++) {
+      const [fraction, height] = profile[pIdx]
       vertices.push(fraction * section.w, height, section.z)
+      hullUvs.push(pIdx / (profile.length - 1), vCoord * 2)
     }
   }
   const indices: number[] = []
@@ -100,10 +126,9 @@ export function createSurfBoat() {
         d = c + 1
       indices.push(a, b, c, b, d, c)
     }
-  const hullGeo = new THREE.BufferGeometry().setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(vertices, 3),
-  )
+  const hullGeo = new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+    .setAttribute('uv', new THREE.Float32BufferAttribute(hullUvs, 2))
   hullGeo.setIndex(indices)
   hullGeo.computeVertexNormals()
   wood.side = THREE.DoubleSide
@@ -111,7 +136,10 @@ export function createSurfBoat() {
   // Stern plate and tapered planked deck, fitted within the rails.
   box(1.06, 0.37, 0.085, mahogany, 0, 0.19, 0.99)
   const deckPos: number[] = []
-  for (const section of sections)
+  const deckUvs: number[] = []
+  for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+    const section = sections[sIdx]
+    const vCoord = (section.z + 1.28) / 2.28
     deckPos.push(
       -section.w * 0.86,
       0.19,
@@ -120,15 +148,16 @@ export function createSurfBoat() {
       0.19,
       section.z,
     )
+    deckUvs.push(0, vCoord * 1.5, 1, vCoord * 1.5)
+  }
   const deckIndices: number[] = []
   for (let i = 0; i < sections.length - 1; i++) {
     const a = i * 2
     deckIndices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3)
   }
-  const floor = new THREE.BufferGeometry().setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(deckPos, 3),
-  )
+  const floor = new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(deckPos, 3))
+    .setAttribute('uv', new THREE.Float32BufferAttribute(deckUvs, 2))
   floor.setIndex(deckIndices)
   floor.computeVertexNormals()
   deck.side = THREE.DoubleSide

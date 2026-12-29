@@ -2,6 +2,11 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { DiglettSpawn } from '@/utilities/research/diglett-authority'
 import type { TunnelImpact } from './diglett-playfield'
+import {
+  createProceduralEnvMap,
+  getPreferredPixelRatio,
+  normalizePokemonModelMaterials,
+} from './three-scene-polish'
 
 export interface DiglettScene {
   render(active: DiglettSpawn | null, impact: TunnelImpact | null): void
@@ -72,7 +77,10 @@ export async function createDiglettScene(
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.13
+  renderer.toneMappingExposure = 1.12
+  const env = createProceduralEnvMap(renderer, 'cave')
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.52
   const canvas = renderer.domElement
   root.append(canvas)
   const lost = (event: Event) => { event.preventDefault(); onLost() }
@@ -100,6 +108,7 @@ export async function createDiglettScene(
     for (const geom of geometries) geom.dispose()
     for (const material of materials) material.dispose()
     for (const texture of textures) texture.dispose()
+    env.dispose()
     renderer.dispose()
   }
   try {
@@ -254,6 +263,11 @@ export async function createDiglettScene(
       return gltf.scene
     }
     const [diglettModel,onixModel] = await Promise.all([load('diglett.glb'),load('onix.glb')])
+    normalizePokemonModelMaterials(diglettModel, {
+      bodyRoughness: 0.72,
+      eyeRoughness: 0.14,
+      envMapIntensity: 0.7,
+    })
     const diglett = prepareModel(diglettModel,1.12,1.22)
     // The bundled Onix asset contains skull/jaw geometry only.
     onixModel.rotation.set(-.30, -.30, 0)
@@ -262,7 +276,7 @@ export async function createDiglettScene(
     const resize=()=>{
       if(disposed)return
       const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight)
-      renderer.setPixelRatio(Math.min(1.5,window.devicePixelRatio))
+      renderer.setPixelRatio(getPreferredPixelRatio(1.75))
       renderer.setSize(w,h,false)
       // Use the exact grid area including existing padding and gap; the model
       // camera scale follows the button grid rather than guessing from aspect.

@@ -3,6 +3,13 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { getSurfRewardTexture } from './surf-reward-texture'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import {
+  createProceduralEnvMap,
+  createSoftParticleTexture,
+  drawCrispRewardSprite,
+  getPreferredPixelRatio,
+  normalizePokemonModelMaterials,
+} from './three-scene-polish'
 
 /**
  * Create the Run presentation only. It never steps or modifies the arcade
@@ -18,18 +25,22 @@ export async function createRunScene(root, signal, onFailure) {
     alpha: false,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1))
+  renderer.setPixelRatio(getPreferredPixelRatio(1.75))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.97
+  renderer.toneMappingExposure = 1.08
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  const env = createProceduralEnvMap(renderer, 'outdoor')
+  scene.environment = env.texture
+  scene.environmentIntensity = 0.65
   Object.assign(renderer.domElement.style, { width: '100%', height: '100%', display: 'block' })
   root.append(renderer.domElement)
   let disposed = false,
     dirty = true,
     lastTime = -1,
-    lastDistance = -1
+    lastDistance = -1,
+    boundsGeneration = 0
   const owned = new Set()
   const detached = new Set()
   const contextLost = (event) => {
@@ -64,6 +75,7 @@ export async function createRunScene(root, signal, onFailure) {
     for (const obj of detached) scene.add(obj)
     disposeObject(scene)
     for (const asset of owned) asset.dispose()
+    env.dispose()
     renderer.dispose()
     renderer.domElement.remove()
   }
@@ -108,40 +120,43 @@ export async function createRunScene(root, signal, onFailure) {
       right.setFromMatrixColumn(camera.matrixWorld, 0)
       up.setFromMatrixColumn(camera.matrixWorld, 1)
       SHEAR = -up.x / right.x
+      renderer.setPixelRatio(getPreferredPixelRatio(1.75))
       renderer.setSize(w, h, false)
+      boundsGeneration++
       dirty = true
     }
     resize()
     const toWorldX = (x) => (x - 300) / UNIT / right.x
-    scene.fog = new THREE.FogExp2(0xc4d8df, 0.01)
+    scene.fog = new THREE.FogExp2(0xc2e3f5, 0.0062)
     let seed = 324562
     const random = () => {
       seed = (1664525 * seed + 1013904223) >>> 0
       return seed / 4294967296
     }
     const pick = (a, b) => a + (b - a) * random()
-    const hemi = new THREE.HemisphereLight(0xcce7fb, 0x9a8e61, 1.2)
+    const hemi = new THREE.HemisphereLight(0xc2e6ff, 0x688d47, 1.18)
     scene.add(hemi)
-    const sun = new THREE.DirectionalLight(0xffe2aa, 2.8)
-    sun.position.set(-9, 15, 7)
-    sun.target.position.set(3, 0, 0)
+    const sun = new THREE.DirectionalLight(0xfff0ce, 2.65)
+    sun.position.set(-9, 16, 8)
+    sun.target.position.set(2, 0, 0)
     scene.add(sun, sun.target)
     sun.castShadow = true
-    sun.shadow.mapSize.set(512, 512)
+    sun.shadow.mapSize.set(1024, 1024)
     owned.add(sun.shadow)
     Object.assign(sun.shadow.camera, {
-      near: 0.1,
-      far: 39,
+      near: 1,
+      far: 42,
       left: -13,
       right: 13,
       top: 10,
       bottom: -10,
     })
     sun.shadow.camera.updateProjectionMatrix()
-    sun.shadow.bias = -0.00018
-    sun.shadow.normalBias = 0.035
-    const fill = new THREE.DirectionalLight(0x91bad1, 0.23)
-    fill.position.set(5, 4, -8)
+    sun.shadow.bias = -0.00022
+    sun.shadow.normalBias = 0.028
+    sun.shadow.radius = 2.4
+    const fill = new THREE.DirectionalLight(0x8ec6ff, 0.52)
+    fill.position.set(6, 5, -8)
     scene.add(fill)
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(100, 32, 16),
@@ -149,12 +164,12 @@ export async function createRunScene(root, signal, onFailure) {
         side: THREE.BackSide,
         depthWrite: false,
         vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.83,.90,.92),vec3(.22,.48,.76),pow(h,.61));float g=pow(max(dot(n,normalize(vec3(-.6,.62,-.45))),0.),10.);c+=vec3(.18,.12,.047)*g;gl_FragColor=vec4(c,1.);}`,
+        fragmentShader: `varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.84,.95,1.),vec3(.16,.54,.90),pow(h,.58));vec3 sd=normalize(vec3(-.58,.58,-.52));float g=pow(max(dot(n,sd),0.),12.);c+=vec3(.26,.19,.08)*g;c=mix(c,vec3(1.,.98,.88),smoothstep(.9991,.9998,dot(n,sd)));gl_FragColor=vec4(c,1.);}`,
       }),
     )
     scene.add(sky)
 
-    const mat = (color, roughness = 0.94) => {
+    const mat = (color, roughness = 0.88) => {
       const m = new THREE.MeshStandardMaterial({ color, roughness })
       owned.add(m)
       return m
@@ -173,7 +188,7 @@ export async function createRunScene(root, signal, onFailure) {
       return o
     }
     const soilUniform = { value: 0 }
-    const groundMat = mat(0xffffff)
+    const groundMat = mat(0xffffff, 0.92)
     groundMat.onBeforeCompile = (s) => {
       s.uniforms.shift = soilUniform
       s.vertexShader =
@@ -185,23 +200,23 @@ export async function createRunScene(root, signal, onFailure) {
       s.fragmentShader =
         'uniform float shift; varying vec3 wp; varying vec3 localp;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}\n' +
         s.fragmentShader
-      // shader replacement: no texture fetching; layered dirt, pebbles, grassy edge
+      // Sunlit Pokémon route dirt path with pebble highlights and vibrant emerald meadow verge
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
  vec2 uv=vec2(wp.x+shift,wp.z);
- float edge=1.90+.19*sin(uv.x*.55)+.075*sin(uv.x*2.3);
- float dirt=1.-smoothstep(edge-.15,edge+.12,abs(uv.y));
- float macro=noise(uv*.36);
+ float edge=1.90+.16*sin(uv.x*.55)+.065*sin(uv.x*2.1);
+ float dirt=1.-smoothstep(edge-.16,edge+.14,abs(uv.y));
+ float macro=noise(uv*.34);
  float n=noise(uv*1.8)*.43+noise(uv*7.)*.26+noise(uv*22.)*.20+noise(uv*54.)*.11;
- float track=exp(-pow((abs(uv.y)-.74)*7.,2.));
- vec3 soil=mix(vec3(.19,.10,.042),vec3(.58,.36,.16),n*.88+macro*.12);
- soil*=1.-track*.10;
+ float track=exp(-pow((abs(uv.y)-.72)*7.,2.));
+ vec3 soil=mix(vec3(.38,.23,.11),vec3(.76,.56,.34),n*.84+macro*.16);
+ soil*=1.-track*.09;
  float pebble=smoothstep(.68,.90,noise(uv*31.))*smoothstep(.45,.72,noise(uv*15.));
- soil=mix(soil,vec3(.60,.52,.38),pebble*.31);
- vec3 grass=mix(vec3(.045,.105,.021),vec3(.20,.34,.067),n*.7+macro*.3);
+ soil=mix(soil,vec3(.82,.75,.62),pebble*.34);
+ vec3 grass=mix(vec3(.11,.29,.07),vec3(.35,.60,.16),n*.68+macro*.32);
  float roots=smoothstep(.71,.88,noise(uv*3.))*noise(uv*12.);
- grass=mix(grass,vec3(.19,.15,.061),roots*.35);
+ grass=mix(grass,vec3(.36,.32,.14),roots*.22);
  diffuseColor.rgb*=mix(grass,soil,dirt);`,
       )
     }
@@ -236,14 +251,14 @@ export async function createRunScene(root, signal, onFailure) {
             Math.sin(x * 1.4 + z * 0.73) * 0.18
           const y = Math.max(-0.7, ridge + waves * Math.sin(zh * Math.PI) - 0.6)
           verts.push(x, y, z)
-          const c = new THREE.Color(far ? 0x718ca0 : 0x63864c)
+          const c = new THREE.Color(far ? 0x669ec4 : 0x4e8e52)
           const v =
-            0.8 +
-            0.16 * Math.sin(x * 0.36 + z * 0.67) +
-            0.1 * Math.sin(x * 0.78 - z * 0.46) +
+            0.84 +
+            0.15 * Math.sin(x * 0.36 + z * 0.67) +
+            0.09 * Math.sin(x * 0.78 - z * 0.46) +
             0.05 * Math.cos(x * 1.9 + z)
           c.multiplyScalar(v)
-          if (far && y > 5.2) c.lerp(new THREE.Color(0x8a9694), Math.min(0.65, (y - 5.2) * 0.09))
+          if (far && y > 5.2) c.lerp(new THREE.Color(0x9fb8c9), Math.min(0.65, (y - 5.2) * 0.09))
           colors.push(c.r, c.g, c.b)
         }
       for (let j = 0; j < rows; j++)
@@ -263,7 +278,7 @@ export async function createRunScene(root, signal, onFailure) {
         g,
         new THREE.MeshStandardMaterial({
           vertexColors: true,
-          roughness: 1,
+          roughness: 0.96,
           side: THREE.DoubleSide,
         }),
       )
@@ -275,7 +290,7 @@ export async function createRunScene(root, signal, onFailure) {
     const distant = [{ o: farRidge, x: 0 }],
       middle = [{ o: nearRidge, x: 0 }]
     // Additional silhouettes on the hillside (rendered solid geometry with atmospheric fog).
-    const hillFirMat = mat(0x3e6a36),
+    const hillFirMat = mat(0x3a7c3e),
       hillFirs = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 8), hillFirMat, 240),
       hillDummy = new THREE.Object3D()
     for (let i = 0; i < 80; i++) {
@@ -350,13 +365,18 @@ export async function createRunScene(root, signal, onFailure) {
       clouds.push({ s, x: s.position.x })
     }
     // Batch each repeating strip of vegetation for low draw-call cost.
-    const leafMats = [mat(0x375b26), mat(0x4d702d), mat(0x65843a), mat(0x7b9846)]
-    const barkM = mat(0x5a422b),
-      twigM = mat(0x765337),
-      stoneMats = [mat(0x6d746e), mat(0x8a8b7e), mat(0xaaa38b)],
-      grassMats = [mat(0x315719), mat(0x527827), mat(0x6d9331)],
-      petals = mat(0xf5d886),
-      whitePetal = mat(0xf4f1d3)
+    const leafMats = [
+      mat(0x3c7d32, 0.84),
+      mat(0x52963a, 0.84),
+      mat(0x70b246, 0.82),
+      mat(0x8cc654, 0.82),
+    ]
+    const barkM = mat(0x6e4f34, 0.92),
+      twigM = mat(0x896141, 0.9),
+      stoneMats = [mat(0x7b837e, 0.88), mat(0x9b9e93, 0.88), mat(0xbcb5a2, 0.86)],
+      grassMats = [mat(0x3a7c2c, 0.86), mat(0x589d38, 0.86), mat(0x7cbe46, 0.84)],
+      petals = mat(0xffdf6b, 0.72),
+      whitePetal = mat(0xfffdf2, 0.72)
     function mottled(m, scale, strength, anis = [1, 1, 1]) {
       m.onBeforeCompile = (s) => {
         s.vertexShader =
@@ -560,7 +580,7 @@ export async function createRunScene(root, signal, onFailure) {
       scene.add(strips[i])
     }
     // Short split rail fence, repeated far side of field.
-    const fenceM = mat(0x977a54)
+    const fenceM = mat(0xb58d5e, 0.86)
     mottled(fenceM, 7.5, 0.52, [0.25, 2.3, 2.2])
     const fenceG = new THREE.Group()
     for (let i = 0; i < 6; i++) {
@@ -603,15 +623,17 @@ export async function createRunScene(root, signal, onFailure) {
       model.scale.setScalar(s)
       model.position.set(-center.x * s, -box.min.y * s, -center.z * s)
       group.add(model)
+      normalizePokemonModelMaterials(model, {
+        bodyRoughness: 0.68,
+        eyeRoughness: 0.14,
+        envMapIntensity: 0.82,
+        castShadow: true,
+        receiveShadow: true,
+      })
       const bones = {}
       model.traverse((o) => {
         if (o.isMesh) {
-          o.castShadow = true
-          o.receiveShadow = true
           o.frustumCulled = false
-          if (o.material) {
-            o.material.roughness = 0.84
-          }
         }
         if (o.isBone)
           bones[o.name.replace(/^\d+\s*/, '').replace(/^_+/, '')] = { o, q: o.quaternion.clone() }
@@ -709,17 +731,17 @@ export async function createRunScene(root, signal, onFailure) {
     })
     const texLoader = new THREE.TextureLoader()
     const placeholderCanvas = document.createElement('canvas')
-    placeholderCanvas.width = placeholderCanvas.height = 64
+    placeholderCanvas.width = placeholderCanvas.height = 128
     const placeholderCtx = placeholderCanvas.getContext('2d')
     if (placeholderCtx) {
       placeholderCtx.fillStyle = '#e8f6f2'
       placeholderCtx.beginPath()
-      placeholderCtx.arc(32, 32, 26, 0, Math.PI * 2)
+      placeholderCtx.arc(64, 64, 52, 0, Math.PI * 2)
       placeholderCtx.fill()
       placeholderCtx.fillStyle = '#287f7a'
-      placeholderCtx.font = 'bold 30px sans-serif'
+      placeholderCtx.font = 'bold 58px sans-serif'
       placeholderCtx.textAlign = 'center'
-      placeholderCtx.fillText('?', 32, 43)
+      placeholderCtx.fillText('?', 64, 84)
     }
     const placeholder = new THREE.CanvasTexture(placeholderCanvas)
     placeholder.colorSpace = THREE.SRGBColorSpace
@@ -731,29 +753,19 @@ export async function createRunScene(root, signal, onFailure) {
       const key = `${sprite}|${filter || ''}`
       if (textureCache.has(key)) return textureCache.get(key)
       const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 64
+      canvas.width = canvas.height = 128
       const ctx = canvas.getContext('2d')
       ctx?.drawImage(placeholderCanvas, 0, 0)
       const texture = new THREE.CanvasTexture(canvas)
       texture.colorSpace = THREE.SRGBColorSpace
+      texture.anisotropy = 4
       owned.add(texture)
       textureCache.set(key, texture)
       texLoader.load(
         sprite,
         (loaded) => {
           if (!disposed && ctx) {
-            const image = loaded.image
-            const f = Math.min(64 / image.width, 64 / image.height)
-            ctx.clearRect(0, 0, 64, 64)
-            ctx.filter = filter || 'none'
-            ctx.drawImage(
-              image,
-              (64 - image.width * f) / 2,
-              (64 - image.height * f) / 2,
-              image.width * f,
-              image.height * f,
-            )
-            ctx.filter = 'none'
+            drawCrispRewardSprite(ctx, loaded.image, 128, filter)
             texture.needsUpdate = true
             dirty = true
           }
@@ -764,8 +776,12 @@ export async function createRunScene(root, signal, onFailure) {
       )
       return texture
     }
-    const itemGeo = new THREE.PlaneGeometry(0.61, 0.61)
+    const itemGeo = new THREE.PlaneGeometry(0.64, 0.64)
+    const popRingGeo = new THREE.RingGeometry(0.4, 0.48, 28)
+    const softParticleTex = createSoftParticleTexture(64)
+    if (softParticleTex) owned.add(softParticleTex)
     owned.add(itemGeo)
+    owned.add(popRingGeo)
     owned.add(bubbleGeo)
     owned.add(bubbleMat)
     function bubble(reward) {
@@ -775,7 +791,9 @@ export async function createRunScene(root, signal, onFailure) {
         new THREE.MeshBasicMaterial({
           map: textureFor(reward),
           transparent: true,
+          alphaTest: 0.03,
           depthWrite: false,
+          toneMapped: false,
           side: THREE.DoubleSide,
         }),
         0,
@@ -792,19 +810,93 @@ export async function createRunScene(root, signal, onFailure) {
     const dynamic = new Map()
     const rockTemplates = Array.from({ length: 3 }, () => createRock())
     for (const template of rockTemplates) detached.add(template)
-    const dustMat = new THREE.MeshBasicMaterial({
-      color: 0xd5b88e,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
+
+    // Soft feathered dust puffs behind Rattata's paws instead of hard spheres
+    const dustSprites = Array.from({ length: 14 }, () => {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: softParticleTex || undefined,
+          color: 0xe8d0a4,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      )
+      sp.visible = false
+      scene.add(sp)
+      return sp
     })
-    const dust = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), dustMat, 18)
-    scene.add(dust)
-    const dummy = new THREE.Object3D()
+    // Burst particles for landings, jumps, and reward pops
+    const bursts = []
+    const pops = []
+    function emitDustBurst(x, y, count, color, speedScale = 1) {
+      if (!softParticleTex) return
+      for (let i = 0; i < count; i++) {
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: softParticleTex,
+            color,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        )
+        const angle = (i / count) * Math.PI + (random() - 0.5) * 0.4
+        sp.position.set(x + (random() - 0.5) * 0.35, y + 0.08, (random() - 0.5) * 0.3)
+        const size = 0.24 + random() * 0.2
+        sp.scale.setScalar(size)
+        scene.add(sp)
+        bursts.push({
+          sp,
+          vx: (Math.cos(angle) * 1.4 - 1.5) * speedScale,
+          vy: (0.65 + Math.sin(angle) * 1.15) * speedScale,
+          born: lastTime,
+          life: 0.32 + random() * 0.14,
+          size,
+        })
+      }
+    }
+    function emitBubblePop(position, time) {
+      const ring = new THREE.Mesh(
+        popRingGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xfffdf0,
+          transparent: true,
+          opacity: 0.9,
+          depthWrite: false,
+          toneMapped: false,
+          side: THREE.DoubleSide,
+        }),
+      )
+      ring.position.copy(position)
+      ring.quaternion.copy(camera.quaternion)
+      scene.add(ring)
+      const sparks = []
+      if (softParticleTex) {
+        for (let i = 0; i < 8; i++) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: softParticleTex,
+              color: i % 2 === 0 ? 0xfff2b2 : 0xbcf7ff,
+              transparent: true,
+              opacity: 0.95,
+              depthWrite: false,
+              toneMapped: false,
+            }),
+          )
+          sp.position.copy(position)
+          scene.add(sp)
+          sparks.push(sp)
+        }
+      }
+      pops.push({ ring, sparks, at: time })
+    }
     const tmpV = new THREE.Vector3(),
       tmpB = new THREE.Box3()
-    // For conservative collision fidelity, fit every rendered silhouette inside the exact padded boxes.
-    // Skinned mesh world geometry is measured after each pose. Projected AABB corners conservatively bound every vertex.
+    // Measure each object's projected reference bounds once per viewport size
+    // so skinned characters hold a steady scale instead of pulsing each stride.
     function projectBounds(o) {
       o.updateMatrixWorld(true)
       tmpB.setFromObject(o, true)
@@ -825,19 +917,43 @@ export async function createRunScene(root, signal, onFailure) {
           }
       return v
     }
-    function fit(o, box, scale = 0.99) {
-      box = { ...box, y: box.y - (groundPixel - visualGround) }
-      o.scale.setScalar(1)
+    function getReferenceBounds(o) {
+      const cached = o.userData.__refBounds
+      if (cached && cached.gen === boundsGeneration) return cached
+      const prevPos = o.position.clone()
+      const prevScale = o.scale.clone()
+      const prevRot = o.rotation.clone()
       o.position.set(0, 0, 0)
-      let b = projectBounds(o)
-      const f = Math.min(box.width / (b.maxX - b.minX), box.height / (b.maxY - b.minY)) * scale
-      o.scale.setScalar(f)
-      b = projectBounds(o)
-      const cx = box.x + box.width / 2,
-        cy = box.y + box.height / 2
+      o.scale.setScalar(1)
+      o.rotation.set(0, 0, 0)
+      const b = projectBounds(o)
+      const originX = 300
+      const originY = 0.5 * LOGICAL_H
+      const ref = {
+        gen: boundsGeneration,
+        width: Math.max(1, b.maxX - b.minX),
+        height: Math.max(1, b.maxY - b.minY),
+        offsetX: (b.minX + b.maxX) / 2 - originX,
+        offsetY: (b.minY + b.maxY) / 2 - originY,
+      }
+      o.userData.__refBounds = ref
+      o.position.copy(prevPos)
+      o.scale.copy(prevScale)
+      o.rotation.copy(prevRot)
+      return ref
+    }
+    function fit(o, box, scale = 0.99, squashX = 1, squashY = 1) {
+      const shiftedY = box.y - (groundPixel - visualGround)
+      const ref = getReferenceBounds(o)
+      const f = Math.min(box.width / ref.width, box.height / ref.height) * scale
+      o.scale.set(f * squashX, f * squashY, f)
+      const cx = box.x + box.width / 2
+      const cy = shiftedY + box.height / 2
+      const originX = 300
+      const originY = 0.5 * LOGICAL_H
       o.position.set(
-        (cx - (b.minX + b.maxX) / 2) / UNIT / right.x,
-        -(cy - (b.minY + b.maxY) / 2) / UNIT / up.y,
+        (cx - (originX + ref.offsetX * f)) / UNIT / right.x,
+        -(cy - (originY + ref.offsetY * f)) / UNIT / up.y,
         0,
       )
     }
@@ -865,9 +981,13 @@ export async function createRunScene(root, signal, onFailure) {
       }
     }
     const wrap = (x, min, period) => ((((x - min) % period) + period) % period) + min
+    let wasAirborne = false
+    let landSquashTime = -10
+    let jumpStretchTime = -10
     function render(frame) {
       if (disposed || (!dirty && frame.time === lastTime && frame.distance === lastDistance)) return
       dirty = false
+      const dt = lastTime >= 0 ? Math.min(0.05, Math.max(0, frame.time - lastTime)) : 1 / 60
       lastTime = frame.time
       lastDistance = frame.distance
       const t = frame.time,
@@ -881,12 +1001,34 @@ export async function createRunScene(root, signal, onFailure) {
       for (const h of distant) h.o.position.x = h.x - wrap(dist * 0.08, -45, 90)
       for (const h of middle) h.o.position.x = h.x - wrap(dist * 0.2, -45, 90)
       for (const c of clouds) c.s.position.x = wrap(c.x - dist * 0.045, -70, 144)
+      const px = toWorldX(frame.player.x + frame.player.width / 2)
+      if (!wasAirborne && frame.airborne) {
+        jumpStretchTime = t
+        emitDustBurst(px, 0.04, 6, 0xead2a8, 0.9)
+      } else if (wasAirborne && !frame.airborne) {
+        landSquashTime = t
+        emitDustBurst(px, 0.04, 8, 0xe8cc9e, 1.15)
+      }
+      wasAirborne = frame.airborne
       const phase = frame.distance / 455 // stride phase is continuous through the authoritative boost
       animateRat(phase, frame.airborne, frame.velocity)
       ratPivot.rotation.z = frame.airborne
-        ? Math.max(-0.17, Math.min(0.17, frame.velocity * 0.014))
-        : Math.sin(phase * 34) * 0.06
-      fit(ratPivot, frame.player, 0.94)
+        ? Math.max(-0.22, Math.min(0.22, frame.velocity * 0.017))
+        : Math.sin(phase * 34) * 0.06 - (frame.boosted ? 0.08 : 0)
+      let squashX = 1
+      let squashY = 1
+      const landAge = t - landSquashTime
+      const jumpAge = t - jumpStretchTime
+      if (landAge >= 0 && landAge < 0.16) {
+        const s = Math.sin((landAge / 0.16) * Math.PI)
+        squashX = 1 + s * 0.12
+        squashY = 1 - s * 0.14
+      } else if (jumpAge >= 0 && jumpAge < 0.14) {
+        const s = Math.sin((jumpAge / 0.14) * Math.PI)
+        squashX = 1 - s * 0.08
+        squashY = 1 + s * 0.12
+      }
+      fit(ratPivot, frame.player, 0.95, squashX, squashY)
       const live = new Set()
       for (const a of frame.objects) {
         const key = `${a.kind}:${a.id}`
@@ -899,35 +1041,97 @@ export async function createRunScene(root, signal, onFailure) {
             (a.kind === 'bubble'
               ? bubble(a.reward)
               : rockTemplates[a.id % rockTemplates.length].clone())
-          entry = { root, kind: a.kind, actor }
+          entry = { root, kind: a.kind, actor, lastBoxX: a.box.x }
           dynamic.set(key, entry)
           scene.add(root)
         }
+        entry.lastBoxX = a.box.x
         if (entry.actor) {
           animateBird(entry.actor, t)
           entry.root.rotation.z = 0.055 * Math.cos(t * 19)
         }
         if (entry.kind === 'bubble') {
           const item = entry.root.userData.item
-          item.rotation.y = 0.7 * Math.sin(t * 1.8 + a.id)
+          item.rotation.y = 0.68 * Math.sin(t * 1.9 + a.id)
           item.rotation.z = 0.07 * Math.sin(t * 2 + a.id)
         }
         fit(entry.root, a.box, 0.96)
       }
       for (const [key, entry] of dynamic)
         if (!live.has(key)) {
+          if (entry.kind === 'bubble' && entry.lastBoxX > 30) {
+            emitBubblePop(entry.root.position, t)
+          }
           removeObject(entry)
           dynamic.delete(key)
         }
-      const px = toWorldX(frame.player.x + frame.player.width / 2)
-      for (let i = 0; i < 18; i++) {
-        const age = (t * (frame.boosted ? 4 : 2.7) + i * 0.121) % 1
-        dummy.position.set(px - 0.25 - age * 1.1, 0.025 + age * 0.16, Math.sin(i * 9) * 0.2)
-        dummy.scale.setScalar(!frame.airborne ? Math.max(0, (1 - age) * 0.74) : 0)
-        dummy.updateMatrix()
-        dust.setMatrixAt(i, dummy.matrix)
+      for (let i = 0; i < dustSprites.length; i++) {
+        const sp = dustSprites[i]
+        const age = (t * (frame.boosted ? 4.4 : 2.8) + i * 0.137) % 1
+        if (frame.airborne && !frame.boosted) {
+          sp.visible = false
+          continue
+        }
+        sp.visible = true
+        sp.position.set(
+          px - 0.35 - age * (frame.boosted ? 2.1 : 1.35),
+          (frame.boosted ? ratPivot.position.y + 0.35 : 0.09) + age * 0.28 + Math.sin(i * 7) * 0.06,
+          Math.sin(i * 9) * 0.22,
+        )
+        const baseScale = frame.boosted ? 0.34 : 0.26
+        sp.scale.set(
+          baseScale * (frame.boosted ? 2.1 : 1) * (0.65 + age * 0.7),
+          baseScale * (frame.boosted ? 0.55 : 0.9) * (0.65 + age * 0.7),
+          1,
+        )
+        sp.material.color.setHex(frame.boosted ? (i % 2 === 0 ? 0xffe482 : 0xfff8d6) : 0xead4aa)
+        sp.material.opacity = (frame.boosted ? 0.58 : 0.42) * (1 - age) * (1 - age)
       }
-      dust.instanceMatrix.needsUpdate = true
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i]
+        const age = t - b.born
+        if (age < 0 || age >= b.life) {
+          scene.remove(b.sp)
+          b.sp.material.dispose()
+          bursts.splice(i, 1)
+        } else {
+          const tn = age / b.life
+          b.sp.position.x += b.vx * dt
+          b.sp.position.y += b.vy * dt
+          b.vy -= 2.4 * dt
+          b.sp.scale.setScalar(b.size * (1 + tn * 1.1))
+          b.sp.material.opacity = 0.72 * (1 - tn) * (1 - tn)
+        }
+      }
+      for (let i = pops.length - 1; i >= 0; i--) {
+        const p = pops[i]
+        const age = t - p.at
+        if (age < 0 || age >= 0.4) {
+          scene.remove(p.ring)
+          p.ring.material.dispose()
+          for (const sp of p.sparks) {
+            scene.remove(sp)
+            sp.material.dispose()
+          }
+          pops.splice(i, 1)
+        } else {
+          const tn = age / 0.4
+          p.ring.scale.setScalar(1 + tn * 2.2)
+          p.ring.material.opacity = 0.9 * (1 - tn)
+          const rad = 0.35 + tn * 1.25
+          for (let s = 0; s < p.sparks.length; s++) {
+            const ang = (s / p.sparks.length) * Math.PI * 2 + tn * 0.4
+            const sp = p.sparks[s]
+            sp.position.set(
+              p.ring.position.x + Math.cos(ang) * rad,
+              p.ring.position.y + Math.sin(ang) * rad,
+              p.ring.position.z + 0.1,
+            )
+            sp.scale.setScalar(0.32 * (1 - tn * 0.65))
+            sp.material.opacity = 0.95 * (1 - tn)
+          }
+        }
+      }
       renderer.render(scene, camera)
     }
     return { render, resize, dispose }
