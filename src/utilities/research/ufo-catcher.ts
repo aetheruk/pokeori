@@ -4,6 +4,19 @@ import type {
   UfoCatcherSettings,
 } from '@/data/games/ufo-catcher'
 
+export const UFO_CATCHER_CABINET_TTL_SECONDS = 60 * 60
+const LEGACY_CABINET_TTL_SECONDS = 60 * 60 * 24
+
+/** Preserve only the time left within the new window on legacy 24-hour cabinets. */
+export function getLegacyUfoCabinetRemainingSeconds(legacyTtl: number): number {
+  if (!Number.isFinite(legacyTtl) || legacyTtl <= 0) return 0
+  return Math.max(
+    0,
+    Math.min(UFO_CATCHER_CABINET_TTL_SECONDS,
+      legacyTtl - (LEGACY_CABINET_TTL_SECONDS - UFO_CATCHER_CABINET_TTL_SECONDS)),
+  )
+}
+
 export interface UfoCatcherControlInput {
   xHoldMs: number
   yHoldMs: number
