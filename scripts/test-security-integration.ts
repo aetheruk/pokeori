@@ -409,28 +409,32 @@ try {
     assertions += 9
 
     await fetch(`${origin}/game/games/ufo-catcher`, {headers: {authorization: `JWT ${ownerToken}`}})
-    const ufoStartId = await actionId('src/app/(frontend)/game/research/games/ufo-catcher.ts', 'startUfoCatcherAttempt')
-    const ufoSettleId = await actionId('src/app/(frontend)/game/research/games/ufo-catcher.ts', 'settleUfoCatcherAttempt')
+    const ufoCabinetId = await actionId('src/app/(frontend)/game/research/games/ufo-catcher.ts', 'getUfoCatcherCabinet')
+    const ufoDropId = await actionId('src/app/(frontend)/game/research/games/ufo-catcher.ts', 'playUfoCatcherDrop')
     const ufoRequest = randomUUID()
-    const ufoKey = `ufo-catcher:${owner.id}`
-    const ufoResultKey = `ufo-catcher:result:${owner.id}:${ufoRequest}`
-    redisFixtures.push(ufoKey, ufoResultKey)
+    const ufoCabinetKey = `ufo-catcher:cabinet:${owner.id}:${ufoGame.id}`
+    const ufoDropResultKey = `ufo-catcher:drop:${owner.id}:${ufoRequest}`
+    redisFixtures.push(ufoCabinetKey, ufoDropResultKey)
     await redis.set(stateKey, {...state, encounterId: ufoGame.id, roundData: {}}, 120)
-    assert.ok((await invoke('/game/games/ufo-catcher', ufoStartId, [ufoGame.id, ufoRequest], ownerToken)).body.includes('"success":true'))
-    const paidClaw = await redis.get<any>(ufoKey)
-    await redis.del(ufoKey)
-    assert.ok((await invoke('/game/games/ufo-catcher', ufoStartId, [ufoGame.id, ufoRequest], ownerToken)).body.includes('"success":true'))
-    assert.deepEqual(await redis.get(ufoKey), paidClaw)
+    const loadedCabinet = await invoke('/game/games/ufo-catcher', ufoCabinetId, [ufoGame.id], ownerToken)
+    assert.ok(loadedCabinet.body.includes('"success":true'), loadedCabinet.body)
+    assert.ok(await redis.get(ufoCabinetKey), 'UFO cabinet must persist in Redis')
+    const forgedDrop = await invoke('/game/games/ufo-catcher', ufoDropId, [{encounterId: ufoGame.id, clientActionId: randomUUID(), target: {x: 99, z: 99}}], ownerToken)
+    assert.ok(forgedDrop.body.includes('Invalid claw drop coordinates'), forgedDrop.body)
+    const dropPayload = {encounterId: ufoGame.id, clientActionId: ufoRequest, target: {x: 3.09, z: 1.61}}
+    const firstDrop = await invoke('/game/games/ufo-catcher', ufoDropId, [dropPayload], ownerToken)
+    assert.ok(firstDrop.body.includes('"success":true'), firstDrop.body)
+    const savedCabinet = await redis.get<any>(ufoCabinetKey)
     assert.equal((await payload.findByID({collection: 'users', id: owner.id})).currency?.['fun-tokens'], 970)
-    const ufoInput = {encounterId: ufoGame.id, attemptId: ufoRequest, input: {xHoldMs: 0, yHoldMs: 0}}
-    const clawResult = await invoke('/game/games/ufo-catcher', ufoSettleId, [ufoInput], ownerToken)
-    assert.ok(clawResult.body.includes('"success":true'), clawResult.body)
-    await redis.del(ufoResultKey)
-    await redis.set(ufoKey, paidClaw, 120)
-    assert.ok((await invoke('/game/games/ufo-catcher', ufoSettleId, [ufoInput], ownerToken)).body.includes('"success":true'))
+    await redis.del(ufoDropResultKey)
+    await redis.del(ufoCabinetKey)
+    const replayedDrop = await invoke('/game/games/ufo-catcher', ufoDropId, [dropPayload], ownerToken)
+    assert.ok(replayedDrop.body.includes('"success":true'), replayedDrop.body)
+    assert.deepEqual(await redis.get(ufoCabinetKey), savedCabinet)
+    assert.equal((await payload.findByID({collection: 'users', id: owner.id})).currency?.['fun-tokens'], 970)
     const clawStats = (await getUserActivityStatsMap(payload, owner.id, ['gameResults'])).games?.[ufoGame.id]
     assert.equal((clawStats?.wins || 0) + (clawStats?.losses || 0), 1)
-    assertions += 7
+    assertions += 9
 
     await fetch(`${origin}/game/locations/encounter`, { headers: { authorization: `JWT ${ownerToken}` } })
     const captureId = await actionId('src/app/(frontend)/game/locations/encounter/actions/capture.ts', 'attemptCapture')
