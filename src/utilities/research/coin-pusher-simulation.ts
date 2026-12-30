@@ -1,50 +1,134 @@
-import Matter from 'matter-js'
+import * as C from 'cannon-es'
 import type { CoinPusherSettings } from '@/data/games/coin-pusher/types'
+
+export type CoinDenomination = 'bronze' | 'silver' | 'gold'
+
+/**
+ * Shared 3D cabinet geometry for the server-authoritative cannon-es Coin Pusher.
+ * Mirrored in src/app/(frontend)/game/research/encounter/coin-pusher-scene-model.ts
+ * so client bundles never import cannon-es.
+ */
+export const COIN_PUSHER_WORLD = {
+  deckWidth: 6.4,
+  deckTopY: 0.9,
+  deckBackZ: -1.8,
+  deckFrontZ: 2.2,
+  backWallFrontZ: -1.55,
+  deflectorGlassZ: -0.9,
+  sideWallEndZ: 0.45,
+  pusherTopY: 1.66,
+  pusherThickness: 0.76,
+  pusherDepth: 3.2,
+  pusherRetractedZ: -1.15,
+  pusherExtendedZ: 0.35,
+  pusherPeriodTicks: 72,
+  dt: 1 / 36,
+  stepsPerSegment: 54,
+  frameStride: 3,
+  dropY: 5.05,
+  dropZ: -1.24,
+  dropMinX: -2.42,
+  dropMaxX: 2.42,
+  winYThreshold: 0.45,
+  winZThreshold: 2.12,
+  winMaxAbsX: 3.16,
+  pins: [
+    { y: 4.25, xs: [-2.0, -1.0, 0, 1.0, 2.0] },
+    { y: 3.3, xs: [-1.5, -0.5, 0.5, 1.5] },
+  ],
+  coinDims: {
+    bronze: { radius: 0.44, halfExtent: 0.39, height: 0.124, mass: 1.0 },
+    silver: { radius: 0.495, halfExtent: 0.44, height: 0.14, mass: 1.2 },
+    gold: { radius: 0.54, halfExtent: 0.48, height: 0.156, mass: 1.42 },
+  },
+  bubbleRadius: 0.46,
+  bubbleMass: 0.9,
+} as const
 
 /** The board is always produced by the server; clients never submit bodies. */
 export interface CoinPusherBody {
   id: number
-  shelf: 0 | 1
   kind: 'coin' | 'bubble'
-  denomination?: 'bronze' | 'silver' | 'gold'
+  denomination?: CoinDenomination
   prizeId?: string
   x: number
   y: number
+  z: number
+  qx: number
+  qy: number
+  qz: number
+  qw: number
   vx: number
   vy: number
+  vz: number
+  ax: number
+  ay: number
+  az: number
 }
 
 export interface CoinPusherBoard {
+  version: 2
   revision: number
   nextId: number
   tick: number
   bodies: CoinPusherBody[]
 }
 
-export type CoinPusherFrameBody = Pick<CoinPusherBody, 'id' | 'shelf' | 'kind' | 'denomination' | 'prizeId' | 'x' | 'y'>
-export interface CoinPusherFrame {
-  tick: number
-  bodies: CoinPusherFrameBody[]
+export interface CoinPusherFrameMeta {
+  id: number
+  kind: 'coin' | 'bubble'
+  denomination?: CoinDenomination
+  prizeId?: string
 }
 
-export const COIN_PUSHER_WIDTH = 320
-export const COIN_PUSHER_DEPTH = 170
-const RADIUS = 12
-const STEP_MS = 1000 / 60
-const MAX_BODIES = 120
+/**
+ * Compact 12Hz delta-compressed keyframe streamed from the server and
+ * interpolated at 60fps on the client via position lerp + quaternion slerp.
+ */
+export interface CoinPusherFrame {
+  tick: number
+  /** Moved/active bodies: [id, x, y, z, qx, qy, qz, qw] */
+  b: Array<[number, number, number, number, number, number, number, number]>
+  /** Newly spawned bodies on this frame (dropped coins or prize capsules) */
+  added?: CoinPusherFrameMeta[]
+  /** Bodies that left the playfield on this frame */
+  removed?: Array<{ id: number; outcome: 'win' | 'side' }>
+}
+
+const MAX_BODIES = 76
 const DEFAULT_DENOMINATIONS: CoinPusherSettings['coinDenominations'] = {
   bronze: { value: 1, weight: 76 },
   silver: { value: 10, weight: 20 },
   gold: { value: 25, weight: 4 },
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100
+const round3 = (n: number) => Math.round(n * 1000) / 1000
+
 function getCoinDenominations(settings: CoinPusherSettings) {
   return settings.coinDenominations || DEFAULT_DENOMINATIONS
 }
 
-/** The rendered plate and collision body must use the same simulation phase. */
-export function getCoinPusherPusherY(tick: number, shelf: 0 | 1) {
-  return 20 + (1 - Math.cos(tick / 90 * Math.PI * 2 + shelf * Math.PI / 2)) * 15
+/**
+ * Returns the Z coordinate of the upper pusher shelf's front face at a given
+ * simulation tick. Shared identically between server physics and client scene.
+ */
+export function getCoinPusherPusherZ(tick: number): number {
+  const halfStroke =
+    (COIN_PUSHER_WORLD.pusherExtendedZ - COIN_PUSHER_WORLD.pusherRetractedZ) / 2
+  return (
+    COIN_PUSHER_WORLD.pusherRetractedZ +
+    (1 - Math.cos((tick / COIN_PUSHER_WORLD.pusherPeriodTicks) * Math.PI * 2)) *
+      halfStroke
+  )
+}
+
+/** Detects pre-3D boards persisted in Redis so live sessions migrate cleanly. */
+export function isLegacy2DCoinPusherBoard(board: unknown): boolean {
+  if (!board || typeof board !== 'object') return true
+  const candidate = board as Partial<CoinPusherBoard>
+  if (candidate.version === 2 && Array.isArray(candidate.bodies)) return false
+  return true
 }
 
 function choosePrize(settings: CoinPusherSettings, random: () => number) {
@@ -58,156 +142,677 @@ function choosePrize(settings: CoinPusherSettings, random: () => number) {
   return settings.prizePool.at(-1)?.id
 }
 
-function chooseDenomination(settings: CoinPusherSettings, random: () => number) {
-  const denominations = [
-    ['bronze', getCoinDenominations(settings).bronze],
-    ['silver', getCoinDenominations(settings).silver],
-    ['gold', getCoinDenominations(settings).gold],
+function chooseDenomination(
+  settings: CoinPusherSettings,
+  random: () => number,
+): CoinDenomination {
+  const denoms = getCoinDenominations(settings)
+  const list = [
+    ['bronze', denoms.bronze],
+    ['silver', denoms.silver],
+    ['gold', denoms.gold],
   ] as const
-  const total = denominations.reduce((sum, [, denomination]) => sum + denomination.weight, 0)
+  const total = list.reduce((sum, [, d]) => sum + d.weight, 0)
   let roll = random() * total
-  for (const [id, denomination] of denominations) {
-    roll -= denomination.weight
+  for (const [id, d] of list) {
+    roll -= d.weight
     if (roll < 0) return id
   }
   return 'bronze'
 }
 
-export function createCoinPusherBoard(settings: CoinPusherSettings, random: () => number = Math.random): CoinPusherBoard {
-  const board: CoinPusherBoard = { revision: 0, nextId: 1, tick: 0, bodies: [] }
-  for (const shelf of [0, 1] as const) {
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 10; col++) {
-        const xOffset = (row % 2 ? 9 : -3) + (row * 13 + col * 7 + shelf * 3) % 7 - 3
-        const yOffset = (row * 7 + col * 3 + shelf) % 7 - 3
-        board.bodies.push({ id: board.nextId++, shelf, kind: 'coin', denomination: chooseDenomination(settings, random), x: 42 + col * 26 + xOffset, y: 90 + row * 25 + yOffset, vx: 0, vy: 0 })
+interface InternalBody {
+  id: number
+  kind: 'coin' | 'bubble'
+  denomination?: CoinDenomination
+  prizeId?: string
+  body: C.Body
+}
+
+function createPhysicsWorld(initialTick: number) {
+  const world = new C.World({
+    gravity: new C.Vec3(0, -18, 0),
+    allowSleep: true,
+  })
+  world.broadphase = new C.SAPBroadphase(world)
+  ;(world.solver as C.GSSolver).iterations = 4
+
+  const deckMat = new C.Material('deck')
+  const coinMat = new C.Material('coin')
+  const pusherMat = new C.Material('pusher')
+  world.addContactMaterial(
+    new C.ContactMaterial(deckMat, coinMat, {
+      friction: 0.14,
+      restitution: 0.04,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(coinMat, coinMat, {
+      friction: 0.12,
+      restitution: 0.03,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(pusherMat, coinMat, {
+      friction: 0.24,
+      restitution: 0.04,
+    }),
+  )
+
+  const addStaticBox = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    mat = deckMat,
+  ) => {
+    const b = new C.Body({
+      mass: 0,
+      material: mat,
+      position: new C.Vec3(x, y, z),
+    })
+    b.addShape(new C.Box(new C.Vec3(w / 2, h / 2, d / 2)))
+    world.addBody(b)
+    return b
+  }
+
+  // Lower main playfield deck: y_top = 0.90, width = 6.4, z in [-1.8, 2.2]
+  const deckDepth = COIN_PUSHER_WORLD.deckFrontZ - COIN_PUSHER_WORLD.deckBackZ
+  addStaticBox(
+    0,
+    COIN_PUSHER_WORLD.deckTopY / 2,
+    (COIN_PUSHER_WORLD.deckBackZ + COIN_PUSHER_WORLD.deckFrontZ) / 2,
+    COIN_PUSHER_WORLD.deckWidth,
+    COIN_PUSHER_WORLD.deckTopY,
+    deckDepth,
+  )
+
+  // Upper back scraper wall sits directly above the moving pusher shelf
+  // so retracting scrapes dropped coins cleanly onto the lower playfield.
+  addStaticBox(0, 3.9, COIN_PUSHER_WORLD.backWallFrontZ - 0.3, 7.0, 4.46, 0.6)
+
+  // Upper front deflector glass keeps dropped coins inside the pegboard chute
+  addStaticBox(0, 4.15, COIN_PUSHER_WORLD.deflectorGlassZ, 6.6, 3.2, 0.12)
+
+  // Left & right upper side walls stop at sideWallEndZ = 0.45, leaving real
+  // recessed front side loss gutters along z in [0.45, 2.20].
+  addStaticBox(-3.35, 2.8, -0.85, 0.3, 5.2, 2.6)
+  addStaticBox(3.35, 2.8, -0.85, 0.3, 5.2, 2.6)
+
+  // Moving upper pusher shelf (kinematic)
+  const pusherCenterY =
+    COIN_PUSHER_WORLD.deckTopY + COIN_PUSHER_WORLD.pusherThickness / 2
+  const pusher = new C.Body({
+    mass: 0,
+    type: C.Body.KINEMATIC,
+    material: pusherMat,
+    position: new C.Vec3(
+      0,
+      pusherCenterY,
+      getCoinPusherPusherZ(initialTick) - COIN_PUSHER_WORLD.pusherDepth / 2,
+    ),
+  })
+  pusher.addShape(
+    new C.Box(
+      new C.Vec3(
+        (COIN_PUSHER_WORLD.deckWidth - 0.04) / 2,
+        COIN_PUSHER_WORLD.pusherThickness / 2,
+        COIN_PUSHER_WORLD.pusherDepth / 2,
+      ),
+    ),
+  )
+  world.addBody(pusher)
+
+  // Staggered brass deflector pins on the upper back pegboard
+  for (const row of COIN_PUSHER_WORLD.pins) {
+    for (const px of row.xs) {
+      const pin = new C.Body({
+        mass: 0,
+        material: pusherMat,
+        position: new C.Vec3(px, row.y, COIN_PUSHER_WORLD.dropZ),
+      })
+      pin.addShape(new C.Sphere(0.13))
+      world.addBody(pin)
+    }
+  }
+
+  const shapes = {
+    bronze: new C.Box(
+      new C.Vec3(
+        COIN_PUSHER_WORLD.coinDims.bronze.halfExtent,
+        COIN_PUSHER_WORLD.coinDims.bronze.height / 2,
+        COIN_PUSHER_WORLD.coinDims.bronze.halfExtent,
+      ),
+    ),
+    silver: new C.Box(
+      new C.Vec3(
+        COIN_PUSHER_WORLD.coinDims.silver.halfExtent,
+        COIN_PUSHER_WORLD.coinDims.silver.height / 2,
+        COIN_PUSHER_WORLD.coinDims.silver.halfExtent,
+      ),
+    ),
+    gold: new C.Box(
+      new C.Vec3(
+        COIN_PUSHER_WORLD.coinDims.gold.halfExtent,
+        COIN_PUSHER_WORLD.coinDims.gold.height / 2,
+        COIN_PUSHER_WORLD.coinDims.gold.halfExtent,
+      ),
+    ),
+    bubble: new C.Sphere(COIN_PUSHER_WORLD.bubbleRadius),
+  }
+
+  return { world, pusher, pusherCenterY, coinMat, shapes }
+}
+
+function makeBody(
+  ctx: ReturnType<typeof createPhysicsWorld>,
+  data: CoinPusherBody,
+): C.Body {
+  const denom = data.denomination || 'bronze'
+  const isBubble = data.kind === 'bubble'
+  const mass = isBubble
+    ? COIN_PUSHER_WORLD.bubbleMass
+    : COIN_PUSHER_WORLD.coinDims[denom].mass
+  const shape = isBubble ? ctx.shapes.bubble : ctx.shapes[denom]
+  const body = new C.Body({
+    mass,
+    material: ctx.coinMat,
+    shape,
+    position: new C.Vec3(data.x, data.y, data.z),
+    linearDamping: isBubble ? 0.16 : 0.1,
+    angularDamping: isBubble ? 0.44 : 0.35,
+    sleepSpeedLimit: 0.11,
+    sleepTimeLimit: 0.25,
+  })
+  body.quaternion.set(data.qx, data.qy, data.qz, data.qw)
+  body.quaternion.normalize()
+  body.velocity.set(data.vx, data.vy, data.vz)
+  body.angularVelocity.set(data.ax, data.ay, data.az)
+  ctx.world.addBody(body)
+  return body
+}
+
+function snapshotBody(entry: InternalBody): CoinPusherBody {
+  const { body } = entry
+  return {
+    id: entry.id,
+    kind: entry.kind,
+    denomination: entry.kind === 'coin' ? entry.denomination || 'bronze' : undefined,
+    prizeId: entry.prizeId,
+    x: round3(body.position.x),
+    y: round3(body.position.y),
+    z: round3(body.position.z),
+    qx: round3(body.quaternion.x),
+    qy: round3(body.quaternion.y),
+    qz: round3(body.quaternion.z),
+    qw: round3(body.quaternion.w),
+    vx: round3(body.velocity.x),
+    vy: round3(body.velocity.y),
+    vz: round3(body.velocity.z),
+    ax: round3(body.angularVelocity.x),
+    ay: round3(body.angularVelocity.y),
+    az: round3(body.angularVelocity.z),
+  }
+}
+
+function stepPusherWorld(
+  ctx: ReturnType<typeof createPhysicsWorld>,
+  entries: InternalBody[],
+  nextTick: number,
+) {
+  const prevFront = getCoinPusherPusherZ(nextTick - 1)
+  const nextFront = getCoinPusherPusherZ(nextTick)
+  const prevCenterZ = prevFront - COIN_PUSHER_WORLD.pusherDepth / 2
+  const nextCenterZ = nextFront - COIN_PUSHER_WORLD.pusherDepth / 2
+
+  ctx.pusher.position.set(0, ctx.pusherCenterY, nextCenterZ)
+  ctx.pusher.velocity.set(0, 0, (nextCenterZ - prevCenterZ) / COIN_PUSHER_WORLD.dt)
+
+  // Wake sleeping coins near the moving pusher shelf or riding on top of it
+  for (const entry of entries) {
+    if (entry.body.sleepState === C.Body.SLEEPING) {
+      const p = entry.body.position
+      if (p.y > 1.48 || Math.abs(p.z - nextFront) < 0.65) {
+        entry.body.wakeUp()
       }
     }
   }
-  // Starting prizes are deliberately behind the front edge to prevent a
-  // fresh visit from immediately producing a free payout.
-  for (const x of [112, 208].slice(0, settings.maxBubbles)) {
-    const prizeId = choosePrize(settings, random)
-    if (prizeId) board.bodies.push({ id: board.nextId++, shelf: 0, kind: 'bubble', prizeId, x, y: 54, vx: 0, vy: 0 })
-  }
-  return board
+
+  ctx.world.step(COIN_PUSHER_WORLD.dt)
 }
 
-/** Advances a fixed amount of simulation time. Only paid positions are inputs. */
+/**
+ * Seeds a brimming, naturally stacked 3D Coin Pusher board and settles it over
+ * two full pusher cycles so a fresh visit looks rich and never awards free
+ * idle payouts before the player drops a coin.
+ */
+export function createCoinPusherBoard(
+  settings: CoinPusherSettings,
+  random: () => number = Math.random,
+): CoinPusherBoard {
+  const ctx = createPhysicsWorld(0)
+  const entries: InternalBody[] = []
+  let nextId = 1
+
+  const addFreshCoin = (
+    x: number,
+    y: number,
+    z: number,
+    denomination: CoinDenomination,
+  ) => {
+    const yaw = random() * Math.PI * 2
+    const q = new C.Quaternion()
+    q.setFromEuler(0, yaw, 0)
+    const data: CoinPusherBody = {
+      id: nextId++,
+      kind: 'coin',
+      denomination,
+      x,
+      y,
+      z,
+      qx: q.x,
+      qy: q.y,
+      qz: q.z,
+      qw: q.w,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      ax: 0,
+      ay: 0,
+      az: 0,
+    }
+    entries.push({
+      id: data.id,
+      kind: 'coin',
+      denomination,
+      body: makeBody(ctx, data),
+    })
+  }
+
+  const addFreshBubble = (x: number, y: number, z: number, prizeId: string) => {
+    const data: CoinPusherBody = {
+      id: nextId++,
+      kind: 'bubble',
+      prizeId,
+      x,
+      y,
+      z,
+      qx: 0,
+      qy: 0,
+      qz: 0,
+      qw: 1,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      ax: 0,
+      ay: 0,
+      az: 0,
+    }
+    entries.push({
+      id: data.id,
+      kind: 'bubble',
+      prizeId,
+      body: makeBody(ctx, data),
+    })
+  }
+
+  // Lower deck base carpet: 3 staggered rows x 6 cols = 18 coins.
+  // Keep the frontmost lip (row 2) bronze-focused so shiny silver/gold coins
+  // sit visibly mid-deck and must be pushed forward rather than farmed on entry.
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 6; col++) {
+      const denom: CoinDenomination =
+        row === 2
+          ? random() < 0.08
+            ? 'silver'
+            : 'bronze'
+          : chooseDenomination(settings, random)
+      const x =
+        -2.38 +
+        col * 0.95 +
+        (row % 2 ? 0.16 : -0.16) +
+        (random() - 0.5) * 0.08
+      const z = 0.52 + row * 0.64 + (random() - 0.5) * 0.07
+      addFreshCoin(x, 1.0, z, denom)
+    }
+  }
+
+  // Second overlapping lower carpet layer: 12 coins for authentic 3D depth/tilt
+  for (let i = 0; i < 12; i++) {
+    const denom = chooseDenomination(settings, random)
+    const col = i % 6
+    const row = Math.floor(i / 6)
+    const x = -2.2 + col * 0.88 + (random() - 0.5) * 0.14
+    const z = 0.68 + row * 0.7 + (random() - 0.5) * 0.1
+    addFreshCoin(x, 1.18, z, denom)
+  }
+
+  // Upper pusher shelf: 1 neat front row of 6 coins waiting to be scraped forward
+  for (let col = 0; col < 6; col++) {
+    const denom = random() < 0.2 ? 'silver' : 'bronze'
+    const x = -2.25 + col * 0.9 + (random() - 0.5) * 0.12
+    const z = -1.22 + (random() - 0.5) * 0.08
+    addFreshCoin(x, 1.76, z, denom)
+  }
+
+  // Starting prize capsules deliberately perched mid-deck behind the front cliff
+  const startingBubbleXs = [-1.05, 1.05].slice(0, settings.maxBubbles)
+  for (const bx of startingBubbleXs) {
+    const prizeId = choosePrize(settings, random)
+    if (prizeId) addFreshBubble(bx, 1.56, 0.74, prizeId)
+  }
+
+  // Settle over 2 full pusher cycles suppressing any initial settling spills
+  const settleTicks = COIN_PUSHER_WORLD.pusherPeriodTicks * 2
+  for (let t = 1; t <= settleTicks; t++) {
+    stepPusherWorld(ctx, entries, t)
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const p = entries[i].body.position
+      if (p.y < COIN_PUSHER_WORLD.winYThreshold) {
+        ctx.world.removeBody(entries[i].body)
+        entries.splice(i, 1)
+      }
+    }
+  }
+
+  // Ensure any coin poised precariously over the front cliff during settle is
+  // nudged 0.08 back so a fresh board stays calm on idle before the first drop.
+  for (const entry of entries) {
+    if (entry.body.position.z > COIN_PUSHER_WORLD.deckFrontZ - 0.28) {
+      entry.body.position.z = COIN_PUSHER_WORLD.deckFrontZ - 0.3
+    }
+    entry.body.velocity.setZero()
+    entry.body.angularVelocity.setZero()
+    entry.body.sleep()
+  }
+
+  return {
+    version: 2,
+    revision: 0,
+    nextId,
+    tick: 0,
+    bodies: entries.map(snapshotBody),
+  }
+}
+
+/**
+ * Advances a fixed simulation segment (default 54 ticks = 1.5s at 36Hz).
+ * Only server-validated normalized drop positions (`0..1`) are accepted.
+ */
 export function advanceCoinPusher(
   source: CoinPusherBoard,
   settings: CoinPusherSettings,
   drops: number[],
   random: () => number,
-  steps = 90,
+  steps: number = COIN_PUSHER_WORLD.stepsPerSegment,
 ) {
-  if (drops.length > 3 || drops.some((x) => !Number.isFinite(x) || x < 0 || x > 1) ||
-      !Number.isInteger(steps) || steps < 1 || steps > 180 || source.bodies.length > MAX_BODIES) {
+  const effectiveSource = isLegacy2DCoinPusherBoard(source)
+    ? createCoinPusherBoard(settings, random)
+    : source
+
+  if (
+    drops.length > 3 ||
+    drops.some((x) => !Number.isFinite(x) || x < 0 || x > 1) ||
+    !Number.isInteger(steps) ||
+    steps < 1 ||
+    steps > 144 ||
+    effectiveSource.bodies.length > MAX_BODIES + 6
+  ) {
     throw new Error('Invalid coin pusher action')
   }
-  const board = structuredClone(source)
-  // At capacity, the loose coins closest to a side spill out before a new
-  // drop. This keeps the machine playable without deleting prize bubbles.
+
+  const board: CoinPusherBoard = {
+    version: 2,
+    revision: effectiveSource.revision,
+    nextId: effectiveSource.nextId,
+    tick: effectiveSource.tick,
+    bodies: effectiveSource.bodies.map((b) => ({ ...b })),
+  }
+
+  // At capacity, loose coins closest to the side gutters spill out before new drops
+  // so the cabinet stays brisk without ever deleting prize capsules.
   let sideLosses = 0
+  const preRemoved: Array<{ id: number; outcome: 'win' | 'side' }> = []
   while (board.bodies.length + drops.length > MAX_BODIES) {
     const coins = board.bodies.filter((body) => body.kind === 'coin')
     if (!coins.length) throw new Error('Coin pusher is full')
-    coins.sort((a, b) => Math.min(a.x, COIN_PUSHER_WIDTH - a.x) - Math.min(b.x, COIN_PUSHER_WIDTH - b.x))
-    board.bodies = board.bodies.filter((body) => body.id !== coins[0].id)
+    coins.sort((a, b) => Math.abs(b.x) - Math.abs(a.x))
+    const victim = coins[0]
+    board.bodies = board.bodies.filter((body) => body.id !== victim.id)
+    preRemoved.push({ id: victim.id, outcome: 'side' })
     sideLosses++
   }
-  const engines = [Matter.Engine.create(), Matter.Engine.create()]
-  const mappings = new Map<number, { data: CoinPusherBody; body: Matter.Body }>()
-  for (const engine of engines) {
-    engine.gravity.y = 0
-    Matter.Composite.add(engine.world, [
-      Matter.Bodies.rectangle(-8, 110, 16, 240, { isStatic: true }),
-      Matter.Bodies.rectangle(328, 110, 16, 240, { isStatic: true }),
-      Matter.Bodies.rectangle(160, -8, 320, 16, { isStatic: true }),
-    ])
-  }
-  const pushers = engines.map((engine, shelf) => {
-    const body = Matter.Bodies.rectangle(160, getCoinPusherPusherY(board.tick, shelf as 0 | 1), 320, 20, { isStatic: true, friction: 0.1 })
-    Matter.Composite.add(engine.world, body)
-    return body
-  })
-  const add = (data: CoinPusherBody) => {
-    const denomination = data.denomination || 'bronze'
-    const radius = data.kind === 'bubble' ? 15 : RADIUS * ({ bronze: 1, silver: 1.12, gold: 1.24 }[denomination])
-    const body = Matter.Bodies.circle(data.x, data.y, radius, {
-      friction: 0.03, frictionAir: 0.08, restitution: 0.08,
-    })
-    Matter.Body.setVelocity(body, { x: data.vx, y: data.vy })
-    Matter.Composite.add(engines[data.shelf].world, body)
-    mappings.set(data.id, { data, body })
-  }
-  board.bodies.forEach(add)
+
+  const ctx = createPhysicsWorld(board.tick)
+  const entries: InternalBody[] = board.bodies.map((data) => ({
+    id: data.id,
+    kind: data.kind,
+    denomination: data.denomination,
+    prizeId: data.prizeId,
+    body: makeBody(ctx, data),
+  }))
+
+  // Stagger multi-coin drops (e.g. 2 or 3 rapid taps) by 8 ticks so coins
+  // cascade down the pegboard one after another instead of overlapping.
+  const scheduledDrops = drops.map((pos, idx) => ({
+    step: idx * 8,
+    pos,
+  }))
+
+  const lastEncoded = new Map<
+    number,
+    [number, number, number, number, number, number, number]
+  >()
   const frames: CoinPusherFrame[] = []
-  const captureFrame = () => {
-    frames.push({ tick: board.tick, bodies: Array.from(mappings.values(), ({ data, body }) => ({
-      id: data.id, shelf: data.shelf, kind: data.kind, denomination: data.denomination || 'bronze', prizeId: data.prizeId,
-      x: Math.round(body.position.x * 10) / 10, y: Math.round(body.position.y * 10) / 10,
-    })) })
+  let pendingAdded: CoinPusherFrameMeta[] = []
+  let pendingRemoved: Array<{ id: number; outcome: 'win' | 'side' }> = [
+    ...preRemoved,
+  ]
+
+  const captureFrame = (forceAll: boolean) => {
+    const moved: CoinPusherFrame['b'] = []
+    for (const entry of entries) {
+      const p = entry.body.position
+      const q = entry.body.quaternion
+      const x = round2(p.x)
+      const y = round2(p.y)
+      const z = round2(p.z)
+      const qx = round3(q.x)
+      const qy = round3(q.y)
+      const qz = round3(q.z)
+      const qw = round3(q.w)
+      const prev = lastEncoded.get(entry.id)
+      const changed =
+        forceAll ||
+        !prev ||
+        Math.abs(prev[0] - x) >= 0.015 ||
+        Math.abs(prev[1] - y) >= 0.015 ||
+        Math.abs(prev[2] - z) >= 0.015 ||
+        Math.abs(prev[3] - qx) >= 0.025 ||
+        Math.abs(prev[4] - qy) >= 0.025 ||
+        Math.abs(prev[5] - qz) >= 0.025 ||
+        Math.abs(prev[6] - qw) >= 0.025
+      if (changed) {
+        lastEncoded.set(entry.id, [x, y, z, qx, qy, qz, qw])
+        moved.push([entry.id, x, y, z, qx, qy, qz, qw])
+      }
+    }
+    const frame: CoinPusherFrame = { tick: board.tick, b: moved }
+    if (pendingAdded.length) {
+      frame.added = pendingAdded
+      pendingAdded = []
+    }
+    if (pendingRemoved.length) {
+      frame.removed = pendingRemoved
+      pendingRemoved = []
+    }
+    frames.push(frame)
   }
-  captureFrame()
-  for (const position of drops) {
-    const data: CoinPusherBody = { id: board.nextId++, shelf: 0, kind: 'coin', denomination: 'bronze', x: 20 + position * 280, y: getCoinPusherPusherY(board.tick, 0) + 25, vx: 0, vy: 3 }
-    board.bodies.push(data)
-    add(data)
-    const bubbles = board.bodies.filter((body) => body.kind === 'bubble').length
-    if (bubbles < settings.maxBubbles && board.bodies.length < MAX_BODIES && random() < settings.bubbleChance) {
+
+  captureFrame(true)
+
+  const spawnDropCoin = (normalizedX: number) => {
+    const dropX =
+      COIN_PUSHER_WORLD.dropMinX +
+      normalizedX * (COIN_PUSHER_WORLD.dropMaxX - COIN_PUSHER_WORLD.dropMinX)
+    const q = new C.Quaternion()
+    // Orient coin upright/slightly angled as it enters the vertical pegboard chute
+    q.setFromEuler(
+      Math.PI / 2 + (random() - 0.5) * 0.16,
+      (random() - 0.5) * 0.45,
+      (random() - 0.5) * 0.16,
+    )
+    const data: CoinPusherBody = {
+      id: board.nextId++,
+      kind: 'coin',
+      denomination: 'bronze',
+      x: dropX,
+      y: COIN_PUSHER_WORLD.dropY,
+      z: COIN_PUSHER_WORLD.dropZ,
+      qx: q.x,
+      qy: q.y,
+      qz: q.z,
+      qw: q.w,
+      vx: (random() - 0.5) * 0.25,
+      vy: -1.4,
+      vz: 0.12,
+      ax: (random() - 0.5) * 1.4,
+      ay: (random() - 0.5) * 1.4,
+      az: (random() - 0.5) * 1.4,
+    }
+    entries.push({
+      id: data.id,
+      kind: 'coin',
+      denomination: 'bronze',
+      body: makeBody(ctx, data),
+    })
+    pendingAdded.push({
+      id: data.id,
+      kind: 'coin',
+      denomination: 'bronze',
+    })
+
+    // Chance to drop a new prize capsule onto the upper shelf (up to maxBubbles)
+    const activeBubbles = entries.filter((e) => e.kind === 'bubble').length
+    if (
+      activeBubbles < settings.maxBubbles &&
+      entries.length < MAX_BODIES &&
+      random() < settings.bubbleChance
+    ) {
       const prizeId = choosePrize(settings, random)
       if (prizeId) {
-        const bubble: CoinPusherBody = { id: board.nextId++, shelf: 0, kind: 'bubble', prizeId, x: 35 + random() * 250, y: getCoinPusherPusherY(board.tick, 0) + 30, vx: 0, vy: 2 }
-        board.bodies.push(bubble)
-        add(bubble)
+        const bx = -2.1 + random() * 4.2
+        const bubbleData: CoinPusherBody = {
+          id: board.nextId++,
+          kind: 'bubble',
+          prizeId,
+          x: bx,
+          y: 2.55,
+          z: getCoinPusherPusherZ(board.tick) - 0.52,
+          qx: 0,
+          qy: 0,
+          qz: 0,
+          qw: 1,
+          vx: 0,
+          vy: -0.6,
+          vz: 0.35,
+          ax: 0,
+          ay: 0,
+          az: 0,
+        }
+        entries.push({
+          id: bubbleData.id,
+          kind: 'bubble',
+          prizeId,
+          body: makeBody(ctx, bubbleData),
+        })
+        pendingAdded.push({
+          id: bubbleData.id,
+          kind: 'bubble',
+          prizeId,
+        })
       }
     }
   }
+
   let coinsWon = 0
   let coinPayout = 0
   const prizesWon: string[] = []
+  const denoms = getCoinDenominations(settings)
+
   for (let step = 0; step < steps; step++) {
-    board.tick++
-    for (let shelf = 0; shelf < 2; shelf++) {
-      const y = getCoinPusherPusherY(board.tick, shelf as 0 | 1)
-      const previousY = getCoinPusherPusherY(board.tick - 1, shelf as 0 | 1)
-      Matter.Body.setPosition(pushers[shelf], { x: 160, y })
-      Matter.Body.setVelocity(pushers[shelf], { x: 0, y: y - previousY })
-      Matter.Engine.update(engines[shelf], STEP_MS)
-    }
-    for (const [id, entry] of mappings) {
-      const { body, data } = entry
-      const fallsSideways = (body.position.x < 35 || body.position.x > COIN_PUSHER_WIDTH - 35) &&
-        body.position.y >= COIN_PUSHER_DEPTH - 35
-      if (body.position.y < COIN_PUSHER_DEPTH && !fallsSideways) continue
-      Matter.Composite.remove(engines[data.shelf].world, body)
-      mappings.delete(id)
-      if (fallsSideways) {
-        sideLosses++
-      } else if (data.shelf === 0) {
-        data.shelf = 1
-        data.x = body.position.x
-        data.y = getCoinPusherPusherY(board.tick, 1) + 25
-        data.vx = body.velocity.x
-        data.vy = Math.max(1, body.velocity.y)
-        add(data)
-      } else if (data.kind === 'coin') {
-        coinsWon++
-        coinPayout += getCoinDenominations(settings)[data.denomination || 'bronze'].value
-      } else if (data.prizeId) {
-        prizesWon.push(data.prizeId)
+    for (const drop of scheduledDrops) {
+      if (drop.step === step) {
+        spawnDropCoin(drop.pos)
       }
     }
-    if ((step + 1) % 10 === 0 || step + 1 === steps) captureFrame()
+
+    board.tick++
+    stepPusherWorld(ctx, entries, board.tick)
+
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const entry = entries[i]
+      const p = entry.body.position
+      if (p.y < COIN_PUSHER_WORLD.winYThreshold) {
+        const isFrontWin =
+          p.z > COIN_PUSHER_WORLD.winZThreshold &&
+          Math.abs(p.x) < COIN_PUSHER_WORLD.winMaxAbsX
+        ctx.world.removeBody(entry.body)
+        entries.splice(i, 1)
+        lastEncoded.delete(entry.id)
+        pendingRemoved.push({
+          id: entry.id,
+          outcome: isFrontWin ? 'win' : 'side',
+        })
+        if (isFrontWin) {
+          if (entry.kind === 'coin') {
+            coinsWon++
+            coinPayout += denoms[entry.denomination || 'bronze'].value
+          } else if (entry.prizeId) {
+            prizesWon.push(entry.prizeId)
+          }
+        } else {
+          sideLosses++
+        }
+      }
+    }
+
+    if (
+      (step + 1) % COIN_PUSHER_WORLD.frameStride === 0 ||
+      step + 1 === steps ||
+      pendingAdded.length > 0 ||
+      pendingRemoved.length > 0
+    ) {
+      captureFrame(false)
+    }
   }
-  board.bodies = Array.from(mappings.values(), ({ data, body }) => ({
-    ...data, x: body.position.x, y: body.position.y, vx: body.velocity.x, vy: body.velocity.y,
-  }))
+
+  let hasMotion = false
+  for (const entry of entries) {
+    const p = entry.body.position
+    const v = entry.body.velocity
+    if (
+      p.y > 1.85 ||
+      v.lengthSquared() > 0.04 ||
+      entry.body.angularVelocity.lengthSquared() > 0.06
+    ) {
+      hasMotion = true
+      break
+    }
+  }
+
+  board.bodies = entries.map(snapshotBody)
   board.revision++
-  for (const engine of engines) {
-    Matter.Composite.clear(engine.world, false)
-    Matter.Engine.clear(engine)
+
+  return {
+    board,
+    coinsWon,
+    coinPayout,
+    prizesWon,
+    sideLosses,
+    frames,
+    hasMotion,
   }
-  return { board, coinsWon, coinPayout, prizesWon, sideLosses, frames }
 }
