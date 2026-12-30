@@ -14,6 +14,8 @@ import { isDailyExcludedGameType } from '@/utilities/tasks/daily-activity'
 import {
   buildUfoCatcherPrizeLayout,
   getEligibleUfoCatcherTiers,
+  getLegacyUfoCabinetRemainingSeconds,
+  UFO_CATCHER_CABINET_TTL_SECONDS,
   getUfoCatcherCoordinates,
   resolveUfoCatcherAttempt,
   selectUfoCatcherPrizePool,
@@ -38,6 +40,19 @@ function getItemReward(tierId: string) {
   return reward
 }
 
+describe('UFO Catcher cabinet persistence', () => {
+  test('expires after one hour and shortens old cabinet TTLs without resetting their age', () => {
+    expect(UFO_CATCHER_CABINET_TTL_SECONDS).toBe(3600)
+    expect(getLegacyUfoCabinetRemainingSeconds(86400)).toBe(3600)
+    expect(getLegacyUfoCabinetRemainingSeconds(85800)).toBe(3000)
+    expect(getLegacyUfoCabinetRemainingSeconds(82801)).toBe(1)
+    expect(getLegacyUfoCabinetRemainingSeconds(82800)).toBe(0)
+    expect(getLegacyUfoCabinetRemainingSeconds(3600)).toBe(0)
+    expect(getLegacyUfoCabinetRemainingSeconds(-1)).toBe(0)
+    expect(getLegacyUfoCabinetRemainingSeconds(-2)).toBe(0)
+  })
+})
+
 describe('UFO Catcher authored balance', () => {
   test('UFO Catcher and Rocket Slots remain eligible for daily completion tracking', () => {
     expect(isDailyExcludedGameType('ufo-catcher')).toBe(false)
@@ -46,7 +61,7 @@ describe('UFO Catcher authored balance', () => {
     expect(isDailyExcludedGameType('prize-wheel')).toBe(true)
   })
 
-  test('authors low and high stakes multi-layered machines with 28 prizes and a 10 Fun Token filler', () => {
+  test('authors low and high stakes machines with 28 prizes and matching 10/100 Fun Token fillers', () => {
     expect(celadonGameCornerUfoCatcherEntries.map((entry) => entry.id)).toEqual(
       ['celadon-rocket-ufo-catcher', 'celadon-high-stakes-ufo-catcher'],
     )
@@ -93,6 +108,22 @@ describe('UFO Catcher authored balance', () => {
     expect(highStakes.settings.cost).toEqual({
       currencyType: 'fun-tokens',
       amount: 300,
+    })
+    const premiumFiller = highStakes.settings.tiers.find(
+      (tier) => tier.id === 'fun-tokens-filler',
+    )
+    expect(premiumFiller).toMatchObject({
+      label: '100 Fun Tokens',
+      rarity: 'common',
+      allowDuplicates: true,
+      weight: filler?.weight,
+      rewards: [{
+        type: 'currency',
+        targetId: 'fun-tokens',
+        quantity: 100,
+        dropChance: 100,
+        label: '100 Fun Tokens',
+      }],
     })
     expect(highStakes.settings.prizeCount).toBe(28)
     expect(highStakes.gridAdventureOnly).toBe(true)

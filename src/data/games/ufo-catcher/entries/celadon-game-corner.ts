@@ -434,10 +434,18 @@ const highStakesPrizePool: UfoCatcherPrizeTier[] = [
     .filter((tier) => !evFeatherPrizeIds.has(tier.id) && tier.id !== 'up-grade')
     .map((tier) => ({
       ...tier,
-      label: materialPrizeIds.has(tier.id)
-        ? tier.label.replace(/^3 /, '15 ')
-        : tier.label,
-      rewards: multiplyItemRewards(tier.rewards, materialPrizeIds, 5),
+      label: tier.id === 'fun-tokens-filler'
+        ? '100 Fun Tokens'
+        : materialPrizeIds.has(tier.id)
+          ? tier.label.replace(/^3 /, '15 ')
+          : tier.label,
+      rewards: tier.id === 'fun-tokens-filler'
+        ? tier.rewards.map((reward) => ({
+            ...reward,
+            quantity: 100,
+            label: '100 Fun Tokens',
+          }))
+        : multiplyItemRewards(tier.rewards, materialPrizeIds, 5),
       replacementWhenOwned: tier.replacementWhenOwned
         ? {
             ...tier.replacementWhenOwned,
