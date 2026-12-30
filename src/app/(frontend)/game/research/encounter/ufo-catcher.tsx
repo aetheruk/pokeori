@@ -1,11 +1,11 @@
 'use client'
 
-import { ArrowRight, ArrowUp, Coins, DoorOpen, Loader2 } from 'lucide-react'
+import { Coins, DoorOpen, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  type KeyboardEvent,
-  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -14,25 +14,12 @@ import {
 import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { CurrencySprite } from '@/components/ui/currency-sprite'
 import { useAudioActions } from '@/context/AudioContext'
 import { useUser } from '@/context/UserContext'
 import { getCurrency } from '@/data/currencies'
-import type {
-  UfoCatcherGameConfig,
-  UfoCatcherPublicAttempt,
-} from '@/data/games/ufo-catcher'
+import type { UfoCatcherGameConfig } from '@/data/games/ufo-catcher'
 import type { TaskIcon } from '@/data/tasks/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
@@ -43,44 +30,44 @@ import {
   hasPendingPaidAction,
 } from '@/utilities/games/pending-paid-action'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
+import type {
+  UfoCapsuleSnapshot,
+  UfoPhysicsPhase,
+  UfoPublicCabinet,
+} from '@/utilities/research/ufo-physics'
 import {
   exitUfoCatcher,
-  settleUfoCatcherAttempt,
-  startUfoCatcherAttempt,
-  type UfoCatcherAttemptResult,
+  getUfoCatcherCabinet,
+  playUfoCatcherDrop,
+  type UfoCatcherDropResult,
 } from '../games/ufo-catcher'
-import { Ufo3D, type Ufo3DStatus } from './ufo-3d'
+import { Ufo3D, type Ufo3DHandle, type Ufo3DStatus } from './ufo-3d'
 import {
-  findHoveredPrize,
+  CABINET,
   getCabinetPalette,
   getPrizeCapsuleStyle,
-  type UfoControlPhase,
-  type UfoMotionPhase,
-  type UfoSceneSnapshot,
 } from './ufo-scene-model'
+
+export interface UfoCatcherActions {
+  getCabinet: typeof getUfoCatcherCabinet
+  drop: typeof playUfoCatcherDrop
+  exit: typeof exitUfoCatcher
+}
 
 interface UfoCatcherGameProps {
   encounter: UfoCatcherGameConfig
-  initialState?: any
-  state?: any
-  actions?: {
-    start: typeof startUfoCatcherAttempt
-    settle: typeof settleUfoCatcherAttempt
-    exit: typeof exitUfoCatcher
-  }
+  initialState?: unknown
+  state?: unknown
+  actions?: UfoCatcherActions
 }
 
-const defaultActions = {
-  start: startUfoCatcherAttempt,
-  settle: settleUfoCatcherAttempt,
+const defaultActions: UfoCatcherActions = {
+  getCabinet: getUfoCatcherCabinet,
+  drop: playUfoCatcherDrop,
   exit: exitUfoCatcher,
 }
 
-type Axis = 'x' | 'y'
-
-function sleep(milliseconds: number) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds))
-}
+const JOYSTICK_TRAVEL_PX = 24
 
 function PrizeSprite({
   icon,
@@ -101,11 +88,46 @@ function PrizeSprite({
         src={getPokemonImageUrl(icon.id, 'sprite')}
         alt={label}
         fill
-        sizes="120px"
-        className="object-contain drop-shadow-[0_4px_3px_rgba(7,15,20,0.48)]"
+        sizes="80px"
+        className="object-contain drop-shadow-[0_3px_2px_rgba(7,15,20,0.45)]"
       />
     </div>
   )
+}
+
+function getPhaseStatusText(phase: UfoPhysicsPhase): string {
+  switch (phase) {
+    case 'lower':
+      return 'Lowering claw…'
+    case 'close':
+      return 'Closing prongs…'
+    case 'lift':
+      return 'Lifting prize…'
+    case 'return':
+      return 'Moving to chute…'
+    case 'open':
+      return 'Releasing over chute…'
+    case 'reset':
+      return 'Returning crane…'
+    case 'empty':
+      return 'Restocking cabinet…'
+    default:
+      return 'Steer with stick or drag glass'
+  }
+}
+
+function getMarqueeBadge(
+  phase: UfoPhysicsPhase,
+  cabinet: UfoPublicCabinet | null,
+  isHighStakes: boolean,
+): string {
+  if (phase === 'lower' || phase === 'close') return 'DROPPING'
+  if (phase === 'lift' || phase === 'return') return 'LIFTING'
+  if (phase === 'open') return 'CHUTE'
+  if (phase === 'reset') return 'RESETTING'
+  if (phase === 'empty') return 'RESTOCKING'
+  if (cabinet) return `${cabinet.remainingCount} LEFT`
+  return isHighStakes ? 'HIGH STAKES' : 'READY'
 }
 
 export function UfoCatcherGame({
@@ -124,339 +146,406 @@ export function UfoCatcherGame({
     [settings.themeColour],
   )
 
-  const [threeStatus, setThreeStatus] = useState<Ufo3DStatus>('loading')
-  const threeReady = threeStatus === 'ready'
-  const threeLoading = threeStatus === 'loading'
+  const ufo3dRef = useRef<Ufo3DHandle | null>(null)
+  const joystickRef = useRef<HTMLDivElement | null>(null)
+  const joystickPointerRef = useRef<number | null>(null)
+  const joyVectorRef = useRef({ x: 0, z: 0 })
+  const keyVectorRef = useRef({ left: false, right: false, up: false, down: false })
+  const fallbackAimRef = useRef<{ x: number; z: number }>({
+    x: CABINET.homeX,
+    z: CABINET.homeZ,
+  })
+  const restockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [phase, setPhase] = useState<UfoControlPhase>('idle')
-  const [motion, setMotion] = useState<UfoMotionPhase>('positioning')
-  const [attempt, setAttempt] = useState<UfoCatcherPublicAttempt | null>(null)
-  const [shutterOpen, setShutterOpen] = useState(false)
-  const [xProgress, setXProgress] = useState(0)
-  const [yProgress, setYProgress] = useState(0)
-  const [resolution, setResolution] = useState<UfoCatcherAttemptResult | null>(
-    null,
-  )
+  const [threeStatus, setThreeStatus] = useState<Ufo3DStatus>('loading')
+  const [cabinet, setCabinet] = useState<UfoPublicCabinet | null>(null)
+  const [cabinetLoaded, setCabinetLoaded] = useState(false)
+  const [phase, setPhase] = useState<UfoPhysicsPhase>('aim')
+  const [isDropping, setIsDropping] = useState(false)
+  const [isRestocking, setIsRestocking] = useState(false)
+  const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 })
+  const [joystickActive, setJoystickActive] = useState(false)
+  const [fallbackAim, setFallbackAim] = useState<{ x: number; z: number }>({
+    x: CABINET.homeX,
+    z: CABINET.homeZ,
+  })
   const [displayBalance, setDisplayBalance] = useState<number | null>(null)
-  const [exitPromptOpen, setExitPromptOpen] = useState(false)
+  const [lastDrop, setLastDrop] = useState<UfoCatcherDropResult | null>(null)
+  const [actionMessage, setActionMessage] = useState<string | null>(null)
   const [exitResult, setExitResult] = useState<any>(null)
   const [isExiting, setIsExiting] = useState(false)
-  const [holding, setHolding] = useState(false)
-  const [lastResult, setLastResult] = useState<UfoCatcherAttemptResult | null>(
-    null,
-  )
-  const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [pendingPaidDrop, setPendingPaidDrop] = useState(false)
 
-  const holdRef = useRef<{
-    axis: Axis
-    startedAt: number
-    frame: number
-    pointerId?: number
-  } | null>(null)
-  const xHoldMsRef = useRef(0)
-  const yHoldMsRef = useRef(0)
+  const threeReady = threeStatus === 'ready'
+  const showLoadingOverlay = threeStatus === 'loading' || !cabinetLoaded
 
   const userBalance = Number((user?.currency as any)?.[cost.currencyType] || 0)
   const balance = displayBalance ?? userBalance
-  const [pendingPaidStart, setPendingPaidStart] = useState(false)
+  const canAfford = pendingPaidDrop || balance >= cost.amount
+  const canControl =
+    cabinetLoaded &&
+    Boolean(cabinet) &&
+    !isDropping &&
+    !isRestocking &&
+    !exitResult
+
   useEffect(() => {
-    setPendingPaidStart(hasPendingPaidAction('ufo-catcher', encounter.id))
+    setPendingPaidDrop(hasPendingPaidAction('ufo-catcher', encounter.id))
   }, [encounter.id])
-  const canAfford = pendingPaidStart || balance >= cost.amount
 
-  const activePrizeId = resolution?.prize?.instanceId ?? null
-
-  // Shared 60fps ref read directly by the Three.js requestAnimationFrame loop
-  const snapshotRef = useRef<UfoSceneSnapshot>({
-    phase,
-    motion,
-    shutterOpen,
-    xProgress,
-    yProgress,
-    attemptId: attempt?.attemptId ?? null,
-    prizes: attempt?.prizes ?? [],
-    outcome: resolution?.outcome ?? null,
-    activePrizeId,
-    board: settings.board,
-  })
-  snapshotRef.current = {
-    phase,
-    motion,
-    shutterOpen,
-    xProgress,
-    yProgress,
-    attemptId: attempt?.attemptId ?? null,
-    prizes: attempt?.prizes ?? [],
-    outcome: resolution?.outcome ?? null,
-    activePrizeId,
-    board: settings.board,
-  }
-
-  const clawCoordinates = useMemo(() => {
-    const { clawBounds } = settings.board
-    return {
-      x: clawBounds.minX + xProgress * (clawBounds.maxX - clawBounds.minX),
-      y: clawBounds.maxY - yProgress * (clawBounds.maxY - clawBounds.minY),
-    }
-  }, [settings.board, xProgress, yProgress])
-
-  const hoveredPrize = useMemo(() => {
-    if (!attempt || (phase !== 'x' && phase !== 'y')) return null
-    return findHoveredPrize(
-      settings.board,
-      attempt.prizes,
-      xProgress,
-      yProgress,
-    )
-  }, [attempt, phase, settings.board, xProgress, yProgress])
-
-  const chuteCoordinates = {
-    x: settings.board.width * 0.88,
-    y: settings.board.clawBounds.maxY,
-  }
-  const visualClawCoordinates =
-    motion === 'returning' || motion === 'delivering'
-      ? chuteCoordinates
-      : clawCoordinates
-
-  const toStageCoordinates = (x: number, y: number) => ({
-    left: (x / settings.board.width) * 100,
-    top: 27 + (y / settings.board.depth) * 49,
-  })
-  const toStagePosition = (x: number, y: number) => {
-    const position = toStageCoordinates(x, y)
-    return {
-      left: `${position.left}%`,
-      top: `${position.top}%`,
-    }
-  }
-
+  // Load persisted cabinet on mount (never resets on drop)
   useEffect(() => {
-    return () => {
-      if (holdRef.current) cancelAnimationFrame(holdRef.current.frame)
-    }
-  }, [])
+    let active = true
+    setCabinetLoaded(false)
+    setActionMessage(null)
 
-  const finishAxis = (axis: Axis, forcedDuration?: number) => {
-    const hold = holdRef.current
-    if (!hold || hold.axis !== axis) return
-
-    cancelAnimationFrame(hold.frame)
-    const travelMs = axis === 'x' ? settings.xTravelMs : settings.yTravelMs
-    const duration = Math.min(
-      travelMs,
-      Math.max(0, forcedDuration ?? performance.now() - hold.startedAt),
-    )
-    holdRef.current = null
-    setHolding(false)
-
-    if (axis === 'x') {
-      const nextProgress = duration / settings.xTravelMs
-      xHoldMsRef.current = Math.round(duration)
-      snapshotRef.current.xProgress = nextProgress
-      setXProgress(nextProgress)
-      setPhase('y')
-      return
-    }
-
-    const nextProgress = duration / settings.yTravelMs
-    yHoldMsRef.current = Math.round(duration)
-    snapshotRef.current.yProgress = nextProgress
-    setYProgress(nextProgress)
-    setPhase('resolving')
-    setMotion('descending')
-    if (attempt) {
-      void resolveAttempt(attempt, {
-        xHoldMs: xHoldMsRef.current,
-        yHoldMs: yHoldMsRef.current,
-      })
-    }
-  }
-
-  const beginAxis = (axis: Axis, pointerId?: number) => {
-    if ((axis === 'x' && phase !== 'x') || (axis === 'y' && phase !== 'y')) {
-      return
-    }
-    if (holdRef.current) return
-    setHolding(true)
-
-    const travelMs = axis === 'x' ? settings.xTravelMs : settings.yTravelMs
-    const startedAt = performance.now()
-    const tick = () => {
-      const elapsed = performance.now() - startedAt
-      const progress = Math.min(1, elapsed / travelMs)
-      if (axis === 'x') {
-        snapshotRef.current.xProgress = progress
-        setXProgress(progress)
-      } else {
-        snapshotRef.current.yProgress = progress
-        setYProgress(progress)
-      }
-
-      if (progress >= 1) {
-        finishAxis(axis, travelMs)
+    void (async () => {
+      const response = await actions.getCabinet(encounter.id)
+      if (!active) return
+      if (!response.success || !response.cabinet) {
+        setActionMessage(
+          response.error || 'Unable to load the UFO Catcher cabinet.',
+        )
+        setCabinetLoaded(true)
         return
       }
-      if (holdRef.current) {
-        holdRef.current.frame = requestAnimationFrame(tick)
+      setCabinet(response.cabinet)
+      fallbackAimRef.current = {
+        x: response.cabinet.craneX,
+        z: response.cabinet.craneZ,
+      }
+      setFallbackAim({
+        x: response.cabinet.craneX,
+        z: response.cabinet.craneZ,
+      })
+      if (typeof response.balance === 'number') {
+        setDisplayBalance(response.balance)
+      }
+      setPhase(response.cabinet.remainingCount > 0 ? 'aim' : 'empty')
+      setCabinetLoaded(true)
+    })()
+
+    return () => {
+      active = false
+      if (restockTimerRef.current) {
+        clearTimeout(restockTimerRef.current)
+        restockTimerRef.current = null
       }
     }
+  }, [actions, encounter.id])
 
-    holdRef.current = {
-      axis,
-      startedAt,
-      frame: requestAnimationFrame(tick),
-      pointerId,
+  const syncCombinedJoystick = useCallback(() => {
+    const keys = keyVectorRef.current
+    const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0)
+    const kz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0)
+    let vx = joyVectorRef.current.x + kx
+    let vz = joyVectorRef.current.z + kz
+    const mag = Math.hypot(vx, vz)
+    if (mag > 1) {
+      vx /= mag
+      vz /= mag
     }
-  }
+    ufo3dRef.current?.setJoystick(vx, vz)
+  }, [])
 
-  const finishActiveHold = () => {
-    const axis = holdRef.current?.axis
-    if (axis) finishAxis(axis)
-  }
-
-  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
-    event.preventDefault()
-    if (!event.isPrimary || event.button !== 0) return
-
-    const axis = phase === 'x' ? 'x' : phase === 'y' ? 'y' : null
-    if (!axis) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    beginAxis(axis, event.pointerId)
-  }
-
-  const handlePointerEnd = (event: PointerEvent<HTMLButtonElement>) => {
-    if (holdRef.current?.pointerId !== event.pointerId) return
-    event.preventDefault()
-    finishActiveHold()
-  }
-
-  const isAxisHoldKey = (key: string, axis: Axis | null) => {
-    if (key === ' ' || key === 'Enter') return true
-    if (axis === 'x' && (key === 'ArrowRight' || key === 'd' || key === 'D')) {
-      return true
+  // Lightweight 60fps aim loop when running in reduced-motion / 2D fallback mode
+  useEffect(() => {
+    if (threeStatus !== 'fallback') return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      if (!isDropping && !isRestocking) {
+        const keys = keyVectorRef.current
+        const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0)
+        const kz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0)
+        let vx = joyVectorRef.current.x + kx
+        let vz = joyVectorRef.current.z + kz
+        const mag = Math.hypot(vx, vz)
+        if (mag > 1) {
+          vx /= mag
+          vz /= mag
+        }
+        if (Math.abs(vx) > 0.02 || Math.abs(vz) > 0.02) {
+          const speed = 3.15
+          const nextX = Math.min(
+            CABINET.aimMaxX,
+            Math.max(CABINET.aimMinX, fallbackAimRef.current.x + vx * speed * dt),
+          )
+          const nextZ = Math.min(
+            CABINET.aimMaxZ,
+            Math.max(CABINET.aimMinZ, fallbackAimRef.current.z + vz * speed * dt),
+          )
+          fallbackAimRef.current = { x: nextX, z: nextZ }
+          setFallbackAim({ x: nextX, z: nextZ })
+        }
+      }
+      raf = requestAnimationFrame(tick)
     }
-    if (axis === 'y' && (key === 'ArrowUp' || key === 'w' || key === 'W')) {
-      return true
-    }
-    return false
-  }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [threeStatus, isDropping, isRestocking])
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const axis = phase === 'x' ? 'x' : phase === 'y' ? 'y' : null
-    if (!axis || !isAxisHoldKey(event.key, axis) || event.repeat) return
-    event.preventDefault()
-    beginAxis(axis)
-  }
+  const handleDrop = useCallback(async () => {
+    if (!canControl || !canAfford) return
+    const target =
+      threeStatus === 'ready' && ufo3dRef.current
+        ? ufo3dRef.current.getAimTarget()
+        : fallbackAimRef.current
 
-  const handleKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const activeAxis = holdRef.current?.axis ?? null
-    if (
-      event.key === ' ' ||
-      event.key === 'Enter' ||
-      isAxisHoldKey(event.key, activeAxis)
-    ) {
-      event.preventDefault()
-      finishActiveHold()
-    }
-  }
+    joyVectorRef.current = { x: 0, z: 0 }
+    setKnobOffset({ x: 0, y: 0 })
+    setJoystickActive(false)
+    ufo3dRef.current?.setJoystick(0, 0)
 
-  const startAttempt = async () => {
-    if (phase !== 'idle' || !canAfford) return
+    setIsDropping(true)
     setActionMessage(null)
-    setResolution(null)
-    setMotion('positioning')
-    setPhase('resolving')
+    setPhase('lower')
 
-    const actionId = getPendingPaidAction('ufo-catcher', encounter.id)
-    const result = await recoverGameAction(
-      () => actions.start(encounter.id, actionId),
-      'The claw attempt could not be confirmed. Retry this same attempt.',
+    const clientActionId = getPendingPaidAction('ufo-catcher', encounter.id)
+    const response = await recoverGameAction(
+      () =>
+        actions.drop({
+          encounterId: encounter.id,
+          clientActionId,
+          target,
+        }),
+      'The claw drop could not be confirmed. Retry this same drop.',
     )
-    if (!result.success || !result.attempt) {
-      setActionMessage(result.error || 'Unable to start the claw.')
-      setPhase('idle')
+
+    if (!response.success || !response.replay || !response.cabinet) {
+      setActionMessage(response.error || 'Unable to drop the claw.')
+      setPhase('aim')
+      setIsDropping(false)
       return
     }
 
     clearPendingPaidAction('ufo-catcher', encounter.id)
-    setPendingPaidStart(false)
-    setAttempt(result.attempt)
-    setDisplayBalance(result.balance ?? null)
-    setXProgress(0)
-    setYProgress(0)
-    xHoldMsRef.current = 0
-    yHoldMsRef.current = 0
-    setShutterOpen(true)
-    await sleep(720)
-    setPhase('x')
-    await refreshUser(true)
-  }
-
-  const resolveAttempt = async (
-    activeAttempt: UfoCatcherPublicAttempt,
-    input: { xHoldMs: number; yHoldMs: number },
-  ) => {
-    const requestStarted = performance.now()
-    const request = {
-      encounterId: encounter.id,
-      attemptId: activeAttempt.attemptId,
-      input,
-    }
-    const result = await recoverGameAction(
-      () => actions.settle(request),
-      'The claw result could not be confirmed. Retry this same attempt.',
-    )
-    const remainingDescent = 700 - (performance.now() - requestStarted)
-    if (remainingDescent > 0) await sleep(remainingDescent)
-
-    if (!result.success || !result.outcome) {
-      setActionMessage(result.error || 'The claw failed to resolve.')
-      setMotion('positioning')
-      setPhase('idle')
-      return
+    setPendingPaidDrop(false)
+    // Show token spend immediately without spoiling potential 10-token filler wins until drop finishes
+    if (!pendingPaidDrop) {
+      setDisplayBalance(Math.max(0, balance - cost.amount))
     }
 
-    setResolution(result)
-    setMotion('gripping')
-    await sleep(440)
+    const finalizeDrop = () => {
+      setCabinet(response.cabinet!)
+      fallbackAimRef.current = {
+        x: response.cabinet!.craneX,
+        z: response.cabinet!.craneZ,
+      }
+      setFallbackAim({
+        x: response.cabinet!.craneX,
+        z: response.cabinet!.craneZ,
+      })
+      if (typeof response.balance === 'number') {
+        setDisplayBalance(response.balance)
+      }
+      setLastDrop(response)
+      if (response.outcome === 'miss') {
+        playSfx('bad')
+      }
+      setIsDropping(false)
 
-    if (result.outcome === 'caught') {
-      setMotion('lifting')
-      await sleep(600)
-      setMotion('returning')
-      await sleep(760)
-      setMotion('delivering')
-      await sleep(640)
-      playSfx('good')
-      await sleep(440)
-    } else if (result.outcome === 'slip') {
-      setMotion('lifting')
-      await sleep(540)
-      setMotion('slipping')
-      await sleep(700)
-      playSfx('bad')
-      await sleep(320)
+      if (response.restockedCabinet) {
+        const nextRestock = response.restockedCabinet
+        setIsRestocking(true)
+        setPhase('empty')
+        restockTimerRef.current = setTimeout(() => {
+          restockTimerRef.current = null
+          setCabinet(nextRestock)
+          ufo3dRef.current?.loadCabinet(nextRestock, false)
+          fallbackAimRef.current = {
+            x: nextRestock.craneX,
+            z: nextRestock.craneZ,
+          }
+          setFallbackAim({
+            x: nextRestock.craneX,
+            z: nextRestock.craneZ,
+          })
+          setPhase('aim')
+          setIsRestocking(false)
+        }, 1450)
+      } else {
+        setPhase('aim')
+      }
+
+      void refreshUser(true)
+    }
+
+    if (threeStatus === 'ready' && ufo3dRef.current) {
+      ufo3dRef.current.playReplay(response.replay, {
+        onPhaseChange: (nextPhase) => setPhase(nextPhase),
+        onWin: () => playSfx('good'),
+        onSlip: () => playSfx('bad'),
+        onComplete: finalizeDrop,
+      })
     } else {
-      setMotion('lifting')
-      await sleep(540)
-      playSfx('bad')
-      await sleep(320)
+      // Reduced-motion / 2D fallback: quick deterministic feedback without motion
+      if (response.outcome === 'caught') playSfx('good')
+      else if (response.outcome === 'slip') playSfx('bad')
+      finalizeDrop()
+    }
+  }, [
+    actions,
+    balance,
+    canAfford,
+    canControl,
+    cost.amount,
+    encounter.id,
+    pendingPaidDrop,
+    playSfx,
+    refreshUser,
+    threeStatus,
+  ])
+
+  // Global keyboard support (Arrow keys / WASD to steer + Space / Enter to Drop)
+  useEffect(() => {
+    const updateKey = (key: string, pressed: boolean): boolean => {
+      switch (key) {
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          keyVectorRef.current.left = pressed
+          return true
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          keyVectorRef.current.right = pressed
+          return true
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          keyVectorRef.current.up = pressed
+          return true
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          keyVectorRef.current.down = pressed
+          return true
+        default:
+          return false
+      }
     }
 
-    setDisplayBalance(result.balance ?? null)
-    setActionMessage(null)
-    setLastResult(result)
-    setShutterOpen(false)
-    await sleep(640)
-    setAttempt(null)
-    setMotion('positioning')
-    setPhase('idle')
-    await refreshUser(true)
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (exitResult) return
+      if (updateKey(event.key, true)) {
+        event.preventDefault()
+        if (canControl) {
+          syncCombinedJoystick()
+          const keys = keyVectorRef.current
+          const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0)
+          const kz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0)
+          const mag = Math.hypot(kx, kz) || 1
+          setKnobOffset({
+            x: (kx / mag) * JOYSTICK_TRAVEL_PX * (kx || kz ? 0.85 : 0),
+            y: (kz / mag) * JOYSTICK_TRAVEL_PX * (kx || kz ? 0.85 : 0),
+          })
+        }
+        return
+      }
+      if (
+        (event.key === ' ' || event.key === 'Enter') &&
+        !event.repeat &&
+        canControl &&
+        canAfford
+      ) {
+        const tag = (event.target as HTMLElement | null)?.tagName
+        if (tag === 'BUTTON' || tag === 'A') return
+        event.preventDefault()
+        void handleDrop()
+      }
+    }
+
+    const onKeyUp = (event: globalThis.KeyboardEvent) => {
+      if (updateKey(event.key, false)) {
+        syncCombinedJoystick()
+        if (joystickPointerRef.current === null) {
+          const keys = keyVectorRef.current
+          const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0)
+          const kz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0)
+          const mag = Math.hypot(kx, kz) || 1
+          setKnobOffset({
+            x: (kx / mag) * JOYSTICK_TRAVEL_PX * (kx || kz ? 0.85 : 0),
+            y: (kz / mag) * JOYSTICK_TRAVEL_PX * (kx || kz ? 0.85 : 0),
+          })
+        }
+      }
+    }
+
+    const onWindowBlur = () => {
+      keyVectorRef.current = { left: false, right: false, up: false, down: false }
+      joyVectorRef.current = { x: 0, z: 0 }
+      setKnobOffset({ x: 0, y: 0 })
+      setJoystickActive(false)
+      ufo3dRef.current?.setJoystick(0, 0)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onWindowBlur)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onWindowBlur)
+    }
+  }, [canAfford, canControl, exitResult, handleDrop, syncCombinedJoystick])
+
+  // Tactile virtual joystick pointer handlers
+  const updateJoystickFromClientPoint = (clientX: number, clientY: number) => {
+    const el = joystickRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    const dx = clientX - cx
+    const dy = clientY - cy
+    const dist = Math.hypot(dx, dy)
+    const clamped = Math.min(JOYSTICK_TRAVEL_PX, dist)
+    const angle = Math.atan2(dy, dx)
+    const ox = dist > 0 ? Math.cos(angle) * clamped : 0
+    const oy = dist > 0 ? Math.sin(angle) * clamped : 0
+    const nx = ox / JOYSTICK_TRAVEL_PX
+    const nz = oy / JOYSTICK_TRAVEL_PX
+
+    setKnobOffset({ x: ox, y: oy })
+    joyVectorRef.current = { x: nx, z: nz }
+    syncCombinedJoystick()
   }
 
-  const performExit = async () => {
-    if (isExiting || phase === 'resolving') return
+  const handleJoystickPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    event.preventDefault()
+    if (!canControl || !event.isPrimary || event.button !== 0) return
+    joystickPointerRef.current = event.pointerId
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setJoystickActive(true)
+    updateJoystickFromClientPoint(event.clientX, event.clientY)
+  }
+
+  const handleJoystickPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (joystickPointerRef.current !== event.pointerId) return
+    event.preventDefault()
+    updateJoystickFromClientPoint(event.clientX, event.clientY)
+  }
+
+  const handleJoystickPointerEnd = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (joystickPointerRef.current !== event.pointerId) return
+    joystickPointerRef.current = null
+    joyVectorRef.current = { x: 0, z: 0 }
+    setKnobOffset({ x: 0, y: 0 })
+    setJoystickActive(false)
+    syncCombinedJoystick()
+  }
+
+  const handleExit = async () => {
+    if (isExiting || isDropping || exitResult) return
     setIsExiting(true)
     const result = await actions.exit(encounter.id)
     setIsExiting(false)
@@ -472,114 +561,27 @@ export function UfoCatcherGame({
     await refreshUser(true)
   }
 
-  const handleExitRequest = () => {
-    if (attempt) setExitPromptOpen(true)
-    else void performExit()
-  }
+  const marqueeBadge = getMarqueeBadge(phase, cabinet, palette.isHighStakes)
+  const firstWonPrize: UfoCapsuleSnapshot | undefined = lastDrop?.wonPrizes?.[0]
+  const extraWonCount = Math.max(0, (lastDrop?.wonPrizes?.length ?? 0) - 1)
 
-  const heldPrize =
-    resolution?.outcome !== 'miss' &&
-    ['gripping', 'lifting', 'returning', 'delivering', 'slipping'].includes(
-      motion,
-    )
-      ? resolution?.prize
-      : undefined
-  const armsClosed = [
-    'gripping',
-    'lifting',
-    'returning',
-    'delivering',
-    'slipping',
-  ].includes(motion)
-  const showGuides = Boolean(attempt) && phase !== 'resolving'
-  const stagePoint = toStagePosition(clawCoordinates.x, clawCoordinates.y)
-  const visualClawPoint = toStageCoordinates(
-    visualClawCoordinates.x,
-    visualClawCoordinates.y,
-  )
-  const clawHeadTop =
-    motion === 'descending' || motion === 'gripping'
-      ? visualClawPoint.top
-      : motion === 'delivering'
-        ? visualClawPoint.top + 2
-        : visualClawPoint.top - 12
-  const cableTop = 10
-  const cableHeight = Math.max(4, clawHeadTop - cableTop)
-  const craneTravelClass =
-    motion === 'returning'
-      ? 'duration-700 ease-in-out'
-      : motion === 'descending' ||
-          motion === 'lifting' ||
-          motion === 'delivering'
-        ? 'duration-500 ease-in-out'
-        : 'duration-75 ease-linear'
+  const dropButtonLabel = !canAfford
+    ? 'Not enough Fun Tokens'
+    : isDropping
+      ? 'Claw dropping'
+      : `Drop claw for ${cost.amount} ${currency?.name || 'tokens'}`
 
-  const stageStepBadge =
-    phase === 'x'
-      ? '1 · RIGHT'
-      : phase === 'y'
-        ? '2 · BACK'
-        : phase === 'resolving'
-          ? !attempt
-            ? 'OPENING'
-            : motion === 'delivering'
-              ? 'CAUGHT!'
-              : motion === 'slipping'
-                ? 'SLIPPED'
-                : 'CLAW'
-          : palette.isHighStakes
-            ? 'HIGH STAKES'
-            : 'READY'
-
-  const mainControlLabel =
-    phase === 'x'
-      ? 'Hold to move right'
-      : phase === 'y'
-        ? 'Hold to move toward the back'
-        : phase === 'resolving'
-          ? !attempt
-            ? 'Opening cabinet'
-            : motion === 'descending'
-              ? 'Lowering claw'
-              : motion === 'gripping'
-                ? 'Closing claw'
-                : motion === 'lifting'
-                  ? 'Lifting claw'
-                  : motion === 'returning'
-                    ? 'Returning with prize'
-                    : motion === 'delivering'
-                      ? 'Delivering prize'
-                      : motion === 'slipping'
-                        ? 'Prize slipped'
-                        : 'Claw in motion'
-          : canAfford
-            ? `Play for ${cost.amount} ${currency?.name || 'tokens'}`
-            : 'Not enough Fun Tokens'
-
-  const mainControlCaption =
-    phase === 'x' || phase === 'y'
-      ? 'Hold'
-      : phase === 'resolving'
-        ? 'Wait'
-        : canAfford
-          ? 'Play'
-          : 'Empty'
-
-  const mainControlDetail =
-    phase === 'x'
-      ? 'Right'
-      : phase === 'y'
-        ? 'Back'
-        : phase === 'idle' && canAfford
-          ? `${cost.amount} tokens`
-          : null
+  const toFallbackPercent = (x: number, z: number) => ({
+    left: `${((x + CABINET.width / 2) / CABINET.width) * 100}%`,
+    top: `${((z + CABINET.depth / 2) / CABINET.depth) * 100}%`,
+  })
 
   return (
     <div
       className="game-activity-chrome relative grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-game-canvas text-game-ink"
       data-three-status={threeStatus}
     >
-      {threeLoading && (
+      {showLoadingOverlay && (
         <GameLoadingState
           fullscreen
           overlay
@@ -601,6 +603,7 @@ export function UfoCatcherGame({
         <div className="absolute inset-0 bg-game-canvas/75" />
       </div>
 
+      {/* Slim Top Bar */}
       <header className="relative z-30 flex items-center justify-end gap-2 px-2.5 pb-1 pt-[max(0.4rem,env(safe-area-inset-top))] sm:px-4">
         <div className="flex items-center gap-2">
           <div className="flex min-h-9 items-center gap-2 rounded-full border border-game-border bg-game-surface-raised/95 px-3 font-mono text-xs font-bold text-game-ink shadow-sm backdrop-blur-sm">
@@ -621,8 +624,8 @@ export function UfoCatcherGame({
             type="button"
             variant="outline"
             size="icon"
-            onClick={handleExitRequest}
-            disabled={phase === 'resolving' || isExiting || Boolean(exitResult)}
+            onClick={() => void handleExit()}
+            disabled={isDropping || isExiting || Boolean(exitResult)}
             className="size-9 rounded-full border-game-border bg-game-surface-raised/95 text-game-ink shadow-sm hover:border-game-clay hover:text-game-clay"
             aria-label="Leave UFO Catcher"
           >
@@ -635,16 +638,17 @@ export function UfoCatcherGame({
         </div>
       </header>
 
+      {/* Full-Area Adaptive 3D Cabinet */}
       <main className="relative z-10 flex min-h-0 w-full items-stretch justify-center px-1.5 py-0.5 sm:px-3 sm:py-1">
         <section
           aria-label="UFO Catcher cabinet"
-          className="relative flex h-full w-full max-w-[1220px] flex-col overflow-hidden rounded-2xl border-[3px] shadow-[0_20px_48px_rgba(18,38,38,0.22)]"
+          className="relative flex h-full w-full max-w-[1240px] flex-col overflow-hidden rounded-2xl border-[3px] shadow-[0_20px_48px_rgba(18,38,38,0.22)]"
           style={{
             borderColor: palette.accentCss,
             background: `linear-gradient(180deg, ${palette.accentCss} 0%, #1c2f2e 100%)`,
           }}
         >
-          {/* Sleek Cabinet Top Marquee */}
+          {/* Cabinet Top Marquee */}
           <div
             className="flex h-10 shrink-0 items-center justify-between border-b border-white/20 px-3 shadow-inner sm:h-11"
             style={{ backgroundColor: palette.marqueeBgCss }}
@@ -656,9 +660,9 @@ export function UfoCatcherGame({
                   className={cn(
                     'size-2 rounded-full transition-opacity duration-300',
                     palette.isHighStakes ? 'bg-amber-300' : 'bg-teal-200',
-                    phase === 'x' || phase === 'y'
-                      ? 'opacity-100 shadow-[0_0_8px_rgba(255,255,255,0.9)]'
-                      : 'opacity-70',
+                    isDropping
+                      ? 'opacity-100 shadow-[0_0_8px_rgba(255,255,255,0.95)]'
+                      : 'opacity-75',
                   )}
                 />
               ))}
@@ -686,16 +690,16 @@ export function UfoCatcherGame({
               className="rounded-full border border-white/30 px-2.5 py-0.5 font-mono text-[10px] font-extrabold tracking-wider text-white shadow-xs"
               style={{ backgroundColor: palette.marqueePillBgCss }}
             >
-              {stageStepBadge}
+              {marqueeBadge}
             </span>
           </div>
 
-          {/* Full-Area Adaptive 3D Cabinet Glass Viewport */}
+          {/* 3D Cabinet Glass Viewport (zero floor targeting reticle or hovered prize telemetry) */}
           <div className="relative min-h-0 flex-1 overflow-hidden bg-[#d8ecea] shadow-inner">
-            {/* Primary Three.js 3D Cabinet Stage */}
             <Ufo3D
+              ref={ufo3dRef}
               themeColour={settings.themeColour}
-              snapshotRef={snapshotRef}
+              cabinet={cabinet}
               onStatusChange={setThreeStatus}
               className={cn(
                 'absolute inset-0 z-10 h-full w-full transition-opacity duration-200',
@@ -703,13 +707,13 @@ export function UfoCatcherGame({
               )}
             />
 
-            {/* Subtle Front Glass Specular Reflection Overlay */}
+            {/* Subtle Front Glass Specular Reflection */}
             {threeReady && (
               <div
                 className="pointer-events-none absolute inset-0 z-20"
                 style={{
                   background:
-                    'linear-gradient(118deg, transparent 6%, rgba(255,255,255,0.14) 6% 10%, transparent 10% 11.5%, rgba(255,255,255,0.08) 11.5% 13%, transparent 13% 88%, rgba(255,255,255,0.1) 88% 90.5%, transparent 90.5%)',
+                    'linear-gradient(118deg, transparent 6%, rgba(255,255,255,0.13) 6% 9.5%, transparent 9.5% 11%, rgba(255,255,255,0.07) 11% 12.5%, transparent 12.5% 88.5%, rgba(255,255,255,0.09) 88.5% 91%, transparent 91%)',
                   boxShadow:
                     'inset 0 10px 18px rgba(15, 36, 36, 0.14), inset 0 -6px 12px rgba(15, 36, 36, 0.12)',
                 }}
@@ -717,320 +721,234 @@ export function UfoCatcherGame({
               />
             )}
 
-            {/* Live Target Indicator Pill inside Glass when Claw Aligns Over a Prize */}
-            {hoveredPrize && (
-              <div className="pointer-events-none absolute inset-x-0 top-2.5 z-30 flex justify-center px-2">
-                <div className="flex items-center gap-1.5 rounded-full border border-game-border bg-game-surface-raised/95 px-2.5 py-0.5 text-[11px] font-bold text-game-ink shadow-md backdrop-blur-sm">
-                  <span className="max-w-[175px] truncate">
-                    {hoveredPrize.label}
-                  </span>
-                  <span
-                    className={cn(
-                      'rounded-full border px-1.5 py-px text-[9px] font-extrabold uppercase tracking-wide',
-                      getPrizeCapsuleStyle(hoveredPrize).badgeClass,
-                    )}
-                  >
-                    {getPrizeCapsuleStyle(hoveredPrize).label}
-                  </span>
-                </div>
-              </div>
-            )}
-
-              {/* Preserved 2D Fallback Cabinet (only visible when WebGL unavailable or prefers-reduced-motion) */}
-              {threeStatus === 'fallback' && (
-                <div className="absolute inset-0 z-10 overflow-hidden bg-[#edf6f5]">
-                  <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.6),transparent_32%,transparent_72%,rgba(40,127,122,0.08))]" />
-                  <div className="absolute inset-x-[4%] bottom-[4%] top-[8%] [clip-path:polygon(11%_0,89%_0,100%_100%,0_100%)] border border-game-border bg-[#dceae8]" />
-                  <div className="absolute inset-x-[13%] top-[16%] h-px bg-game-border" />
-                  <div className="absolute inset-x-[5%] bottom-[13%] h-px bg-game-border" />
-
-                  <div className="absolute left-[6%] right-[6%] top-[7%] z-30 h-2 rounded-sm border border-game-ink/30 bg-game-ink/20 shadow-sm">
-                    <div
-                      className="h-full rounded-sm transition-[width] duration-75 ease-linear motion-reduce:duration-0"
-                      style={{
-                        width: `${xProgress * 100}%`,
-                        backgroundColor: palette.accentCss,
-                      }}
-                    />
-                  </div>
-
-                  {showGuides && (
-                    <>
-                      <div
-                        className="absolute top-[9%] z-20 w-px border-l border-dashed border-game-teal/65"
-                        style={{
-                          left: stagePoint.left,
-                          height: `calc(${stagePoint.top} - 9%)`,
-                        }}
-                      />
-                      <div
-                        className="absolute left-[5%] z-20 h-px border-t border-dashed border-game-teal/50"
-                        style={{
-                          top: stagePoint.top,
-                          width: `calc(${stagePoint.left} - 5%)`,
-                        }}
-                      />
-                      <div
-                        className="absolute z-20 size-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-game-teal shadow-[0_0_0_3px_rgba(40,127,122,0.18)]"
-                        style={stagePoint}
-                        aria-hidden="true"
-                      >
-                        <span className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 bg-game-teal/80" />
-                        <span className="absolute left-1/2 top-1/2 h-[140%] w-px -translate-x-1/2 -translate-y-1/2 bg-game-teal/80" />
-                      </div>
-                    </>
-                  )}
-
+            {/* Reduced-motion / WebGL-unavailable 2D Deck Fallback (persisted capsules, no targeting guides) */}
+            {threeStatus === 'fallback' && cabinet && (
+              <div className="absolute inset-0 z-10 overflow-hidden bg-[#edf6f5]">
+                <div className="absolute inset-[4%] rounded-xl border border-game-border bg-[#dceae8] shadow-inner">
+                  {/* Front-right prize chute */}
                   <div
-                    className="absolute bottom-[2.5%] right-[2%] z-[360] h-[22%] w-[20%]"
+                    className="absolute bottom-0 right-0 flex h-[37%] w-[24%] items-center justify-center rounded-tl-xl border-l-2 border-t-2 border-white/80 text-[10px] font-extrabold uppercase tracking-wider text-white/90"
+                    style={{ backgroundColor: palette.marqueeBgCss }}
                     role="img"
                     aria-label="Prize collection chute"
                   >
-                    <div
-                      className="absolute inset-x-[13%] bottom-[38%] top-[3%] [clip-path:polygon(18%_0,82%_0,100%_100%,0_100%)] border-x-2 border-t-2 border-white/60 shadow-inner"
-                      style={{ backgroundColor: palette.accentCss }}
-                    />
-                    <div
-                      className={cn(
-                        'absolute inset-x-0 bottom-0 h-[48%] overflow-hidden rounded-[4px_4px_8px_8px] border-[3px] border-white/70 bg-game-ink shadow-inner transition-colors duration-300',
-                        motion === 'delivering' && 'border-amber-400',
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          'absolute inset-x-[8%] top-[10%] h-[38%] origin-top rounded-b-sm border-b border-white/40 transition-transform duration-300 motion-reduce:duration-0',
-                          motion === 'delivering' ? 'scale-y-50' : 'scale-y-100',
-                        )}
-                        style={{ backgroundColor: palette.accentCss }}
-                      />
-                    </div>
+                    Chute
                   </div>
 
-                  {attempt?.prizes.map((prize) => {
-                    const position = toStagePosition(prize.x, prize.y)
-                    const depthScale =
-                      0.72 + (prize.y / settings.board.depth) * 0.34
-                    const isActive = activePrizeId === prize.instanceId
-                    const isHeld = isActive && Boolean(heldPrize)
-                    return (
-                      <div
-                        key={prize.instanceId}
-                        className={cn(
-                          'absolute z-10 size-[17%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150 motion-reduce:transition-none',
-                          isHeld && 'opacity-0',
-                        )}
-                        style={{
-                          ...position,
-                          scale: String(depthScale),
-                          zIndex: 10 + Math.round(prize.y),
-                        }}
-                      >
-                        <span className="absolute bottom-[4%] left-[18%] right-[18%] h-[13%] rounded-full bg-game-ink/25 blur-[2px]" />
-                        <PrizeSprite
-                          icon={prize.icon}
-                          label={prize.label}
-                          className="absolute inset-0"
-                        />
-                      </div>
-                    )
-                  })}
-
-                  {attempt && (
-                    <div
-                      className={cn(
-                        'absolute inset-y-0 z-[500] w-[12%] -translate-x-1/2 transition-[left] motion-reduce:duration-0',
-                        craneTravelClass,
-                      )}
-                      style={{ left: `${visualClawPoint.left}%` }}
-                      aria-hidden="true"
-                    >
-                      <div
-                        className="absolute left-1/2 top-[5.8%] h-[5.5%] w-[130%] -translate-x-1/2 rounded-[3px] border-2 border-game-ink shadow-md"
-                        style={{ backgroundColor: palette.accentCss }}
-                      />
-                      <div
-                        className={cn(
-                          'absolute left-1/2 top-[10%] w-1 -translate-x-1/2 origin-top bg-game-ink/75 transition-[height] motion-reduce:duration-0',
-                          craneTravelClass,
-                        )}
-                        style={{ height: `${cableHeight}%` }}
-                      />
-                      <div
-                        className={cn(
-                          'absolute inset-x-0 aspect-square -translate-y-1/2 transition-[top] motion-reduce:duration-0',
-                          craneTravelClass,
-                        )}
-                        style={{ top: `${clawHeadTop}%` }}
-                      >
+                  {/* Persisted capsules */}
+                  {cabinet.capsules
+                    .filter((c) => !c.won)
+                    .sort((a, b) => a.y - b.y)
+                    .map((cap) => {
+                      const style = getPrizeCapsuleStyle(cap)
+                      const pos = toFallbackPercent(cap.x, cap.z)
+                      return (
                         <div
-                          className="absolute inset-x-[11%] top-0 z-30 h-[34%] rounded-[4px] border-2 border-game-ink shadow-md"
-                          style={{ backgroundColor: palette.accentCss }}
-                        />
-                        <div
-                          className="absolute left-[12%] top-[29%] z-20 h-[64%] w-[5px] origin-top rounded-full bg-game-ink transition-transform duration-300 ease-out motion-reduce:duration-0"
+                          key={cap.instanceId}
+                          className="absolute size-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80 p-1 shadow-sm"
                           style={{
-                            transform: `rotate(${armsClosed ? 13 : 34}deg)`,
+                            ...pos,
+                            backgroundColor: `#${style.cupHex.toString(16).padStart(6, '0')}33`,
+                            zIndex: Math.round(10 + cap.y * 10),
                           }}
-                        />
-                        <div
-                          className="absolute right-[12%] top-[29%] z-20 h-[64%] w-[5px] origin-top rounded-full bg-game-ink transition-transform duration-300 ease-out motion-reduce:duration-0"
-                          style={{
-                            transform: `rotate(${armsClosed ? -13 : -34}deg)`,
-                          }}
-                        />
-                        {heldPrize && (
-                          <div
-                            className={cn(
-                              'absolute left-1/2 top-1/2 z-10 size-[120%] -translate-x-1/2 -translate-y-1/2 transition-[transform,opacity] duration-500 motion-reduce:duration-0',
-                              motion === 'gripping' && 'scale-95',
-                              motion === 'slipping' &&
-                                'translate-y-[110%] rotate-6 opacity-0',
-                              motion === 'delivering' &&
-                                'translate-y-[80%] scale-75 opacity-0',
-                            )}
-                          >
-                            <PrizeSprite
-                              icon={heldPrize.icon}
-                              label={heldPrize.label}
-                              className="size-full"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                        >
+                          <PrizeSprite
+                            icon={cap.icon}
+                            label={cap.label}
+                            className="size-full"
+                          />
+                        </div>
+                      )
+                    })}
 
+                  {/* Overhead crane shadow + claw head */}
                   <div
-                    className={cn(
-                      'pointer-events-none absolute inset-0 z-[600] overflow-hidden border-b-4 border-game-ink/40 bg-[#ddeae9]/95 shadow-md transition-transform duration-700 ease-in-out motion-reduce:duration-0',
-                      shutterOpen ? '-translate-y-[105%]' : 'translate-y-0',
-                    )}
+                    className="pointer-events-none absolute z-50 -translate-x-1/2 -translate-y-1/2"
+                    style={toFallbackPercent(fallbackAim.x, fallbackAim.z)}
                     aria-hidden="true"
                   >
-                    {[16, 32, 48, 64, 80].map((top) => (
-                      <span
-                        key={top}
-                        className="absolute inset-x-0 h-px bg-game-ink/15"
-                        style={{ top: `${top}%` }}
-                      />
-                    ))}
+                    <div
+                      className="size-9 rounded-full border-2 border-white shadow-md"
+                      style={{ backgroundColor: palette.accentCss }}
+                    />
                   </div>
                 </div>
-              )}
+              </div>
+            )}
           </div>
 
-          {/* Slim Bottom Bezel Bar */}
+          {/* Slim Bottom Cabinet Lip */}
           <div
-            className="flex h-3 shrink-0 items-center justify-center border-t border-white/15"
+            className="flex h-2.5 shrink-0 items-center justify-center border-t border-white/15"
             style={{ backgroundColor: palette.bezelBottomBgCss }}
           >
-            <div className="h-1 w-24 rounded-full bg-white/40" />
+            <div className="h-1 w-20 rounded-full bg-white/35" />
           </div>
         </section>
       </main>
 
-      <footer className="relative z-30 mx-auto flex w-full max-w-[660px] flex-col items-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.85rem)] pt-1.5">
-        <div className="mb-2 text-center" aria-live="polite">
-          {phase === 'idle' && actionMessage ? (
-            <p className="text-sm font-semibold text-game-danger">
-              {actionMessage}
-            </p>
-          ) : phase === 'idle' && lastResult ? (
-            <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-game-border bg-game-surface-raised/95 px-3.5 py-1.5 text-sm shadow-sm backdrop-blur-sm">
-              {lastResult.prize && (
-                <PrizeSprite
-                  icon={lastResult.prize.icon}
-                  label={lastResult.prize.label}
-                  className="size-9 shrink-0"
-                />
+      {/* Tactile Arcade Control Deck: 360° Ball-Top Joystick + Status + DROP Button */}
+      <footer className="relative z-30 mx-auto w-full max-w-[740px] px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-1.5 sm:px-4">
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-game-border bg-game-surface-raised/95 px-3 py-2 shadow-md backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-2.5">
+          {/* 360° Ball-Top Virtual Arcade Joystick */}
+          <div className="flex shrink-0 flex-col items-center gap-1">
+            <div
+              ref={joystickRef}
+              role="application"
+              aria-label="Move claw joystick"
+              aria-disabled={!canControl}
+              onPointerDown={handleJoystickPointerDown}
+              onPointerMove={handleJoystickPointerMove}
+              onPointerUp={handleJoystickPointerEnd}
+              onPointerCancel={handleJoystickPointerEnd}
+              onLostPointerCapture={handleJoystickPointerEnd}
+              onContextMenu={(e) => e.preventDefault()}
+              className={cn(
+                'relative flex size-[4.5rem] touch-none select-none items-center justify-center rounded-full border-2 border-game-border bg-game-canvas shadow-[inset_0_4px_10px_rgba(18,38,38,0.18)] transition-opacity sm:size-[5rem] [-webkit-touch-callout:none]',
+                canControl
+                  ? 'cursor-grab active:cursor-grabbing'
+                  : 'pointer-events-none opacity-55',
               )}
-              <div className="text-left">
-                <p className="font-bold leading-snug text-game-ink">
-                  {lastResult.outcome === 'caught'
-                    ? `${lastResult.prize?.label ?? 'Prize'} caught!`
-                    : lastResult.outcome === 'slip'
-                      ? 'In the claw, then slipped free'
-                      : 'The claw came up empty'}
-                </p>
-                <p className="text-xs text-game-muted">
-                  {lastResult.outcome === 'caught'
-                    ? 'Added to your collection.'
-                    : lastResult.outcome === 'slip'
-                      ? 'A centred grip helps, but every prize can slip.'
-                      : 'Line up the floor reticle with the centre of a prize.'}
-                </p>
+            >
+              {/* Subtle directional guide notches */}
+              <span
+                className="pointer-events-none absolute top-1.5 h-1.5 w-0.5 rounded-full bg-game-ink/25"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute bottom-1.5 h-1.5 w-0.5 rounded-full bg-game-ink/25"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute left-1.5 h-0.5 w-1.5 rounded-full bg-game-ink/25"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute right-1.5 h-0.5 w-1.5 rounded-full bg-game-ink/25"
+                aria-hidden="true"
+              />
+
+              {/* Recessed steel gate ring */}
+              <div
+                className="pointer-events-none size-8 rounded-full border border-game-ink/15 bg-game-ink/10 shadow-inner"
+                aria-hidden="true"
+              />
+
+              {/* Glossy Arcade Ball-Top Knob */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute size-10 rounded-full border-2 border-white/75 shadow-[0_6px_12px_rgba(14,32,32,0.34)] transition-transform sm:size-11',
+                  joystickActive ? 'duration-0' : 'duration-150 ease-out',
+                )}
+                style={{
+                  transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
+                  background: palette.isHighStakes
+                    ? 'radial-gradient(circle at 34% 28%, #6ee7b7 0%, #1f8a5b 54%, #114930 100%)'
+                    : 'radial-gradient(circle at 34% 28%, #7be0d9 0%, #287f7a 54%, #144340 100%)',
+                }}
+              >
+                <span className="absolute left-2 top-1.5 size-2.5 rounded-full bg-white/55 blur-[0.5px]" />
               </div>
             </div>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          size="lg"
-          disabled={
-            phase === 'resolving' ||
-            (phase === 'idle' && (!canAfford || Boolean(exitResult)))
-          }
-          onClick={
-            phase === 'idle' ? startAttempt : (event) => event.preventDefault()
-          }
-          onPointerDown={
-            phase === 'x' || phase === 'y' ? handlePointerDown : undefined
-          }
-          onPointerUp={
-            phase === 'x' || phase === 'y' ? handlePointerEnd : undefined
-          }
-          onPointerCancel={
-            phase === 'x' || phase === 'y' ? handlePointerEnd : undefined
-          }
-          onLostPointerCapture={handlePointerEnd}
-          onBlur={finishActiveHold}
-          onContextMenu={(event) => event.preventDefault()}
-          onKeyDown={phase === 'x' || phase === 'y' ? handleKeyDown : undefined}
-          onKeyUp={phase === 'x' || phase === 'y' ? handleKeyUp : undefined}
-          className={cn(
-            'size-[5.5rem] touch-none select-none flex-col gap-0.5 rounded-full border-b-[6px] border-game-ink/70 p-2 text-base shadow-md transition-[transform,box-shadow] motion-reduce:transition-none [-webkit-touch-callout:none]',
-            holding && 'translate-y-0.5 border-b-[3px] shadow-inner',
-          )}
-          aria-label={mainControlLabel}
-        >
-          {phase === 'resolving' ? (
-            <Loader2 className="size-6 animate-spin motion-reduce:animate-none" />
-          ) : phase === 'x' ? (
-            <ArrowRight className="size-6" />
-          ) : phase === 'y' ? (
-            <ArrowUp className="size-6" />
-          ) : null}
-          <span className="text-sm font-extrabold leading-none">
-            {mainControlCaption}
-          </span>
-          {mainControlDetail && (
-            <span className="text-[0.625rem] font-bold uppercase leading-none tracking-wide opacity-90">
-              {mainControlDetail}
+            <span className="text-[10px] font-bold uppercase tracking-wider text-game-muted">
+              Move
             </span>
-          )}
-        </Button>
-      </footer>
+          </div>
 
-      <AlertDialog open={exitPromptOpen} onOpenChange={setExitPromptOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Forfeit this paid attempt?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Leaving now records a miss and does not refund the {cost.amount}
-              -token stake. You can stay and finish the drop instead.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep playing</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => void performExit()}
-              className="bg-game-danger hover:bg-game-danger"
+          {/* Center Status & Outcome Readout */}
+          <div
+            className="flex min-w-0 flex-1 flex-col items-center justify-center text-center"
+            aria-live="polite"
+          >
+            {actionMessage ? (
+              <p className="text-xs font-bold leading-snug text-game-danger sm:text-sm">
+                {actionMessage}
+              </p>
+            ) : isDropping || isRestocking ? (
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-game-ink sm:text-sm">
+                  {getPhaseStatusText(phase)}
+                </p>
+                <p className="text-[11px] text-game-muted">
+                  {isRestocking
+                    ? 'Cabinet cleared! Dropping fresh prizes.'
+                    : 'Watch the prongs and pile.'}
+                </p>
+              </div>
+            ) : lastDrop ? (
+              <div className="flex max-w-full items-center justify-center gap-2">
+                {firstWonPrize && (
+                  <PrizeSprite
+                    icon={firstWonPrize.icon}
+                    label={firstWonPrize.label}
+                    className="size-9 shrink-0 sm:size-10"
+                  />
+                )}
+                <div className="min-w-0 text-left">
+                  <p className="truncate text-xs font-extrabold leading-snug text-game-ink sm:text-sm">
+                    {lastDrop.outcome === 'caught'
+                      ? extraWonCount > 0
+                        ? `${firstWonPrize?.label ?? 'Prize'} + ${extraWonCount} more!`
+                        : `${firstWonPrize?.label ?? 'Prize'} caught!`
+                      : lastDrop.outcome === 'slip'
+                        ? 'Slipped free!'
+                        : 'The claw came up empty'}
+                  </p>
+                  <p className="truncate text-[11px] text-game-muted">
+                    {lastDrop.outcome === 'caught'
+                      ? 'Added to your collection.'
+                      : lastDrop.outcome === 'slip'
+                        ? 'The pile shifted — line up again.'
+                        : 'Judge depth from the claw shadow.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-0.5">
+                <p className="text-xs font-extrabold text-game-ink sm:text-sm">
+                  {cabinet
+                    ? `${cabinet.remainingCount} prizes in cabinet`
+                    : 'Preparing cabinet…'}
+                </p>
+                <p className="text-[11px] text-game-muted">
+                  Steer with stick, drag glass, or WASD
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Circular Arcade DROP Button */}
+          <div className="flex shrink-0 flex-col items-center gap-1">
+            <Button
+              type="button"
+              size="lg"
+              disabled={!canControl || !canAfford}
+              onClick={() => void handleDrop()}
+              aria-label={dropButtonLabel}
+              className={cn(
+                'size-[4.5rem] touch-none select-none flex-col gap-0.5 rounded-full border-b-[5px] border-game-ink/75 p-2 shadow-md transition-[transform,box-shadow] active:translate-y-0.5 active:border-b-[2px] motion-reduce:transition-none sm:size-[5rem] [-webkit-touch-callout:none]',
+              )}
             >
-              Forfeit and leave
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {isDropping ? (
+                <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <span className="text-sm font-black tracking-wide leading-none">
+                  {canAfford ? 'DROP' : 'EMPTY'}
+                </span>
+              )}
+              {!isDropping && canAfford && (
+                <span className="text-[10px] font-bold uppercase leading-none tracking-wide opacity-90">
+                  {cost.amount} tokens
+                </span>
+              )}
+            </Button>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-game-muted">
+              Drop
+            </span>
+          </div>
+        </div>
+      </footer>
 
       {exitResult && (
         <RewardResultOverlay

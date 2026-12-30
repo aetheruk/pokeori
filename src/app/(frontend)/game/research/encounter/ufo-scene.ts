@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import type { UfoCatcherPlacedPrize } from '@/data/games/ufo-catcher'
+import type {
+  UfoDropReplay,
+  UfoPublicCabinet,
+} from '@/utilities/research/ufo-physics'
 import {
   createProceduralEnvMap,
   drawCrispRewardSprite,
@@ -12,15 +15,22 @@ import {
   getCabinetPalette,
   getPrizeCapsuleStyle,
   resolveUfoPrizeTextureSpec,
-  UfoCabinetSimulation,
+  UfoClientPlaybackEngine,
   type UfoCabinetPalette,
-  type UfoSceneSnapshot,
+  type UfoReplayCallbacks,
+  type UfoVisualCapsule,
 } from './ufo-scene-model'
 
 const TAU = Math.PI * 2
 
 export interface UfoSceneHandle {
-  render: (snapshot: UfoSceneSnapshot, dtSeconds: number) => void
+  loadCabinet: (cabinet: UfoPublicCabinet, preserveCrane?: boolean) => void
+  setJoystick: (x: number, z: number) => void
+  nudgeAim: (dx: number, dz: number) => void
+  getAimTarget: () => { x: number; z: number }
+  isReplaying: () => boolean
+  playReplay: (replay: UfoDropReplay, callbacks?: UfoReplayCallbacks) => void
+  render: (dtSeconds: number) => void
   resize: () => void
   dispose: () => void
 }
@@ -68,7 +78,6 @@ function createBackWallTexture(palette: UfoCabinetPalette): THREE.CanvasTexture 
     c.fillStyle = grad
     c.fillRect(0, 0, w, h)
 
-    // Subtle overhead studio light bloom
     const glow = c.createRadialGradient(w * 0.5, 180, 20, w * 0.5, 180, w * 0.62)
     glow.addColorStop(0, 'rgba(255, 255, 252, 0.52)')
     glow.addColorStop(0.55, 'rgba(255, 255, 252, 0.12)')
@@ -76,7 +85,6 @@ function createBackWallTexture(palette: UfoCabinetPalette): THREE.CanvasTexture 
     c.fillStyle = glow
     c.fillRect(0, 0, w, h)
 
-    // Clean modern Celadon Game Corner geometric motif
     c.strokeStyle = palette.isHighStakes
       ? 'rgba(31, 138, 91, 0.09)'
       : 'rgba(40, 127, 122, 0.09)'
@@ -95,7 +103,6 @@ function createBackWallTexture(palette: UfoCabinetPalette): THREE.CanvasTexture 
       }
     }
 
-    // Perfectly circular Poké Ball / UFO concentric watermark rings
     const cx = w * 0.5
     const cy = h * 0.62
     c.save()
@@ -121,7 +128,6 @@ function createBackWallTexture(palette: UfoCabinetPalette): THREE.CanvasTexture 
     c.stroke()
     c.restore()
 
-    // Soft bottom ambient-occlusion band along floor baseboard
     const ao = c.createLinearGradient(0, h - 90, 0, h)
     ao.addColorStop(0, 'rgba(24, 48, 46, 0)')
     ao.addColorStop(1, 'rgba(24, 48, 46, 0.16)')
@@ -135,7 +141,6 @@ function createFloorDeckTexture(palette: UfoCabinetPalette): THREE.CanvasTexture
     c.fillStyle = palette.deckLightCss
     c.fillRect(0, 0, w, h)
 
-    // Crisp architectural studio tiles
     const tile = 64
     for (let y = 0; y < h; y += tile) {
       for (let x = 0; x < w; x += tile) {
@@ -150,14 +155,12 @@ function createFloorDeckTexture(palette: UfoCabinetPalette): THREE.CanvasTexture
       }
     }
 
-    // Subtle recessed deck perimeter border
     c.strokeStyle = palette.isHighStakes
       ? 'rgba(31, 138, 91, 0.16)'
       : 'rgba(40, 127, 122, 0.16)'
     c.lineWidth = 6
     c.strokeRect(18, 18, w - 36, h - 36)
 
-    // Soft back-wall shadow & front lip highlight
     const depthShade = c.createLinearGradient(0, 0, 0, h)
     depthShade.addColorStop(0, 'rgba(18, 42, 42, 0.16)')
     depthShade.addColorStop(0.18, 'rgba(18, 42, 42, 0.02)')
@@ -166,7 +169,7 @@ function createFloorDeckTexture(palette: UfoCabinetPalette): THREE.CanvasTexture
     c.fillStyle = depthShade
     c.fillRect(0, 0, w, h)
 
-    // Cut transparent opening for front-right drop chute well
+    // Cut transparent opening matching UFO_WORLD front-right chute well
     const chuteU0 = (CABINET.chuteMinX + CABINET.width / 2) / CABINET.width
     const chuteU1 = (CABINET.chuteMaxX + CABINET.width / 2) / CABINET.width
     const chuteV0 = (CABINET.chuteMinZ + CABINET.depth / 2) / CABINET.depth
@@ -174,8 +177,8 @@ function createFloorDeckTexture(palette: UfoCabinetPalette): THREE.CanvasTexture
     c.clearRect(
       Math.floor(chuteU0 * w),
       Math.floor(chuteV0 * h),
-      Math.ceil((chuteU1 - chuteU0) * w) + 2,
-      Math.ceil((chuteV1 - chuteV0) * h) + 2,
+      Math.ceil((chuteU1 - chuteU0) * w) + 4,
+      Math.ceil((chuteV1 - chuteV0) * h) + 4,
     )
   })
 }
@@ -189,7 +192,7 @@ function createChuteChevronTexture(
     c.lineWidth = 18
     c.lineJoin = 'round'
     c.lineCap = 'round'
-    for (const y of [70, 128]) {
+    for (const y of [68, 126]) {
       c.beginPath()
       c.moveTo(76, y)
       c.lineTo(128, y + 36)
@@ -211,54 +214,6 @@ function createContactShadowTexture(): THREE.CanvasTexture {
     g.addColorStop(1, 'rgba(18, 34, 38, 0)')
     c.fillStyle = g
     c.fillRect(0, 0, w, w)
-  })
-}
-
-function createShutterTexture(palette: UfoCabinetPalette): THREE.CanvasTexture {
-  return makeCanvasTexture(512, 576, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h)
-    g.addColorStop(0, 'rgba(241, 246, 245, 0.86)')
-    g.addColorStop(0.5, 'rgba(232, 241, 240, 0.8)')
-    g.addColorStop(1, 'rgba(218, 232, 230, 0.88)')
-    c.fillStyle = g
-    c.fillRect(0, 0, w, h)
-
-    // Fine frosted louver slats
-    for (let y = 32; y < h - 32; y += 36) {
-      c.fillStyle = 'rgba(255, 255, 255, 0.48)'
-      c.fillRect(0, y, w, 2)
-      c.fillStyle = 'rgba(30, 62, 60, 0.08)'
-      c.fillRect(0, y + 2, w, 2)
-    }
-
-    // Perfectly circular center badge emblem
-    const cx = w / 2
-    const cy = h * 0.57
-    c.save()
-    c.fillStyle = palette.accentCss
-    c.beginPath()
-    c.arc(cx, cy, 46, 0, TAU)
-    c.fill()
-    c.strokeStyle = '#ffffff'
-    c.lineWidth = 4
-    c.stroke()
-
-    // Crisp Rotom-inspired lightning bolt inside emblem
-    c.fillStyle = '#fff5cf'
-    c.beginPath()
-    c.moveTo(cx + 6, cy - 23)
-    c.lineTo(cx - 15, cy + 2)
-    c.lineTo(cx - 1, cy + 2)
-    c.lineTo(cx - 7, cy + 23)
-    c.lineTo(cx + 16, cy - 3)
-    c.lineTo(cx + 2, cy - 3)
-    c.closePath()
-    c.fill()
-    c.restore()
-
-    // Bottom anodized bar
-    c.fillStyle = palette.accentCss
-    c.fillRect(0, h - 18, w, 18)
   })
 }
 
@@ -327,10 +282,8 @@ interface CapsuleVisual {
   inner: THREE.Group
   spriteMesh: THREE.Mesh
   shadowMesh: THREE.Mesh
-  floorRing: THREE.Mesh
   cupMat: THREE.MeshStandardMaterial
   glassMat: THREE.ShaderMaterial
-  ringMat: THREE.MeshBasicMaterial
   shadowMat: THREE.MeshBasicMaterial
   spriteMat: THREE.MeshBasicMaterial
   index: number
@@ -342,7 +295,7 @@ export async function createUfoScene(
   onContextLost: () => void,
 ): Promise<UfoSceneHandle> {
   const palette = getCabinetPalette(themeColour)
-  const sim = new UfoCabinetSimulation()
+  const engine = new UfoClientPlaybackEngine()
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -377,7 +330,6 @@ export async function createUfoScene(
 
   const camera = new THREE.PerspectiveCamera(24, 4 / 3, 0.5, 90)
 
-  // Track disposables cleanly
   const geometries: THREE.BufferGeometry[] = []
   const materials: THREE.Material[] = []
   const textures: THREE.Texture[] = []
@@ -397,18 +349,19 @@ export async function createUfoScene(
     return t
   }
 
-  // Lighting rig: balanced studio arcade interior with crisp shadows
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xb8d4d0, 0.78)
+  // Lighting rig: overhead-front studio light casts natural shadows of the claw
+  // and prongs onto the capsules & floor so depth is judged naturally by eye.
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb8d4d0, 0.72)
   scene.add(hemi)
 
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.18)
-  keyLight.position.set(-3.6, 10.8, 5.2)
+  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.34)
+  keyLight.position.set(-0.7, 12.2, 1.35)
   keyLight.castShadow = true
   keyLight.shadow.mapSize.set(1024, 1024)
-  keyLight.shadow.camera.left = -5.4
-  keyLight.shadow.camera.right = 5.4
-  keyLight.shadow.camera.top = 4.4
-  keyLight.shadow.camera.bottom = -4.4
+  keyLight.shadow.camera.left = -5.2
+  keyLight.shadow.camera.right = 5.2
+  keyLight.shadow.camera.top = 4.2
+  keyLight.shadow.camera.bottom = -4.2
   keyLight.shadow.camera.near = 2
   keyLight.shadow.camera.far = 22
   keyLight.shadow.bias = -0.0005
@@ -486,9 +439,10 @@ export async function createUfoScene(
       color: 0xdff8f6,
       metalness: 0.05,
       roughness: 0.08,
-      transmission: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.06,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.28,
       depthWrite: false,
     }),
   )
@@ -510,8 +464,8 @@ export async function createUfoScene(
     return m
   }
 
-  // ===== 1. CABINET INTERIOR (extended cleanly for full-screen mobile & desktop) =====
-  const wallHeight = CABINET.height + 4.2
+  // ===== 1. FULL-SCREEN EXTENDED CABINET INTERIOR =====
+  const wallHeight = CABINET.height + 4.4
   const wallCenterY = wallHeight / 2 - 0.6
   const wallTex = trackTex(createBackWallTexture(palette))
   const wallMat = trackMat(
@@ -531,7 +485,6 @@ export async function createUfoScene(
     { receive: true },
   )
 
-  // Subtle top ceiling soffit behind the overhead gantry rails
   const ceilingMesh = addMesh(
     trackGeo(new THREE.PlaneGeometry(CABINET.width + 0.6, CABINET.depth + 0.6)),
     matAccentDeep,
@@ -553,7 +506,6 @@ export async function createUfoScene(
     )
     sideWall.rotation.y = (-side * TAU) / 4
 
-    // Corner chrome/enamel structural columns + vertical LED light strips
     addMesh(
       trackGeo(new RoundedBoxGeometry(0.26, wallHeight, 0.26, 2, 0.05)),
       matCream,
@@ -568,15 +520,13 @@ export async function createUfoScene(
       wallCenterY,
       -CABINET.depth / 2 + 0.16,
     )
-    // Front pillars
     addMesh(
-      trackGeo(new RoundedBoxGeometry(0.28, wallHeight + 2.4, 0.28, 2, 0.05)),
+      trackGeo(new RoundedBoxGeometry(0.28, wallHeight + 3.0, 0.28, 2, 0.05)),
       matAccent,
       side * (CABINET.width / 2 + 0.04),
-      wallCenterY - 1.0,
+      wallCenterY - 1.2,
       CABINET.depth / 2 + 0.04,
     )
-    // Side ceiling gantry tracks (Z-axis rails)
     addMesh(
       trackGeo(new THREE.BoxGeometry(0.18, 0.2, CABINET.depth + 0.2)),
       matChrome,
@@ -584,7 +534,6 @@ export async function createUfoScene(
       CABINET.railY + 0.06,
       0,
     )
-    // Floor side baseboards
     addMesh(
       trackGeo(new THREE.BoxGeometry(0.16, 0.22, CABINET.depth)),
       matCream,
@@ -594,7 +543,6 @@ export async function createUfoScene(
     )
   }
 
-  // Back baseboard + glowing deck strip
   addMesh(
     trackGeo(new THREE.BoxGeometry(CABINET.width, 0.24, 0.18)),
     matCream,
@@ -610,7 +558,6 @@ export async function createUfoScene(
     -CABINET.depth / 2 + 0.18,
   )
 
-  // Floor playfield deck (transparent cutout over front-right drop chute)
   const floorTex = trackTex(createFloorDeckTexture(palette))
   const floorMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -631,12 +578,12 @@ export async function createUfoScene(
   )
   floorMesh.rotation.x = -Math.PI / 2
 
-  // Extended lower front cabinet apron (runs cleanly to the bottom edge on tall mobile screens)
+  // Extended lower front cabinet apron (clean on tall portrait phones)
   addMesh(
-    trackGeo(new RoundedBoxGeometry(CABINET.width + 0.6, 7.4, 0.22, 2, 0.05)),
+    trackGeo(new RoundedBoxGeometry(CABINET.width + 0.6, 7.6, 0.22, 2, 0.05)),
     matAccent,
     0,
-    -3.7,
+    -3.8,
     CABINET.depth / 2 + 0.08,
   )
   addMesh(
@@ -646,18 +593,17 @@ export async function createUfoScene(
     0.03,
     CABINET.depth / 2 + 0.08,
   )
-  // Recessed prize collection bay accent panel on the lower front cabinet apron
   addMesh(
-    trackGeo(new RoundedBoxGeometry(2.35, 1.35, 0.14, 2, 0.06)),
+    trackGeo(new RoundedBoxGeometry(2.3, 1.35, 0.14, 2, 0.06)),
     matCharcoal,
-    CABINET.chuteCenterX - 0.15,
+    CABINET.chuteCenterX - 0.08,
     -1.25,
     CABINET.depth / 2 + 0.18,
   )
   addMesh(
-    trackGeo(new RoundedBoxGeometry(2.1, 0.12, 0.08, 2, 0.03)),
+    trackGeo(new RoundedBoxGeometry(2.05, 0.12, 0.08, 2, 0.03)),
     palette.isHighStakes ? matGold : matLedAccent,
-    CABINET.chuteCenterX - 0.15,
+    CABINET.chuteCenterX - 0.08,
     -0.66,
     CABINET.depth / 2 + 0.24,
   )
@@ -665,44 +611,42 @@ export async function createUfoScene(
   // ===== 2. RECESSED FRONT-RIGHT GLASS DROP CHUTE =====
   const chuteW = CABINET.chuteMaxX - CABINET.chuteMinX
   const chuteD = CABINET.chuteMaxZ - CABINET.chuteMinZ
-  // Dark throat walls + recessed base
   addMesh(
     trackGeo(new THREE.BoxGeometry(chuteW + 0.12, 0.14, chuteD + 0.12)),
     matCharcoal,
     CABINET.chuteCenterX,
-    -0.86,
+    -0.88,
     CABINET.chuteCenterZ,
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(0.1, 0.92, chuteD + 0.1)),
+    trackGeo(new THREE.BoxGeometry(0.1, 0.94, chuteD + 0.1)),
     matAccentDeep,
     CABINET.chuteMinX,
     -0.42,
     CABINET.chuteCenterZ,
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(0.1, 0.92, chuteD + 0.1)),
+    trackGeo(new THREE.BoxGeometry(0.1, 0.94, chuteD + 0.1)),
     matAccentDeep,
     CABINET.chuteMaxX,
     -0.42,
     CABINET.chuteCenterZ,
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(chuteW + 0.1, 0.92, 0.1)),
+    trackGeo(new THREE.BoxGeometry(chuteW + 0.1, 0.94, 0.1)),
     matAccentDeep,
     CABINET.chuteCenterX,
     -0.42,
     CABINET.chuteMinZ,
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(chuteW + 0.1, 0.92, 0.1)),
+    trackGeo(new THREE.BoxGeometry(chuteW + 0.1, 0.94, 0.1)),
     matAccentDeep,
     CABINET.chuteCenterX,
     -0.42,
     CABINET.chuteMaxZ,
   )
 
-  // Chute rim trim (glows on prize delivery!)
   const chuteRimMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: palette.chuteRimHex,
@@ -727,51 +671,48 @@ export async function createUfoScene(
     CABINET.chuteCenterZ,
   )
 
-  // Clear acrylic divider walls separating chute from prizes
+  // Clear glass chute walls matching cannon-es chute dividers
   const cwH = CABINET.chuteWallHeight
   addMesh(
-    trackGeo(new THREE.BoxGeometry(chuteW, cwH, 0.08)),
+    trackGeo(new THREE.BoxGeometry(chuteW, cwH, 0.1)),
     matChuteGlass,
     CABINET.chuteCenterX,
-    cwH / 2 + 0.08,
+    cwH / 2 + 0.04,
     CABINET.chuteMinZ,
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(0.08, cwH, chuteD)),
+    trackGeo(new THREE.BoxGeometry(0.1, cwH, chuteD)),
     matChuteGlass,
     CABINET.chuteMinX,
-    cwH / 2 + 0.08,
+    cwH / 2 + 0.04,
     CABINET.chuteCenterZ,
   )
-  // Top chrome rail cap on chute glass divider
   addMesh(
-    trackGeo(new RoundedBoxGeometry(chuteW + 0.06, 0.07, 0.1, 2, 0.025)),
+    trackGeo(new RoundedBoxGeometry(chuteW + 0.06, 0.07, 0.11, 2, 0.025)),
     matCream,
     CABINET.chuteCenterX,
-    cwH + 0.08,
+    cwH + 0.04,
     CABINET.chuteMinZ,
   )
   addMesh(
-    trackGeo(new RoundedBoxGeometry(0.1, 0.07, chuteD + 0.06, 2, 0.025)),
+    trackGeo(new RoundedBoxGeometry(0.11, 0.07, chuteD + 0.06, 2, 0.025)),
     matCream,
     CABINET.chuteMinX,
-    cwH + 0.08,
+    cwH + 0.04,
     CABINET.chuteCenterZ,
   )
-  // Corner glass stanchion
   addMesh(
     trackGeo(new THREE.CylinderGeometry(0.045, 0.045, cwH + 0.08, 16)),
-    matChrome,
+    palette.isHighStakes ? matGold : matChrome,
     CABINET.chuteMinX,
-    cwH / 2 + 0.06,
+    cwH / 2 + 0.04,
     CABINET.chuteMinZ,
   )
 
-  // Hinged chute delivery flap inside the throat
   const flapPivot = new THREE.Group()
   flapPivot.position.set(CABINET.chuteCenterX, -0.14, CABINET.chuteMinZ + 0.08)
   scene.add(flapPivot)
-  const flapMesh = addMesh(
+  addMesh(
     trackGeo(new THREE.BoxGeometry(chuteW - 0.16, 0.05, chuteD * 0.45)),
     matAccent,
     0,
@@ -779,15 +720,13 @@ export async function createUfoScene(
     chuteD * 0.22,
     flapPivot,
   )
-  flapMesh.castShadow = false
 
-  // Glowing chevron arrow graphic on chute throat
   const chevronTex = trackTex(createChuteChevronTexture(palette))
   const chevronMat = trackMat(
     new THREE.MeshBasicMaterial({
       map: chevronTex,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.72,
       depthWrite: false,
     }),
   )
@@ -800,81 +739,8 @@ export async function createUfoScene(
   )
   chevronPlane.rotation.x = -Math.PI / 2
 
-  // ===== 3. 3D LASER TARGETING RETICLE & DEPTH GUIDES =====
-  const reticleGroup = new THREE.Group()
-  reticleGroup.position.y = 0.022
-  reticleGroup.visible = false
-  scene.add(reticleGroup)
-
-  const reticleOuterMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: palette.accentHex,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    }),
-  )
-  const reticleInnerMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.7,
-      depthWrite: false,
-    }),
-  )
-  const reticleOuter = addMesh(
-    trackGeo(new THREE.RingGeometry(0.41, 0.49, 40)),
-    reticleOuterMat,
-    0,
-    0,
-    0,
-    reticleGroup,
-  )
-  reticleOuter.rotation.x = -Math.PI / 2
-  const reticleInner = addMesh(
-    trackGeo(new THREE.RingGeometry(0.11, 0.16, 28)),
-    reticleInnerMat,
-    0,
-    0.002,
-    0,
-    reticleGroup,
-  )
-  reticleInner.rotation.x = -Math.PI / 2
-
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2
-    const tick = addMesh(
-      trackGeo(new THREE.PlaneGeometry(0.24, 0.045)),
-      reticleOuterMat,
-      Math.cos(a) * 0.56,
-      0.003,
-      Math.sin(a) * 0.56,
-      reticleGroup,
-    )
-    tick.rotation.x = -Math.PI / 2
-    tick.rotation.z = -a
-  }
-
-  // Subtle vertical laser guide beam from claw down to reticle during aiming
-  const beamMat = trackMat(
-    new THREE.MeshBasicMaterial({
-      color: palette.accentLightHex,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
-    }),
-  )
-  const aimBeam = addMesh(
-    trackGeo(new THREE.CylinderGeometry(0.018, 0.018, 1, 10)),
-    beamMat,
-    0,
-    2,
-    0,
-    scene,
-  )
-  aimBeam.visible = false
-
-  // ===== 4. OVERHEAD GANTRY, CABLE & ARTICULATED 3-PRONG UFO CLAW =====
+  // ===== 3. OVERHEAD GANTRY, CABLE & ARTICULATED 3-PRONG UFO CLAW =====
+  // (No floor reticle or target beam — players judge depth naturally via claw shadows & rails!)
   const railGroup = new THREE.Group()
   scene.add(railGroup)
   const railCylinderGeo = trackGeo(
@@ -884,26 +750,6 @@ export async function createUfoScene(
     const r = addMesh(railCylinderGeo, matChrome, 0, CABINET.railY, rz, railGroup)
     r.rotation.z = TAU / 4
   }
-
-  // Gantry X-progress indicator strip mounted along the front overhead rail
-  const playSpanX = CABINET.playMaxX - CABINET.playMinX
-  const progressTrackGeo = trackGeo(new THREE.BoxGeometry(playSpanX, 0.05, 0.04))
-  addMesh(
-    progressTrackGeo,
-    matCharcoal,
-    (CABINET.playMinX + CABINET.playMaxX) / 2,
-    CABINET.railY + 0.12,
-    0.34,
-    railGroup,
-  )
-  const progressFill = addMesh(
-    trackGeo(new THREE.BoxGeometry(1, 0.06, 0.05)),
-    matLedAccent,
-    CABINET.playMinX,
-    CABINET.railY + 0.12,
-    0.355,
-    railGroup,
-  )
 
   const carriage = new THREE.Group()
   scene.add(carriage)
@@ -933,7 +779,6 @@ export async function createUfoScene(
     0,
     carriage,
   )
-  // Front status display strip on carriage
   addMesh(
     trackGeo(new THREE.BoxGeometry(0.64, 0.16, 0.06)),
     matCharcoal,
@@ -953,7 +798,6 @@ export async function createUfoScene(
     )
   }
 
-  // Coiled spiral power cord + central steel cable
   const cableGroup = new THREE.Group()
   scene.add(cableGroup)
   addMesh(
@@ -988,7 +832,6 @@ export async function createUfoScene(
     cableGroup,
   )
 
-  // UFO Claw Head (styled to Pokeori Celadon theme with Rotom lightning crest)
   const head = new THREE.Group()
   scene.add(head)
   addMesh(
@@ -1018,11 +861,11 @@ export async function createUfoScene(
     head,
     { cast: true },
   )
-  upperDome.scale.set(0.61, 0.34, 0.61)
+  upperDome.scale.set(0.62, 0.35, 0.62)
 
   const creamRim = addMesh(
-    trackGeo(new THREE.TorusGeometry(0.59, 0.052, 12, 48)),
-    matCream,
+    trackGeo(new THREE.TorusGeometry(0.6, 0.052, 12, 48)),
+    palette.isHighStakes ? matGold : matCream,
     0,
     0.08,
     0,
@@ -1031,7 +874,7 @@ export async function createUfoScene(
   creamRim.rotation.x = TAU / 4
 
   addMesh(
-    trackGeo(new THREE.CylinderGeometry(0.63, 0.63, 0.1, 36)),
+    trackGeo(new THREE.CylinderGeometry(0.64, 0.64, 0.1, 36)),
     matCharcoal,
     0,
     0,
@@ -1040,7 +883,7 @@ export async function createUfoScene(
     { cast: true },
   )
   const glowRing = addMesh(
-    trackGeo(new THREE.TorusGeometry(0.62, 0.032, 10, 48)),
+    trackGeo(new THREE.TorusGeometry(0.63, 0.032, 10, 48)),
     matLedStatus,
     0,
     -0.052,
@@ -1058,10 +901,10 @@ export async function createUfoScene(
     head,
     { cast: true },
   )
-  lowerDome.scale.set(0.62, 0.16, 0.62)
+  lowerDome.scale.set(0.63, 0.16, 0.63)
 
   addMesh(
-    trackGeo(new THREE.CylinderGeometry(0.35, 0.33, 0.13, 28)),
+    trackGeo(new THREE.CylinderGeometry(0.36, 0.34, 0.13, 28)),
     matCharcoal,
     0,
     -0.24,
@@ -1069,23 +912,21 @@ export async function createUfoScene(
     head,
   )
 
-  // Perimeter LED bulbs around UFO equator
   const bulbGeo = trackGeo(new THREE.SphereGeometry(0.038, 12, 10))
   for (let i = 0; i < 16; i++) {
     const a = (i * TAU) / 16
     addMesh(
       bulbGeo,
       i % 2 === 0 ? matLedWarm : matLedAccent,
-      0.625 * Math.sin(a),
+      0.635 * Math.sin(a),
       0.01,
-      0.625 * Math.cos(a),
+      0.635 * Math.cos(a),
       head,
     )
   }
 
-  // Front crest medallion on UFO dome
   const crest = new THREE.Group()
-  crest.position.set(0, 0.2, 0.58)
+  crest.position.set(0, 0.2, 0.59)
   crest.rotation.x = -0.38
   head.add(crest)
   const crestBacking = addMesh(
@@ -1106,16 +947,9 @@ export async function createUfoScene(
     crest,
   )
   crestFace.rotation.x = Math.PI / 2
-  addMesh(
-    trackGeo(createStarGeometry(0.11)),
-    matGold,
-    0,
-    0,
-    0.038,
-    crest,
-  )
+  addMesh(trackGeo(createStarGeometry(0.11)), matGold, 0, 0, 0.038, crest)
 
-  // 3 Articulated Mechanical Prongs
+  // 3 Articulated Mechanical Prongs driven by the exact fingerPath() used by cannon-es
   const jointOuterGeo = trackGeo(new THREE.CylinderGeometry(0.125, 0.125, 0.17, 20))
   const jointMidGeo = trackGeo(new THREE.CylinderGeometry(0.095, 0.095, 0.185, 20))
   const jointCoreGeo = trackGeo(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 16))
@@ -1130,7 +964,7 @@ export async function createUfoScene(
     head.add(armRoot)
 
     const pivot = new THREE.Group()
-    pivot.position.set(0, -0.18, 0.36)
+    pivot.position.set(0, -0.19, 0.42)
     armRoot.add(pivot)
 
     const makeJoint = (scale: number) => {
@@ -1178,7 +1012,7 @@ export async function createUfoScene(
       ],
     ) => {
       for (let k = 0; k < 4; k++) {
-        pts[k].set(0, path[k][1] + 0.18, path[k][0] - 0.36)
+        pts[k].set(0, path[k][1] + 0.19, path[k][0] - 0.42)
       }
       elbow.position.copy(pts[1])
       positionBar(bars[0], pts[0], pts[1])
@@ -1187,7 +1021,7 @@ export async function createUfoScene(
     }
   })
 
-  // ===== 5. CELEBRATORY 3D STAR SPARKS =====
+  // ===== 4. CELEBRATORY 3D STAR SPARKS =====
   const sparkGeo = trackGeo(createStarGeometry(0.11))
   const sparkMats = [matGold, matAccent, matLedWarm, matRubber]
   const sparks = Array.from({ length: 28 }, (_, i) => {
@@ -1197,47 +1031,24 @@ export async function createUfoScene(
     return s
   })
 
-  // ===== 6. MECHANICAL FROSTED-GLASS SHUTTER =====
-  const shutterTex = trackTex(createShutterTexture(palette))
-  const shutterMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: shutterTex,
-      transparent: true,
-      opacity: 0.94,
-      roughness: 0.35,
-      metalness: 0.14,
-      depthWrite: false,
-    }),
-  )
-  const shutterMesh = addMesh(
-    trackGeo(new THREE.PlaneGeometry(CABINET.width + 0.6, CABINET.height + 5.0)),
-    shutterMat,
-    0,
-    CABINET.height / 2 + 0.4,
-    CABINET.depth / 2 - 0.04,
-  )
-  shutterMesh.renderOrder = 20
-
-  // ===== 7. GACHA PRIZE CAPSULE FACTORY =====
-  const sphereGeo = trackGeo(new THREE.SphereGeometry(1, 32, 20))
+  // ===== 5. GACHA PRIZE CAPSULE FACTORY =====
+  const sphereGeo = trackGeo(new THREE.SphereGeometry(1, 28, 18))
   const cupGeo = trackGeo(
-    new THREE.SphereGeometry(0.985, 32, 12, 0, TAU, 1.82, Math.PI - 1.82),
+    new THREE.SphereGeometry(0.985, 28, 12, 0, TAU, 1.82, Math.PI - 1.82),
   )
   const lipGeo = trackGeo(
-    new THREE.TorusGeometry(0.955, 0.038, 10, 40).rotateX(Math.PI / 2),
+    new THREE.TorusGeometry(0.955, 0.038, 10, 36).rotateX(Math.PI / 2),
   )
   const spritePlaneGeo = trackGeo(new THREE.PlaneGeometry(1.24, 1.24))
   const shadowPlaneGeo = trackGeo(new THREE.PlaneGeometry(1, 1))
-  const floorRingGeo = trackGeo(new THREE.RingGeometry(0.98, 1.14, 36))
   const shadowTex = trackTex(createContactShadowTexture())
 
   const capsuleContainer = new THREE.Group()
   scene.add(capsuleContainer)
   let capsuleVisuals: CapsuleVisual[] = []
-  let renderedAttemptId: string | null = null
 
   const getPrizeSpriteTexture = (
-    prize: UfoCatcherPlacedPrize,
+    prize: Pick<UfoVisualCapsule, 'icon'>,
   ): THREE.CanvasTexture => {
     const spec = resolveUfoPrizeTextureSpec(prize.icon)
     const cacheKey = `${spec.url || spec.fallbackGlyph || 'star'}|${spec.filter || ''}`
@@ -1253,7 +1064,6 @@ export async function createUfoScene(
       return tex
     }
 
-    // Start transparent until same-origin sprite decodes (typically <4ms)
     const tex = makeCanvasTexture(128, 128, (ctx) => {
       ctx.clearRect(0, 0, 128, 128)
     })
@@ -1298,20 +1108,18 @@ export async function createUfoScene(
     for (const v of capsuleVisuals) {
       capsuleContainer.remove(v.root)
       capsuleContainer.remove(v.shadowMesh)
-      capsuleContainer.remove(v.floorRing)
       v.cupMat.dispose()
       v.glassMat.dispose()
-      v.ringMat.dispose()
       v.shadowMat.dispose()
       v.spriteMat.dispose()
     }
     capsuleVisuals = []
   }
 
-  const rebuildCapsules = (prizes: UfoCatcherPlacedPrize[]) => {
+  const rebuildCapsules = (capsules: UfoVisualCapsule[]) => {
     clearCapsules()
-    capsuleVisuals = prizes.map((prize, index) => {
-      const style = getPrizeCapsuleStyle(prize)
+    capsuleVisuals = capsules.map((cap, index) => {
+      const style = getPrizeCapsuleStyle(cap)
       const root = new THREE.Group()
       const inner = new THREE.Group()
       root.add(inner)
@@ -1319,13 +1127,13 @@ export async function createUfoScene(
       const cupMat = new THREE.MeshStandardMaterial({
         color: style.cupHex,
         metalness:
-          prize.rarity === 'ultra-rare'
+          cap.rarity === 'ultra-rare'
             ? 0.55
             : style.isFiller
               ? 0.24
               : 0.14,
         roughness:
-          prize.rarity === 'ultra-rare'
+          cap.rarity === 'ultra-rare'
             ? 0.22
             : style.isFiller
               ? 0.38
@@ -1333,6 +1141,7 @@ export async function createUfoScene(
       })
       const cupMesh = new THREE.Mesh(cupGeo, cupMat)
       cupMesh.castShadow = true
+      cupMesh.receiveShadow = true
       inner.add(cupMesh)
 
       const lipMesh = new THREE.Mesh(lipGeo, matCream)
@@ -1344,7 +1153,7 @@ export async function createUfoScene(
       glassMesh.renderOrder = 8
       root.add(glassMesh)
 
-      const spriteTex = getPrizeSpriteTexture(prize)
+      const spriteTex = getPrizeSpriteTexture(cap)
       const spriteMat = new THREE.MeshBasicMaterial({
         map: spriteTex,
         transparent: true,
@@ -1359,7 +1168,7 @@ export async function createUfoScene(
       const shadowMat = new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
-        opacity: 0.64,
+        opacity: 0.58,
         depthWrite: false,
       })
       const shadowMesh = new THREE.Mesh(shadowPlaneGeo, shadowMat)
@@ -1367,28 +1176,15 @@ export async function createUfoScene(
       shadowMesh.position.y = 0.012
       shadowMesh.renderOrder = 2
 
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: style.glowHex,
-        transparent: true,
-        opacity: prize.rarity === 'ultra-rare' ? 0.62 : 0.24,
-        depthWrite: false,
-      })
-      const floorRing = new THREE.Mesh(floorRingGeo, ringMat)
-      floorRing.rotation.x = -Math.PI / 2
-      floorRing.position.y = 0.016
-      floorRing.renderOrder = 3
-
-      capsuleContainer.add(root, shadowMesh, floorRing)
+      capsuleContainer.add(root, shadowMesh)
       return {
-        instanceId: prize.instanceId,
+        instanceId: cap.instanceId,
         root,
         inner,
         spriteMesh,
         shadowMesh,
-        floorRing,
         cupMat,
         glassMat,
-        ringMat,
         shadowMat,
         spriteMat,
         index,
@@ -1396,8 +1192,8 @@ export async function createUfoScene(
     })
   }
 
-  // Adaptive full-screen camera sizing across tall mobile portrait and wide desktop
-  let activeTilt = 0.44
+  // Adaptive full-screen camera sizing across tall mobile portrait & wide desktop
+  let activeTilt = 0.45
   const resize = () => {
     const w = Math.max(1, container.clientWidth)
     const h = Math.max(1, container.clientHeight)
@@ -1405,22 +1201,18 @@ export async function createUfoScene(
     const aspect = w / h
     camera.aspect = aspect
 
-    const portraitFactor = THREE.MathUtils.clamp(
-      (1.15 - aspect) / 0.6,
-      0,
-      1,
-    )
+    const portraitFactor = THREE.MathUtils.clamp((1.15 - aspect) / 0.6, 0, 1)
     camera.fov = THREE.MathUtils.lerp(24, 29, portraitFactor)
-    activeTilt = THREE.MathUtils.lerp(0.43, 0.59, portraitFactor)
+    activeTilt = THREE.MathUtils.lerp(0.45, 0.6, portraitFactor)
 
     const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5)
     const tanHalfY = Math.tan(halfFovRad)
     const tanHalfX = tanHalfY * Math.max(0.5, aspect)
-    const distW = THREE.MathUtils.lerp(4.56, 4.44, portraitFactor) / tanHalfX
-    const distH = 3.16 / tanHalfY
+    const distW = THREE.MathUtils.lerp(4.28, 4.18, portraitFactor) / tanHalfX
+    const distH = 3.12 / tanHalfY
     const dist = Math.max(distW, distH)
-    const lookY = THREE.MathUtils.lerp(2.12, 1.88, portraitFactor)
-    const lookZ = THREE.MathUtils.lerp(0.14, 0.28, portraitFactor)
+    const lookY = THREE.MathUtils.lerp(2.08, 1.85, portraitFactor)
+    const lookZ = THREE.MathUtils.lerp(0.12, 0.25, portraitFactor)
     camera.position.set(
       0,
       lookY + Math.sin(activeTilt) * dist,
@@ -1431,27 +1223,21 @@ export async function createUfoScene(
   }
   resize()
 
-  const render = (snapshot: UfoSceneSnapshot, dtSeconds: number) => {
-    sim.step(snapshot, dtSeconds)
-
-    if (snapshot.attemptId !== renderedAttemptId) {
-      renderedAttemptId = snapshot.attemptId
-      if (snapshot.attemptId && snapshot.prizes.length > 0) {
-        rebuildCapsules(snapshot.prizes)
-      } else {
-        clearCapsules()
-      }
+  const loadCabinet = (cabinet: UfoPublicCabinet, preserveCrane = false) => {
+    const rebuilt = engine.loadCabinet(cabinet, preserveCrane)
+    if (rebuilt) {
+      rebuildCapsules(engine.capsules)
     }
+  }
 
-    const { crane, clock } = sim
+  const render = (dtSeconds: number) => {
+    engine.step(dtSeconds)
 
-    // Update overhead gantry, carriage, X-progress bar, cable, and UFO claw
+    const { crane, clock } = engine
+
+    // Overhead gantry, carriage, cable, and articulated 3-prong UFO head
     railGroup.position.z = crane.z
     carriage.position.set(crane.x, 0, crane.z)
-
-    const progWidth = Math.max(0.02, snapshot.xProgress * playSpanX)
-    progressFill.scale.x = progWidth
-    progressFill.position.x = CABINET.playMinX + progWidth / 2
 
     const headX = crane.x + crane.swing
     const headZ = crane.z + crane.bob
@@ -1466,125 +1252,64 @@ export async function createUfoScene(
     const path = fingerPath(crane.open)
     for (const fn of updateArms) fn(path)
 
-    // Status LED color cues by phase
-    if (snapshot.motion === 'delivering' || snapshot.outcome === 'caught') {
+    // Subtle carriage status LED color cue
+    if (crane.phase === 'return' || crane.phase === 'open') {
       matLedStatus.color.setHex(0xffd666)
-    } else if (snapshot.phase === 'x') {
-      matLedStatus.color.setHex(palette.accentLightHex)
-    } else if (snapshot.phase === 'y') {
-      matLedStatus.color.setHex(0x69f0ae)
-    } else if (snapshot.phase === 'resolving') {
+    } else if (crane.phase === 'lower' || crane.phase === 'close' || crane.phase === 'lift') {
       matLedStatus.color.setHex(0xffca57)
     } else {
-      matLedStatus.color.setHex(0xd6eae8)
+      matLedStatus.color.setHex(palette.accentLightHex)
     }
 
-    // Chute highlight & flap animation
+    // Chute highlight & hinged delivery flap
     const delivering =
-      snapshot.motion === 'returning' || snapshot.motion === 'delivering'
+      crane.phase === 'return' || crane.phase === 'open' || crane.celebrationAge < 1.2
     chuteRimMat.emissiveIntensity = delivering
       ? 0.45 + 0.25 * Math.sin(clock * 12)
       : 0.1
     chevronMat.opacity = delivering ? 0.96 : 0.62
     flapPivot.rotation.x = crane.flapAngle * 1.15
 
-    // 3D Floor targeting reticle & vertical laser guide
-    const hoveredCap = crane.hoveredPrize
-      ? sim.capsules.find((c) => c.instanceId === crane.hoveredPrize?.instanceId) ??
-        null
-      : null
-    reticleGroup.visible = crane.reticleVisible
-    aimBeam.visible = crane.reticleVisible
-    if (crane.reticleVisible) {
-      const reticleY = hoveredCap
-        ? Math.max(0.024, hoveredCap.y - hoveredCap.radius + 0.03)
-        : 0.024
-      reticleGroup.position.set(crane.reticleX, reticleY, crane.reticleZ)
-      const pulse = 1 + 0.045 * Math.sin(clock * 7.5)
-      reticleGroup.scale.setScalar(crane.reticleLocked ? pulse * 1.05 : pulse)
-      reticleOuterMat.color.setHex(
-        crane.reticleLocked ? 0xf2b024 : palette.accentHex,
-      )
-      beamMat.color.setHex(
-        crane.reticleLocked ? 0xffd666 : palette.accentLightHex,
-      )
-      const beamH = Math.max(0.2, crane.y - 0.3 - reticleY)
-      aimBeam.scale.set(1, beamH, 1)
-      aimBeam.position.set(crane.reticleX, reticleY + beamH / 2, crane.reticleZ)
-    }
-
-    // Mechanical frosted shutter glide
-    shutterMesh.visible = crane.shutter < 0.92
-    if (shutterMesh.visible) {
-      shutterMesh.position.y =
-        CABINET.height / 2 + crane.shutter * (CABINET.height + 2.4)
-      shutterMat.opacity = 0.94 * (1 - crane.shutter * 0.5)
-    }
-
-    // Prize gacha capsules (multi-layered pile)
+    // Update all 28 rigid-body capsules with real cannon-es positions & quaternions
     for (let i = 0; i < capsuleVisuals.length; i++) {
       const vis = capsuleVisuals[i]
-      const body = sim.capsules[i]
+      const body = engine.capsules[i]
       if (!body) continue
 
-      const alive = body.state !== 'delivered'
-      const isHovered = crane.hoveredPrize?.instanceId === body.instanceId
-      const isUltra = body.prize.rarity === 'ultra-rare'
+      const alive = !body.won
       vis.root.visible = alive
       vis.shadowMesh.visible = alive
-      vis.floorRing.visible =
-        alive &&
-        body.state === 'resting' &&
-        (isHovered || isUltra || (body.layer === 0 && body.prize.tierId !== 'fun-tokens-filler'))
       if (!alive) continue
 
       vis.root.position.set(body.x, body.y, body.z)
-      vis.root.scale.setScalar(body.radius)
+      vis.root.scale.setScalar(body.r)
 
-      // Weighted bottom rocks naturally while keeping sprite upright and readable
+      // Weighted bottom rocks realistically with the cannon-es body quaternion
+      // while keeping the prize sprite inside upright and clearly readable
       vis.inner.rotation.set(
-        -0.25 + body.tiltX,
-        body.spinY * 0.25,
-        body.tiltZ,
+        -0.38 + 0.34 * Math.sin(2 * body.qx + vis.index),
+        0,
+        0.4 * Math.sin(vis.index * 4.8 + 2.7 * body.qz + body.qy),
       )
 
-      const swirl = clock * (0.72 + (vis.index % 4) * 0.08) + vis.index * 1.9
+      const swirl = clock * (0.7 + (vis.index % 5) * 0.06) + vis.index * 2.1
       vis.spriteMesh.rotation.set(
-        -activeTilt * 0.82,
-        Math.sin(swirl) * 0.36,
-        body.tiltZ * 0.35,
+        -activeTilt * 0.85,
+        Math.sin(swirl) * 0.38,
+        0.09 * Math.sin(2 * vis.index + body.qz * 2),
         'XYZ',
       )
 
-      // Soft contact shadow tracks floor directly beneath capsule
-      const heightAboveFloor = Math.max(0, body.y - body.radius)
-      vis.shadowMesh.position.set(body.x + 0.04, 0.012, body.z - 0.03)
+      // Natural soft ground contact shadow directly underneath each capsule
+      const heightAboveFloor = Math.max(0, body.y - body.r)
+      vis.shadowMesh.position.set(body.x + 0.03, 0.012, body.z - 0.02)
       vis.shadowMesh.scale.setScalar(
-        body.radius * (2.55 - Math.min(0.85, heightAboveFloor * 0.26)),
+        body.r * (2.65 - Math.min(0.95, heightAboveFloor * 0.32)),
       )
-      vis.shadowMat.opacity = Math.max(0.06, 0.72 - heightAboveFloor * 0.22)
-
-      // Highlight halo ring sits cleanly at each capsule's base height
-      if (vis.floorRing.visible) {
-        vis.floorRing.position.set(
-          body.x,
-          Math.max(0.016, body.y - body.radius + 0.02),
-          body.z,
-        )
-        const ringPulse =
-          isUltra || isHovered
-            ? 1 + 0.07 * Math.sin(clock * 6 + vis.index)
-            : 1
-        vis.floorRing.scale.setScalar(body.radius * ringPulse)
-        vis.ringMat.opacity = isHovered
-          ? 0.94
-          : isUltra
-            ? 0.58
-            : 0.22
-      }
+      vis.shadowMat.opacity = Math.max(0.05, 0.72 - heightAboveFloor * 0.25)
     }
 
-    // Celebratory 3D star burst from front-right drop chute
+    // Celebratory 3D star burst from front-right drop chute when a prize scores
     for (let i = 0; i < sparks.length; i++) {
       const s = sparks[i]
       const age = crane.celebrationAge - (i % 6) * 0.035
@@ -1622,5 +1347,15 @@ export async function createUfoScene(
     }
   }
 
-  return { render, resize, dispose }
+  return {
+    loadCabinet,
+    setJoystick: (x, z) => engine.setJoystick(x, z),
+    nudgeAim: (dx, dz) => engine.nudgeAim(dx, dz),
+    getAimTarget: () => engine.getAimTarget(),
+    isReplaying: () => engine.isReplaying,
+    playReplay: (replay, callbacks) => engine.startReplay(replay, callbacks),
+    render,
+    resize,
+    dispose,
+  }
 }

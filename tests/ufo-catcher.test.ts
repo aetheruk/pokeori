@@ -24,9 +24,9 @@ import { getRequiredResearchWins } from '@/utilities/research/required-wins'
 const [standard, highStakes] = celadonGameCornerUfoCatcherEntries
 
 const layoutRolls = {
-  tierRolls: Array.from({ length: 26 }, (_, index) => (index * 0.037) % 1),
-  anchorRolls: Array.from({ length: 26 }, (_, index) => (index * 0.07) % 1),
-  jitterRolls: Array.from({ length: 26 }, () => ({ x: 0.5, y: 0.5 })),
+  tierRolls: Array.from({ length: 28 }, (_, index) => (index * 0.037) % 1),
+  anchorRolls: Array.from({ length: 28 }, (_, index) => (index * 0.07) % 1),
+  jitterRolls: Array.from({ length: 28 }, () => ({ x: 0.5, y: 0.5 })),
 }
 
 function getItemReward(tierId: string) {
@@ -46,7 +46,7 @@ describe('UFO Catcher authored balance', () => {
     expect(isDailyExcludedGameType('prize-wheel')).toBe(true)
   })
 
-  test('authors low and high stakes multi-layered machines with 26 prizes and a 10 Fun Token filler', () => {
+  test('authors low and high stakes multi-layered machines with 28 prizes and a 10 Fun Token filler', () => {
     expect(celadonGameCornerUfoCatcherEntries.map((entry) => entry.id)).toEqual(
       ['celadon-rocket-ufo-catcher', 'celadon-high-stakes-ufo-catcher'],
     )
@@ -54,7 +54,7 @@ describe('UFO Catcher authored balance', () => {
       currencyType: 'fun-tokens',
       amount: 30,
     })
-    expect(standard.settings.prizeCount).toBe(26)
+    expect(standard.settings.prizeCount).toBe(28)
     expect(standard.gridAdventureOnly).toBe(true)
     expect(standard.icon).toEqual({ type: 'pokemon', id: '479' })
     expect(
@@ -94,7 +94,7 @@ describe('UFO Catcher authored balance', () => {
       currencyType: 'fun-tokens',
       amount: 300,
     })
-    expect(highStakes.settings.prizeCount).toBe(26)
+    expect(highStakes.settings.prizeCount).toBe(28)
     expect(highStakes.gridAdventureOnly).toBe(true)
     expect(highStakes.settings.themeColour).toBe('#1f8a5b')
   })
@@ -453,13 +453,13 @@ describe('UFO Catcher geometry and resolution', () => {
     })
   })
 
-  test('selects 26 layered prizes with repeatable filler and unique non-filler tiers', () => {
+  test('selects 28 layered prizes with repeatable filler and unique non-filler tiers', () => {
     const selected = selectUfoCatcherPrizePool(
       standard.settings.tiers,
       layoutRolls.tierRolls,
       standard.settings.prizeCount,
     )
-    expect(selected).toHaveLength(26)
+    expect(selected).toHaveLength(28)
     const nonFiller = selected.filter((tier) => !tier.allowDuplicates)
     expect(new Set(nonFiller.map((tier) => tier.id)).size).toBe(
       nonFiller.length,
@@ -472,16 +472,16 @@ describe('UFO Catcher geometry and resolution', () => {
       settings: standard.settings,
       ...layoutRolls,
     })
-    expect(layout).toHaveLength(26)
-    expect(new Set(layout.map((prize) => `${prize.x}:${prize.y}:${prize.layer}`)).size).toBe(26)
+    expect(layout).toHaveLength(28)
+    expect(new Set(layout.map((prize) => `${prize.x}:${prize.y}:${prize.layer}`)).size).toBe(28)
     expect(layout.filter((p) => (p.layer ?? 0) === 0)).toHaveLength(16)
     expect(layout.filter((p) => p.layer === 1)).toHaveLength(8)
-    expect(layout.filter((p) => p.layer === 2)).toHaveLength(2)
+    expect(layout.filter((p) => p.layer === 2)).toHaveLength(4)
 
     const jitteredLayout = buildUfoCatcherPrizeLayout({
       settings: standard.settings,
       ...layoutRolls,
-      jitterRolls: Array.from({ length: 26 }, () => ({ x: 0.99, y: 0.01 })),
+      jitterRolls: Array.from({ length: 28 }, () => ({ x: 0.99, y: 0.01 })),
     })
     expect(jitteredLayout.map(({ x, y }) => ({ x, y }))).not.toEqual(
       layout.map(({ x, y }) => ({ x, y })),
