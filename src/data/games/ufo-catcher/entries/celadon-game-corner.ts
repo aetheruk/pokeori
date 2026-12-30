@@ -40,9 +40,11 @@ const board = {
     { id: 'l1-r1-c2', x: 402, y: 180, layer: 1 },
     { id: 'l1-r2-c0', x: 200, y: 244, layer: 1 },
     { id: 'l1-r2-c1', x: 312, y: 244, layer: 1 },
-    // Layer 2 (crown peak — 2 capsules perched atop the mound)
+    // Layer 2 (crown peak — 4 capsules perched atop the mound)
     { id: 'l2-peak-left', x: 238, y: 148, layer: 2 },
     { id: 'l2-peak-right', x: 348, y: 212, layer: 2 },
+    { id: 'l2-peak-back', x: 342, y: 118, layer: 2 },
+    { id: 'l2-peak-front', x: 244, y: 240, layer: 2 },
   ],
   positionJitter: { x: 8, y: 6 },
 }
@@ -512,7 +514,7 @@ const ufoCatcherSettings: UfoCatcherSettings = {
   xTravelMs: 2400,
   yTravelMs: 1800,
   gripCurveExponent: 1.5,
-  prizeCount: 26,
+  prizeCount: 28,
   timeLimit: 600,
   background: '/backgrounds/celadon-game-corner-arcade.avif',
   themeColour: '#287f7a',

@@ -1,8 +1,4 @@
-import type {
-  UfoCatcherPlacedPrize,
-  UfoCatcherPrizeTier,
-  UfoCatcherSettings,
-} from '@/data/games/ufo-catcher'
+import type { UfoCatcherPrizeTier } from '@/data/games/ufo-catcher'
 import {
   getItemHueRotate,
   getItemSpriteFilter,
@@ -11,32 +7,40 @@ import {
 import type { TaskIcon } from '@/data/tasks/types'
 import { getTrainerSpriteUrl } from '@/data/trainers'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
+import type {
+  UfoCapsuleSnapshot,
+  UfoDropReplay,
+  UfoPhysicsPhase,
+  UfoPublicCabinet,
+} from '@/utilities/research/ufo-physics'
 
-type UfoCatcherBoardConfig = UfoCatcherSettings['board']
 type UfoCatcherPrizeRarity = UfoCatcherPrizeTier['rarity']
 
-export type UfoControlPhase = 'idle' | 'x' | 'y' | 'resolving'
-export type UfoMotionPhase =
-  | 'positioning'
-  | 'descending'
-  | 'gripping'
-  | 'lifting'
-  | 'returning'
-  | 'delivering'
-  | 'slipping'
-
-export interface UfoSceneSnapshot {
-  phase: UfoControlPhase
-  motion: UfoMotionPhase
-  shutterOpen: boolean
-  xProgress: number
-  yProgress: number
-  attemptId: string | null
-  prizes: UfoCatcherPlacedPrize[]
-  outcome: 'miss' | 'slip' | 'caught' | null
-  activePrizeId: string | null
-  board: UfoCatcherBoardConfig
-}
+/**
+ * Mirrors UFO_WORLD from src/utilities/research/ufo-physics.ts without
+ * importing cannon-es into client bundles.
+ */
+export const CABINET = {
+  width: 8.2,
+  depth: 5.2,
+  height: 5.6,
+  aimMinX: -3.38,
+  aimMaxX: 3.38,
+  aimMinZ: -1.98,
+  aimMaxZ: 1.98,
+  chuteMinX: 2.12,
+  chuteMaxX: 4.06,
+  chuteMinZ: 0.64,
+  chuteMaxZ: 2.58,
+  chuteCenterX: 3.09,
+  chuteCenterZ: 1.61,
+  chuteWallHeight: 0.9,
+  homeX: -2.4,
+  homeZ: 1.25,
+  clawHighY: 4.35,
+  clawFloorY: 1.54,
+  railY: 5.3,
+} as const
 
 export interface UfoCabinetPalette {
   accentHex: number
@@ -59,101 +63,69 @@ export interface UfoCabinetPalette {
 export interface UfoCapsuleStyle {
   cupHex: number
   glowHex: number
-  radius: number
   label: string
   badgeClass: string
   isFiller?: boolean
 }
 
-export interface UfoCapsuleBody {
+export interface UfoVisualCapsule {
   instanceId: string
-  prize: UfoCatcherPlacedPrize
-  layer: number
-  radius: number
-  homeX: number
-  homeZ: number
+  tierId: string
+  label: string
+  icon: TaskIcon
+  rarity: UfoCatcherPrizeRarity
+  r: number
   x: number
   y: number
   z: number
-  vx: number
-  vy: number
-  vz: number
-  tiltX: number
-  tiltZ: number
-  tiltVx: number
-  tiltVz: number
-  spinY: number
-  spinVy: number
-  spawnDelay: number
-  state: 'resting' | 'held' | 'falling' | 'delivered'
+  qx: number
+  qy: number
+  qz: number
+  qw: number
+  won: boolean
 }
 
-export interface UfoCraneState {
+export interface UfoVisualCrane {
   x: number
   y: number
   z: number
   open: number
   swing: number
   bob: number
-  swingVel: number
-  bobVel: number
-  shutter: number
+  phase: UfoPhysicsPhase
   flapAngle: number
   celebrationAge: number
-  reticleX: number
-  reticleZ: number
-  reticleLocked: boolean
-  reticleVisible: boolean
-  hoveredPrize: UfoCatcherPlacedPrize | null
 }
 
-/** 3D cabinet world bounds (meters-like studio units) */
-export const CABINET = {
-  width: 8.8,
-  depth: 5.5,
-  height: 5.6,
-  playMinX: -3.12,
-  playMaxX: 2.02,
-  playMinZ: -1.92,
-  playMaxZ: 1.82,
-  chuteMinX: 2.52,
-  chuteMaxX: 4.24,
-  chuteMinZ: 0.9,
-  chuteMaxZ: 2.64,
-  chuteCenterX: 3.38,
-  chuteCenterZ: 1.77,
-  chuteWallHeight: 0.88,
-  clawHighY: 4.38,
-  clawFloorY: 1.48,
-  railY: 5.32,
-} as const
+export interface UfoReplayCallbacks {
+  onPhaseChange?: (phase: UfoPhysicsPhase) => void
+  onWin?: () => void
+  onSlip?: () => void
+  onComplete?: () => void
+}
 
 export const RARITY_STYLE: Record<UfoCatcherPrizeRarity, UfoCapsuleStyle> = {
   common: {
     cupHex: 0x2f98c9,
     glowHex: 0x5cc4ec,
-    radius: 0.445,
     label: 'Common',
     badgeClass: 'bg-sky-500/15 text-sky-900 border-sky-500/35',
   },
   uncommon: {
     cupHex: 0x1c9c70,
     glowHex: 0x45d6a4,
-    radius: 0.43,
     label: 'Uncommon',
     badgeClass: 'bg-emerald-500/15 text-emerald-900 border-emerald-500/35',
   },
   rare: {
     cupHex: 0x7352f2,
     glowHex: 0xa68eff,
-    radius: 0.415,
     label: 'Rare',
     badgeClass: 'bg-violet-500/15 text-violet-900 border-violet-500/35',
   },
   'ultra-rare': {
     cupHex: 0xe9a61a,
     glowHex: 0xffd666,
-    radius: 0.4,
     label: 'Ultra Rare',
     badgeClass: 'bg-amber-400/25 text-amber-950 border-amber-500/50',
   },
@@ -162,14 +134,13 @@ export const RARITY_STYLE: Record<UfoCatcherPrizeRarity, UfoCapsuleStyle> = {
 export const FILLER_CAPSULE_STYLE: UfoCapsuleStyle = {
   cupHex: 0x8ea4a2,
   glowHex: 0xb7ccca,
-  radius: 0.435,
   label: 'Filler',
   badgeClass: 'bg-slate-500/15 text-slate-800 border-slate-400/45',
   isFiller: true,
 }
 
 export function getPrizeCapsuleStyle(
-  prize: Pick<UfoCatcherPlacedPrize, 'tierId' | 'rarity'>,
+  prize: Pick<UfoCapsuleSnapshot, 'tierId' | 'rarity'>,
 ): UfoCapsuleStyle {
   if (prize.tierId === 'fun-tokens-filler') return FILLER_CAPSULE_STYLE
   return RARITY_STYLE[prize.rarity]
@@ -181,20 +152,19 @@ const clamp = (value: number, min: number, max: number) =>
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
- * Shared 3-segment mechanical prong path (r = radial distance from claw axis,
- * y = vertical offset from UFO head center). Derived from the PR #1142 rig and
- * tuned to wrap cleanly around 0.40–0.445 radius gacha capsules.
+ * Matches fingerPath() in src/utilities/research/ufo-physics.ts identically so
+ * the Three.js articulated prongs line up 1:1 with the server's cannon-es pads.
  */
 export function fingerPath(
   open: number,
 ): [[number, number], [number, number], [number, number], [number, number]] {
   const o = clamp(open, 0, 1)
-  const reach = 0.28 + 0.56 * o
+  const reach = 0.585 + 0.4 * o
   return [
-    [0.36, -0.18],
-    [0.64 + 0.3 * o, -0.64 + 0.12 * o],
-    [reach + 0.23, -1.12 + 0.16 * o],
-    [reach, -1.34 + 0.2 * o],
+    [0.42, -0.19],
+    [0.8 + 0.25 * o, -0.68 + 0.12 * o],
+    [reach + 0.19, -1.18 + 0.17 * o],
+    [reach, -1.4 + 0.22 * o],
   ]
 }
 
@@ -239,70 +209,6 @@ export function getCabinetPalette(themeColour?: string): UfoCabinetPalette {
   }
 }
 
-export function boardToWorld(
-  board: UfoCatcherBoardConfig,
-  boardX: number,
-  boardY: number,
-): { x: number; z: number } {
-  const { clawBounds } = board
-  const tx = clamp(
-    (boardX - clawBounds.minX) / Math.max(1, clawBounds.maxX - clawBounds.minX),
-    0,
-    1,
-  )
-  const ty = clamp(
-    (boardY - clawBounds.minY) / Math.max(1, clawBounds.maxY - clawBounds.minY),
-    0,
-    1,
-  )
-  return {
-    x: lerp(CABINET.playMinX, CABINET.playMaxX, tx),
-    z: lerp(CABINET.playMinZ, CABINET.playMaxZ, ty),
-  }
-}
-
-export function progressToBoard(
-  board: UfoCatcherBoardConfig,
-  xProgress: number,
-  yProgress: number,
-): { x: number; y: number } {
-  const { clawBounds } = board
-  return {
-    x:
-      clawBounds.minX +
-      clamp(xProgress, 0, 1) * (clawBounds.maxX - clawBounds.minX),
-    y:
-      clawBounds.maxY -
-      clamp(yProgress, 0, 1) * (clawBounds.maxY - clawBounds.minY),
-  }
-}
-
-export function findHoveredPrize(
-  board: UfoCatcherBoardConfig,
-  prizes: UfoCatcherPlacedPrize[],
-  xProgress: number,
-  yProgress: number,
-): UfoCatcherPlacedPrize | null {
-  if (!prizes.length) return null
-  const claw = progressToBoard(board, xProgress, yProgress)
-  let best: UfoCatcherPlacedPrize | null = null
-  let bestLayer = -1
-  let bestNorm = Infinity
-  for (const prize of prizes) {
-    const norm = Math.hypot(claw.x - prize.x, claw.y - prize.y) / prize.hitRadius
-    const layer = prize.layer ?? 0
-    if (
-      norm <= 1 &&
-      (layer > bestLayer || (layer === bestLayer && norm < bestNorm))
-    ) {
-      bestLayer = layer
-      bestNorm = norm
-      best = prize
-    }
-  }
-  return best
-}
-
 export function resolveUfoPrizeTextureSpec(icon: TaskIcon): {
   url: string | null
   filter?: string
@@ -342,537 +248,374 @@ export function resolveUfoPrizeTextureSpec(icon: TaskIcon): {
   }
 }
 
+interface ReplayTrack {
+  replay: UfoDropReplay
+  callbacks: UfoReplayCallbacks
+  elapsed: number
+  lastFrameIdx: number
+  lastPhase: UfoPhysicsPhase
+  winFired: boolean
+  slipFired: boolean
+  /** Dense per-frame capsule state reconstructed incrementally for smooth interpolation */
+  prevCaps: Array<{
+    x: number
+    y: number
+    z: number
+    qx: number
+    qy: number
+    qz: number
+    qw: number
+    won: boolean
+  }>
+  nextCaps: Array<{
+    x: number
+    y: number
+    z: number
+    qx: number
+    qy: number
+    qz: number
+    qw: number
+    won: boolean
+  }>
+}
+
+function slerpQuat(
+  ax: number,
+  ay: number,
+  az: number,
+  aw: number,
+  bx: number,
+  by: number,
+  bz: number,
+  bw: number,
+  t: number,
+): [number, number, number, number] {
+  let dot = ax * bx + ay * by + az * bz + aw * bw
+  let tx = bx
+  let ty = by
+  let tz = bz
+  let tw = bw
+  if (dot < 0) {
+    dot = -dot
+    tx = -tx
+    ty = -ty
+    tz = -tz
+    tw = -tw
+  }
+  let rx: number
+  let ry: number
+  let rz: number
+  let rw: number
+  if (dot > 0.9995) {
+    rx = ax + (tx - ax) * t
+    ry = ay + (ty - ay) * t
+    rz = az + (tz - az) * t
+    rw = aw + (tw - aw) * t
+  } else {
+    const theta0 = Math.acos(clamp(dot, -1, 1))
+    const sinTheta0 = Math.sin(theta0)
+    const theta = theta0 * t
+    const s0 = Math.sin(theta0 - theta) / sinTheta0
+    const s1 = Math.sin(theta) / sinTheta0
+    rx = ax * s0 + tx * s1
+    ry = ay * s0 + ty * s1
+    rz = az * s0 + tz * s1
+    rw = aw * s0 + tw * s1
+  }
+  const len = Math.hypot(rx, ry, rz, rw) || 1
+  return [rx / len, ry / len, rz / len, rw / len]
+}
+
 /**
- * Deterministic, frame-rate independent 3D crane & multi-layer gacha pile model.
- * Keeps every server-authoritative outcome (caught, slip, miss) visually honest
- * while settling 20-30 capsules across stacked 3D layers with real sphere-sphere
- * contact, pendulum sway, weighted-bottom rocking, brush nudges, mid-air slips,
- * and front-right chute drops.
+ * Lightweight client-side 60fps controller for the 3D UFO Catcher.
+ * Handles responsive joystick/keyboard/drag crane aiming with pendulum sway
+ * and smoothly interpolates server-authoritative cannon-es drop replays.
  */
-export class UfoCabinetSimulation {
+export class UfoClientPlaybackEngine {
   clock = 0
-  capsules: UfoCapsuleBody[] = []
-  crane: UfoCraneState = {
-    x: CABINET.playMinX,
+  cabinetId: string | null = null
+  capsules: UfoVisualCapsule[] = []
+  crane: UfoVisualCrane = {
+    x: CABINET.homeX,
     y: CABINET.clawHighY,
-    z: CABINET.playMaxZ,
-    open: 0.9,
+    z: CABINET.homeZ,
+    open: 1,
     swing: 0,
     bob: 0,
-    swingVel: 0,
-    bobVel: 0,
-    shutter: 0,
+    phase: 'aim',
     flapAngle: 0,
     celebrationAge: 99,
-    reticleX: CABINET.playMinX,
-    reticleZ: CABINET.playMaxZ,
-    reticleLocked: false,
-    reticleVisible: false,
-    hoveredPrize: null,
   }
 
-  private lastAttemptId: string | null = null
-  private lastMotion: UfoMotionPhase = 'positioning'
-  private motionElapsed = 0
-  private grabTargetY: number = CABINET.clawFloorY
-  private liftStartY: number = CABINET.clawFloorY
-  private returnStartX: number = CABINET.playMinX
-  private returnStartZ: number = CABINET.playMaxZ
-  private releasedCurrentPrize = false
-  private nudgedOnGrip = false
+  private targetX: number = CABINET.homeX
+  private targetZ: number = CABINET.homeZ
+  private swingVel = 0
+  private bobVel = 0
+  private joyX = 0
+  private joyZ = 0
+  private activeReplay: ReplayTrack | null = null
 
-  syncAttempt(snapshot: UfoSceneSnapshot): boolean {
-    if (snapshot.attemptId === this.lastAttemptId) return false
-    this.lastAttemptId = snapshot.attemptId
-    this.releasedCurrentPrize = false
-    this.nudgedOnGrip = false
-    this.lastMotion = snapshot.motion
-    this.motionElapsed = 0
+  get isReplaying(): boolean {
+    return this.activeReplay !== null
+  }
 
-    if (!snapshot.attemptId || snapshot.prizes.length === 0) {
-      this.capsules = []
-      return true
+  loadCabinet(cabinet: UfoPublicCabinet, preserveCrane = false): boolean {
+    const structureChanged =
+      this.cabinetId !== cabinet.cabinetId ||
+      this.capsules.length !== cabinet.capsules.length
+    this.cabinetId = cabinet.cabinetId
+    this.activeReplay = null
+    this.capsules = cabinet.capsules.map((c) => ({ ...c }))
+    if (!preserveCrane || structureChanged) {
+      this.crane.x = this.targetX = clamp(
+        cabinet.craneX,
+        CABINET.aimMinX,
+        CABINET.aimMaxX,
+      )
+      this.crane.z = this.targetZ = clamp(
+        cabinet.craneZ,
+        CABINET.aimMinZ,
+        CABINET.aimMaxZ,
+      )
     }
-
-    this.capsules = snapshot.prizes.map((prize, index) => {
-      const world = boardToWorld(snapshot.board, prize.x, prize.y)
-      const style = getPrizeCapsuleStyle(prize)
-      const radius = style.radius
-      const layer = prize.layer ?? 0
-      const phaseSeed = (index + 1) * 1.73
-      // Base resting elevation scales naturally per stacked layer; sphere-sphere
-      // contact solver settles exact saddle resting heights cleanly.
-      const restBaseY = radius + layer * (radius * 1.48)
-      return {
-        instanceId: prize.instanceId,
-        prize,
-        layer,
-        radius,
-        homeX: world.x,
-        homeZ: world.z,
-        x: world.x,
-        y: restBaseY + 0.36 + (index % 3) * 0.08,
-        z: world.z,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        tiltX: Math.sin(phaseSeed) * 0.14,
-        tiltZ: Math.cos(phaseSeed) * 0.14,
-        tiltVx: Math.cos(phaseSeed) * 0.65,
-        tiltVz: Math.sin(phaseSeed) * 0.65,
-        spinY: index * 0.9,
-        spinVy: 0,
-        spawnDelay: layer * 0.09 + (index % 6) * 0.014,
-        state: 'resting',
-      }
-    })
-    return true
+    this.crane.y = CABINET.clawHighY
+    this.crane.open = 1
+    this.crane.phase = cabinet.remainingCount > 0 ? 'aim' : 'empty'
+    return structureChanged
   }
 
-  private nudgeNearbyCapsules(
-    originX: number,
-    originZ: number,
-    radius: number,
-    strength: number,
-    excludeId?: string | null,
-  ) {
-    for (const cap of this.capsules) {
-      if (cap.state !== 'resting' || cap.instanceId === excludeId) continue
-      const dx = cap.x - originX
-      const dz = cap.z - originZ
-      const dist = Math.hypot(dx, dz)
-      if (dist >= radius) continue
-      const factor = (1 - dist / radius) * strength
-      const nx = dist > 1e-4 ? dx / dist : 1
-      const nz = dist > 1e-4 ? dz / dist : 0
-      cap.tiltVx += nz * factor * 4.5
-      cap.tiltVz -= nx * factor * 4.5
-      cap.vy = Math.max(cap.vy, factor * 0.95)
-    }
-  }
-
-  step(snapshot: UfoSceneSnapshot, rawDt: number): void {
-    const dt = clamp(rawDt, 0.001, 0.05)
-    this.clock += dt
-
-    this.syncAttempt(snapshot)
-
-    if (snapshot.motion !== this.lastMotion) {
-      this.onMotionTransition(snapshot, this.lastMotion, snapshot.motion)
-      this.lastMotion = snapshot.motion
-      this.motionElapsed = 0
+  setJoystick(x: number, z: number): void {
+    const mag = Math.hypot(x, z)
+    if (mag > 1) {
+      this.joyX = x / mag
+      this.joyZ = z / mag
     } else {
-      this.motionElapsed += dt
+      this.joyX = x
+      this.joyZ = z
+    }
+  }
+
+  aimTo(x: number, z: number): void {
+    if (this.activeReplay) return
+    this.targetX = clamp(x, CABINET.aimMinX, CABINET.aimMaxX)
+    this.targetZ = clamp(z, CABINET.aimMinZ, CABINET.aimMaxZ)
+  }
+
+  nudgeAim(dx: number, dz: number): void {
+    if (this.activeReplay) return
+    this.aimTo(this.targetX + dx, this.targetZ + dz)
+  }
+
+  getAimTarget(): { x: number; z: number } {
+    return {
+      x: clamp(this.crane.x, CABINET.aimMinX, CABINET.aimMaxX),
+      z: clamp(this.crane.z, CABINET.aimMinZ, CABINET.aimMaxZ),
+    }
+  }
+
+  startReplay(replay: UfoDropReplay, callbacks: UfoReplayCallbacks = {}): void {
+    if (!replay.frames.length) {
+      callbacks.onComplete?.()
+      return
+    }
+    const baseCaps = this.capsules.map((c) => ({
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      qx: c.qx,
+      qy: c.qy,
+      qz: c.qz,
+      qw: c.qw,
+      won: c.won,
+    }))
+    const prevCaps = baseCaps.map((c) => ({ ...c }))
+    const nextCaps = baseCaps.map((c) => ({ ...c }))
+
+    // Apply frame 0 to prevCaps and frame 1 (if present) to nextCaps
+    this.applyFrameDelta(prevCaps, replay.frames[0])
+    for (let i = 0; i < prevCaps.length; i++) nextCaps[i] = { ...prevCaps[i] }
+    if (replay.frames.length > 1) {
+      this.applyFrameDelta(nextCaps, replay.frames[1])
     }
 
+    this.activeReplay = {
+      replay,
+      callbacks,
+      elapsed: 0,
+      lastFrameIdx: 0,
+      lastPhase: replay.frames[0].p,
+      winFired: false,
+      slipFired: false,
+      prevCaps,
+      nextCaps,
+    }
+    this.crane.phase = replay.frames[0].p
+    callbacks.onPhaseChange?.(replay.frames[0].p)
+  }
+
+  private applyFrameDelta(
+    target: ReplayTrack['nextCaps'],
+    frame: UfoDropReplay['frames'][number],
+  ) {
+    for (const [idx, x, y, z, qx, qy, qz, qw, wonFlag] of frame.b) {
+      const cap = target[idx]
+      if (!cap) continue
+      cap.x = x
+      cap.y = y
+      cap.z = z
+      cap.qx = qx
+      cap.qy = qy
+      cap.qz = qz
+      cap.qw = qw
+      cap.won = wonFlag === 1
+    }
+  }
+
+  step(rawDt: number): void {
+    const safeRaw = clamp(rawDt, 0.001, 0.5)
+    this.clock += safeRaw
+    this.crane.celebrationAge += safeRaw
+
+    if (this.activeReplay) {
+      this.stepReplay(safeRaw)
+      return
+    }
+
+    const dt = clamp(rawDt, 0.001, 0.05)
+
+    // Free analog aiming via joystick / keyboard / relative glass drag
     const prevX = this.crane.x
     const prevZ = this.crane.z
-
-    // Shutter glides smoothly open/closed
-    const shutterTarget = snapshot.shutterOpen ? 1 : 0
-    this.crane.shutter +=
-      (shutterTarget - this.crane.shutter) * Math.min(1, dt * 14.5)
-
-    // Chute flap swings open during delivery
-    const flapTarget = snapshot.motion === 'delivering' ? 0.95 : 0
-    this.crane.flapAngle +=
-      (flapTarget - this.crane.flapAngle) * Math.min(1, dt * 10)
-
-    this.crane.celebrationAge += dt
-
-    const boardPos = progressToBoard(
-      snapshot.board,
-      snapshot.xProgress,
-      snapshot.yProgress,
-    )
-    const aimWorld = boardToWorld(snapshot.board, boardPos.x, boardPos.y)
-    const activeCapsule = snapshot.activePrizeId
-      ? this.capsules.find((c) => c.instanceId === snapshot.activePrizeId) ??
-        null
-      : null
-
-    // Reticle readout during aiming
-    const hovered =
-      snapshot.phase === 'x' || snapshot.phase === 'y'
-        ? findHoveredPrize(
-            snapshot.board,
-            snapshot.prizes,
-            snapshot.xProgress,
-            snapshot.yProgress,
-          )
-        : null
-    this.crane.hoveredPrize = hovered
-    this.crane.reticleVisible =
-      Boolean(snapshot.attemptId) &&
-      (snapshot.phase === 'x' || snapshot.phase === 'y')
-    this.crane.reticleLocked = Boolean(hovered)
-    this.crane.reticleX = aimWorld.x
-    this.crane.reticleZ = aimWorld.z
-
-    const smoothStep = (t: number) => {
-      const c = clamp(t, 0, 1)
-      return c * c * (3 - 2 * c)
+    if (Math.abs(this.joyX) > 0.02 || Math.abs(this.joyZ) > 0.02) {
+      const speed = 3.15
+      this.targetX = clamp(
+        this.targetX + this.joyX * speed * dt,
+        CABINET.aimMinX,
+        CABINET.aimMaxX,
+      )
+      this.targetZ = clamp(
+        this.targetZ + this.joyZ * speed * dt,
+        CABINET.aimMinZ,
+        CABINET.aimMaxZ,
+      )
     }
 
-    switch (snapshot.motion) {
-      case 'positioning': {
-        const targetX = snapshot.attemptId ? aimWorld.x : CABINET.playMinX
-        const targetZ = snapshot.attemptId ? aimWorld.z : CABINET.playMaxZ
-        const followRate = Math.min(1, dt * 18)
-        this.crane.x = lerp(this.crane.x, targetX, followRate)
-        this.crane.z = lerp(this.crane.z, targetZ, followRate)
-        this.crane.y = lerp(this.crane.y, CABINET.clawHighY, Math.min(1, dt * 9))
-        this.crane.open = lerp(
-          this.crane.open,
-          snapshot.attemptId ? 0.96 : 0.72,
-          Math.min(1, dt * 8),
-        )
-        break
-      }
-      case 'descending': {
-        const t = smoothStep(this.motionElapsed / 0.66)
-        this.crane.x = lerp(this.crane.x, aimWorld.x, Math.min(1, dt * 16))
-        this.crane.z = lerp(this.crane.z, aimWorld.z, Math.min(1, dt * 16))
-        this.crane.y = lerp(CABINET.clawHighY, this.grabTargetY, t)
-        this.crane.open = lerp(this.crane.open, 1.0, Math.min(1, dt * 10))
-        break
-      }
-      case 'gripping': {
-        const t = smoothStep(this.motionElapsed / 0.38)
-        const targetOpen =
-          activeCapsule && snapshot.outcome !== 'miss' ? 0.14 : 0.02
-        this.crane.open = lerp(1.0, targetOpen, t)
-        this.crane.y = lerp(
-          this.crane.y,
-          this.grabTargetY - 0.04,
-          Math.min(1, dt * 10),
-        )
-        if (!this.nudgedOnGrip && t > 0.45) {
-          this.nudgedOnGrip = true
-          if (activeCapsule && snapshot.outcome !== 'miss') {
-            activeCapsule.tiltVx += 1.6
-            activeCapsule.tiltVz -= 1.3
-            this.nudgeNearbyCapsules(
-              activeCapsule.x,
-              activeCapsule.z,
-              1.65,
-              0.42,
-              activeCapsule.instanceId,
-            )
-          } else {
-            this.nudgeNearbyCapsules(this.crane.x, this.crane.z, 1.35, 0.55)
-          }
-        }
-        break
-      }
-      case 'lifting': {
-        const isSlip = snapshot.outcome === 'slip'
-        const duration = isSlip ? 0.52 : 0.56
-        const targetY = isSlip
-          ? lerp(this.liftStartY, CABINET.clawHighY, 0.74)
-          : CABINET.clawHighY
-        const t = smoothStep(this.motionElapsed / duration)
-        this.crane.y = lerp(this.liftStartY, targetY, t)
-        if (activeCapsule && snapshot.outcome !== 'miss') {
-          activeCapsule.state = 'held'
-          const slipTremor = isSlip
-            ? Math.sin(this.motionElapsed * 36) * 0.08 * t
-            : 0
-          activeCapsule.x = this.crane.x + this.crane.swing + slipTremor
-          activeCapsule.y =
-            this.crane.y - (0.86 + (isSlip ? 0.14 * t : 0))
-          activeCapsule.z = this.crane.z + this.crane.bob
-          activeCapsule.tiltX = this.crane.bob * 0.85 + slipTremor * 2.4
-          activeCapsule.tiltZ = -this.crane.swing * 0.85 + slipTremor * 3.1
-          if (isSlip) {
-            this.crane.open = lerp(0.14, 0.28, t)
-          }
-        }
-        break
-      }
-      case 'returning': {
-        const t = smoothStep(this.motionElapsed / 0.72)
-        this.crane.x = lerp(this.returnStartX, CABINET.chuteCenterX, t)
-        this.crane.z = lerp(this.returnStartZ, CABINET.chuteCenterZ, t)
-        this.crane.y = lerp(
-          this.crane.y,
-          CABINET.clawHighY,
-          Math.min(1, dt * 10),
-        )
-        if (activeCapsule && activeCapsule.state === 'held') {
-          activeCapsule.x = this.crane.x + this.crane.swing
-          activeCapsule.y = this.crane.y - 0.86
-          activeCapsule.z = this.crane.z + this.crane.bob
-          activeCapsule.tiltX = this.crane.bob * 0.9
-          activeCapsule.tiltZ = -this.crane.swing * 0.9
-        }
-        break
-      }
-      case 'delivering': {
-        const t = smoothStep(this.motionElapsed / 0.28)
-        this.crane.x = lerp(
-          this.crane.x,
-          CABINET.chuteCenterX,
-          Math.min(1, dt * 14),
-        )
-        this.crane.z = lerp(
-          this.crane.z,
-          CABINET.chuteCenterZ,
-          Math.min(1, dt * 14),
-        )
-        this.crane.open = lerp(0.14, 1.0, t)
-        if (
-          activeCapsule &&
-          activeCapsule.state === 'held' &&
-          !this.releasedCurrentPrize &&
-          t >= 0.35
-        ) {
-          this.releasedCurrentPrize = true
-          activeCapsule.state = 'falling'
-          activeCapsule.vx = Math.sin(this.clock * 7) * 0.16
-          activeCapsule.vy = -0.8
-          activeCapsule.vz = Math.cos(this.clock * 5) * 0.16
-          activeCapsule.spinVy = 3.2
-        }
-        break
-      }
-      case 'slipping': {
-        const t = smoothStep(this.motionElapsed / 0.22)
-        this.crane.open = lerp(0.28, 0.72, t)
-        this.crane.y = lerp(
-          this.crane.y,
-          CABINET.clawHighY,
-          Math.min(1, dt * 5),
-        )
-        if (
-          activeCapsule &&
-          activeCapsule.state === 'held' &&
-          !this.releasedCurrentPrize
-        ) {
-          this.releasedCurrentPrize = true
-          activeCapsule.state = 'falling'
-          activeCapsule.vx = (activeCapsule.homeX - activeCapsule.x) * 0.6 + 0.18
-          activeCapsule.vy = -0.5
-          activeCapsule.vz = (activeCapsule.homeZ - activeCapsule.z) * 0.6 - 0.12
-          activeCapsule.tiltVx = 4.2
-          activeCapsule.tiltVz = -3.8
-          activeCapsule.spinVy = 4.5
-        }
-        break
-      }
-    }
+    const follow = Math.min(1, dt * 14)
+    this.crane.x = lerp(this.crane.x, this.targetX, follow)
+    this.crane.z = lerp(this.crane.z, this.targetZ, follow)
+    this.crane.y = lerp(this.crane.y, CABINET.clawHighY, Math.min(1, dt * 10))
+    this.crane.open = lerp(this.crane.open, 1, Math.min(1, dt * 10))
 
-    // Damped spring-pendulum sway driven by horizontal gantry velocity
+    // Natural damped spring pendulum sway on the hanging UFO head
     const dx = this.crane.x - prevX
     const dz = this.crane.z - prevZ
-    const impulseScale = 0.62
-    this.crane.swingVel += (-dx / dt) * impulseScale * dt * 10
-    this.crane.bobVel += (-dz / dt) * impulseScale * dt * 10
-    const springK = 26
-    const damping = 5.4
-    this.crane.swingVel +=
-      (-springK * this.crane.swing - damping * this.crane.swingVel) * dt
-    this.crane.bobVel +=
-      (-springK * this.crane.bob - damping * this.crane.bobVel) * dt
+    this.swingVel += (-dx / dt) * 0.56 * dt * 10
+    this.bobVel += (-dz / dt) * 0.56 * dt * 10
+    this.swingVel += (-26 * this.crane.swing - 5.6 * this.swingVel) * dt
+    this.bobVel += (-26 * this.crane.bob - 5.6 * this.bobVel) * dt
     this.crane.swing = clamp(
-      this.crane.swing + this.crane.swingVel * dt,
+      this.crane.swing + this.swingVel * dt,
       -0.42,
       0.42,
     )
-    this.crane.bob = clamp(this.crane.bob + this.crane.bobVel * dt, -0.42, 0.42)
-
-    this.stepCapsules(dt, snapshot)
+    this.crane.bob = clamp(this.crane.bob + this.bobVel * dt, -0.42, 0.42)
+    this.crane.flapAngle += (0 - this.crane.flapAngle) * Math.min(1, dt * 10)
   }
 
-  private onMotionTransition(
-    snapshot: UfoSceneSnapshot,
-    _prev: UfoMotionPhase,
-    next: UfoMotionPhase,
-  ) {
-    const boardPos = progressToBoard(
-      snapshot.board,
-      snapshot.xProgress,
-      snapshot.yProgress,
-    )
-    const aimWorld = boardToWorld(snapshot.board, boardPos.x, boardPos.y)
-    const hovered = findHoveredPrize(
-      snapshot.board,
-      snapshot.prizes,
-      snapshot.xProgress,
-      snapshot.yProgress,
-    )
+  private stepReplay(dt: number): void {
+    const track = this.activeReplay
+    if (!track) return
 
-    if (next === 'descending') {
-      this.releasedCurrentPrize = false
-      this.nudgedOnGrip = false
-      if (hovered) {
-        const cap = this.capsules.find((c) => c.instanceId === hovered.instanceId)
-        this.grabTargetY = cap
-          ? clamp(cap.y + cap.radius + 0.44, CABINET.clawFloorY, CABINET.clawHighY - 0.5)
-          : CABINET.clawFloorY + 0.25
-      } else {
-        this.grabTargetY = CABINET.clawFloorY
+    const { replay, callbacks } = track
+    track.elapsed += dt
+    const floatIdx = track.elapsed * replay.fps
+    const maxIdx = replay.frames.length - 1
+    const baseIdx = Math.min(maxIdx, Math.floor(floatIdx))
+    const alpha = baseIdx >= maxIdx ? 1 : clamp(floatIdx - baseIdx, 0, 1)
+
+    // Advance reconstructed capsule keyframe buffers sequentially
+    while (track.lastFrameIdx < baseIdx) {
+      track.lastFrameIdx++
+      for (let i = 0; i < track.prevCaps.length; i++) {
+        track.prevCaps[i] = { ...track.nextCaps[i] }
       }
-      this.crane.x = aimWorld.x
-      this.crane.z = aimWorld.z
-    } else if (next === 'lifting') {
-      this.liftStartY = this.crane.y
-      const active = snapshot.activePrizeId
-        ? this.capsules.find((c) => c.instanceId === snapshot.activePrizeId)
-        : null
-      if (active && snapshot.outcome !== 'miss') {
-        active.state = 'held'
+      const nextSource = replay.frames[Math.min(maxIdx, track.lastFrameIdx + 1)]
+      if (nextSource) {
+        this.applyFrameDelta(track.nextCaps, nextSource)
       }
-    } else if (next === 'returning') {
-      this.returnStartX = this.crane.x
-      this.returnStartZ = this.crane.z
-    } else if (next === 'delivering') {
-      this.releasedCurrentPrize = false
-    } else if (next === 'slipping') {
-      this.releasedCurrentPrize = false
-    }
-  }
-
-  private stepCapsules(dt: number, snapshot: UfoSceneSnapshot) {
-    const gravity = -25.0
-    for (const cap of this.capsules) {
-      if (cap.state === 'held' || cap.state === 'delivered') continue
-
-      if (cap.spawnDelay > 0) {
-        cap.spawnDelay = Math.max(0, cap.spawnDelay - dt)
-        continue
-      }
-
-      cap.vy += gravity * dt
-      cap.x += cap.vx * dt
-      cap.y += cap.vy * dt
-      cap.z += cap.vz * dt
-      cap.vx *= Math.exp(-4.0 * dt)
-      cap.vz *= Math.exp(-4.0 * dt)
-
-      const insideChute =
-        cap.x > CABINET.chuteMinX + 0.06 &&
-        cap.x < CABINET.chuteMaxX - 0.06 &&
-        cap.z > CABINET.chuteMinZ + 0.06 &&
-        cap.z < CABINET.chuteMaxZ - 0.06
-
-      if (insideChute && cap.state === 'falling' && snapshot.outcome === 'caught') {
-        cap.x = clamp(
-          cap.x,
-          CABINET.chuteMinX + cap.radius + 0.05,
-          CABINET.chuteMaxX - cap.radius - 0.05,
-        )
-        cap.z = clamp(
-          cap.z,
-          CABINET.chuteMinZ + cap.radius + 0.05,
-          CABINET.chuteMaxZ - cap.radius - 0.05,
-        )
-        if (cap.y < -0.55) {
-          cap.state = 'delivered'
-          this.crane.celebrationAge = 0
-        }
-      } else {
-        // Gentle horizontal anchor tether keeps capsules aligned with their
-        // server-authoritative coordinates while allowing real physical jostle
-        if (cap.state === 'resting') {
-          cap.x += (cap.homeX - cap.x) * Math.min(1, dt * 6.5)
-          cap.z += (cap.homeZ - cap.z) * Math.min(1, dt * 6.5)
-        }
-
-        // Floor contact
-        if (cap.y < cap.radius) {
-          const impactSpeed = -cap.vy
-          cap.y = cap.radius
-          if (impactSpeed > 0.65) {
-            cap.vy = impactSpeed * 0.3
-            cap.tiltVx += Math.sin(cap.spinY) * impactSpeed * 0.5
-            cap.tiltVz += Math.cos(cap.spinY) * impactSpeed * 0.5
-          } else {
-            cap.vy = 0
-            if (cap.state === 'falling') cap.state = 'resting'
-          }
-        }
-
-        // Keep capsules safely clear of the front-right glass chute divider
-        cap.x = clamp(cap.x, CABINET.playMinX - 0.45, CABINET.playMaxX + 0.05)
-        cap.z = clamp(cap.z, CABINET.playMinZ - 0.35, CABINET.playMaxZ + 0.35)
-      }
-
-      // Weighted-bottom self-righting wobble spring
-      const wobbleK = 22
-      const wobbleDamp = 4.8
-      cap.tiltVx += (-wobbleK * cap.tiltX - wobbleDamp * cap.tiltVx) * dt
-      cap.tiltVz += (-wobbleK * cap.tiltZ - wobbleDamp * cap.tiltVz) * dt
-      cap.tiltX = clamp(cap.tiltX + cap.tiltVx * dt, -0.58, 0.58)
-      cap.tiltZ = clamp(cap.tiltZ + cap.tiltVz * dt, -0.58, 0.58)
-      cap.spinY += cap.spinVy * dt
-      cap.spinVy *= Math.exp(-3.2 * dt)
     }
 
-    // 3-iteration 3D sphere-sphere contact resolution so stacked layers rest cleanly
-    // in natural saddle pockets with zero sphere interpenetration
-    const n = this.capsules.length
-    for (let iter = 0; iter < 3; iter++) {
-      for (let i = 0; i < n; i++) {
-        const a = this.capsules[i]
-        if (a.state === 'held' || a.state === 'delivered' || a.spawnDelay > 0) continue
-        for (let j = i + 1; j < n; j++) {
-          const b = this.capsules[j]
-          if (b.state === 'held' || b.state === 'delivered' || b.spawnDelay > 0) continue
-          const dx = b.x - a.x
-          const dy = b.y - a.y
-          const dz = b.z - a.z
-          const minDist = a.radius + b.radius
-          const distSq = dx * dx + dy * dy + dz * dz
-          if (distSq >= minDist * minDist || distSq < 1e-8) continue
+    const f0 = replay.frames[baseIdx]
+    const f1 = replay.frames[Math.min(maxIdx, baseIdx + 1)]
 
-          const dist = Math.sqrt(distSq)
-          const overlap = minDist - dist
-          const nx = dx / dist
-          const ny = dy / dist
-          const nz = dz / dist
+    this.crane.x = lerp(f0.c[0], f1.c[0], alpha)
+    this.crane.y = lerp(f0.c[1], f1.c[1], alpha)
+    this.crane.z = lerp(f0.c[2], f1.c[2], alpha)
+    this.crane.open = lerp(f0.c[3], f1.c[3], alpha)
+    this.crane.swing = lerp(f0.c[4], f1.c[4], alpha)
+    this.crane.bob = lerp(f0.c[5], f1.c[5], alpha)
+    this.crane.phase = f0.p
 
-          // Upper-layer capsule lifts cleanly onto lower-layer support
-          if (a.layer < b.layer) {
-            b.x += nx * overlap * 0.25
-            b.y += Math.max(0.001, ny) * overlap
-            b.z += nz * overlap * 0.25
-            if (b.vy < 0) {
-              if (b.state === 'falling' && -b.vy > 0.7) {
-                b.vy = -b.vy * 0.26
-                a.tiltVx += nz * 1.4
-                a.tiltVz -= nx * 1.4
-              } else {
-                b.vy = 0
-                if (b.state === 'falling') b.state = 'resting'
-              }
-            }
-          } else if (b.layer < a.layer) {
-            a.x -= nx * overlap * 0.25
-            a.y += Math.max(0.001, -ny) * overlap
-            a.z -= nz * overlap * 0.25
-            if (a.vy < 0) {
-              if (a.state === 'falling' && -a.vy > 0.7) {
-                a.vy = -a.vy * 0.26
-                b.tiltVx -= nz * 1.4
-                b.tiltVz += nx * 1.4
-              } else {
-                a.vy = 0
-                if (a.state === 'falling') a.state = 'resting'
-              }
-            }
-          } else {
-            // Same-layer spheres push apart symmetrically
-            const push = overlap * 0.5
-            a.x -= nx * push
-            a.z -= nz * push
-            b.x += nx * push
-            b.z += nz * push
-            if (ny > 0) b.y += ny * push * 0.4
-            else a.y -= ny * push * 0.4
-          }
-        }
-      }
+    const flapTarget = f0.p === 'open' && this.crane.x > CABINET.chuteMinX - 0.2 ? 0.95 : 0
+    this.crane.flapAngle += (flapTarget - this.crane.flapAngle) * Math.min(1, dt * 10)
+
+    if (f0.p !== track.lastPhase) {
+      track.lastPhase = f0.p
+      callbacks.onPhaseChange?.(f0.p)
+    }
+
+    if (
+      !track.winFired &&
+      replay.winFrameIndex !== null &&
+      baseIdx >= replay.winFrameIndex
+    ) {
+      track.winFired = true
+      this.crane.celebrationAge = 0
+      callbacks.onWin?.()
+    }
+    if (
+      !track.slipFired &&
+      replay.slipFrameIndex !== null &&
+      baseIdx >= replay.slipFrameIndex
+    ) {
+      track.slipFired = true
+      callbacks.onSlip?.()
+    }
+
+    // Smoothly interpolate all 28 capsules (position lerp + quaternion slerp)
+    for (let i = 0; i < this.capsules.length; i++) {
+      const cap = this.capsules[i]
+      const a = track.prevCaps[i]
+      const b = track.nextCaps[i]
+      if (!a || !b) continue
+      cap.x = lerp(a.x, b.x, alpha)
+      cap.y = lerp(a.y, b.y, alpha)
+      cap.z = lerp(a.z, b.z, alpha)
+      const [qx, qy, qz, qw] = slerpQuat(
+        a.qx,
+        a.qy,
+        a.qz,
+        a.qw,
+        b.qx,
+        b.qy,
+        b.qz,
+        b.qw,
+        alpha,
+      )
+      cap.qx = qx
+      cap.qy = qy
+      cap.qz = qz
+      cap.qw = qw
+      cap.won = a.won || (alpha > 0.85 && b.won)
+    }
+
+    if (floatIdx >= maxIdx) {
+      this.targetX = clamp(this.crane.x, CABINET.aimMinX, CABINET.aimMaxX)
+      this.targetZ = clamp(this.crane.z, CABINET.aimMinZ, CABINET.aimMaxZ)
+      this.swingVel = 0
+      this.bobVel = 0
+      this.activeReplay = null
+      callbacks.onComplete?.()
     }
   }
 }

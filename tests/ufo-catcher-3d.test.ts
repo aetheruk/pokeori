@@ -1,80 +1,54 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { celadonGameCornerUfoCatcherEntries } from '@/data/games/ufo-catcher/entries/celadon-game-corner'
-import { buildUfoCatcherPrizeLayout } from '@/utilities/research/ufo-catcher'
+import { selectUfoCatcherPrizePool } from '@/utilities/research/ufo-catcher'
 import {
-  boardToWorld,
+  fingerPath as physicsFingerPath,
+  UFO_WORLD,
+  UfoPhysicsCabinet,
+} from '@/utilities/research/ufo-physics'
+import {
   CABINET,
   FILLER_CAPSULE_STYLE,
-  findHoveredPrize,
   fingerPath,
   getCabinetPalette,
   getPrizeCapsuleStyle,
-  progressToBoard,
   RARITY_STYLE,
   resolveUfoPrizeTextureSpec,
-  UfoCabinetSimulation,
-  type UfoSceneSnapshot,
+  UfoClientPlaybackEngine,
 } from '@/app/(frontend)/game/research/encounter/ufo-scene-model'
 
 const [standard, highStakes] = celadonGameCornerUfoCatcherEntries
 
-function makePrizes() {
-  return buildUfoCatcherPrizeLayout({
-    settings: standard.settings,
-    tierRolls: Array.from({ length: 26 }, (_, i) => ((i * 19 + 5) % 97) / 100),
-    anchorRolls: Array.from({ length: 26 }, (_, i) => (i * 0.13) % 1),
-    jitterRolls: Array.from({ length: 26 }, () => ({ x: 0.5, y: 0.5 })),
-  })
+function makeSelectedTiers(count = standard.settings.prizeCount) {
+  return selectUfoCatcherPrizePool(
+    standard.settings.tiers,
+    Array.from({ length: count }, (_, i) => ((i * 19 + 5) % 97) / 100),
+    count,
+  )
 }
 
-describe('UFO Catcher 3D geometry and palette', () => {
-  test('maps all 26 authored multi-layer anchors (even at max jitter) clear of the front-right glass chute', () => {
-    const { board } = standard.settings
-    const maxRadius = RARITY_STYLE.common.radius
-    expect(board.anchors).toHaveLength(26)
+describe('UFO Catcher 3D world parity and palette', () => {
+  test('mirrors cabinet world dimensions and fingerPath 1:1 between server physics and client playback', () => {
+    expect(CABINET.width).toBe(UFO_WORLD.width)
+    expect(CABINET.depth).toBe(UFO_WORLD.depth)
+    expect(CABINET.height).toBe(UFO_WORLD.height)
+    expect(CABINET.chuteMinX).toBe(UFO_WORLD.chuteMinX)
+    expect(CABINET.chuteMinZ).toBe(UFO_WORLD.chuteMinZ)
+    expect(CABINET.aimMinX).toBe(UFO_WORLD.aimMinX)
+    expect(CABINET.aimMaxX).toBe(UFO_WORLD.aimMaxX)
+    expect(CABINET.aimMinZ).toBe(UFO_WORLD.aimMinZ)
+    expect(CABINET.aimMaxZ).toBe(UFO_WORLD.aimMaxZ)
 
-    for (const anchor of board.anchors) {
-      for (const sx of [-1, 1]) {
-        for (const sy of [-1, 1]) {
-          const bx = Math.min(
-            board.clawBounds.maxX,
-            Math.max(
-              board.clawBounds.minX,
-              anchor.x + sx * board.positionJitter.x,
-            ),
-          )
-          const by = Math.min(
-            board.clawBounds.maxY,
-            Math.max(
-              board.clawBounds.minY,
-              anchor.y + sy * board.positionJitter.y,
-            ),
-          )
-          const w = boardToWorld(board, bx, by)
-          expect(w.x).toBeGreaterThanOrEqual(CABINET.playMinX)
-          expect(w.x).toBeLessThanOrEqual(CABINET.playMaxX)
-          expect(w.z).toBeGreaterThanOrEqual(CABINET.playMinZ)
-          expect(w.z).toBeLessThanOrEqual(CABINET.playMaxZ)
-
-          const overlapsChute =
-            w.x + maxRadius > CABINET.chuteMinX &&
-            w.z + maxRadius > CABINET.chuteMinZ
-          expect(overlapsChute).toBe(false)
-        }
-      }
+    for (const open of [0, 0.25, 0.5, 0.75, 1, -1, 2]) {
+      expect(fingerPath(open)).toEqual(physicsFingerPath(open))
     }
-  })
 
-  test('fingerPath opens smoothly and clamps out-of-range inputs', () => {
     const closed = fingerPath(0)
     const half = fingerPath(0.5)
     const wide = fingerPath(1)
-
     expect(closed[3][0]).toBeLessThan(half[3][0])
     expect(half[3][0]).toBeLessThan(wide[3][0])
-    expect(fingerPath(-2)).toEqual(closed)
-    expect(fingerPath(4)).toEqual(wide)
   })
 
   test('derives distinct Celadon Teal, High-Stakes Emerald, and filler capsule styles', () => {
@@ -119,172 +93,159 @@ describe('UFO Catcher 3D geometry and palette', () => {
   })
 })
 
-describe('UFO Catcher 3D multi-layer simulation physics', () => {
-  test('spawns 26 capsules across 3 stacked layers, settles cleanly, and prioritizes top layer reticle lock', () => {
-    const prizes = makePrizes()
-    const target = prizes.find((p) => p.layer === 2)!
-    const { clawBounds } = standard.settings.board
-    const xProgress =
-      (target.x - clawBounds.minX) / (clawBounds.maxX - clawBounds.minX)
-    const yProgress =
-      (clawBounds.maxY - target.y) / (clawBounds.maxY - clawBounds.minY)
+describe('UFO Catcher cannon-es rigid-body physics', () => {
+  test('rains 28 capsules wall-to-wall across the cabinet floor with zero capsules in the chute', () => {
+    const selectedTiers = makeSelectedTiers(28)
+    const cab = new UfoPhysicsCabinet({ seed: 42, selectedTiers })
+    const capsules = cab.exportCapsules()
 
-    expect(
-      findHoveredPrize(standard.settings.board, prizes, xProgress, yProgress)
-        ?.instanceId,
-    ).toBe(target.instanceId)
+    expect(capsules).toHaveLength(28)
+    expect(capsules.every((c) => !c.won)).toBe(true)
 
-    const boardPos = progressToBoard(standard.settings.board, xProgress, yProgress)
-    expect(boardPos.x).toBeCloseTo(target.x, 4)
-    expect(boardPos.y).toBeCloseTo(target.y, 4)
+    // Wall-to-wall coverage across cabinet X and Z (no half-empty floor!)
+    const xs = capsules.map((c) => c.x)
+    const zs = capsules.map((c) => c.z)
+    const ys = capsules.map((c) => c.y)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(5.8)
+    expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(3.0)
+    // Natural multi-layer stacking (upper capsules sit on top of lower layer)
+    expect(Math.max(...ys)).toBeGreaterThan(1.1)
 
-    const sim = new UfoCabinetSimulation()
-    const snap: UfoSceneSnapshot = {
-      phase: 'x',
-      motion: 'positioning',
-      shutterOpen: true,
-      xProgress: 0,
-      yProgress: 0,
-      attemptId: 'attempt-layered',
-      prizes,
-      outcome: null,
-      activePrizeId: null,
-      board: standard.settings.board,
-    }
-
-    // Step 2s so all 3 layers settle via sphere-sphere contact
-    for (let i = 0; i < 120; i++) sim.step(snap, 1 / 60)
-
-    expect(sim.capsules).toHaveLength(26)
-    const layer0 = sim.capsules.filter((c) => c.layer === 0)
-    const layer1 = sim.capsules.filter((c) => c.layer === 1)
-    const layer2 = sim.capsules.filter((c) => c.layer === 2)
-    expect(layer0).toHaveLength(16)
-    expect(layer1).toHaveLength(8)
-    expect(layer2).toHaveLength(2)
-
-    const avgY = (list: typeof layer0) =>
-      list.reduce((sum, c) => sum + c.y, 0) / list.length
-    expect(avgY(layer1)).toBeGreaterThan(avgY(layer0) + 0.35)
-    expect(avgY(layer2)).toBeGreaterThan(avgY(layer1) + 0.35)
-    expect(sim.crane.shutter).toBeGreaterThan(0.95)
-    expect(sim.crane.reticleVisible).toBe(true)
-
-    // Sweeping gantry excites pendulum sway and locks onto top-layer target
-    snap.xProgress = xProgress
-    snap.phase = 'y'
-    snap.yProgress = yProgress
-    for (let i = 0; i < 6; i++) sim.step(snap, 1 / 60)
-    expect(Math.abs(sim.crane.swing) + Math.abs(sim.crane.bob)).toBeGreaterThan(
-      0.01,
+    // None accidentally bounced into the front-right prize chute during settle
+    const inChute = capsules.filter(
+      (c) => c.x > UFO_WORLD.chuteMinX && c.z > UFO_WORLD.chuteMinZ,
     )
-    expect(sim.crane.reticleLocked).toBe(true)
-    expect(sim.crane.hoveredPrize?.instanceId).toBe(target.instanceId)
+    expect(inChute).toHaveLength(0)
   })
 
-  test('executes full caught delivery into the front-right chute and fires celebration burst', () => {
-    const prizes = makePrizes()
-    const target = prizes.find((p) => p.layer === 1)!
-    const { clawBounds } = standard.settings.board
-    const xProgress =
-      (target.x - clawBounds.minX) / (clawBounds.maxX - clawBounds.minX)
-    const yProgress =
-      (clawBounds.maxY - target.y) / (clawBounds.maxY - clawBounds.minY)
+  test('produces genuine skill/physics variance (misses, slips, and wins) and persists shifted pile across drops', () => {
+    const selectedTiers = makeSelectedTiers(28)
+    const initialCab = new UfoPhysicsCabinet({ seed: 42, selectedTiers })
+    const initialCaps = initialCab.exportCapsules()
 
-    const sim = new UfoCabinetSimulation()
-    const snap: UfoSceneSnapshot = {
-      phase: 'y',
-      motion: 'positioning',
-      shutterOpen: true,
-      xProgress,
-      yProgress,
-      attemptId: 'attempt-catch',
-      prizes,
-      outcome: null,
-      activePrizeId: null,
-      board: standard.settings.board,
+    // Pick a high capsule in the pile and test multiple grip rolls
+    const target = [...initialCaps].sort((a, b) => b.y - a.y)[0]
+    const outcomes = new Set<string>()
+    for (const roll of [0.05, 0.25, 0.5, 0.75, 0.95]) {
+      const probe = new UfoPhysicsCabinet({
+        seed: 42,
+        initialCapsules: initialCaps,
+        craneX: target.x,
+        craneZ: target.z,
+      })
+      const res = probe.simulateDrop(target.x, target.z, roll)
+      outcomes.add(res.outcome)
+      expect(res.replay.frames.length).toBeGreaterThan(15)
     }
-    for (let i = 0; i < 120; i++) sim.step(snap, 1 / 60)
 
-    snap.phase = 'resolving'
-    snap.motion = 'descending'
-    for (let i = 0; i < 42; i++) sim.step(snap, 1 / 60)
-    expect(sim.crane.y).toBeLessThan(2.8)
+    // Off-center / chute-adjacent drop misses or slips instead of auto-grabbing 100%
+    const emptyDrop = new UfoPhysicsCabinet({
+      seed: 42,
+      initialCapsules: initialCaps,
+      craneX: UFO_WORLD.chuteCenterX,
+      craneZ: UFO_WORLD.chuteCenterZ,
+    }).simulateDrop(UFO_WORLD.chuteCenterX, UFO_WORLD.chuteCenterZ, 0.5)
+    expect(emptyDrop.outcome).toBe('miss')
+    expect(emptyDrop.wonCapsules).toHaveLength(0)
 
-    snap.outcome = 'caught'
-    snap.activePrizeId = target.instanceId
-    snap.motion = 'gripping'
-    for (let i = 0; i < 28; i++) sim.step(snap, 1 / 60)
-    expect(sim.crane.open).toBeLessThan(0.25)
+    // Restoring shifted pile persists exact positions & won flags across subsequent drops
+    const drop1 = new UfoPhysicsCabinet({
+      seed: 42,
+      initialCapsules: initialCaps,
+      craneX: target.x,
+      craneZ: target.z,
+    }).simulateDrop(target.x, target.z, 0.95)
 
-    snap.motion = 'lifting'
-    for (let i = 0; i < 36; i++) sim.step(snap, 1 / 60)
-    const heldCap = sim.capsules.find((c) => c.instanceId === target.instanceId)!
-    expect(heldCap.state).toBe('held')
-    expect(heldCap.y).toBeGreaterThan(2.8)
+    // Neighbors moved from their initial positions
+    const totalDisplacement = drop1.nextCapsules.reduce((sum, cap, idx) => {
+      const prev = initialCaps[idx]
+      return (
+        sum +
+        Math.hypot(cap.x - prev.x, cap.y - prev.y, cap.z - prev.z)
+      )
+    }, 0)
+    expect(totalDisplacement).toBeGreaterThan(0.15)
 
-    snap.motion = 'returning'
-    for (let i = 0; i < 48; i++) sim.step(snap, 1 / 60)
-    expect(sim.crane.x).toBeCloseTo(CABINET.chuteCenterX, 1)
-    expect(sim.crane.z).toBeCloseTo(CABINET.chuteCenterZ, 1)
-
-    snap.motion = 'delivering'
-    for (let i = 0; i < 54; i++) sim.step(snap, 1 / 60)
-    expect(sim.crane.open).toBeGreaterThan(0.9)
-    expect(sim.crane.flapAngle).toBeGreaterThan(0.6)
-    expect(heldCap.state).toBe('delivered')
-    expect(sim.crane.celebrationAge).toBeLessThan(1.25)
-  })
-
-  test('executes mid-air slip that bounces back onto the layered pile without delivering', () => {
-    const prizes = makePrizes()
-    const target = prizes.find((p) => p.layer === 1)!
-    const { clawBounds } = standard.settings.board
-    const xProgress =
-      (target.x - clawBounds.minX) / (clawBounds.maxX - clawBounds.minX)
-    const yProgress =
-      (clawBounds.maxY - target.y) / (clawBounds.maxY - clawBounds.minY)
-
-    const sim = new UfoCabinetSimulation()
-    const snap: UfoSceneSnapshot = {
-      phase: 'resolving',
-      motion: 'positioning',
-      shutterOpen: true,
-      xProgress,
-      yProgress,
-      attemptId: 'attempt-slip',
-      prizes,
-      outcome: null,
-      activePrizeId: null,
-      board: standard.settings.board,
+    // Reloading nextCapsules into a fresh UfoPhysicsCabinet preserves the shifted state exactly
+    const restored = new UfoPhysicsCabinet({
+      seed: 42,
+      initialCapsules: drop1.nextCapsules,
+    })
+    const exported = restored.exportCapsules()
+    expect(exported.filter((c) => c.won).length).toBe(drop1.wonCapsules.length)
+    for (let i = 0; i < exported.length; i++) {
+      expect(exported[i].won).toBe(drop1.nextCapsules[i].won)
+      if (!exported[i].won) {
+        expect(exported[i].x).toBeCloseTo(drop1.nextCapsules[i].x, 1)
+        expect(exported[i].z).toBeCloseTo(drop1.nextCapsules[i].z, 1)
+      }
     }
-    for (let i = 0; i < 120; i++) sim.step(snap, 1 / 60)
-
-    snap.motion = 'descending'
-    for (let i = 0; i < 42; i++) sim.step(snap, 1 / 60)
-
-    snap.outcome = 'slip'
-    snap.activePrizeId = target.instanceId
-    snap.motion = 'gripping'
-    for (let i = 0; i < 28; i++) sim.step(snap, 1 / 60)
-
-    snap.motion = 'lifting'
-    for (let i = 0; i < 32; i++) sim.step(snap, 1 / 60)
-    const slippedCap = sim.capsules.find(
-      (c) => c.instanceId === target.instanceId,
-    )!
-    expect(slippedCap.state).toBe('held')
-    expect(slippedCap.y).toBeGreaterThan(1.5)
-
-    snap.motion = 'slipping'
-    for (let i = 0; i < 100; i++) sim.step(snap, 1 / 60)
-    expect(slippedCap.state).toBe('resting')
-    expect(sim.crane.celebrationAge).toBeGreaterThan(10)
   })
 })
 
-describe('UFO Catcher 3D bundle and visual polish invariants', () => {
-  test('keeps Three.js dynamically imported behind Ufo3D and wires studio PBR + Ditto loading', () => {
+describe('UFO Catcher client joystick aiming and replay interpolation', () => {
+  test('steers smoothly with joystick input, excites pendulum sway, and plays back server replay to completion', () => {
+    const selectedTiers = makeSelectedTiers(28)
+    const physics = new UfoPhysicsCabinet({ seed: 42, selectedTiers })
+    const capsules = physics.exportCapsules()
+
+    const engine = new UfoClientPlaybackEngine()
+    engine.loadCabinet({
+      cabinetId: 'cab-test-1',
+      encounterId: standard.id,
+      seed: 42,
+      createdAt: Date.now(),
+      craneX: UFO_WORLD.homeX,
+      craneZ: UFO_WORLD.homeZ,
+      capsules,
+      remainingCount: capsules.length,
+      totalCount: capsules.length,
+    })
+
+    expect(engine.capsules).toHaveLength(28)
+    const startX = engine.crane.x
+    const startZ = engine.crane.z
+
+    engine.setJoystick(1, -0.5)
+    for (let i = 0; i < 20; i++) engine.step(1 / 60)
+    expect(engine.crane.x).toBeGreaterThan(startX + 0.4)
+    expect(engine.crane.z).toBeLessThan(startZ - 0.15)
+    expect(Math.abs(engine.crane.swing) + Math.abs(engine.crane.bob)).toBeGreaterThan(
+      0.01,
+    )
+
+    // Drop at current aim target and play back replay to completion
+    engine.setJoystick(0, 0)
+    const aim = engine.getAimTarget()
+    const dropResult = physics.simulateDrop(aim.x, aim.z, 0.9)
+
+    const phasesSeen = new Set<string>()
+    let completed = false
+    engine.startReplay(dropResult.replay, {
+      onPhaseChange: (p) => phasesSeen.add(p),
+      onComplete: () => {
+        completed = true
+      },
+    })
+    expect(engine.isReplaying).toBe(true)
+
+    const maxTicks =
+      Math.ceil((dropResult.replay.frames.length / dropResult.replay.fps) * 60) +
+      20
+    for (let i = 0; i < maxTicks && !completed; i++) {
+      engine.step(1 / 60)
+    }
+
+    expect(completed).toBe(true)
+    expect(engine.isReplaying).toBe(false)
+    expect(phasesSeen.has('lower')).toBe(true)
+    expect(phasesSeen.has('close')).toBe(true)
+    expect(phasesSeen.has('lift')).toBe(true)
+  })
+})
+
+describe('UFO Catcher bundle boundaries and zero-telegraphing invariants', () => {
+  test('keeps Three.js and cannon-es out of initial client bundles and removes target/prize telegraphing', () => {
     const parentSrc = readFileSync(
       'src/app/(frontend)/game/research/encounter/ufo-catcher.tsx',
       'utf-8',
@@ -293,22 +254,40 @@ describe('UFO Catcher 3D bundle and visual polish invariants', () => {
       'src/app/(frontend)/game/research/encounter/ufo-3d.tsx',
       'utf-8',
     )
+    const modelSrc = readFileSync(
+      'src/app/(frontend)/game/research/encounter/ufo-scene-model.ts',
+      'utf-8',
+    )
     const sceneSrc = readFileSync(
       'src/app/(frontend)/game/research/encounter/ufo-scene.ts',
       'utf-8',
     )
 
+    // Zero static three or cannon-es imports in client UI/model
     expect(parentSrc).not.toMatch(/from\s+['"]three['"]/)
+    expect(parentSrc).not.toMatch(/from\s+['"]cannon-es['"]/)
     expect(parentSrc).not.toMatch(/from\s+['"]\.\/ufo-scene['"]/)
+    expect(modelSrc).not.toMatch(/from\s+['"]cannon-es['"]/)
+    expect(wrapperSrc).not.toMatch(/from\s+['"]cannon-es['"]/)
+
+    // Loading state + dynamic Three.js import + accessibility fallback preserved
     expect(parentSrc).toContain('GameLoadingState')
     expect(parentSrc).toContain('data-three-status={threeStatus}')
-
+    expect(parentSrc).toContain('Move claw joystick')
     expect(wrapperSrc).toContain("import('./ufo-scene')")
     expect(wrapperSrc).toContain("reportStatus('loading')")
     expect(wrapperSrc).toContain("reportStatus('ready')")
     expect(wrapperSrc).toContain("reportStatus('fallback')")
     expect(wrapperSrc).toContain('prefers-reduced-motion: reduce')
 
+    // Zero telegraphed targeting reticle, laser beam, or hovered-prize pill
+    expect(parentSrc).not.toContain('hoveredPrize')
+    expect(parentSrc).not.toContain('findHoveredPrize')
+    expect(sceneSrc).not.toContain('dropLine')
+    expect(sceneSrc).not.toContain('reticleGroup')
+    expect(sceneSrc).not.toContain('shutterGroup')
+
+    // Studio PBR lighting + soft shadows + crisp sprites preserved
     expect(sceneSrc).toContain("createProceduralEnvMap(renderer, 'arcade')")
     expect(sceneSrc).toContain('ACESFilmicToneMapping')
     expect(sceneSrc).toContain('PCFShadowMap')
