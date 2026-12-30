@@ -33,6 +33,7 @@ import { CircuitFixture } from './circuit-fixture'
 import { DefenceEntryFixture } from './defence-entry-fixture'
 import { SideScrollerGameFixture } from './side-scroller-game-fixture'
 import { UfoFixture } from './ufo-fixture'
+import { CoinPusherFixture } from './coin-pusher-fixture'
 import { DexLayoutFixture } from './dex-layout-fixture'
 import { PokemonDetailsDialog } from '@/app/(frontend)/game/pokemon/_components/pokemon-details-dialog'
 import type { Pokemon } from '@/payload-types'
@@ -69,6 +70,7 @@ export function UiTestFixture() {
   const [ringEntry,setRingEntry]=useState(false)
   const [sideScroller, setSideScroller] = useState<'run' | 'flap' | null>(null)
   const [ufo, setUfo] = useState<false | 'standard' | 'showcase' | 'high-stakes'>(false)
+  const [coinPusher, setCoinPusher] = useState<false | 'standard' | 'high-stakes'>(false)
   const [inspector, setInspector] = useState(false)
   const [partyManager, setPartyManager] = useState(false)
   const [moveScrolling, setMoveScrolling] = useState(false)
@@ -178,6 +180,8 @@ export function UiTestFixture() {
       <Button onClick={() => setUfo('standard')}>Test UFO Catcher</Button>
       <Button onClick={() => setUfo('showcase')}>Test UFO Catcher Showcase</Button>
       <Button onClick={() => setUfo('high-stakes')}>Test UFO Catcher High Stakes</Button>
+      <Button onClick={() => setCoinPusher('standard')}>Test Coin Pusher</Button>
+      <Button onClick={() => setCoinPusher('high-stakes')}>Test Coin Pusher High Stakes</Button>
       <Button onClick={() => setInspector(true)}>Test Pokemon inspector</Button>
       <Button onClick={() => setPartyManager(true)}>Test party manager</Button>
       <Button onClick={() => setMoveScrolling(true)}>Test move scrolling</Button>
@@ -215,6 +219,7 @@ export function UiTestFixture() {
         showcase={ufo === 'showcase' || ufo === 'high-stakes'}
       />
     )}
+    {coinPusher && <CoinPusherFixture variant={coinPusher} />}
     {inspector && <SWRConfig value={{ isPaused: () => true }}><UserProvider initialGameData={{ user: { id: 'ui-test', trainerName: 'Test trainer', skills: { researching: { level: 10 } } }, inventory: [{ itemId: 'tm-rollout', quantity: 1 }], pokedex: [{ speciesId: 108, formId: '108', researchLevel: 1, caught: true }], pokemon: [] } as unknown as RequirementData}><AudioProvider><PokemonDetailsDialog pokemon={{ id: 'ui-test-pokemon', speciesId: 108, formId: '108', name: 'Inspector fixture', level: 5, identified: true } as Pokemon} boxes={[]} trigger={<Button>Open fixture inspector</Button>} /></AudioProvider></UserProvider></SWRConfig>}
     {partyManager && <PartyManagerFixture />}
     <MoveLoadoutWorkspace
