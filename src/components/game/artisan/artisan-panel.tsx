@@ -649,13 +649,6 @@ function CraftDialogShell({
             <GameTimer timeLeft={timeLeft} totalTime={totalTime} size="md" />
             <QualityCircle quality={quality} />
           </div>
-          <RecipeOutputIcon
-            recipe={recipe}
-            className="h-14 w-14 object-contain md:h-16 md:w-16"
-          />
-          <h2 className="text-center text-xl font-semibold leading-tight text-game-ink">
-            {recipe.name}
-          </h2>
         </div>
         <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-5">
           <div className="flex min-h-0 flex-1 flex-col gap-3">{children}</div>
