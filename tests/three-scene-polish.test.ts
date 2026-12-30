@@ -99,9 +99,11 @@ describe('Three.js mini-game visual polish invariants', () => {
     expect(flap).not.toContain('bird.root.scale.set(sx, sy')
     expect(flapLand).toContain('sun.shadow.mapSize.set(1024, 1024)')
 
-    // Run crisp shadows + cached bounds + world-origin projection + toneMapped: false bubbles
+    // Run crisp shadows + cached bounds + responsive zoom + bottom-anchored grounding + toneMapped: false bubbles
     expect(run).toContain('sun.shadow.mapSize.set(1024, 1024)')
     expect(run).toContain('getReferenceBounds')
+    expect(run).toContain('BASE_ZOOM = 1.46')
+    expect(run).toContain('bottomOffsetY')
     expect(run).toContain('originProj.set(0, 0, 0).project(camera)')
     expect(run).not.toContain('const originY = 0.5 * LOGICAL_H')
     expect(run).toContain('toneMapped: false')
@@ -113,22 +115,30 @@ describe('Three.js mini-game visual polish invariants', () => {
     expect(surf).toContain('drawCrispRewardSprite(ctx, image, 128')
   })
 
-  test('Run 3D cached reference-bounds fit aligns actors to the exact road box at portrait and landscape aspects', () => {
+  test('Run 3D mobile zoom and bottom-anchored fit keep Rattata large, grounded, and with ample look-ahead', () => {
     const UNIT = 25
-    const ZOOM = 1.08
-    const LOGICAL_W = 600 / ZOOM
+    const BASE_ZOOM = 1.46
+    const MIN_LOGICAL_W = 600 / BASE_ZOOM
+    const MAX_LOGICAL_W = 600 / 1.05
+    const MIN_LOGICAL_H = 320
     const ANG = 0.43
     const YAW = 0.3
     const COS = Math.cos(ANG)
-    const SPAN = LOGICAL_W / UNIT
     const groundPixel = 587.2
 
     for (const [w, h] of [
       [390, 844],
       [1280, 720],
     ]) {
-      const LOGICAL_H = (LOGICAL_W * h) / w
-      const visualGround = LOGICAL_H * 0.65
+      const aspect = w / h
+      const LOGICAL_W = Math.min(
+        MAX_LOGICAL_W,
+        Math.max(MIN_LOGICAL_W, MIN_LOGICAL_H * aspect),
+      )
+      const LOGICAL_H = LOGICAL_W / aspect
+      const viewCenterX = Math.min(300, 68 + LOGICAL_W / 2)
+      const visualGround = LOGICAL_H * (aspect > 1.2 ? 0.72 : 0.65)
+      const SPAN = LOGICAL_W / UNIT
       const VSPAN = LOGICAL_H / UNIT
       const camera = new THREE.OrthographicCamera(
         -SPAN / 2,
@@ -154,8 +164,8 @@ describe('Three.js mini-game visual polish invariants', () => {
       const SHEAR = -up.x / right.x
       const projectPoint = (v: THREE.Vector3) => {
         const p = v.clone().project(camera)
-        const x = 300 + (p.x * LOGICAL_W) / 2
-        const y = (0.5 - p.y * 0.5) * LOGICAL_H - SHEAR * (x - 300)
+        const x = viewCenterX + (p.x * LOGICAL_W) / 2
+        const y = (0.5 - p.y * 0.5) * LOGICAL_H - SHEAR * (x - viewCenterX)
         return { x, y }
       }
       const orig = projectPoint(new THREE.Vector3(0, 0, 0))
@@ -191,23 +201,35 @@ describe('Three.js mini-game visual polish invariants', () => {
         width: b0.maxX - b0.minX,
         height: b0.maxY - b0.minY,
         offsetX: (b0.minX + b0.maxX) / 2 - orig.x,
-        offsetY: (b0.minY + b0.maxY) / 2 - orig.y,
+        bottomOffsetY: b0.maxY - orig.y,
       }
-      const box = { x: 100, y: 600 - 5 - 49, width: 60, height: 49 }
+      // Padded grounded Rattata box
+      const box = { x: 110.5, y: 554.575, width: 39, height: 31.85 }
       const shiftedY = box.y - (groundPixel - visualGround)
-      const f = Math.min(box.width / ref.width, box.height / ref.height) * 0.95
+      const f = Math.min(box.width / ref.width, box.height / ref.height) * 1.18
       actor.scale.setScalar(f)
       const cx = box.x + box.width / 2
-      const cy = shiftedY + box.height / 2
+      const bottomY = shiftedY + box.height
       actor.position.set(
         (cx - (orig.x + ref.offsetX * f)) / UNIT / right.x,
-        -(cy - (orig.y + ref.offsetY * f)) / UNIT / up.y,
+        -(bottomY - (orig.y + ref.bottomOffsetY * f)) / UNIT / up.y,
         0,
       )
       const after = projectBounds(actor)
       expect((after.minX + after.maxX) / 2).toBeCloseTo(cx, 3)
-      expect((after.minY + after.maxY) / 2).toBeCloseTo(cy, 3)
-      expect(Math.abs(actor.position.y)).toBeLessThan(0.2)
+      expect(after.maxY).toBeCloseTo(bottomY, 3)
+      expect(Math.abs(actor.position.y)).toBeLessThan(0.25)
+
+      if (w === 390) {
+        // Mobile portrait: zoomed in >30% over 1.08, Rattata near left-15%, >=320px look-ahead
+        expect(600 / LOGICAL_W).toBeGreaterThanOrEqual(1.4)
+        const leftEdge = viewCenterX - LOGICAL_W / 2
+        const rightEdge = viewCenterX + LOGICAL_W / 2
+        const playerFraction = (cx - leftEdge) / LOGICAL_W
+        expect(playerFraction).toBeGreaterThan(0.1)
+        expect(playerFraction).toBeLessThan(0.22)
+        expect(rightEdge - (box.x + box.width)).toBeGreaterThanOrEqual(320)
+      }
     }
   })
 
