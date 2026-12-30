@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export type SceneEnvPreset = 'outdoor' | 'ocean' | 'cave'
+export type SceneEnvPreset = 'outdoor' | 'ocean' | 'cave' | 'arcade'
 
 const ENV_PALETTES: Record<
   SceneEnvPreset,
@@ -40,6 +40,15 @@ const ENV_PALETTES: Record<
     sunDir: [-0.45, 0.8, 0.38],
     accentColor: 0xffd9ab,
     accentPos: [-5, 10, 5],
+  },
+  arcade: {
+    zenith: [0.95, 0.98, 1.0],
+    horizon: [0.88, 0.94, 0.93],
+    ground: [0.72, 0.78, 0.76],
+    sunColor: [1.0, 0.97, 0.9],
+    sunDir: [-0.36, 0.84, 0.42],
+    accentColor: 0xfff9ea,
+    accentPos: [-6, 11, 7],
   },
 }
 

@@ -68,7 +68,7 @@ export function UiTestFixture() {
   const [defenceEntry, setDefenceEntry] = useState(false)
   const [ringEntry,setRingEntry]=useState(false)
   const [sideScroller, setSideScroller] = useState<'run' | 'flap' | null>(null)
-  const [ufo, setUfo] = useState(false)
+  const [ufo, setUfo] = useState<false | 'standard' | 'showcase' | 'high-stakes'>(false)
   const [inspector, setInspector] = useState(false)
   const [partyManager, setPartyManager] = useState(false)
   const [moveScrolling, setMoveScrolling] = useState(false)
@@ -175,7 +175,9 @@ export function UiTestFixture() {
       <Button onClick={()=>setRingEntry(true)}>Test Ring Battle entry</Button>
       <Button onClick={() => setSideScroller('run')}>Test Rattata canvas</Button>
       <Button onClick={() => setSideScroller('flap')}>Test Flap canvas</Button>
-      <Button onClick={() => setUfo(true)}>Test UFO Catcher</Button>
+      <Button onClick={() => setUfo('standard')}>Test UFO Catcher</Button>
+      <Button onClick={() => setUfo('showcase')}>Test UFO Catcher Showcase</Button>
+      <Button onClick={() => setUfo('high-stakes')}>Test UFO Catcher High Stakes</Button>
       <Button onClick={() => setInspector(true)}>Test Pokemon inspector</Button>
       <Button onClick={() => setPartyManager(true)}>Test party manager</Button>
       <Button onClick={() => setMoveScrolling(true)}>Test move scrolling</Button>
@@ -207,7 +209,12 @@ export function UiTestFixture() {
     {sync && <SyncFixture />}
     {snake && <SnakeFixture />}
     {defence && <DefenceFixture/>}
-    {ufo && <UfoFixture />}
+    {ufo && (
+      <UfoFixture
+        variant={ufo === 'high-stakes' ? 'high-stakes' : 'standard'}
+        showcase={ufo === 'showcase' || ufo === 'high-stakes'}
+      />
+    )}
     {inspector && <SWRConfig value={{ isPaused: () => true }}><UserProvider initialGameData={{ user: { id: 'ui-test', trainerName: 'Test trainer', skills: { researching: { level: 10 } } }, inventory: [{ itemId: 'tm-rollout', quantity: 1 }], pokedex: [{ speciesId: 108, formId: '108', researchLevel: 1, caught: true }], pokemon: [] } as unknown as RequirementData}><AudioProvider><PokemonDetailsDialog pokemon={{ id: 'ui-test-pokemon', speciesId: 108, formId: '108', name: 'Inspector fixture', level: 5, identified: true } as Pokemon} boxes={[]} trigger={<Button>Open fixture inspector</Button>} /></AudioProvider></UserProvider></SWRConfig>}
     {partyManager && <PartyManagerFixture />}
     <MoveLoadoutWorkspace

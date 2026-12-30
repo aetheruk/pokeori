@@ -15,6 +15,7 @@ export interface UfoCatcherAnchor {
   id: string
   x: number
   y: number
+  layer?: number
 }
 
 export interface UfoCatcherOwnedItemReplacement {
@@ -33,6 +34,7 @@ export interface UfoCatcherPrizeTier {
   hitRadius: number
   edgeGripChance: number
   centerGripChance: number
+  allowDuplicates?: boolean
   rewards: LocationReward[]
   replacementWhenOwned?: UfoCatcherOwnedItemReplacement
 }
@@ -80,6 +82,7 @@ export interface UfoCatcherPlacedPrize {
   rarity: UfoCatcherPrizeTier['rarity']
   x: number
   y: number
+  layer?: number
   hitRadius: number
 }
 

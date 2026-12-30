@@ -24,9 +24,9 @@ import { getRequiredResearchWins } from '@/utilities/research/required-wins'
 const [standard, highStakes] = celadonGameCornerUfoCatcherEntries
 
 const layoutRolls = {
-  tierRolls: [0, 0, 0, 0, 0],
-  anchorRolls: [0, 0.2, 0.4, 0.6, 0.8],
-  jitterRolls: Array.from({ length: 5 }, () => ({ x: 0.5, y: 0.5 })),
+  tierRolls: Array.from({ length: 26 }, (_, index) => (index * 0.037) % 1),
+  anchorRolls: Array.from({ length: 26 }, (_, index) => (index * 0.07) % 1),
+  jitterRolls: Array.from({ length: 26 }, () => ({ x: 0.5, y: 0.5 })),
 }
 
 function getItemReward(tierId: string) {
@@ -46,7 +46,7 @@ describe('UFO Catcher authored balance', () => {
     expect(isDailyExcludedGameType('prize-wheel')).toBe(true)
   })
 
-  test('authors low and high stakes non-currency machines with five prizes per play', () => {
+  test('authors low and high stakes multi-layered machines with 26 prizes and a 10 Fun Token filler', () => {
     expect(celadonGameCornerUfoCatcherEntries.map((entry) => entry.id)).toEqual(
       ['celadon-rocket-ufo-catcher', 'celadon-high-stakes-ufo-catcher'],
     )
@@ -54,27 +54,47 @@ describe('UFO Catcher authored balance', () => {
       currencyType: 'fun-tokens',
       amount: 30,
     })
-    expect(standard.settings.prizeCount).toBe(5)
+    expect(standard.settings.prizeCount).toBe(26)
     expect(standard.gridAdventureOnly).toBe(true)
     expect(standard.icon).toEqual({ type: 'pokemon', id: '479' })
     expect(
       standard.settings.tiers.every(
         (tier) =>
           tier.rewards.length === 1 &&
-          ['item', 'icon', 'title'].includes(tier.rewards[0]?.type || ''),
+          ['item', 'icon', 'title', 'currency'].includes(
+            tier.rewards[0]?.type || '',
+          ),
       ),
     ).toBe(true)
+
+    const filler = standard.settings.tiers.find(
+      (tier) => tier.id === 'fun-tokens-filler',
+    )
+    expect(filler).toMatchObject({
+      label: '10 Fun Tokens',
+      icon: { type: 'item', id: 'fun-token' },
+      rarity: 'common',
+      allowDuplicates: true,
+      rewards: [
+        {
+          type: 'currency',
+          targetId: 'fun-tokens',
+          quantity: 10,
+          dropChance: 100,
+        },
+      ],
+    })
     expect(
-      standard.settings.tiers.some((tier) =>
+      standard.settings.tiers.filter((tier) =>
         tier.rewards.some((reward) => reward.type === 'currency'),
       ),
-    ).toBe(false)
+    ).toHaveLength(1)
 
     expect(highStakes.settings.cost).toEqual({
       currencyType: 'fun-tokens',
       amount: 300,
     })
-    expect(highStakes.settings.prizeCount).toBe(5)
+    expect(highStakes.settings.prizeCount).toBe(26)
     expect(highStakes.gridAdventureOnly).toBe(true)
     expect(highStakes.settings.themeColour).toBe('#1f8a5b')
   })
@@ -385,16 +405,18 @@ describe('UFO Catcher geometry and resolution', () => {
     )
     const firstBoundary = standard.settings.tiers[0].weight / totalWeight
 
-    expect(selectUfoCatcherTier(standard.settings.tiers, 0).id).toBe('potions')
+    expect(selectUfoCatcherTier(standard.settings.tiers, 0).id).toBe(
+      'fun-tokens-filler',
+    )
     expect(
       selectUfoCatcherTier(
         standard.settings.tiers,
         firstBoundary - Number.EPSILON,
       ).id,
-    ).toBe('potions')
+    ).toBe('fun-tokens-filler')
     expect(
       selectUfoCatcherTier(standard.settings.tiers, firstBoundary).id,
-    ).toBe('rocket-binder')
+    ).toBe('potions')
     expect(selectUfoCatcherTier(standard.settings.tiers, 0.999999).id).toBe(
       standard.settings.tiers.at(-1)!.id,
     )
@@ -431,26 +453,35 @@ describe('UFO Catcher geometry and resolution', () => {
     })
   })
 
-  test('selects five distinct weighted prizes and randomized unique anchors', () => {
+  test('selects 26 layered prizes with repeatable filler and unique non-filler tiers', () => {
     const selected = selectUfoCatcherPrizePool(
       standard.settings.tiers,
       layoutRolls.tierRolls,
       standard.settings.prizeCount,
     )
-    expect(new Set(selected.map((tier) => tier.id)).size).toBe(5)
+    expect(selected).toHaveLength(26)
+    const nonFiller = selected.filter((tier) => !tier.allowDuplicates)
+    expect(new Set(nonFiller.map((tier) => tier.id)).size).toBe(
+      nonFiller.length,
+    )
+    expect(
+      selected.filter((tier) => tier.id === 'fun-tokens-filler').length,
+    ).toBeGreaterThan(1)
 
     const layout = buildUfoCatcherPrizeLayout({
       settings: standard.settings,
       ...layoutRolls,
     })
-    expect(layout).toHaveLength(5)
-    expect(new Set(layout.map((prize) => prize.tierId)).size).toBe(5)
-    expect(new Set(layout.map((prize) => `${prize.x}:${prize.y}`)).size).toBe(5)
+    expect(layout).toHaveLength(26)
+    expect(new Set(layout.map((prize) => `${prize.x}:${prize.y}:${prize.layer}`)).size).toBe(26)
+    expect(layout.filter((p) => (p.layer ?? 0) === 0)).toHaveLength(16)
+    expect(layout.filter((p) => p.layer === 1)).toHaveLength(8)
+    expect(layout.filter((p) => p.layer === 2)).toHaveLength(2)
 
     const jitteredLayout = buildUfoCatcherPrizeLayout({
       settings: standard.settings,
       ...layoutRolls,
-      jitterRolls: Array.from({ length: 5 }, () => ({ x: 0.99, y: 0.01 })),
+      jitterRolls: Array.from({ length: 26 }, () => ({ x: 0.99, y: 0.01 })),
     })
     expect(jitteredLayout.map(({ x, y }) => ({ x, y }))).not.toEqual(
       layout.map(({ x, y }) => ({ x, y })),
@@ -466,12 +497,12 @@ describe('UFO Catcher geometry and resolution', () => {
     ).toBe(true)
   })
 
-  test('resolves centred catches, slips, and empty-space misses', () => {
+  test('resolves centred catches, slips, top-layer priority, and empty-space misses', () => {
     const layout = buildUfoCatcherPrizeLayout({
       settings: standard.settings,
       ...layoutRolls,
     })
-    const target = layout[0]
+    const target = layout.find((p) => p.layer === 2) ?? layout[0]
     const { clawBounds } = standard.settings.board
     const xHoldMs =
       ((target.x - clawBounds.minX) / (clawBounds.maxX - clawBounds.minX)) *
@@ -480,20 +511,23 @@ describe('UFO Catcher geometry and resolution', () => {
       ((clawBounds.maxY - target.y) / (clawBounds.maxY - clawBounds.minY)) *
       standard.settings.yTravelMs
 
+    const caught = resolveUfoCatcherAttempt({
+      settings: standard.settings,
+      prizes: layout,
+      input: { xHoldMs, yHoldMs },
+      gripRoll: 0.01,
+    })
+    expect(caught?.outcome).toBe('caught')
+    if (caught && caught.outcome !== 'miss') {
+      expect(caught.prize.instanceId).toBe(target.instanceId)
+    }
+
     expect(
       resolveUfoCatcherAttempt({
         settings: standard.settings,
         prizes: layout,
         input: { xHoldMs, yHoldMs },
-        gripRoll: 0.94,
-      })?.outcome,
-    ).toBe('caught')
-    expect(
-      resolveUfoCatcherAttempt({
-        settings: standard.settings,
-        prizes: layout,
-        input: { xHoldMs, yHoldMs },
-        gripRoll: 0.96,
+        gripRoll: 0.99,
       })?.outcome,
     ).toBe('slip')
     expect(
@@ -507,13 +541,23 @@ describe('UFO Catcher geometry and resolution', () => {
         gripRoll: 0,
       })?.outcome,
     ).toBe('miss')
+    expect(
+      resolveUfoCatcherAttempt({
+        settings: standard.settings,
+        prizes: layout,
+        input: { xHoldMs: 0, yHoldMs: 0 },
+        gripRoll: 0,
+      })?.outcome,
+    ).toBe('miss')
   })
 
   test('rejects the forgiving near-miss range from the original tuning', () => {
-    const layout = buildUfoCatcherPrizeLayout({
-      settings: standard.settings,
-      ...layoutRolls,
-    })
+    const layout = [
+      buildUfoCatcherPrizeLayout({
+        settings: standard.settings,
+        ...layoutRolls,
+      })[0],
+    ]
     const target = layout[0]
     const { clawBounds } = standard.settings.board
     const xHoldMs =
@@ -555,8 +599,9 @@ describe('UFO Catcher registration and validation', () => {
     )
   })
 
-  test('validates the authored machine and rejects currency prizes', () => {
+  test('validates the authored machines and rejects at-or-above-stake or foreign currency prizes', () => {
     expect(validateGameItem(standard).success).toBe(true)
+    expect(validateGameItem(highStakes).success).toBe(true)
 
     const invalid = structuredClone(standard)
     ;(invalid.settings.tiers[0] as any).rewards = [
@@ -571,9 +616,20 @@ describe('UFO Catcher registration and validation', () => {
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.issues.map((issue) => issue.message)).toContain(
-        'UFO Catcher prizes must award items or profile unlocks only',
+        'UFO Catcher prizes must award items, profile unlocks, or sub-stake stake-currency fillers only',
       )
     }
+
+    const wrongCurrency = structuredClone(standard)
+    ;(wrongCurrency.settings.tiers[0] as any).rewards = [
+      {
+        type: 'currency',
+        targetId: 'crystals',
+        quantity: 5,
+        dropChance: 100,
+      },
+    ]
+    expect(validateGameItem(wrongCurrency).success).toBe(false)
   })
 
   test('rejects duplicate anchors and anchors outside the claw bounds', () => {
