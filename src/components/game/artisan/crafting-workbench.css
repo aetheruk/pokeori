@@ -1,5 +1,14 @@
-.artisan-workbench-dialog{background:#e9ba86 url('/games/artisan/wood.webp') center/cover no-repeat!important}
-.artisan-craft-content{min-height:100%;background:linear-gradient(180deg,#fff9e832,transparent 35%,#754b250d)}
+/* The shared dialog's .game-paper-background intentionally disables images.
+   Put the artwork on the full-screen content instead, not the modal itself. */
+.artisan-craft-content {
+  min-height: 100%;
+  background-color: #e9ba86;
+  background-image: linear-gradient(180deg, #fff9e832, transparent 35%, #754b250d),
+    url('/games/artisan/wood.webp');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
 .artisan-stage{position:relative;width:min(86vw,37dvh,340px);height:auto;aspect-ratio:1;flex-shrink:0;margin-inline:auto;isolation:isolate;pointer-events:none}
 .artisan-tool{position:absolute;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #573a1d25);user-select:none}
 .artisan-tool-shadow{position:absolute;left:13%;right:13%;bottom:8%;height:7%;z-index:-1;background:#70502240;filter:blur(9px);border-radius:50%}

@@ -641,9 +641,12 @@ function CraftDialogShell({
       showCloseButton={!completing}
       closeButtonClassName="!bg-game-surface !text-game-ink !border-game-border !shadow-sm"
       dismissible={false}
-      className="artisan-workbench-dialog text-game-ink"
+      className="text-game-ink"
     >
-      <div className="artisan-craft-content flex min-h-full w-full flex-1 flex-col">
+      <div
+        data-testid="artisan-workbench"
+        className="artisan-craft-content flex min-h-full w-full flex-1 flex-col"
+      >
         <div className="relative mx-auto flex w-full max-w-xl shrink-0 flex-col items-center gap-1 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex w-full items-center justify-between pr-14">
             <GameTimer timeLeft={timeLeft} totalTime={totalTime} size="md" />
