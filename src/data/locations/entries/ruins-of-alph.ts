@@ -17,7 +17,10 @@ export const ruinsOfAlphLocations: Location[] = [
     encounters: alphOutsideEncounters,
     levelRange: alphOutsideLevelRange,
     timer: 20,
-    rewards: alphOutsideItemDiscoveries.drops,
+    rewards: [
+      ...alphOutsideItemDiscoveries.drops,
+      { type: 'task_complete', targetId: 'chipped-dragon-fang-recipe', dropChance: 12 },
+    ],
   },
   {
     ...alphOutsideActivity,

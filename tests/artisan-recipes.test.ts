@@ -1391,14 +1391,21 @@ describe('artisan recipes', () => {
     const authoredDiminishedHeldRecipePrizes = new Set([
       'aluminium-powder-recipe',
       'brittle-hard-stone-recipe',
+      'brown-belt-recipe',
+      'chipped-dragon-fang-recipe',
+      'chipped-glasses-recipe',
       'coarse-sand-recipe',
       'cotton-scarf-recipe',
+      'dull-beak-recipe',
       'dusty-charcoal-recipe',
       'fairy-down-recipe',
+      'faux-spell-tag-recipe',
       'magic-water-recipe',
+      'often-melt-ice-recipe',
       'poison-tip-recipe',
       'regular-seed-recipe',
       'rusty-coat-recipe',
+      'straight-spoon-recipe',
       'weak-magnet-recipe',
     ])
 
@@ -1447,7 +1454,7 @@ describe('artisan recipes', () => {
         recipeId: 'regular-seed-recipe',
         source: 'Secret Garden catches',
       },
-      { type: 'ice', recipeId: 'often-melt-ice-recipe', source: null },
+      { type: 'ice', recipeId: 'often-melt-ice-recipe', source: 'Slowpoke Well B1F/B2F catches' },
       { type: 'fighting', recipeId: 'brown-belt-recipe', source: 'Route 15 catches' },
       {
         type: 'poison',
@@ -1484,8 +1491,8 @@ describe('artisan recipes', () => {
         recipeId: 'faux-spell-tag-recipe',
         source: 'Pokemon Tower 4F drops',
       },
-      { type: 'dragon', recipeId: 'chipped-dragon-fang-recipe', source: null },
-      { type: 'dark', recipeId: 'chipped-glasses-recipe', source: null },
+      { type: 'dragon', recipeId: 'chipped-dragon-fang-recipe', source: 'Ruins of Alph outside catches' },
+      { type: 'dark', recipeId: 'chipped-glasses-recipe', source: 'Dark Cave West/East catches' },
       {
         type: 'steel',
         recipeId: 'rusty-coat-recipe',
@@ -1509,6 +1516,8 @@ describe('artisan recipes', () => {
       'aluminium-powder-recipe',
       'brittle-hard-stone-recipe',
       'brown-belt-recipe',
+      'chipped-dragon-fang-recipe',
+      'chipped-glasses-recipe',
       'coarse-sand-recipe',
       'cotton-scarf-recipe',
       'dull-beak-recipe',
@@ -1516,6 +1525,7 @@ describe('artisan recipes', () => {
       'fairy-down-recipe',
       'faux-spell-tag-recipe',
       'magic-water-recipe',
+      'often-melt-ice-recipe',
       'poison-tip-recipe',
       'regular-seed-recipe',
       'rusty-coat-recipe',
@@ -1526,6 +1536,21 @@ describe('artisan recipes', () => {
     for (const entry of diminishedHeldRecipes) {
       const recipeTask = tasks.find((task) => task.id === entry.recipeId)
       expect(recipeTask?.secret, entry.recipeId).toBe(!entry.source)
+    }
+
+    for (const [locationId, recipeId] of [
+      ['dark-cave-west-catch', 'chipped-glasses-recipe'],
+      ['dark-cave-east-catch', 'chipped-glasses-recipe'],
+      ['slowpoke-well-b1f-catch', 'often-melt-ice-recipe'],
+      ['slowpoke-well-b2f-catch', 'often-melt-ice-recipe'],
+      ['ruins-of-alph-outside-catch', 'chipped-dragon-fang-recipe'],
+    ]) {
+      const location = locations.find((entry) => entry.id === locationId)
+      expect(location?.rewards, locationId).toContainEqual({
+        type: 'task_complete',
+        targetId: recipeId,
+        dropChance: 12,
+      })
     }
 
     const route3 = locations.find((location) => location.id === 'route-3')

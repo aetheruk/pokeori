@@ -6,7 +6,11 @@ export const darkCaveEastLocations: Location[] = [
   {
     ...darkCaveEastActivity,
     id: 'dark-cave-east-catch',
-    rewards: [darkCaveGlimmerDrop, darkCaveSlightGlimmerDrop],
+    rewards: [
+      darkCaveGlimmerDrop,
+      darkCaveSlightGlimmerDrop,
+      { type: 'task_complete', targetId: 'chipped-glasses-recipe', dropChance: 12 },
+    ],
     encounters: darkCaveEastEncounters,
     levelRange: darkCaveEastLevelRange,
     timer: 20,
