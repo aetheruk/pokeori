@@ -83,20 +83,23 @@ export async function createRunScene(root, signal, onFailure) {
   signal.addEventListener('abort', dispose, { once: true })
   try {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
-    // Fullscreen approved framing with inverse shear to preserve the original
-    // canonical 600x600 projection, even with a three-quarter camera angle.
+    // Fullscreen framing zoomed ~35% closer on mobile while keeping ~80% of the
+    // width ahead of Rattata for obstacle look-ahead and full jump headroom on desktop.
     const UNIT = 25,
-      ZOOM = 1.08,
-      LOGICAL_W = 600 / ZOOM,
+      BASE_ZOOM = 1.46,
+      MIN_LOGICAL_W = 600 / BASE_ZOOM,
+      MAX_LOGICAL_W = 600 / 1.05,
+      MIN_LOGICAL_H = 320,
       ANG = 0.43,
       YAW = 0.3,
       COS = Math.cos(ANG)
-    const SPAN = LOGICAL_W / UNIT
-    const camera = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, 1, -1, 0.1, 220)
-    let LOGICAL_H = LOGICAL_W * 2,
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
+    let LOGICAL_W = MIN_LOGICAL_W,
+      LOGICAL_H = LOGICAL_W * 2,
+      viewCenterX = Math.min(300, 68 + LOGICAL_W / 2),
       visualGround = LOGICAL_H * 0.65,
       SHEAR = 0,
-      originX = 300,
+      originX = viewCenterX,
       originY = visualGround
     const groundPixel = 587.2
     const right = new THREE.Vector3(),
@@ -115,10 +118,16 @@ export async function createRunScene(root, signal, onFailure) {
     function resize() {
       if (disposed) return
       const w = Math.max(1, root.clientWidth),
-        h = Math.max(1, root.clientHeight)
-      LOGICAL_H = (LOGICAL_W * h) / w
-      visualGround = LOGICAL_H * 0.65
+        h = Math.max(1, root.clientHeight),
+        aspect = w / h
+      LOGICAL_W = Math.min(MAX_LOGICAL_W, Math.max(MIN_LOGICAL_W, MIN_LOGICAL_H * aspect))
+      LOGICAL_H = LOGICAL_W / aspect
+      viewCenterX = Math.min(300, 68 + LOGICAL_W / 2)
+      visualGround = LOGICAL_H * (aspect > 1.2 ? 0.72 : 0.65)
+      const SPAN = LOGICAL_W / UNIT
       const VSPAN = LOGICAL_H / UNIT
+      camera.left = -SPAN / 2
+      camera.right = SPAN / 2
       camera.top = VSPAN / 2
       camera.bottom = -VSPAN / 2
       const targetY = (visualGround - LOGICAL_H / 2) / UNIT / COS
@@ -136,15 +145,15 @@ export async function createRunScene(root, signal, onFailure) {
       up.setFromMatrixColumn(camera.matrixWorld, 1)
       SHEAR = -up.x / right.x
       originProj.set(0, 0, 0).project(camera)
-      originX = 300 + (originProj.x * LOGICAL_W) / 2
-      originY = (0.5 - originProj.y * 0.5) * LOGICAL_H - SHEAR * (originX - 300)
+      originX = viewCenterX + (originProj.x * LOGICAL_W) / 2
+      originY = (0.5 - originProj.y * 0.5) * LOGICAL_H - SHEAR * (originX - viewCenterX)
       renderer.setPixelRatio(getPreferredPixelRatio(1.75))
       renderer.setSize(w, h, false)
       boundsGeneration++
       dirty = true
     }
     resize()
-    const toWorldX = (x) => (x - 300) / UNIT / right.x
+    const toWorldX = (x) => (x - viewCenterX) / UNIT / right.x
     scene.fog = new THREE.FogExp2(0xbbe0f2, 0.0058)
     let seed = 324562
     const random = () => {
@@ -918,8 +927,8 @@ export async function createRunScene(root, signal, onFailure) {
             tmpV
               .set(a ? b.max.x : b.min.x, c ? b.max.y : b.min.y, d ? b.max.z : b.min.z)
               .project(camera)
-            const x = 300 + (tmpV.x * LOGICAL_W) / 2,
-              y = (0.5 - tmpV.y * 0.5) * LOGICAL_H - SHEAR * (x - 300)
+            const x = viewCenterX + (tmpV.x * LOGICAL_W) / 2,
+              y = (0.5 - tmpV.y * 0.5) * LOGICAL_H - SHEAR * (x - viewCenterX)
             v.minX = Math.min(x, v.minX)
             v.maxX = Math.max(x, v.maxX)
             v.minY = Math.min(y, v.minY)
@@ -943,6 +952,7 @@ export async function createRunScene(root, signal, onFailure) {
         height: Math.max(1, b.maxY - b.minY),
         offsetX: (b.minX + b.maxX) / 2 - originX,
         offsetY: (b.minY + b.maxY) / 2 - originY,
+        bottomOffsetY: b.maxY - originY,
       }
       o.userData.__refBounds = ref
       o.position.copy(prevPos)
@@ -950,16 +960,17 @@ export async function createRunScene(root, signal, onFailure) {
       o.rotation.copy(prevRot)
       return ref
     }
-    function fit(o, box, scale = 0.99, squashX = 1, squashY = 1) {
+    function fit(o, box, scale = 0.99, squashX = 1, squashY = 1, anchorBottom = false) {
       const shiftedY = box.y - (groundPixel - visualGround)
       const ref = getReferenceBounds(o)
       const f = Math.min(box.width / ref.width, box.height / ref.height) * scale
       o.scale.set(f * squashX, f * squashY, f)
       const cx = box.x + box.width / 2
-      const cy = shiftedY + box.height / 2
+      const targetY = anchorBottom ? shiftedY + box.height : shiftedY + box.height / 2
+      const refOffsetY = anchorBottom ? ref.bottomOffsetY : ref.offsetY
       o.position.set(
         (cx - (originX + ref.offsetX * f * squashX)) / UNIT / right.x,
-        -(cy - (originY + ref.offsetY * f * squashY)) / UNIT / up.y,
+        -(targetY - (originY + refOffsetY * f * squashY)) / UNIT / up.y,
         0,
       )
     }
@@ -1034,7 +1045,7 @@ export async function createRunScene(root, signal, onFailure) {
         squashX = 1 - s * 0.08
         squashY = 1 + s * 0.12
       }
-      fit(ratPivot, frame.player, 0.95, squashX, squashY)
+      fit(ratPivot, frame.player, 1.18, squashX, squashY, true)
       const live = new Set()
       for (const a of frame.objects) {
         const key = `${a.kind}:${a.id}`
@@ -1061,7 +1072,14 @@ export async function createRunScene(root, signal, onFailure) {
           item.rotation.y = 0.68 * Math.sin(t * 1.9 + a.id)
           item.rotation.z = 0.07 * Math.sin(t * 2 + a.id)
         }
-        fit(entry.root, a.box, 0.96)
+        fit(
+          entry.root,
+          a.box,
+          entry.kind === 'bubble' ? 1.04 : 1.14,
+          1,
+          1,
+          entry.kind === 'rock',
+        )
       }
       for (const [key, entry] of dynamic)
         if (!live.has(key)) {
