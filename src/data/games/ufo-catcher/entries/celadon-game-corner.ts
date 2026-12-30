@@ -14,15 +14,37 @@ const board = {
     maxY: 320,
   },
   anchors: [
-    { id: 'back-left', x: 90, y: 70 },
-    { id: 'back-centre', x: 285, y: 65 },
-    { id: 'back-right', x: 500, y: 82 },
-    { id: 'middle-left', x: 165, y: 185 },
-    { id: 'middle-right', x: 415, y: 175 },
-    { id: 'front-left', x: 105, y: 292 },
-    { id: 'front-right', x: 485, y: 285 },
+    // Layer 0 (bottom bed — 16 capsules across 4 staggered rows)
+    { id: 'l0-r0-c0', x: 120, y: 82, layer: 0 },
+    { id: 'l0-r0-c1', x: 224, y: 82, layer: 0 },
+    { id: 'l0-r0-c2', x: 330, y: 82, layer: 0 },
+    { id: 'l0-r0-c3', x: 436, y: 82, layer: 0 },
+    { id: 'l0-r1-c0', x: 146, y: 148, layer: 0 },
+    { id: 'l0-r1-c1', x: 250, y: 148, layer: 0 },
+    { id: 'l0-r1-c2', x: 356, y: 148, layer: 0 },
+    { id: 'l0-r1-c3', x: 464, y: 148, layer: 0 },
+    { id: 'l0-r2-c0', x: 122, y: 214, layer: 0 },
+    { id: 'l0-r2-c1', x: 228, y: 214, layer: 0 },
+    { id: 'l0-r2-c2', x: 334, y: 214, layer: 0 },
+    { id: 'l0-r2-c3', x: 442, y: 214, layer: 0 },
+    { id: 'l0-r3-c0', x: 148, y: 276, layer: 0 },
+    { id: 'l0-r3-c1', x: 254, y: 276, layer: 0 },
+    { id: 'l0-r3-c2', x: 360, y: 276, layer: 0 },
+    { id: 'l0-r3-c3', x: 466, y: 276, layer: 0 },
+    // Layer 1 (upper mound — 8 capsules nestled in the saddles of Layer 0)
+    { id: 'l1-r0-c0', x: 182, y: 114, layer: 1 },
+    { id: 'l1-r0-c1', x: 290, y: 114, layer: 1 },
+    { id: 'l1-r0-c2', x: 396, y: 114, layer: 1 },
+    { id: 'l1-r1-c0', x: 186, y: 180, layer: 1 },
+    { id: 'l1-r1-c1', x: 294, y: 180, layer: 1 },
+    { id: 'l1-r1-c2', x: 402, y: 180, layer: 1 },
+    { id: 'l1-r2-c0', x: 200, y: 244, layer: 1 },
+    { id: 'l1-r2-c1', x: 312, y: 244, layer: 1 },
+    // Layer 2 (crown peak — 2 capsules perched atop the mound)
+    { id: 'l2-peak-left', x: 238, y: 148, layer: 2 },
+    { id: 'l2-peak-right', x: 348, y: 212, layer: 2 },
   ],
-  positionJitter: { x: 18, y: 14 },
+  positionJitter: { x: 8, y: 6 },
 }
 
 const gripByRarity: Record<
@@ -170,6 +192,24 @@ const materialFamilies = [
 ] as const
 
 const itemPrizePool: UfoCatcherPrizeTier[] = [
+  {
+    id: 'fun-tokens-filler',
+    label: '10 Fun Tokens',
+    icon: { type: 'item', id: 'fun-token' },
+    rarity: 'common',
+    weight: 145,
+    allowDuplicates: true,
+    ...gripByRarity.common,
+    rewards: [
+      {
+        type: 'currency',
+        targetId: 'fun-tokens',
+        quantity: 10,
+        dropChance: 100,
+        label: '10 Fun Tokens',
+      },
+    ],
+  },
   itemPrize({
     id: 'potions',
     label: 'Potion',
@@ -472,7 +512,7 @@ const ufoCatcherSettings: UfoCatcherSettings = {
   xTravelMs: 2400,
   yTravelMs: 1800,
   gripCurveExponent: 1.5,
-  prizeCount: 5,
+  prizeCount: 26,
   timeLimit: 600,
   background: '/backgrounds/celadon-game-corner-arcade.avif',
   themeColour: '#287f7a',

@@ -596,6 +596,7 @@ const ufoCatcherAnchorSchema = z
     id: z.string().min(1).max(80),
     x: z.number().nonnegative(),
     y: z.number().nonnegative(),
+    layer: z.number().int().min(0).max(4).optional(),
   })
   .strict()
 
@@ -614,10 +615,11 @@ const ufoCatcherTierSchema = z
     label: z.string().min(1),
     icon: taskIconSchema,
     rarity: z.enum(['common', 'uncommon', 'rare', 'ultra-rare']),
-    weight: z.number().positive().max(1000),
+    weight: z.number().positive().max(2000),
     hitRadius: z.number().positive(),
     edgeGripChance: z.number().min(0).max(1),
     centerGripChance: z.number().min(0).max(1),
+    allowDuplicates: z.boolean().optional(),
     rewards: z.array(rewardSchema).length(1),
     replacementWhenOwned: ufoCatcherOwnedItemReplacementSchema.optional(),
   })
@@ -640,7 +642,7 @@ const ufoCatcherSettingsSchema = z
             maxY: z.number().positive(),
           })
           .strict(),
-        anchors: z.array(ufoCatcherAnchorSchema).length(7),
+        anchors: z.array(ufoCatcherAnchorSchema).min(5).max(40),
         positionJitter: z
           .object({
             x: z.number().nonnegative(),
@@ -653,7 +655,7 @@ const ufoCatcherSettingsSchema = z
     xTravelMs: z.number().int().min(500).max(10000),
     yTravelMs: z.number().int().min(500).max(10000),
     gripCurveExponent: z.number().positive().max(5),
-    prizeCount: z.number().int().min(1).max(7),
+    prizeCount: z.number().int().min(1).max(32),
     tiers: z.array(ufoCatcherTierSchema).min(2),
     timeLimit: z.number().positive().optional(),
     background: z.string().optional(),
@@ -710,19 +712,31 @@ const ufoCatcherSettingsSchema = z
       }
       tierIds.add(tier.id)
 
-      if (!['item', 'icon', 'title'].includes(tier.rewards[0]?.type || '')) {
+      const reward = tier.rewards[0]
+      const isAllowedCurrencyFiller =
+        reward?.type === 'currency' &&
+        reward.targetId === settings.cost.currencyType &&
+        typeof reward.quantity === 'number' &&
+        reward.quantity > 0 &&
+        reward.quantity < settings.cost.amount
+
+      if (
+        !['item', 'icon', 'title'].includes(reward?.type || '') &&
+        !isAllowedCurrencyFiller
+      ) {
         ctx.addIssue({
           code: 'custom',
           path: ['tiers', index, 'rewards'],
           message:
-            'UFO Catcher prizes must award items or profile unlocks only',
+            'UFO Catcher prizes must award items, profile unlocks, or sub-stake stake-currency fillers only',
         })
       }
     })
 
+    const hasRepeatableTier = settings.tiers.some((tier) => tier.allowDuplicates)
     if (
       settings.prizeCount > anchors.length ||
-      settings.prizeCount > settings.tiers.length
+      (!hasRepeatableTier && settings.prizeCount > settings.tiers.length)
     ) {
       ctx.addIssue({
         code: 'custom',

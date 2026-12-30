@@ -81,15 +81,21 @@ export function selectUfoCatcherPrizePool(
 ) {
   const available = [...tiers]
   const selected: UfoCatcherPrizeTier[] = []
-  const safeCount = Math.min(Math.max(Math.floor(count), 0), available.length)
+  const hasRepeatable = available.some((tier) => tier.allowDuplicates)
+  const safeCount = hasRepeatable
+    ? Math.max(Math.floor(count), 0)
+    : Math.min(Math.max(Math.floor(count), 0), available.length)
 
   for (let index = 0; index < safeCount; index += 1) {
+    if (available.length === 0) break
     const tier = selectUfoCatcherTier(available, rolls[index] ?? 0)
     selected.push(tier)
-    available.splice(
-      available.findIndex((entry) => entry.id === tier.id),
-      1,
-    )
+    if (!tier.allowDuplicates) {
+      available.splice(
+        available.findIndex((entry) => entry.id === tier.id),
+        1,
+      )
+    }
   }
 
   return selected
@@ -158,12 +164,31 @@ export function buildUfoCatcherPrizeLayout({
     tierRolls,
     settings.prizeCount,
   )
-  const availableAnchors = [...settings.board.anchors]
 
-  return selectedTiers.map((tier, index) => {
-    const anchorRoll = clamp(anchorRolls[index] ?? 0, 0, 0.999999999)
-    const anchorIndex = Math.floor(anchorRoll * availableAnchors.length)
-    const [anchor] = availableAnchors.splice(anchorIndex, 1)
+  // Fill lower layers before upper layers so stacked capsules always rest on real support.
+  const anchorsByLayer = new Map<number, typeof settings.board.anchors>()
+  for (const anchor of settings.board.anchors) {
+    const layer = anchor.layer ?? 0
+    const bucket = anchorsByLayer.get(layer) ?? []
+    bucket.push(anchor)
+    anchorsByLayer.set(layer, bucket)
+  }
+  const orderedLayers = [...anchorsByLayer.keys()].sort((a, b) => a - b)
+
+  const chosenAnchors: typeof settings.board.anchors = []
+  let rollCursor = 0
+  for (const layer of orderedLayers) {
+    const bucket = [...(anchorsByLayer.get(layer) ?? [])]
+    while (bucket.length > 0 && chosenAnchors.length < selectedTiers.length) {
+      const anchorRoll = clamp(anchorRolls[rollCursor++] ?? 0, 0, 0.999999999)
+      const anchorIndex = Math.floor(anchorRoll * bucket.length)
+      const [anchor] = bucket.splice(anchorIndex, 1)
+      chosenAnchors.push(anchor)
+    }
+  }
+
+  return selectedTiers.slice(0, chosenAnchors.length).map((tier, index) => {
+    const anchor = chosenAnchors[index]
     const jitter = jitterRolls[index] ?? { x: 0.5, y: 0.5 }
     const xOffset =
       (clamp(jitter.x, 0, 0.999999999) * 2 - 1) *
@@ -188,6 +213,7 @@ export function buildUfoCatcherPrizeLayout({
         settings.board.clawBounds.minY,
         settings.board.clawBounds.maxY,
       ),
+      layer: anchor.layer ?? 0,
       hitRadius: tier.hitRadius,
     }
   })
@@ -215,11 +241,15 @@ export function resolveUfoCatcherAttempt({
       )
       return {
         prize,
+        layer: prize.layer ?? 0,
         normalizedDistance: distance / prize.hitRadius,
       }
     })
     .filter((candidate) => candidate.normalizedDistance <= 1)
-    .sort((a, b) => a.normalizedDistance - b.normalizedDistance)
+    .sort(
+      (a, b) =>
+        b.layer - a.layer || a.normalizedDistance - b.normalizedDistance,
+    )
 
   const candidate = candidates[0]
   if (!candidate) {
