@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 const models = [
   'surf/models/lapras.glb',
   'run/models/rattata.glb',
+  'run/models/geodude.glb',
   'fly/models/pidgey.glb',
   'fly/models/spearow.glb',
   'diglett/models/diglett.glb',

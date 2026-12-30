@@ -237,47 +237,55 @@ export async function createRunScene(root, signal, onFailure) {
  diffuseColor.rgb*=mix(grass,soil,dirt);`,
       )
     }
-    // Terminate the ground plane behind farRidge (z=-54) so it never peeks
-    // above the distant mountains into the sky on tall portrait displays.
-    const plan = new THREE.PlaneGeometry(240, 114, 1, 1)
+    // Stop the road-speed ground plane at z=-16 (tucked cleanly inside the front
+    // foot of nearRidge at z=-13) so no fast-scrolling green sliver ever peeks
+    // behind the hills in the far background.
+    const plan = new THREE.PlaneGeometry(240, 62, 1, 1)
     plan.rotateX(-Math.PI / 2)
-    const ground = mesh(plan, groundMat, 0, 0, 3)
+    const ground = mesh(plan, groundMat, 0, 0, 15)
     ground.receiveShadow = true
     scene.add(ground)
-    // Distant terrain and low foothills, the route's landscape rather than a billboard.
-    function terrainRidge(zbase, seedOffset, far) {
-      const w = 150,
-        depth = 22,
-        cols = 85,
+    // Seamless periodic distant mountains and mid-ground foothills tiled in pairs
+    // so background layers scroll smoothly at depth-ordered speeds forever.
+    const RIDGE_TILE = 120
+    const RIDGE_K = (Math.PI * 2) / RIDGE_TILE
+    function ridgeHeight(x, z, zbase, depth, seedOffset, far) {
+      const zh = (z - zbase) / depth
+      const env = Math.sin(Math.max(0, Math.min(1, zh)) * Math.PI)
+      const ridgex =
+        Math.sin(x * RIDGE_K * 2 + seedOffset) * 2.9 +
+        Math.sin(x * RIDGE_K * 5 + seedOffset * 0.5) * 1.45 +
+        Math.sin(x * RIDGE_K * 9 + seedOffset * 1.3) * 0.65
+      const ridge = Math.pow(env, 0.72) * ((far ? 9.6 : 4.3) + ridgex * (far ? 1.2 : 0.62))
+      const waves =
+        Math.sin(x * RIDGE_K * 8 + z * 0.34 + seedOffset) * 0.48 +
+        Math.cos(x * RIDGE_K * 13 - z * 0.22) * 0.34 +
+        Math.sin(x * RIDGE_K * 21 + z * 0.68) * 0.16
+      // Keep the valley floor slightly above y=0 behind the front edge so no
+      // gap or sky sliver ever shows beneath the hills.
+      const baseFloor = far ? -0.15 : zh > 0.88 ? -0.25 : 0.02
+      return Math.max(baseFloor, ridge + waves * env - (far ? 0.1 : 0.15))
+    }
+    function terrainRidge(zbase, depth, seedOffset, far) {
+      const cols = 96,
         rows = 24,
         verts = [],
         colors = [],
         idx = []
-      const ridgex = (x) =>
-        Math.sin(x * 0.066 + seedOffset) * 3.1 +
-        Math.sin(x * 0.149 + seedOffset * 0.5) * 1.5 +
-        Math.sin(x * 0.3 + seedOffset) * 0.7
       for (let j = 0; j <= rows; j++)
         for (let i = 0; i <= cols; i++) {
-          const x = (i / cols) * w - w / 2,
-            z = (j / rows) * depth + zbase,
-            zh = j / rows
-          const ridge =
-            Math.sin(zh * Math.PI) * ((far ? 9.4 : 4.0) + ridgex(x) * (far ? 1.25 : 0.65))
-          const waves =
-            Math.sin(x * 0.42 + z * 0.35 + seedOffset) * 0.53 +
-            Math.cos(x * 0.7 - z * 0.22) * 0.38 +
-            Math.sin(x * 1.4 + z * 0.73) * 0.18
-          const y = Math.max(-0.7, ridge + waves * Math.sin(zh * Math.PI) - 0.6)
+          const x = (i / cols) * RIDGE_TILE - RIDGE_TILE / 2,
+            z = (j / rows) * depth + zbase
+          const y = ridgeHeight(x, z, zbase, depth, seedOffset, far)
           verts.push(x, y, z)
           const c = new THREE.Color(far ? 0x528db8 : 0x3b7b41)
           const v =
             0.84 +
-            0.15 * Math.sin(x * 0.36 + z * 0.67) +
-            0.09 * Math.sin(x * 0.78 - z * 0.46) +
-            0.05 * Math.cos(x * 1.9 + z)
+            0.14 * Math.sin(x * RIDGE_K * 7 + z * 0.62) +
+            0.09 * Math.sin(x * RIDGE_K * 15 - z * 0.44) +
+            0.05 * Math.cos(x * RIDGE_K * 29 + z)
           c.multiplyScalar(v)
-          if (far && y > 5.2) c.lerp(new THREE.Color(0x96b0c4), Math.min(0.65, (y - 5.2) * 0.09))
+          if (far && y > 5.4) c.lerp(new THREE.Color(0x9cb6ca), Math.min(0.65, (y - 5.4) * 0.09))
           colors.push(c.r, c.g, c.b)
         }
       for (let j = 0; j < rows; j++)
@@ -293,58 +301,73 @@ export async function createRunScene(root, signal, onFailure) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
       g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
       g.computeVertexNormals()
-      const o = new THREE.Mesh(
-        g,
-        new THREE.MeshStandardMaterial({
-          vertexColors: true,
-          roughness: 0.96,
-          side: THREE.DoubleSide,
-        }),
-      )
-      scene.add(o)
-      return o
+      // Match edge normals exactly across the periodic seam (i=0 and i=cols)
+      const norm = g.attributes.normal
+      for (let j = 0; j <= rows; j++) {
+        const left = j * (cols + 1)
+        const rightIdx = left + cols
+        const nx = norm.getX(left) + norm.getX(rightIdx)
+        const ny = norm.getY(left) + norm.getY(rightIdx)
+        const nz = norm.getZ(left) + norm.getZ(rightIdx)
+        const len = Math.hypot(nx, ny, nz) || 1
+        norm.setXYZ(left, nx / len, ny / len, nz / len)
+        norm.setXYZ(rightIdx, nx / len, ny / len, nz / len)
+      }
+      norm.needsUpdate = true
+      const ridgeMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.96,
+        side: THREE.DoubleSide,
+      })
+      owned.add(g)
+      owned.add(ridgeMat)
+      return new THREE.Mesh(g, ridgeMat)
     }
-    const farRidge = terrainRidge(-62, 4.1, true),
-      nearRidge = terrainRidge(-37, 1.3, false)
-    const distant = [{ o: farRidge, x: 0 }],
-      middle = [{ o: nearRidge, x: 0 }]
-    // Additional silhouettes on the hillside (rendered solid geometry with atmospheric fog).
-    const hillFirMat = mat(0x2b6630),
-      hillFirs = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 8), hillFirMat, 240),
-      hillDummy = new THREE.Object3D()
+    const farRidge0 = terrainRidge(-60, 26, 4.1, true)
+    const farRidge1 = farRidge0.clone()
+    scene.add(farRidge0, farRidge1)
+    const farTiles = [farRidge0, farRidge1]
+
+    const nearRidge0 = terrainRidge(-36, 23, 1.3, false)
+    const nearRidge1 = nearRidge0.clone()
+    // Additional silhouettes on the hillside tiled with nearRidge for seamless looping.
+    const hillFirGeo = new THREE.ConeGeometry(1, 1, 8)
+    const hillFirMat = mat(0x2b6630)
+    owned.add(hillFirGeo)
+    const hillFirs0 = new THREE.InstancedMesh(hillFirGeo, hillFirMat, 240)
+    const hillDummy = new THREE.Object3D()
     for (let i = 0; i < 80; i++) {
-      const x = -70 + i * 1.8 + pick(-0.5, 0.5),
-        z = pick(-23, -17.0),
-        h = pick(1.0, 2.6),
-        zh = (z + 37) / 22
-      const ridge =
-        Math.sin(zh * Math.PI) *
-        (4.0 +
-          (Math.sin(x * 0.066 + 1.3) * 3.1 +
-            Math.sin(x * 0.149 + 0.65) * 1.5 +
-            Math.sin(x * 0.3 + 1.3) * 0.7) *
-            0.65)
-      const wave =
-        Math.sin(x * 0.42 + z * 0.35 + 1.3) * 0.53 +
-        Math.cos(x * 0.7 - z * 0.22) * 0.38 +
-        Math.sin(x * 1.4 + z * 0.73) * 0.18
-      const y = Math.max(-0.7, ridge + wave * Math.sin(zh * Math.PI) - 0.6)
+      const x = -RIDGE_TILE / 2 + (i + 0.5) * (RIDGE_TILE / 80) + pick(-0.4, 0.4),
+        z = pick(-23, -15.5),
+        h = pick(1.0, 2.5)
+      const y = ridgeHeight(x, z, -36, 23, 1.3, false)
       for (let j = 0; j < 3; j++) {
         hillDummy.position.set(x, y + h * (0.32 + j * 0.22), z)
         hillDummy.scale.set(h * (0.27 - j * 0.043), h * 0.66, h * (0.27 - j * 0.043))
         hillDummy.rotation.set(0, i * 0.7, 0)
         hillDummy.updateMatrix()
-        hillFirs.setMatrixAt(i * 3 + j, hillDummy.matrix)
-        hillFirs.setColorAt(
+        hillFirs0.setMatrixAt(i * 3 + j, hillDummy.matrix)
+        hillFirs0.setColorAt(
           i * 3 + j,
           new THREE.Color().setHSL(0.26 + pick(-0.025, 0.02), 0.3, pick(0.35, 0.53)),
         )
       }
     }
-    hillFirs.instanceMatrix.needsUpdate = true
-    hillFirs.instanceColor.needsUpdate = true
-    scene.add(hillFirs)
-    middle.push({ o: hillFirs, x: 0 })
+    hillFirs0.instanceMatrix.needsUpdate = true
+    hillFirs0.instanceColor.needsUpdate = true
+    const hillFirs1 = new THREE.InstancedMesh(hillFirGeo, hillFirMat, 240)
+    hillFirs1.instanceMatrix.copy(hillFirs0.instanceMatrix)
+    hillFirs1.instanceMatrix.needsUpdate = true
+    if (hillFirs0.instanceColor) {
+      hillFirs1.instanceColor = hillFirs0.instanceColor.clone()
+      hillFirs1.instanceColor.needsUpdate = true
+    }
+    const nearTile0 = new THREE.Group()
+    nearTile0.add(nearRidge0, hillFirs0)
+    const nearTile1 = new THREE.Group()
+    nearTile1.add(nearRidge1, hillFirs1)
+    scene.add(nearTile0, nearTile1)
+    const nearTiles = [nearTile0, nearTile1]
     function cloudTexture() {
       const c = document.createElement('canvas')
       c.width = 256
@@ -378,7 +401,7 @@ export async function createRunScene(root, signal, onFailure) {
           opacity: 0.81,
         }),
       )
-      s.position.set(-60 + i * 18, pick(9, 16), pick(-36, -49))
+      s.position.set(-60 + i * 20, pick(9, 16), pick(-36, -49))
       s.scale.set(pick(12, 22), pick(4, 7), 1)
       scene.add(s)
       clouds.push({ s, x: s.position.x })
@@ -418,8 +441,6 @@ export async function createRunScene(root, signal, onFailure) {
       m.customProgramCacheKey = () => `${scale}-${strength}-${anis.join('-')}`
     }
     for (const m of leafMats) mottled(m, 6.4, 0.86)
-    mottled(nearRidge.material, 0.85, 0.58)
-    mottled(farRidge.material, 0.37, 0.44)
     for (const m of stoneMats) mottled(m, 4.5, 0.62)
     mottled(barkM, 8, 1.0, [3.8, 0.3, 3.8])
     mottled(twigM, 9, 0.6, [3, 0.4, 3])
@@ -593,9 +614,9 @@ export async function createRunScene(root, signal, onFailure) {
     }
     const strip0 = makeStrip(),
       strip1 = makeStrip(),
-      strips = [strip0, strip1, strip0.clone(), strip1.clone()]
+      strips = [strip0, strip1, strip0.clone(), strip1.clone(), strip0.clone()]
     for (let i = 0; i < strips.length; i++) {
-      strips[i].position.x = (i - 1) * 13.2
+      strips[i].position.x = (i - 2) * 13.2
       scene.add(strips[i])
     }
     // Short split rail fence, repeated far side of field.
@@ -619,9 +640,9 @@ export async function createRunScene(root, signal, onFailure) {
     }
     const fences = []
     const f0 = batch(fenceG)
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       const f = i ? f0.clone() : f0
-      f.position.x = (i - 1) * 12.6
+      f.position.x = (i - 2) * 12.6
       scene.add(f)
       fences.push(f)
     }
@@ -660,9 +681,12 @@ export async function createRunScene(root, signal, onFailure) {
       group.updateWorldMatrix(true, true)
       return { group, bones, model, box, size }
     }
-    const rat = await loadModel('/games/run/models/rattata.glb', 1.4)
-    detached.add(rat.group)
-    const pid = await loadModel('/games/fly/models/pidgey.glb', 0.94)
+    const [rat, pid, geo] = await Promise.all([
+      loadModel('/games/run/models/rattata.glb', 1.4),
+      loadModel('/games/fly/models/pidgey.glb', 0.94),
+      loadModel('/games/run/models/geodude.glb', 1.12),
+    ])
+    detached.add(rat.group, pid.group, geo.group)
 
     const ratPivot = new THREE.Group()
     ratPivot.add(rat.group)
@@ -670,7 +694,12 @@ export async function createRunScene(root, signal, onFailure) {
     scene.add(ratPivot)
     const pidgeyRoot = new THREE.Group()
     pidgeyRoot.add(pid.group)
+    detached.delete(pid.group)
     detached.add(pidgeyRoot)
+    const geodudeRoot = new THREE.Group()
+    geodudeRoot.add(geo.group)
+    detached.delete(geo.group)
+    detached.add(geodudeRoot)
     function orient(actor, face) {
       actor.group.updateWorldMatrix(true, true)
       const b = actor.bones[face]
@@ -682,38 +711,164 @@ export async function createRunScene(root, signal, onFailure) {
     }
     rat.group.rotation.y = orient(rat, 'Nose')
     pid.group.rotation.y = orient(pid, 'Head') + Math.PI
+    // Turn Geodude toward incoming Rattata (-X) and angled slightly toward the
+    // 3/4 camera (+Z) so its angry brow and flexing fists read clearly on mobile.
+    geo.group.rotation.y = -Math.PI * 0.36
     const AX = new THREE.Vector3(1, 0, 0),
       AY = new THREE.Vector3(0, 1, 0),
       AZ = new THREE.Vector3(0, 0, 1),
-      qq = new THREE.Quaternion()
+      qq = new THREE.Quaternion(),
+      qq2 = new THREE.Quaternion()
     function pose(actor, name, axis, angle) {
       const b = actor.bones[name]
       if (b) b.o.quaternion.copy(b.q).multiply(qq.setFromAxisAngle(axis, angle))
     }
-    function animateRat(t, air, verticalVelocity) {
+    function poseDual(actor, name, axisA, angleA, axisB, angleB) {
+      const b = actor.bones[name]
+      if (!b) return
+      b.o.quaternion
+        .copy(b.q)
+        .multiply(qq.setFromAxisAngle(axisA, angleA))
+        .multiply(qq2.setFromAxisAngle(axisB, angleB))
+    }
+    const lerp = (a, b, t) => a + (b - a) * t
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+    // Pose Geodude out of its wide T-pose into its iconic floating guard stance
+    // with curled rocky fists, flexing forearms, and buoyant hover bob.
+    function animateGeodude(actor, t, seed = 0) {
+      const phase = t * 4.2 + seed * 1.618
+      const hover = Math.sin(phase)
+      const armWave = Math.sin(phase - 0.65)
+      const flexWave = Math.sin(phase - 1.1)
+      const rightArmWave = Math.sin(phase - 0.95)
+      const rightFlexWave = Math.sin(phase - 1.4)
+
+      if (actor.modelGroup) {
+        actor.modelGroup.position.y = 0.09 + hover * 0.075
+      }
+      poseDual(
+        actor,
+        'Waist',
+        AZ,
+        Math.sin(phase * 0.5) * 0.06,
+        AY,
+        Math.sin(phase - 0.4) * 0.05,
+      )
+      pose(actor, 'Head', AY, -Math.sin(phase - 0.4) * 0.03)
+      pose(actor, 'Jaw', AY, 0.04 + Math.max(0, hover) * 0.05)
+
+      // Left arm: drop from T-pose (+AY), swing forward (-AZ), curl elbow forward & up
+      poseDual(actor, 'LArm', AY, 0.38 - armWave * 0.14, AZ, -0.62 - flexWave * 0.09)
+      poseDual(actor, 'LForeArm', AZ, -1.1 - flexWave * 0.15, AY, -0.55 - armWave * 0.1)
+      pose(actor, 'LHand', AZ, -0.14 + flexWave * 0.08)
+
+      // Right arm: mirrored AZ sign, same AY drop/lift sign
+      poseDual(actor, 'RArm', AY, 0.38 - rightArmWave * 0.14, AZ, 0.62 + rightFlexWave * 0.09)
+      poseDual(actor, 'RForeArm', AZ, 1.1 + rightFlexWave * 0.15, AY, -0.55 - rightArmWave * 0.1)
+      pose(actor, 'RHand', AZ, 0.14 - rightFlexWave * 0.08)
+
+      // Curl fingers into solid rocky fists
+      for (const finger of ['B', 'C', 'D', 'E']) {
+        pose(actor, `LFinger${finger}1`, AZ, -0.92)
+        pose(actor, `LFinger${finger}2`, AZ, -1.1)
+        pose(actor, `LFinger${finger}3`, AZ, -0.82)
+        pose(actor, `RFinger${finger}1`, AZ, 0.92)
+        pose(actor, `RFinger${finger}2`, AZ, 1.1)
+        pose(actor, `RFinger${finger}3`, AZ, 0.82)
+      }
+      pose(actor, 'LFingerA1', AY, 0.48)
+      pose(actor, 'LFingerA2', AY, 0.55)
+      pose(actor, 'RFingerA1', AY, -0.48)
+      pose(actor, 'RFingerA2', AY, -0.55)
+    }
+
+    // Full-skeleton Rattata locomotion: smooth blended gallop, quadruped takeoff
+    // push-off, mid-air double-jump kick, apex gather, descent reach, and landing crouch.
+    function animateRat(t, airBlend, smoothVel, landImpact, doubleJumpKick) {
       const ph = t * 34.0
       const sway = Math.sin(ph * 0.28)
-      for (let i = 1; i <= 6; i++)
-        pose(rat, `Tail${i}`, AY, (i === 1 ? -0.52 : -0.44) + Math.sin(ph * 0.38 - i * 0.5) * 0.045)
-      pose(rat, 'LEar1', AZ, 0.025 * sway)
-      pose(rat, 'REar1', AZ, -0.025 * sway)
-      pose(rat, 'Head', AY, 0.026 * Math.sin(ph))
+      const velNorm = clamp(smoothVel / 10, -1, 1)
+      const rise = clamp(velNorm, 0, 1)
+      const fall = clamp(-velNorm, 0, 1)
+      const apex = 1 - Math.abs(velNorm)
+
+      // Spine & hips: lively gallop flex -> upward launch arch -> apex round -> landing crouch
+      const hipsRun = Math.sin(ph + 0.3) * 0.05
+      const hipsAir = -velNorm * 0.14 - doubleJumpKick * 0.12
+      pose(rat, 'Hips', AY, lerp(hipsRun, hipsAir, airBlend) - landImpact * 0.22)
+
+      const spine1Run = Math.sin(ph + 0.6) * 0.08
+      const spine1Air = rise * 0.22 - apex * 0.06 - fall * 0.08 + doubleJumpKick * 0.16
+      pose(rat, 'Spine1', AY, lerp(spine1Run, spine1Air, airBlend) - landImpact * 0.22)
+
+      const spine2Run = Math.sin(ph + 1.1) * 0.07
+      const spine2Air = rise * 0.16 - apex * 0.05 + fall * 0.09 + doubleJumpKick * 0.12
+      pose(rat, 'Spine2', AY, lerp(spine2Run, spine2Air, airBlend) + landImpact * 0.16)
+
+      const headRun = 0.03 * Math.sin(ph)
+      const headAir = rise * 0.06 + fall * 0.22 - apex * 0.04
+      pose(rat, 'Head', AY, lerp(headRun, headAir, airBlend) + landImpact * 0.14)
+
+      // Tail streams back on upward launch, curls dynamically on apex/descent & landing
+      const tailAirOffset = rise * 0.24 - fall * 0.12 + doubleJumpKick * 0.18
+      for (let i = 1; i <= 6; i++) {
+        const baseCurl = i === 1 ? -0.52 : -0.44
+        const wave = Math.sin(ph * 0.38 - i * 0.5) * (0.045 + airBlend * 0.035)
+        const airShift = tailAirOffset * (1 - (i - 1) * 0.09)
+        const landFlick = -landImpact * 0.14 * (1 - (i - 1) * 0.08)
+        pose(rat, `Tail${i}`, AY, baseCurl + wave + airBlend * airShift + landFlick)
+      }
+
+      // Ears sweep gently back on ascent and bounce softly on landing
+      const earAir = (rise * 0.18 - fall * 0.08 + doubleJumpKick * 0.12) * airBlend
+      pose(rat, 'LEar1', AZ, 0.025 * sway - earAir - landImpact * 0.12)
+      pose(rat, 'REar1', AZ, -0.025 * sway + earAir + landImpact * 0.12)
+
       for (const [side, k] of [
         ['L', 0],
         ['R', Math.PI * 0.64],
       ]) {
+        const sideBias = side === 'L' ? 0.07 : -0.07
         const fore = Math.sin(ph + k * 0.45),
           hind = Math.sin(ph + k * 0.45 + Math.PI * 0.85)
         const plantFore = Math.max(0, -fore),
           plantHind = Math.max(0, -hind)
-        const jumpLean = Math.max(-1, Math.min(1, verticalVelocity * 0.24))
-        pose(rat, `${side}Thigh`, AY, air ? -0.35 - 0.06 * jumpLean : 0.72 * hind)
-        pose(rat, `${side}Leg`, AY, air ? 0.38 : 0.58 * plantHind)
-        pose(rat, `${side}Foot`, AY, air ? -0.13 : -0.18 * plantHind)
-        pose(rat, `${side}Shoulder`, AY, air ? 0.1 : -0.11 * fore)
-        pose(rat, `${side}Arm`, AY, air ? 0.33 + 0.16 * jumpLean : -0.85 * fore)
-        pose(rat, `${side}ForeArm`, AY, air ? -0.32 : 0.76 * plantFore)
-        pose(rat, `${side}Hand`, AY, air ? 0.1 : -0.22 * plantFore)
+
+        // Hind legs: explosive back push-off on rise -> tucked under at apex -> ready on fall
+        const thighRun = 0.72 * hind
+        const legRun = 0.58 * plantHind
+        const footRun = -0.18 * plantHind
+
+        const thighAir =
+          rise * (0.86 + doubleJumpKick * 0.25) -
+          apex * 0.48 -
+          fall * 0.32 +
+          sideBias
+        const legAir =
+          rise * (-0.16 - doubleJumpKick * 0.14) +
+          apex * 0.58 +
+          fall * 0.26
+        const footAir = rise * 0.32 - apex * 0.18 - fall * 0.1
+
+        pose(rat, `${side}Thigh`, AY, lerp(thighRun, thighAir, airBlend) - landImpact * 0.4)
+        pose(rat, `${side}Leg`, AY, lerp(legRun, legAir, airBlend) + landImpact * 0.62)
+        pose(rat, `${side}Foot`, AY, lerp(footRun, footAir, airBlend) - landImpact * 0.22)
+
+        // Front legs: eager forward/up reach on rise -> tucked at apex -> reaching down on fall
+        const shoulderRun = -0.11 * fore
+        const armRun = -0.85 * fore
+        const forearmRun = 0.76 * plantFore
+        const handRun = -0.22 * plantFore
+
+        const shoulderAir = -rise * 0.14 + apex * 0.12 - fall * 0.16
+        const armAir = -rise * 0.54 + apex * 0.38 - fall * 0.68 - sideBias
+        const forearmAir = -rise * 0.48 - apex * 0.68 - fall * 0.14
+        const handAir = -rise * 0.22 - apex * 0.24 - fall * 0.3
+
+        pose(rat, `${side}Shoulder`, AY, lerp(shoulderRun, shoulderAir, airBlend))
+        pose(rat, `${side}Arm`, AY, lerp(armRun, armAir, airBlend) - landImpact * 0.2)
+        pose(rat, `${side}ForeArm`, AY, lerp(forearmRun, forearmAir, airBlend) - landImpact * 0.58)
+        pose(rat, `${side}Hand`, AY, lerp(handRun, handAir, airBlend) - landImpact * 0.18)
       }
     }
     function animateBird(actor, t) {
@@ -723,23 +878,7 @@ export async function createRunScene(root, signal, onFailure) {
         if (/^R(Wing|Arm|Shoulder)/i.test(name)) pose(actor, name, AZ, -swing)
       }
     }
-    // Dimensional obstacle and three-dimensional reward bubbles.
-    function createRock() {
-      const g = new THREE.Group()
-      for (let i = 0; i < 4; i++) {
-        const o = mesh(
-          rockGeo,
-          stoneMats[i % 3],
-          pick(-0.36, 0.36),
-          pick(0.18, 0.31),
-          pick(-0.28, 0.28),
-        )
-        o.scale.set(pick(0.35, 0.53), pick(0.3, 0.48), pick(0.29, 0.43))
-        o.rotation.set(pick(0, 6), pick(0, 6), pick(0, 6))
-        g.add(o)
-      }
-      return batch(g)
-    }
+    // Three-dimensional reward bubbles.
     const bubbleGeo = new THREE.SphereGeometry(0.48, 24, 16)
     const bubbleMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -827,8 +966,6 @@ export async function createRunScene(root, signal, onFailure) {
       return g
     }
     const dynamic = new Map()
-    const rockTemplates = Array.from({ length: 3 }, () => createRock())
-    for (const template of rockTemplates) detached.add(template)
 
     // Soft feathered dust puffs behind Rattata's paws instead of hard spheres
     const dustSprites = Array.from({ length: 14 }, () => {
@@ -985,13 +1122,31 @@ export async function createRunScene(root, signal, onFailure) {
       })
       return { root, bones }
     }
+    function createGeodude() {
+      const root = cloneSkeleton(geodudeRoot)
+      const bones = {}
+      root.traverse((o) => {
+        if (o.isBone) {
+          const name = o.name.replace(/^\d+\s*/, '').replace(/^_+/, '')
+          bones[name] = { o, q: o.quaternion.clone() }
+        }
+      })
+      const actor = { root, bones, modelGroup: root.children[0] }
+      // Pose out of T-pose into floating guard stance before reference bounds are measured.
+      animateGeodude(actor, 0, 0)
+      root.updateMatrixWorld(true)
+      root.traverse((o) => {
+        if (o.isSkinnedMesh) o.skeleton.update()
+      })
+      return actor
+    }
     function removeObject(entry) {
       scene.remove(entry.root)
       if (entry.kind === 'bubble') {
         const item = entry.root.userData.item
         owned.delete(item.material)
         item.material.dispose()
-      } else if (entry.kind === 'bird') {
+      } else if (entry.kind === 'bird' || entry.kind === 'rock') {
         entry.root.traverse((o) => {
           if (o.isSkinnedMesh) o.skeleton.dispose()
         })
@@ -999,8 +1154,13 @@ export async function createRunScene(root, signal, onFailure) {
     }
     const wrap = (x, min, period) => ((((x - min) % period) + period) % period) + min
     let wasAirborne = false
+    let prevVelocity = 0
+    let airBlend = 0
+    let smoothVel = 0
+    let smoothPitch = 0
     let landSquashTime = -10
     let jumpStretchTime = -10
+    let doubleJumpTime = -10
     function render(frame) {
       if (disposed || (!dirty && frame.time === lastTime && frame.distance === lastDistance)) return
       dirty = false
@@ -1009,37 +1169,62 @@ export async function createRunScene(root, signal, onFailure) {
       lastDistance = frame.distance
       const t = frame.time,
         dist = frame.distance / UNIT
-      // Wrap in constant time regardless of run duration.
+      // Wrap in constant time regardless of run duration with depth-ordered parallax speeds:
+      // clouds (0.03) < far mountains (0.045) < near hills+firs (0.15) < road/trees/fences (1.0).
       soilUniform.value = dist % 65536
       for (let i = 0; i < strips.length; i++)
-        strips[i].position.x = wrap((i - 1) * 13.2 - dist, -25.4, 13.2 * strips.length)
+        strips[i].position.x = wrap((i - 2) * 13.2 - dist, -36, 13.2 * strips.length)
       for (let i = 0; i < fences.length; i++)
-        fences[i].position.x = wrap((i - 1) * 12.6 - dist, -25.4, 12.6 * fences.length)
-      for (const h of distant) h.o.position.x = h.x - wrap(dist * 0.08, -45, 90)
-      for (const h of middle) h.o.position.x = h.x - wrap(dist * 0.2, -45, 90)
-      for (const c of clouds) c.s.position.x = wrap(c.x - dist * 0.045, -70, 144)
+        fences[i].position.x = wrap((i - 2) * 12.6 - dist, -32, 12.6 * fences.length)
+      const farShift = ((dist * 0.045) % RIDGE_TILE + RIDGE_TILE) % RIDGE_TILE
+      farTiles[0].position.x = 20 - farShift
+      farTiles[1].position.x = 20 + RIDGE_TILE - farShift
+      const nearShift = ((dist * 0.15) % RIDGE_TILE + RIDGE_TILE) % RIDGE_TILE
+      nearTiles[0].position.x = 15 - nearShift
+      nearTiles[1].position.x = 15 + RIDGE_TILE - nearShift
+      for (const c of clouds) c.s.position.x = wrap(c.x - dist * 0.03, -60, 160)
       const px = toWorldX(frame.player.x + frame.player.width / 2)
       if (!wasAirborne && frame.airborne) {
         jumpStretchTime = t
+        smoothVel = frame.velocity
         emitDustBurst(px, 0.04, 6, 0xead2a8, 0.9)
+      } else if (wasAirborne && frame.airborne && frame.velocity - prevVelocity > 4.5) {
+        doubleJumpTime = t
+        jumpStretchTime = t
+        smoothVel = frame.velocity
+        emitDustBurst(px, Math.max(0.15, ratPivot.position.y + 0.1), 5, 0xf2e4c4, 0.75)
       } else if (wasAirborne && !frame.airborne) {
         landSquashTime = t
         emitDustBurst(px, 0.04, 8, 0xe8cc9e, 1.15)
       }
       wasAirborne = frame.airborne
-      const phase = frame.distance / 455 // stride phase is continuous through the authoritative boost
-      animateRat(phase, frame.airborne, frame.velocity)
-      ratPivot.rotation.z = frame.airborne
-        ? Math.max(-0.22, Math.min(0.22, frame.velocity * 0.017))
-        : Math.sin(phase * 34) * 0.06 - (frame.boosted ? 0.08 : 0)
-      let squashX = 1
-      let squashY = 1
+      prevVelocity = frame.velocity
+      const blendRate = frame.airborne ? 24 : 16
+      airBlend = lerp(airBlend, frame.airborne ? 1 : 0, 1 - Math.exp(-dt * blendRate))
+      smoothVel = lerp(smoothVel, frame.airborne ? frame.velocity : 0, 1 - Math.exp(-dt * 18))
       const landAge = t - landSquashTime
       const jumpAge = t - jumpStretchTime
-      if (landAge >= 0 && landAge < 0.16) {
-        const s = Math.sin((landAge / 0.16) * Math.PI)
-        squashX = 1 + s * 0.12
-        squashY = 1 - s * 0.14
+      const doubleJumpAge = t - doubleJumpTime
+      const landImpact =
+        landAge >= 0 && landAge < 0.24
+          ? Math.sin((landAge / 0.24) * Math.PI) * (1 - (landAge / 0.24) * 0.4)
+          : 0
+      const doubleJumpKick =
+        doubleJumpAge >= 0 && doubleJumpAge < 0.18
+          ? Math.sin((doubleJumpAge / 0.18) * Math.PI)
+          : 0
+      const phase = frame.distance / 455 // stride phase is continuous through the authoritative boost
+      animateRat(phase, airBlend, smoothVel, landImpact, doubleJumpKick)
+      const airPitch = clamp(smoothVel * 0.032, -0.26, 0.34)
+      const groundPitch = Math.sin(phase * 34) * 0.06 - (frame.boosted ? 0.08 : 0) - landImpact * 0.08
+      const targetPitch = lerp(groundPitch, airPitch, airBlend)
+      smoothPitch = lerp(smoothPitch, targetPitch, 1 - Math.exp(-dt * 20))
+      ratPivot.rotation.z = smoothPitch
+      let squashX = 1
+      let squashY = 1
+      if (landImpact > 0) {
+        squashX = 1 + landImpact * 0.12
+        squashY = 1 - landImpact * 0.13
       } else if (jumpAge >= 0 && jumpAge < 0.14) {
         const s = Math.sin((jumpAge / 0.14) * Math.PI)
         squashX = 1 - s * 0.08
@@ -1052,20 +1237,23 @@ export async function createRunScene(root, signal, onFailure) {
         live.add(key)
         let entry = dynamic.get(key)
         if (!entry) {
-          const actor = a.kind === 'bird' ? createBird() : undefined
-          const root =
-            actor?.root ||
-            (a.kind === 'bubble'
-              ? bubble(a.reward)
-              : rockTemplates[a.id % rockTemplates.length].clone())
+          const actor =
+            a.kind === 'bird'
+              ? createBird()
+              : a.kind === 'rock'
+                ? createGeodude()
+                : undefined
+          const root = actor?.root || bubble(a.reward)
           entry = { root, kind: a.kind, actor, lastBoxX: a.box.x }
           dynamic.set(key, entry)
           scene.add(root)
         }
         entry.lastBoxX = a.box.x
-        if (entry.actor) {
+        if (entry.kind === 'bird' && entry.actor) {
           animateBird(entry.actor, t)
           entry.root.rotation.z = 0.055 * Math.cos(t * 19)
+        } else if (entry.kind === 'rock' && entry.actor) {
+          animateGeodude(entry.actor, t, a.id)
         }
         if (entry.kind === 'bubble') {
           const item = entry.root.userData.item
@@ -1075,7 +1263,7 @@ export async function createRunScene(root, signal, onFailure) {
         fit(
           entry.root,
           a.box,
-          entry.kind === 'bubble' ? 1.04 : 1.14,
+          entry.kind === 'bubble' ? 1.04 : entry.kind === 'rock' ? 1.55 : 1.14,
           1,
           1,
           entry.kind === 'rock',

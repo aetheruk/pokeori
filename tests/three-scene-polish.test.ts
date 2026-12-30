@@ -99,7 +99,7 @@ describe('Three.js mini-game visual polish invariants', () => {
     expect(flap).not.toContain('bird.root.scale.set(sx, sy')
     expect(flapLand).toContain('sun.shadow.mapSize.set(1024, 1024)')
 
-    // Run crisp shadows + cached bounds + responsive zoom + bottom-anchored grounding + toneMapped: false bubbles
+    // Run crisp shadows + cached bounds + responsive zoom + bottom-anchored grounding + seamless parallax + Geodude + jump/landing rig
     expect(run).toContain('sun.shadow.mapSize.set(1024, 1024)')
     expect(run).toContain('getReferenceBounds')
     expect(run).toContain('BASE_ZOOM = 1.46')
@@ -107,6 +107,15 @@ describe('Three.js mini-game visual polish invariants', () => {
     expect(run).toContain('originProj.set(0, 0, 0).project(camera)')
     expect(run).not.toContain('const originY = 0.5 * LOGICAL_H')
     expect(run).toContain('toneMapped: false')
+    expect(run).toContain('new THREE.PlaneGeometry(240, 62, 1, 1)')
+    expect(run).toContain('const RIDGE_TILE = 120')
+    expect(run).toContain('farTiles[0].position.x = 20 - farShift')
+    expect(run).toContain('nearTiles[0].position.x = 15 - nearShift')
+    expect(run).toContain("loadModel('/games/run/models/geodude.glb'")
+    expect(run).toContain('animateGeodude')
+    expect(run).toContain("pose(rat, 'Spine1'")
+    expect(run).toContain('landImpact')
+    expect(run).toContain('doubleJumpKick')
 
     // Surf front-3/4 sunlit key + rim light + soft foam shader + 128px reward sprites
     expect(surf).toContain('sun.position.set(-11, 11, 6)')

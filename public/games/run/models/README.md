@@ -1,5 +1,5 @@
 # Run models
-Rattata (19) and Pidgey (16) models are from
+Rattata (19), Geodude (74), and Pidgey (16) models are from
 https://github.com/Pokemon-3D-api/assets/tree/main/models/opt/regular
 (original model/texture rights retained by their respective owners). The GLBs
 are decoded offline to remove KHR_draco_mesh_compression while retaining the
