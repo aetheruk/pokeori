@@ -1,0 +1,41 @@
+.artisan-workbench-dialog{background:#e9ba86 url('/games/artisan/wood.webp') center/cover no-repeat!important}
+.artisan-craft-content{min-height:100%;background:linear-gradient(180deg,#fff9e832,transparent 35%,#754b250d)}
+.artisan-stage{position:relative;width:min(86vw,37dvh,340px);height:auto;aspect-ratio:1;flex-shrink:0;margin-inline:auto;isolation:isolate;pointer-events:none}
+.artisan-tool{position:absolute;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #573a1d25);user-select:none}
+.artisan-tool-shadow{position:absolute;left:13%;right:13%;bottom:8%;height:7%;z-index:-1;background:#70502240;filter:blur(9px);border-radius:50%}
+.artisan-counter{display:inline-flex;align-items:center;justify-content:center;background:#fffdf7;border:1px solid #d5d8ca;border-radius:24px;padding:8px 16px;box-shadow:0 2px 5px #614e2928;color:#2f4340;font-size:15px;font-weight:750;min-width:84px}
+.artisan-press{width:91%;height:92%;top:3%;left:0}
+.artisan-piston{width:17%;height:32%;object-fit:fill;left:55%;top:22%;z-index:1}
+.artisan-lever{width:35%;height:auto;left:67%;top:18%;transform-origin:9% 50%;z-index:3}
+.artisan-press-item{width:14%!important;height:14%!important;left:57%;top:62%;z-index:2;image-rendering:pixelated}
+.artisan-pressure-track{background:#2f423f;border-radius:12px;box-shadow:0 0 0 5px #ede3ca,0 4px 9px #5f442d55}
+.artisan-pressure-target{background:#96c8a3;border-inline:1px solid #dcffe3;z-index:2}
+.artisan-mortar{width:85%;left:7%;bottom:6%;height:92%}
+.artisan-pestle{width:65%;height:61%;left:28%;top:-8%;z-index:3;transform:rotate(-9deg)}
+.artisan-pestle-tap-a{animation:artisan-crush-tap-a .16s ease-out}
+.artisan-pestle-tap-b{animation:artisan-crush-tap-b .16s ease-out}
+@keyframes artisan-crush-tap-a{0%,100%{transform:rotate(-9deg)}40%{transform:translateY(-8%) rotate(-13deg)}70%{transform:translateY(3%) rotate(-7deg)}}
+@keyframes artisan-crush-tap-b{0%,100%{transform:rotate(-9deg)}40%{transform:translateY(-8%) rotate(-13deg)}70%{transform:translateY(3%) rotate(-7deg)}}
+.artisan-crush-item{width:17%!important;height:17%!important;left:33%;top:32%;z-index:2;image-rendering:pixelated}
+.artisan-crush-extra{width:12%!important;height:12%!important;left:43%;top:33%;z-index:2;image-rendering:pixelated}
+.artisan-pigment{position:absolute;left:30%;top:36%;width:39%;height:12%;z-index:1;border-radius:50%;background:radial-gradient(ellipse at 53% 43%,color-mix(in srgb,var(--pigment),white 23%),var(--pigment) 56%,color-mix(in srgb,var(--pigment),black 17%));box-shadow:inset 0 2px 5px #0003}
+.artisan-mixing-stage{width:100%;height:100%;aspect-ratio:1}
+.artisan-bowl{width:94%;left:3%;bottom:8%;height:88%}
+.artisan-liquid{position:absolute;left:20%;top:30%;width:60%;height:22%;border-radius:50%;background:radial-gradient(ellipse at 38% 35%,color-mix(in srgb,var(--pigment),white 35%),var(--pigment) 42%,color-mix(in srgb,var(--pigment),black 25%) 83%,color-mix(in srgb,var(--pigment),black 40%));box-shadow:inset 0 3px 8px #49345a55;z-index:1;overflow:hidden}
+.artisan-liquid span{position:absolute;inset:13% 15%;border:2px solid #ffffff65;border-left-color:transparent;border-right-color:transparent;border-radius:50%}
+.artisan-spoon{width:66%;height:70%;left:32%;top:-5%;z-index:2;transform-origin:15% 75%}
+.artisan-mix-item{width:12%!important;height:12%!important;left:28%;top:34%;z-index:2}
+.artisan-rack{width:97%;height:63%;left:1.5%;bottom:7%;z-index:1}
+.artisan-tube{position:absolute;width:16%;height:66%;top:9%;z-index:2}
+.artisan-tube-glass{width:100%;height:100%;object-fit:fill}
+.artisan-tube-interior{position:absolute;left:21%;right:21%;top:12%;bottom:10%;border-radius:0 0 20% 20%}
+.artisan-tube-fluid{position:absolute;inset:auto 0 0;border-radius:0 0 30% 30%;background:linear-gradient(90deg,color-mix(in srgb,var(--pigment),#3e9784 40%),color-mix(in srgb,var(--pigment),white 52%),color-mix(in srgb,var(--pigment),#448d82 40%));opacity:.73;box-shadow:inset 0 -2px 6px #287d7740}
+.artisan-tube-target{position:absolute;left:-10%;right:-10%;background:#71c99060;border-block:2px solid #3e966e;z-index:3}
+.artisan-tube-marker{position:absolute;left:-12%;right:-12%;height:4px;background:#344e47;z-index:4;border-radius:3px;transform:translateY(50%)}
+.artisan-tube-active{background:#d99b45}
+.artisan-tube-status{position:absolute;bottom:-37%;left:50%;transform:translateX(-50%);font-size:12px;width:85px;text-align:center;color:#344338;font-weight:700}
+.artisan-assembly{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:96px;height:96px;pointer-events:none}
+.artisan-assembly-ghost{position:absolute;inset:0;filter:grayscale(1)!important;opacity:.2}
+.artisan-assembly-progress{position:absolute;inset:0;filter:drop-shadow(0 3px 3px #76512465)!important}
+.artisan-scatter-target{background:#fff9e3e8;box-shadow:0 3px 6px #6c4b2746;border:1px solid #f0debf}
+@media(prefers-reduced-motion:reduce){.artisan-pestle-tap-a,.artisan-pestle-tap-b{animation:none}}

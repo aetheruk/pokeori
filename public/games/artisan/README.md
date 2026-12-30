@@ -1,0 +1,1 @@
+Original generated crafting workshop artwork: bare honey-oak surface and nine independently rendered tools. Each tool is empty; recipe ingredients, output icons, fluid colours, targets, progress and motion are rendered dynamically in the game. The generated sprite sheet was split into WebP images for use as independent layers. No gameplay timing or scoring is baked into assets.

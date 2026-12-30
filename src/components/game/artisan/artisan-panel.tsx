@@ -1,15 +1,11 @@
 'use client'
 
-import { useMenuScroll } from '@/hooks/use-menu-session'
-
 import { useHaptics } from '@haptics/react'
 import {
   Box,
   Hammer,
   HelpCircle,
   Loader2,
-  MousePointer2,
-  RotateCw,
   Sparkles,
   Star,
   Target,
@@ -28,10 +24,10 @@ import {
 import { toast } from 'sonner'
 import { useGameAccountStore } from '@/app/(frontend)/store/game-account-store'
 import type { RewardItem } from '@/components/game/reward-carousel'
+import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { GameInfoModal } from '@/components/game/shared/GameInfoModal'
 import { GameTimer } from '@/components/game/shared/game-timer'
 import { PremiumHeader } from '@/components/game/shared/PremiumHeader'
-import { RewardResultOverlay } from '@/components/game/shared/arcade-result'
 import { SecondaryControlBar } from '@/components/game/shared/SecondaryControlBar'
 import { SecretPokemonIcon } from '@/components/game/shared/SecretPokemonIcon'
 import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
@@ -41,7 +37,6 @@ import { ItemSprite } from '@/components/ui/item-sprite'
 import { ResponsivePanel } from '@/components/ui/responsive-panel'
 import { SectionDivider } from '@/components/ui/section-divider'
 import { useUser } from '@/context/UserContext'
-import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import {
   type ArtisanRecipe,
   type ArtisanRecipeCategory,
@@ -51,6 +46,8 @@ import { getCurrency } from '@/data/currencies'
 import { getItemById } from '@/data/items'
 import { getSkill } from '@/data/skills/definitions'
 import { calculateContentSkillXp, resolveSkillXpConfig } from '@/data/skills/xp'
+import { useMenuScroll } from '@/hooks/use-menu-session'
+import { useScrollClickGuard } from '@/hooks/useScrollClickGuard'
 import { cn } from '@/lib/utils'
 import {
   beginArtisanCraft,
@@ -72,6 +69,14 @@ import {
   getRequirementProgress,
 } from '@/utilities/requirements'
 import { getSkillLevel } from '@/utilities/skills/unlocks'
+import {
+  BalanceArt,
+  CraftCounter,
+  CrushArt,
+  MixingArt,
+  PressArt,
+  ScatterArt,
+} from './crafting-workbench'
 
 const categoryLabels: Record<ArtisanRecipeCategory | 'all', string> = {
   all: 'All',
@@ -224,7 +229,11 @@ const RECIPE_SUBCATEGORIES: RecipeSubcategoryDefinition[] = [
   },
 ]
 
-const STANDARD_BALL_ITEM_IDS = new Set(['poke-ball', 'great-ball', 'ultra-ball'])
+const STANDARD_BALL_ITEM_IDS = new Set([
+  'poke-ball',
+  'great-ball',
+  'ultra-ball',
+])
 
 function getItemName(itemId: string) {
   return getItemById(itemId)?.name || itemId
@@ -254,7 +263,9 @@ function getOutputItemId(recipe: ArtisanRecipe) {
   )
 }
 
-function getRecipeSubcategoryId(recipe: ArtisanRecipe): RecipeSubcategoryId | null {
+function getRecipeSubcategoryId(
+  recipe: ArtisanRecipe,
+): RecipeSubcategoryId | null {
   switch (recipe.category) {
     case 'materials':
       if (recipe.id === 'craft-tcg-foil-pack') return null
@@ -626,33 +637,23 @@ function CraftDialogShell({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={recipe.name}
-      background="/backgrounds/artisan-workshop.avif"
-      icon={
-        <RecipeOutputIcon
-          recipe={recipe}
-          className="h-16 w-16 object-contain md:h-20 md:w-20"
-        />
-      }
-      heroTopLeft={
-        <GameTimer
-          timeLeft={timeLeft}
-          totalTime={totalTime}
-          size="md"
-          tone="scene"
-        />
-      }
-      heroAction={<QualityCircle quality={quality} />}
+      showHero={false}
       showCloseButton={!completing}
+      closeButtonClassName="!bg-game-surface !text-game-ink !border-game-border !shadow-sm"
       dismissible={false}
-      className="game-paper-first game-paper-background bg-game-canvas text-game-ink"
+      className="artisan-workbench-dialog text-game-ink"
     >
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-8">
-        <div className="flex min-h-0 flex-1 flex-col gap-5">{children}</div>
-        {footer ? (
-          <div className="sticky bottom-0 z-10 mt-5 border-t border-game-border/75 bg-game-canvas/95 pt-4 backdrop-blur-sm">
-            {footer}
+      <div className="artisan-craft-content flex min-h-full w-full flex-1 flex-col">
+        <div className="relative mx-auto flex w-full max-w-xl shrink-0 flex-col items-center gap-1 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div className="flex w-full items-center justify-between pr-14">
+            <GameTimer timeLeft={timeLeft} totalTime={totalTime} size="md" />
+            <QualityCircle quality={quality} />
           </div>
-        ) : null}
+        </div>
+        <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-3">{children}</div>
+          {footer && <div className="sticky bottom-0 z-10 pt-2">{footer}</div>}
+        </div>
       </div>
     </ResponsivePanel>
   )
@@ -663,12 +664,12 @@ function QualityCircle({ quality }: { quality: CraftQualityLabel }) {
     <div
       role="status"
       className={cn(
-        'flex size-16 items-center justify-center rounded-full border-2 bg-game-night-canvas/70 px-2 text-center text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-lg backdrop-blur-md',
+        'flex items-center justify-center rounded-full border bg-game-surface px-3 py-1.5 text-sm font-semibold shadow-sm',
         quality === 'Perfect'
-          ? 'border-game-moss bg-game-moss/35'
+          ? 'border-game-moss text-game-moss-strong'
           : quality === 'Good'
-            ? 'border-game-ochre bg-game-ochre/35'
-            : 'border-game-danger bg-game-danger/35',
+            ? 'border-game-border text-game-ink'
+            : 'border-game-danger/40 text-game-danger',
       )}
       aria-label={`Craft quality: ${quality}`}
     >
@@ -943,7 +944,7 @@ function HoldReleaseDialog({
             if (event.key === ' ' || event.key === 'Enter') release()
           }}
           className={cn(
-            'game-focus-ring flex h-16 w-full items-center justify-center rounded-xl border text-sm font-black uppercase tracking-[0.2em] transition-colors disabled:opacity-70',
+            'game-focus-ring flex h-16 w-full items-center justify-center rounded-xl border text-base font-semibold transition-colors disabled:opacity-70',
             holding
               ? 'border-game-ochre bg-game-ochre/20 text-game-ink shadow-inner'
               : 'border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong',
@@ -953,55 +954,55 @@ function HoldReleaseDialog({
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
             <span className="flex items-center gap-2">
-              <MousePointer2 className="h-4 w-4" />
               {holding ? 'Release' : 'Hold'}
             </span>
           )}
         </button>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-5">
-            <div className="relative h-10 overflow-hidden rounded-full border border-game-border bg-game-canvas shadow-inner">
-              <div
-                className="absolute top-0 h-full border-x border-game-moss bg-game-moss/25"
-                style={{
-                  left: `${targetWindow.left}%`,
-                  width: `${targetWindow.width}%`,
-                }}
-              />
-              <div
-                className="absolute left-0 top-0 h-full bg-game-ochre transition-[width]"
-                style={{ width: `${progress * 100}%` }}
-              />
-              <div
-                className="absolute top-1/2 h-12 w-1.5 -translate-y-1/2 rounded-full bg-game-ink"
-                style={{ left: `calc(${progress * 100}% - 2px)` }}
-              />
-            </div>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 py-3">
+        <PressArt outputItemId={getOutputItemId(recipe)} progress={progress} />
+        <div className="artisan-pressure-track relative h-7 w-[82%] overflow-hidden">
+          <div
+            className="absolute inset-y-0 left-0 bg-amber-400"
+            style={{ width: `${progress * 100}%` }}
+          />
+          <div
+            className="artisan-pressure-target absolute inset-y-0"
+            style={{
+              left: `${targetWindow.left}%`,
+              width: `${targetWindow.width}%`,
+            }}
+          />
+          <div
+            className="absolute inset-y-0 z-10 w-1 -translate-x-1/2 bg-white"
+            style={{ left: `${progress * 100}%` }}
+          />
+        </div>
 
-            <div className="flex justify-center gap-2">
-              {[0, 1, 2].map((index) => {
-                const attempt = attempts[index]
-                const attemptTarget =
-                  holdTargetOffsets[index] ?? fallbackTargetElapsed
-                const hit =
-                  typeof attempt === 'number' &&
-                  Math.abs(attempt - attemptTarget) <= session.perfectWindowMs
-                return (
-                  <span
-                    key={index}
-                    className={cn(
-                      'h-2.5 w-8 rounded-full border',
-                      typeof attempt !== 'number'
-                        ? 'border-game-border bg-game-canvas'
-                        : hit
-                          ? 'border-game-moss bg-game-moss'
-                          : 'border-game-clay/50 bg-game-clay/25',
-                    )}
-                  />
-                )
-              })}
-            </div>
+        <div className="flex justify-center gap-2">
+          {[0, 1, 2].map((index) => {
+            const attempt = attempts[index]
+            const attemptTarget =
+              holdTargetOffsets[index] ?? fallbackTargetElapsed
+            const hit =
+              typeof attempt === 'number' &&
+              Math.abs(attempt - attemptTarget) <= session.perfectWindowMs
+            return (
+              <span
+                key={index}
+                className={cn(
+                  'size-3.5 rounded-full border shadow-sm',
+                  typeof attempt !== 'number'
+                    ? 'border-game-border bg-game-canvas'
+                    : hit
+                      ? 'border-game-moss bg-game-moss'
+                      : 'border-game-clay/50 bg-game-clay/25',
+                )}
+              />
+            )
+          })}
+        </div>
       </div>
     </CraftDialogShell>
   )
@@ -1089,7 +1090,7 @@ function CrushDialog({
           disabled={!started || finished || completing}
           onPointerDown={tap}
           className={cn(
-            'game-focus-ring h-16 w-full rounded-xl border text-sm font-black uppercase tracking-[0.2em] transition-colors',
+            'game-focus-ring h-16 w-full rounded-xl border text-base font-semibold transition-colors',
             started
               ? 'border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong'
               : 'border-game-border bg-game-canvas text-game-muted',
@@ -1098,18 +1099,21 @@ function CrushDialog({
           {completing || completedRef.current ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <span className="flex items-center gap-2">
-              <MousePointer2 className="h-4 w-4" />
-              Tap
-            </span>
+            <span className="flex items-center gap-2">Tap</span>
           )}
         </Button>
       }
     >
-      <div className="flex min-h-0 flex-1 items-center justify-center">
-        <div className="font-display text-7xl font-bold tracking-tight text-game-ink">
-          {tapCount}
-        </div>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 py-3">
+        <CrushArt
+          recipe={recipe}
+          outputItemId={getOutputItemId(recipe)}
+          taps={tapCount}
+          target={perfectTapCount}
+        />
+        <CraftCounter>
+          {tapCount} / {perfectTapCount}
+        </CraftCounter>
       </div>
     </CraftDialogShell>
   )
@@ -1237,45 +1241,50 @@ function ScatterDialog({
       completing={completing}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-end text-sm font-black text-game-ink">
-          {tapCount}
+        <div className="flex justify-center pt-3">
+          <CraftCounter>
+            {tapCount} / {session.perfectTapCount || 20}
+          </CraftCounter>
         </div>
-        <div className="relative min-h-[16rem] flex-1 overflow-hidden rounded-xl border border-game-border bg-game-canvas">
-              {targets.map((target) => (
-                <button
-                  key={target.id}
-                  type="button"
-                  disabled={!started || finished || completing}
-                  onPointerDown={() => tapTarget(target.id)}
-                  className={cn(
-                    'game-focus-ring absolute flex touch-none items-center justify-center rounded-full border border-game-ochre/45 bg-game-surface shadow-sm transition-colors active:bg-game-ochre/15 disabled:opacity-50',
-                    started && !finished
-                      ? 'hover:border-game-clay'
-                      : 'grayscale',
-                  )}
-                  style={{
-                    left: `${target.x}%`,
-                    top: `${target.y}%`,
-                    width: target.size,
-                    height: target.size,
-                  }}
-                  aria-label={`Tap ${getItemName(target.itemId)}`}
-                >
-                  <ItemSprite
-                    itemId={target.itemId}
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="h-8 w-8 object-contain"
-                  />
-                </button>
-              ))}
-              {!started ? (
-                <div className="absolute inset-0 flex items-center justify-center text-[10px] font-black uppercase tracking-[0.28em] text-game-muted">
-                  Ready
-                </div>
-              ) : null}
+        <div className="relative min-h-[16rem] flex-1 overflow-hidden">
+          <ScatterArt
+            outputItemId={getOutputItemId(recipe)}
+            count={tapCount}
+            target={session.perfectTapCount || 20}
+          />
+          {targets.map((target) => (
+            <button
+              key={target.id}
+              type="button"
+              disabled={!started || finished || completing}
+              onPointerDown={() => tapTarget(target.id)}
+              className={cn(
+                'artisan-scatter-target game-focus-ring absolute flex touch-none items-center justify-center rounded-full transition-colors active:bg-game-ochre/15 disabled:opacity-50',
+                started && !finished ? 'hover:border-game-clay' : 'grayscale',
+              )}
+              style={{
+                left: `min(${target.x}%, calc(100% - ${target.size}px))`,
+                top: `min(${target.y}%, calc(100% - ${target.size}px))`,
+                width: target.size,
+                height: target.size,
+              }}
+              aria-label={`Tap ${getItemName(target.itemId)}`}
+            >
+              <ItemSprite
+                itemId={target.itemId}
+                alt=""
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+              />
+            </button>
+          ))}
+          {!started ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] font-black uppercase tracking-[0.28em] text-game-muted">
+              Ready
             </div>
+          ) : null}
+        </div>
 
         {completing || completedRef.current ? (
           <div className="flex h-10 items-center justify-center text-game-moss-strong">
@@ -1379,7 +1388,9 @@ export function BalanceDialog({
     if (delta <= perfectWindow) return 'Good'
     return 'Bad'
   }
-  const goodLocks = locks.filter((_, index) => getLockQuality(index) === 'Good').length
+  const goodLocks = locks.filter(
+    (_, index) => getLockQuality(index) === 'Good',
+  ).length
   const quality: CraftQualityLabel =
     goodLocks >= 3 ? 'Perfect' : goodLocks >= 2 ? 'Good' : 'Bad'
   const { timeLeft, totalTime } = getCraftTimer(session, now)
@@ -1410,7 +1421,7 @@ export function BalanceDialog({
             }
           }}
           className={cn(
-            'game-focus-ring h-16 w-full touch-manipulation select-none rounded-xl border text-sm font-black uppercase tracking-[0.2em] transition-colors',
+            'game-focus-ring h-16 w-full touch-manipulation select-none rounded-xl border text-base font-semibold transition-colors',
             started
               ? 'border-game-charcoal bg-game-charcoal text-game-cream hover:bg-game-charcoal-strong'
               : 'border-game-border bg-game-canvas text-game-muted',
@@ -1419,68 +1430,36 @@ export function BalanceDialog({
           {completing || completedRef.current ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <span className="flex items-center gap-2">
-              <Target className="h-4 w-4" />
-              Lock in
-            </span>
+            <span className="flex items-center gap-2">Lock in</span>
           )}
         </Button>
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
-        <div className="grid grid-cols-3 gap-3">
-              {balanceStages.map((stage, index) => {
-                const target = targets[index] || 0.5
-                const isActive = started && locks.length === index && !finished
-                const lockedElapsed = locks[index]
-                const markerPosition =
-                  typeof lockedElapsed === 'number'
-                    ? getArtisanBalancePosition(
-                        lockedElapsed,
-                        session.balancePeriodMs,
-                      )
-                    : isActive
-                      ? position
-                      : 0
-
-                return (
-                  <div
-                    key={`${stage}-${index}`}
-                    className={cn(
-                      'rounded-xl p-2',
-                      isActive
-                        ? 'bg-game-ochre/10 ring-1 ring-game-ochre'
-                        : 'ring-1 ring-transparent',
-                    )}
-                  >
-                    <div className="relative h-36 overflow-hidden rounded-full border border-game-border bg-game-canvas">
-                      <div
-                        className="absolute left-0 right-0 border-y border-game-moss bg-game-moss/25"
-                        style={{
-                          bottom: `${Math.max(0, (target - perfectWindow) * 100)}%`,
-                          height: `${Math.min(1, perfectWindow * 2) * 100}%`,
-                        }}
-                      />
-                      {(isActive || typeof lockedElapsed === 'number') && (
-                        <div
-                          className={cn(
-                            'absolute left-1/2 h-3 w-8 -translate-x-1/2 translate-y-1/2 rounded-full',
-                            typeof lockedElapsed === 'number'
-                              ? 'bg-game-ink'
-                              : 'bg-game-ochre',
-                          )}
-                          style={{ bottom: `${markerPosition * 100}%` }}
-                        />
-                      )}
-                    </div>
-                    <div className="mt-2 text-center text-[10px] font-black uppercase tracking-widest text-game-muted">
-                      {getLockQuality(index)}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-3">
+        <BalanceArt
+          recipe={recipe}
+          outputItemId={getOutputItemId(recipe)}
+          perfectWindow={perfectWindow}
+          stages={balanceStages.map((_, index) => {
+            const lockedElapsed = locks[index]
+            const active = started && locks.length === index && !finished
+            return {
+              target: targets[index] || 0.5,
+              marker:
+                typeof lockedElapsed === 'number'
+                  ? getArtisanBalancePosition(
+                      lockedElapsed,
+                      session.balancePeriodMs,
+                    )
+                  : active
+                    ? position
+                    : 0,
+              active,
+              locked: typeof lockedElapsed === 'number',
+              quality: getLockQuality(index),
+            }
+          })}
+        />
       </div>
     </CraftDialogShell>
   )
@@ -1627,28 +1606,25 @@ function MixDialog({
       onClose={onClose}
       completing={completing}
     >
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 py-3">
         <div
           ref={dialRef}
           onPointerDown={startMix}
           className={cn(
-            'mx-auto flex aspect-square w-full max-w-64 touch-none items-center justify-center rounded-full border bg-game-canvas shadow-inner',
+            'relative mx-auto aspect-square w-[min(86vw,38dvh,340px)] touch-none select-none',
             started && !finished
-              ? 'cursor-grab border-game-ochre active:cursor-grabbing'
-              : 'border-game-border opacity-70',
+              ? 'cursor-grab active:cursor-grabbing'
+              : 'opacity-70',
           )}
         >
-          <div
-            className="relative flex h-32 w-32 items-center justify-center rounded-full border border-game-border bg-game-surface shadow-sm"
-            style={{ transform: `rotate(${angle}rad)` }}
-          >
-            <div className="absolute left-1/2 top-3 h-10 w-2 -translate-x-1/2 rounded-full bg-game-ochre" />
-            <RotateCw className="h-10 w-10 text-game-clay" />
-            <span className="absolute bottom-3 font-mono text-xs font-black text-game-muted">
-              {rotations.toFixed(1)}×
-            </span>
-          </div>
+          <MixingArt
+            recipe={recipe}
+            outputItemId={getOutputItemId(recipe)}
+            angle={angle}
+            rotations={rotations}
+          />
         </div>
+        <CraftCounter>{rotations.toFixed(1)}×</CraftCounter>
       </div>
       {completing || completedRef.current ? (
         <div className="flex h-10 items-center justify-center text-game-moss-strong">
@@ -1689,8 +1665,9 @@ export function ArtisanPanel({
   >(() =>
     ingredientId
       ? 'all'
-      : (useGameAccountStore.getState().tabUi.artisan
-          .activeSubcategory as RecipeSubcategoryId | 'all'),
+      : (useGameAccountStore.getState().tabUi.artisan.activeSubcategory as
+          | RecipeSubcategoryId
+          | 'all'),
   )
   const setActiveCategory = useCallback(
     (next: ArtisanRecipeCategory | 'all') => {
@@ -1706,7 +1683,12 @@ export function ArtisanPanel({
     },
     [],
   )
-  const listRef = useMenuScroll('artisan', activeCategory, activeSubcategory, ingredientId)
+  const listRef = useMenuScroll(
+    'artisan',
+    activeCategory,
+    activeSubcategory,
+    ingredientId,
+  )
   const [qteRecipe, setQteRecipe] = useState<ArtisanRecipe | null>(null)
   const [craftSession, setCraftSession] = useState<ArtisanCraftSession | null>(
     null,
@@ -1806,7 +1788,9 @@ export function ArtisanPanel({
           category === 'all'
             ? undefined
             : getOutputItemId(
-                visibleRecipePool.find((recipe) => recipe.category === category)!,
+                visibleRecipePool.find(
+                  (recipe) => recipe.category === category,
+                )!,
               ),
       }))
   }, [counts, visibleRecipePool])
@@ -1828,8 +1812,7 @@ export function ArtisanPanel({
       (subcategory) =>
         activeCategory === 'all' || subcategory.category === activeCategory,
     )
-    const total =
-      activeCategory === 'all' ? counts.all : counts[activeCategory]
+    const total = activeCategory === 'all' ? counts.all : counts[activeCategory]
 
     return [
       {
@@ -1860,7 +1843,9 @@ export function ArtisanPanel({
   useEffect(() => {
     if (
       activeSubcategory !== 'all' &&
-      !subcategoryOptions.some((subcategory) => subcategory.id === activeSubcategory)
+      !subcategoryOptions.some(
+        (subcategory) => subcategory.id === activeSubcategory,
+      )
     ) {
       setActiveSubcategory('all')
     }
