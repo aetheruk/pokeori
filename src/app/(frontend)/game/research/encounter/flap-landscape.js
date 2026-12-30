@@ -78,6 +78,33 @@ export function createFlapLandscape(scene) {
       v,
     )
   }
+  function periodicNoiseX(x, y, px) {
+    const ix = Math.floor(x),
+      iy = Math.floor(y)
+    let u = fract(x),
+      v = fract(y)
+    u = u * u * (3 - 2 * u)
+    v = v * v * (3 - 2 * v)
+    const mod = (a) => ((a % px) + px) % px
+    return lerp(
+      lerp(hash(mod(ix), iy), hash(mod(ix + 1), iy), u),
+      lerp(hash(mod(ix), iy + 1), hash(mod(ix + 1), iy + 1), u),
+      v,
+    )
+  }
+  function periodicFbmX(u01, z, basePeriods, zFreq, octaves = 4, zSeed = 0) {
+    let v = 0,
+      a = 0.52,
+      p = basePeriods,
+      zf = zFreq
+    for (let i = 0; i < octaves; i++) {
+      v += a * periodicNoiseX(u01 * p, z * zf + zSeed + i * 3.7, p)
+      p *= 2
+      zf *= 2.02
+      a *= 0.49
+    }
+    return v
+  }
   function tileNoise(u, v) {
     let a = 0.52,
       s = 0
@@ -149,8 +176,8 @@ export function createFlapLandscape(scene) {
     }),
   )
   scene.add(sky)
-  // Clouds are soft frayed volumetric impostors. Different 3D world depths drift
-  // at different rates; colour and alpha are derived from a fBm ellipsoid density.
+  // Clouds are soft frayed volumetric impostors kept well inside the sprite
+  // bounds so edges feather organically with no vertical cutoff.
   function cloudTexture(seedTex) {
     const c = document.createElement('canvas')
     c.width = 320
@@ -158,10 +185,10 @@ export function createFlapLandscape(scene) {
     const ctx = c.getContext('2d')
     const im = ctx.createImageData(c.width, c.height)
     const puffs = []
-    for (let i = 0; i < 9; i++) {
-      const u = 0.13 + i * 0.092 + range(-0.028, 0.028),
-        v = 0.54 - 0.13 * Math.sin((i / 8) * Math.PI) + range(-0.035, 0.055)
-      puffs.push([u, v, range(0.11, 0.2), range(0.18, 0.3)])
+    for (let i = 0; i < 8; i++) {
+      const u = 0.24 + i * 0.074 + range(-0.022, 0.022),
+        v = 0.54 - 0.11 * Math.sin((i / 7) * Math.PI) + range(-0.03, 0.04)
+      puffs.push([u, v, range(0.09, 0.15), range(0.14, 0.24)])
     }
     for (let y = 0; y < c.height; y++)
       for (let x = 0; x < c.width; x++) {
@@ -175,13 +202,13 @@ export function createFlapLandscape(scene) {
         }
         const f = fbm(u * 8 + seedTex, v * 8),
           detail = fbm(u * 30 + seedTex * 2, v * 25)
-        const dens = D + (f - 0.5) * 0.65 + (detail - 0.5) * 0.26 - 0.055
+        const dens = D + (f - 0.5) * 0.58 + (detail - 0.5) * 0.24 - 0.07
         const edge =
-          THREE.MathUtils.smoothstep(dens, -0.085, 0.16) *
-          THREE.MathUtils.smoothstep(u, 0, 0.14) *
-          THREE.MathUtils.smoothstep(1 - u, 0, 0.14) *
-          THREE.MathUtils.smoothstep(v, 0, 0.12) *
-          THREE.MathUtils.smoothstep(1 - v, 0, 0.12)
+          THREE.MathUtils.smoothstep(dens, -0.09, 0.16) *
+          THREE.MathUtils.smoothstep(u, 0.04, 0.22) *
+          THREE.MathUtils.smoothstep(1 - u, 0.04, 0.22) *
+          THREE.MathUtils.smoothstep(v, 0.04, 0.2) *
+          THREE.MathUtils.smoothstep(1 - v, 0.04, 0.2)
         const upper = THREE.MathUtils.smoothstep(v, 0.14, 0.86)
         const shadow = clamp(
           0.44 * upper + 0.2 * (0.55 - f) + 0.15 * (0.5 - detail),
@@ -224,11 +251,12 @@ export function createFlapLandscape(scene) {
   cloud(-2, 12, -53, 11, 4, 0.09, 0.57, 2)
   cloud(16, 10, -44, 10, 3.8, 0.16, 0.6, 1)
   cloud(-8, 24, -60, 20, 7, 0.14, 0.92, 1)
-  // Sculpted distant mountains with coloured ridged relief and textured rocky faces.
+  // Sculpted distant mountains tiled periodically in pairs so every mountain
+  // range glides forward smoothly at depth-ordered speeds forever.
+  const RIDGE_W = 120
   const ridges = []
   function ridge(z, base, amp, col, phase, speed) {
-    const G = new THREE.Group(),
-      geo = new THREE.PlaneGeometry(160, 28, 200, 26)
+    const geo = new THREE.PlaneGeometry(RIDGE_W, 28, 144, 24)
     geo.rotateX(-Math.PI / 2)
     const p = geo.attributes.position,
       uv = geo.attributes.uv,
@@ -236,30 +264,29 @@ export function createFlapLandscape(scene) {
     const green = new THREE.Color(col),
       rock = new THREE.Color(0xa9a6a0),
       rockShade = new THREE.Color(0x777d7b)
-    function height(x, z) {
-      const f = fbm(x * 0.075 + phase, z * 0.11 + phase * 0.7)
-      const ridges = 1 - Math.abs(2 * noise(x * 0.15 + phase, z * 0.16) - 1)
-      const envelope = Math.max(0, Math.cos(((z + 1.2) * Math.PI) / 30)) ** 1.15
-
-      const top =
-        base +
-        amp *
-          (0.21 +
-            0.42 * f +
-            0.32 * noise(x * 0.052 + phase, 2.4) +
-            0.15 * ridges)
+    function height(x, zz) {
+      const u01 = ((x / RIDGE_W) % 1 + 1) % 1
+      const f = periodicFbmX(u01, zz, 6, 0.11, 4, phase)
+      const crest = 1 - Math.abs(2 * periodicNoiseX(u01 * 12, zz * 0.16 + phase, 12) - 1)
+      const broad = periodicNoiseX(u01 * 4, 2.4 + phase, 4)
+      const envelope = Math.max(0, Math.cos(((zz + 1.2) * Math.PI) / 30)) ** 1.15
+      const top = base + amp * (0.21 + 0.42 * f + 0.32 * broad + 0.15 * crest)
       return -5 + (top + 5) * envelope + (f - 0.52) * amp * 0.27 * envelope
     }
+    const normals = []
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         zz = p.getZ(i),
         h = height(x, zz),
-        slope =
-          Math.abs(height(x + 0.3, zz) - height(x - 0.3, zz)) / 0.6 +
-          Math.abs(height(x, zz + 0.3) - height(x, zz - 0.3)) / 0.6
+        dhdx = (height(x + 0.3, zz) - height(x - 0.3, zz)) / 0.6,
+        dhdz = (height(x, zz + 0.3) - height(x, zz - 0.3)) / 0.6,
+        slope = Math.abs(dhdx) + Math.abs(dhdz)
       p.setXYZ(i, x, h, zz)
-      uv.setXY(i, x * 0.18, zz * 0.18)
-      const variation = 0.81 + fbm(x * 0.24 + phase, zz * 0.3) * 0.38
+      const nLen = Math.hypot(-dhdx, 1, -dhdz) || 1
+      normals.push(-dhdx / nLen, 1 / nLen, -dhdz / nLen)
+      uv.setXY(i, x * 0.2, zz * 0.2)
+      const u01 = ((x / RIDGE_W) % 1 + 1) % 1
+      const variation = 0.81 + periodicFbmX(u01, zz, 18, 0.24, 3, phase + 5) * 0.38
       const stone =
         clamp((slope - 0.78) * 0.42) + clamp((h - amp * 0.7) * 0.038)
       const c = green
@@ -270,24 +297,23 @@ export function createFlapLandscape(scene) {
       cols.push(c.r, c.g, c.b)
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
-    geo.computeVertexNormals()
-    const m = new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        map: rockTex,
-        roughness: 0.99,
-      }),
-    )
-    G.add(m)
-    G.position.z = z
-    scene.add(G)
-    ridges.push({ g: G, speed })
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+    const ridgeMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: rockTex,
+      roughness: 0.99,
+    })
+    const m0 = new THREE.Mesh(geo, ridgeMat)
+    const m1 = new THREE.Mesh(geo, ridgeMat)
+    m0.position.z = z
+    m1.position.z = z
+    scene.add(m0, m1)
+    ridges.push({ tiles: [m0, m1], speed })
   }
-  ridge(-116, -1, 9.8, 0x5d9ac2, 1, 0.025)
-  ridge(-89, -2, 8.7, 0x5292ab, 9, 0.056)
-  ridge(-62, -3, 6.5, 0x488a78, 16, 0.112)
-  ridge(-43, -3, 5.8, 0x428359, 29, 0.18)
+  ridge(-116, -1, 9.8, 0x5d9ac2, 1, 0.05)
+  ridge(-89, -2, 8.7, 0x5292ab, 9, 0.11)
+  ridge(-62, -3, 6.5, 0x488a78, 16, 0.21)
+  ridge(-43, -3, 5.8, 0x428359, 29, 0.34)
   // Near 3D valley tiles with lush sunlit meadow tones, winding river, and crisp cottages.
   const groundMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -316,6 +342,9 @@ export function createFlapLandscape(scene) {
     roadMat = mat(0xd2bfa0, 0.92, rockTex),
     bankMat = mat(0xb8a586, 0.94, rockTex),
     stoneMat = mat(0xa8a18e, 0.88, rockTex)
+  roadMat.polygonOffset = true
+  roadMat.polygonOffsetFactor = -1
+  roadMat.polygonOffsetUnits = -1
   const box = new THREE.BoxGeometry(1, 1, 1),
     leafGeo = new THREE.IcosahedronGeometry(1, 1),
     crownGeo = new THREE.SphereGeometry(1, 8, 6),
@@ -329,19 +358,23 @@ export function createFlapLandscape(scene) {
     vertexShader: `varying vec3 wp;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `varying vec3 wp;uniform float t;void main(){float flow=wp.x*1.6-t*1.2;float w=sin(flow+sin(wp.z*2.3+t*.6)*.9)*.42+sin(wp.x*3.7-wp.z*2.8-t*1.4)*.32+sin(wp.z*7.5+wp.x*1.1+t*.9)*.16;vec3 n=normalize(vec3(.05*sin(wp.z*4.5+flow),1.,.07*cos(wp.x*2.4-wp.z*5.2+t)));vec3 v=normalize(cameraPosition-wp);float fres=.18+.62*pow(1.-max(0.,dot(n,v)),3.);vec3 c=mix(vec3(.11,.46,.62),vec3(.64,.88,.98),fres);float sp=pow(max(0.,dot(reflect(-normalize(vec3(-.30,.56,.77)),n),v)),64.);c+=vec3(.04,.07,.08)*w+vec3(.75,.70,.52)*sp;float haze=exp(-length(cameraPosition-wp)*.008);c=mix(vec3(.74,.89,.96),c,haze);gl_FragColor=vec4(c,1.);}`,
   })
+  const LOOP = 72
+  const LOOP_K = (Math.PI * 2) / LOOP
+  const loopU = (x) => ((x / LOOP) % 1 + 1) % 1
   function riverCenter(x) {
-    return -12 + Math.sin(x * 0.14) * 2.65 + Math.sin(x * 0.32) * 0.6
+    return -12 + Math.sin(x * LOOP_K * 2) * 2.55 + Math.sin(x * LOOP_K * 4 + 0.65) * 0.62
   }
   function roadCenter(x) {
     return riverCenter(x) - 4.7
   }
   function ht(x, z) {
     const riverDist = Math.abs(z - riverCenter(x)),
+      u01 = loopU(x),
       val =
         -0.7 +
-        Math.sin(x * 0.26 + z * 0.085) * 0.42 +
-        Math.cos(z * 0.23 + x * 0.17) * 0.37 +
-        (fbm(x * 0.15, z * 0.13) - 0.48) * 1.6
+        Math.sin(x * LOOP_K * 3 + z * 0.085) * 0.42 +
+        Math.cos(z * 0.23 + x * LOOP_K * 2) * 0.37 +
+        (periodicFbmX(u01, z, 6, 0.13, 4, 0) - 0.48) * 1.5
     const channel = THREE.MathUtils.smoothstep(riverDist, 0.75, 2.7)
     return lerp(-1.43, val, channel)
   }
@@ -351,33 +384,42 @@ export function createFlapLandscape(scene) {
     geo.rotateX(-Math.PI / 2)
     const pos = geo.attributes.position,
       uv = geo.attributes.uv,
-      cols = []
+      cols = [],
+      normals = []
     const g1 = new THREE.Color(0x6db247),
       g2 = new THREE.Color(0x468942),
       g3 = new THREE.Color(0x98c254),
       sand = new THREE.Color(0xd8c394)
     const trees = []
     for (let i = 0; i < 99; i++) {
-      const x = range(-11.9, 11.9),
+      // Keep trees >= 1.1 units inside tile edges so ground-shade discs never clip on seams.
+      const x = range(-10.8, 10.8),
         z = range(-43, 4),
         X = x + offset
       const d = Math.abs(z - riverCenter(X))
       if (
         d < 2.3 ||
         Math.abs(z - roadCenter(X)) < 1.35 ||
-        noise(X * 0.19, z * 0.22) < 0.24
+        periodicNoiseX(loopU(X) * 12, z * 0.22, 12) < 0.24
       )
         continue
       trees.push({ x, z, s: range(0.27, 0.66) })
     }
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i) + offset,
+      const localX = pos.getX(i),
+        x = localX + offset,
         z = pos.getZ(i) - 20,
-        h = ht(x, z)
-      pos.setXYZ(i, pos.getX(i), h, z)
-      uv.setXY(i, x * 0.54, z * 0.54)
-      const f = fbm(x * 0.21, z * 0.24),
-        field = noise(x * 0.055, z * 0.09),
+        h = ht(x, z),
+        dhdx = (ht(x + 0.18, z) - ht(x - 0.18, z)) / 0.36,
+        dhdz = (ht(x, z + 0.18) - ht(x, z - 0.18)) / 0.36,
+        nLen = Math.hypot(-dhdx, 1, -dhdz) || 1
+      pos.setXYZ(i, localX, h, z)
+      normals.push(-dhdx / nLen, 1 / nLen, -dhdz / nLen)
+      // 0.5 cycles per unit => 12 cycles per 24-unit tile, 36 per 72-unit loop (exact integer).
+      uv.setXY(i, x * 0.5, z * 0.5)
+      const u01 = loopU(x),
+        f = periodicFbmX(u01, z, 12, 0.24, 4, 4.2),
+        field = periodicNoiseX(u01 * 4, z * 0.09 + 1.1, 4),
         d = Math.abs(z - riverCenter(x))
       const c = g1
         .clone()
@@ -386,17 +428,19 @@ export function createFlapLandscape(scene) {
       c.lerp(sand, 1 - THREE.MathUtils.smoothstep(d, 0.8, 2.3))
       let shade = 0
       for (const tr of trees) {
-        const dx = x - offset - tr.x + 0.32 * tr.s,
+        const dx = localX - tr.x + 0.32 * tr.s,
           dz = z - tr.z + 0.2 * tr.s
         const distance = Math.hypot(dx, dz)
-        if (distance < tr.s * 1.5)
-          shade = Math.max(shade, (1 - distance / (tr.s * 1.5)) * 0.22)
+        if (distance < tr.s * 1.55)
+          shade = Math.max(shade, (1 - distance / (tr.s * 1.55)) * 0.28)
       }
-      c.multiplyScalar((0.83 + 0.29 * fbm(x * 0.63, z * 0.77)) * (1 - shade))
+      c.multiplyScalar(
+        (0.83 + 0.29 * periodicFbmX(u01, z, 24, 0.77, 3, 9.5)) * (1 - shade),
+      )
       cols.push(c.r, c.g, c.b)
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
-    geo.computeVertexNormals()
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
     const G = new THREE.Mesh(geo, groundMat)
     G.receiveShadow = true
     g.add(G)
@@ -419,7 +463,7 @@ export function createFlapLandscape(scene) {
     for (const tr of trees) {
       const { x, z, s } = tr
       const h = ht(x + offset, z),
-        pine = noise((x + offset) * 0.1, z * 0.17) > 0.57,
+        pine = periodicNoiseX(loopU(x + offset) * 8, z * 0.17, 8) > 0.57,
         idx = Math.floor(rnd() * leafMats.length)
       add(
         trunkGeo,
@@ -464,7 +508,7 @@ export function createFlapLandscape(scene) {
         }
       }
     }
-    // Ribbon of 3D reflective water: banks and road follow continuous functions.
+    // Ribbon of 3D reflective water: banks and road follow strictly periodic functions.
     function ribbon(center, width, elevation, material) {
       const v = [],
         uvs = [],
@@ -475,7 +519,7 @@ export function createFlapLandscape(scene) {
         for (const side of [-1, 1]) {
           const z = center(X) + side * width(X) * 0.5
           v.push(x, elevation(X, z), z)
-          uvs.push(X * 0.8, side * 0.5 + 0.5)
+          uvs.push(X * 0.75, side * 0.5 + 0.5)
         }
         if (i < 60) {
           const a = i * 2
@@ -493,13 +537,13 @@ export function createFlapLandscape(scene) {
     }
     ribbon(
       riverCenter,
-      (x) => 2.3 + noise(x * 0.13, 0.8) * 0.72,
+      (x) => 2.35 + periodicNoiseX(loopU(x) * 8, 0.8, 8) * 0.68,
       () => -1.19,
       waterMat,
     )
     ribbon(
       roadCenter,
-      (x) => 0.56 + noise(x * 0.07, 2) * 0.14,
+      (x) => 0.56 + periodicNoiseX(loopU(x) * 6, 2, 6) * 0.14,
       (x, z) => ht(x, z) + 0.035,
       roadMat,
     )
@@ -600,7 +644,7 @@ export function createFlapLandscape(scene) {
       )
     }
     for (let i = 0; i < 19; i++) {
-      const x = range(-11.8, 11.8),
+      const x = range(-11.4, 11.4),
         z = riverCenter(x + offset) + range(-1, 1) * range(1.5, 2.4),
         s = range(0.07, 0.19)
       add(
@@ -619,8 +663,11 @@ export function createFlapLandscape(scene) {
       const merged = mergeGeometries(geos, false)
       if (merged) {
         const obj = new THREE.Mesh(merged, m)
-        obj.castShadow = true
-        obj.receiveShadow = true
+        // Valley trees & cottages already paint soft baked ground shadows into
+        // the terrain vertex colors; keeping them out of the fixed shadow map
+        // prevents shadow-texel crawl/jitter on the scrolling tree layer.
+        obj.castShadow = false
+        obj.receiveShadow = false
         g.add(obj)
       }
       for (const geo of geos) geo.dispose()
@@ -640,13 +687,16 @@ export function createFlapLandscape(scene) {
     render(time) {
       waterTime.value = time
       for (const c of clouds) {
-        c.s.position.x = positiveMod(c.x - time * c.speed + 31, 62) - 31
+        c.s.position.x = positiveMod(c.x - time * c.speed + 38, 76) - 38
         c.s.position.y = c.y + 0.12 * Math.sin(time * 0.5 + c.z)
       }
-      for (const r of ridges)
-        r.g.position.x = -40 * Math.sin((time * r.speed) / 40)
+      for (const r of ridges) {
+        const shift = positiveMod(time * r.speed, RIDGE_W)
+        r.tiles[0].position.x = -shift
+        r.tiles[1].position.x = RIDGE_W - shift
+      }
       for (const a of tiles)
-        a.g.position.x = positiveMod(a.offset - time * 0.64 + 36, 72) - 36
+        a.g.position.x = positiveMod(a.offset - time * 0.64 + 36, LOOP) - 36
     },
     dispose() {
       sun.shadow.dispose()

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { celadonCityFlapEntries } from '@/data/games/flap/entries/celadon-city'
 import {
   flapVisualAnchor,
+  getStableFlapBounds,
   supportsFlap3D,
 } from '@/app/(frontend)/game/research/encounter/flap-scene'
 import {
@@ -38,12 +39,19 @@ test('Flap 3D uses the collision-coordinate domain, not a second physics system'
 test('the supported 3D flock corresponds to frozen sprite variants and mask dimensions', () => {
   expect(supportsFlap3D(settings)).toBe(true)
   expect(supportsFlap3D({ ...settings, enemyVariants: undefined })).toBe(true)
+  const playerStable = getStableFlapBounds(settings.sprite, 60, true)
+  expect(playerStable.width).toBeGreaterThan(0)
+  expect(playerStable.height).toBeGreaterThan(0)
   for (const id of [1, 2, 3, 4]) {
     const variant = resolveFlapEnemyVariant(settings, id)
     const box = getFlapCollisionVisualBounds(variant.sprite, 72, 0)
+    const stable = getStableFlapBounds(variant.sprite, 72, false)
     expect(box).toBeDefined()
     expect(box!.width).toBeGreaterThan(0)
     expect(box!.height).toBeGreaterThan(0)
+    expect(stable).toEqual(getStableFlapBounds(variant.sprite, 72, false))
+    expect(stable.width).toBeGreaterThan(0)
+    expect(stable.height).toBeGreaterThan(0)
     expect(flapVisualAnchor(box!).width).toBeCloseTo((box!.width / 600) * 1.92)
   }
 })

@@ -7,7 +7,6 @@ import type { ArcadeRenderFrame } from '@/hooks/use-arcade-session'
 import {
   FLAP_PLAYER_SIZE,
   FLAP_PLAYER_X,
-  getFlapAnimationTime,
   getFlapCollisionVisualBounds,
   resolveFlapEnemyVariant,
 } from '@/utilities/research/flap-collision'
@@ -81,16 +80,64 @@ export function flapVisualAnchor(rect: Rect, aspect = 1) {
 }
 
 const lerp = THREE.MathUtils.lerp
-const bounds = (
+const boundsCache = new Map<string, Rect>()
+
+/**
+ * Average the authoritative collision visual bounds across all frames of a
+ * sprite sheet once so 3D birds stay centered on the exact collision footprint
+ * without 10fps sprite-sheet step jitter or scale popping.
+ */
+export function getStableFlapBounds(
   sprite: Sprite,
   size: number,
-  time: number,
   flipX: boolean,
-): Rect =>
-  getFlapCollisionVisualBounds(sprite, size, time, flipX) ??
-  (typeof sprite === 'string'
-    ? { x: 0, y: 0, width: size, height: size }
-    : { x: 0, y: 0, width: sprite.renderWidth, height: sprite.renderHeight })
+): Rect {
+  const key =
+    typeof sprite === 'string'
+      ? `s:${sprite}:${size}:${flipX ? 1 : 0}`
+      : `c:${sprite.sheetUrl}:${sprite.renderWidth}x${sprite.renderHeight}:${sprite.frameCount}:${flipX ? 1 : 0}`
+  const cached = boundsCache.get(key)
+  if (cached) return cached
+
+  if (typeof sprite === 'string') {
+    const rect = getFlapCollisionVisualBounds(sprite, size, 0, flipX) ?? {
+      x: 0,
+      y: 0,
+      width: size,
+      height: size,
+    }
+    boundsCache.set(key, rect)
+    return rect
+  }
+
+  const count = Math.max(1, sprite.frameCount || 1)
+  const step = Math.max(1, sprite.frameRate || 100)
+  let x = 0,
+    y = 0,
+    width = 0,
+    height = 0,
+    samples = 0
+  for (let i = 0; i < count; i++) {
+    const rect = getFlapCollisionVisualBounds(sprite, size, i * step, flipX)
+    if (!rect) continue
+    x += rect.x
+    y += rect.y
+    width += rect.width
+    height += rect.height
+    samples++
+  }
+  const averaged: Rect =
+    samples > 0
+      ? {
+          x: x / samples,
+          y: y / samples,
+          width: width / samples,
+          height: height / samples,
+        }
+      : { x: 0, y: 0, width: sprite.renderWidth, height: sprite.renderHeight }
+  boundsCache.set(key, averaged)
+  return averaged
+}
 
 interface Wing {
   bone: THREE.Bone
@@ -98,8 +145,9 @@ interface Wing {
   base: THREE.Quaternion
   side: number
   amp: number
+  lag: number
 }
-interface Leg {
+interface PivotBone {
   bone: THREE.Bone
   axis: THREE.Vector3
   base: THREE.Quaternion
@@ -108,7 +156,9 @@ interface Bird {
   root: THREE.Group
   pose: THREE.Group
   wings: Wing[]
-  legs: Leg[]
+  legs: PivotBone[]
+  tails: PivotBone[]
+  heads: PivotBone[]
   phase: number
   baseYaw: number
   refCenter: THREE.Vector3
@@ -118,16 +168,33 @@ const q = new THREE.Quaternion()
 const zaxis = new THREE.Vector3(0, 0, 1)
 const xaxis = new THREE.Vector3(1, 0, 0)
 const POSE_SAMPLES = 16
-function poseBird(bird: Bird, phase: number) {
-  const swing = Math.sin(phase)
+function poseBird(bird: Bird, phase: number, glide = 0, pitch = 0) {
+  const flapScale = 1 - glide * 0.72
   for (const wing of bird.wings) {
-    q.setFromAxisAngle(wing.axis, wing.side * (0.04 + swing * wing.amp * 0.82))
+    const p = phase - wing.lag
+    // Slightly faster downstroke than upstroke for an organic feathered flap.
+    const beat = Math.sin(p) + 0.16 * Math.sin(2 * p)
+    const glideLift = glide * (0.28 + wing.lag * 0.14)
+    const angle = wing.side * (0.04 + glideLift + beat * wing.amp * 0.82 * flapScale)
+    q.setFromAxisAngle(wing.axis, angle)
     wing.bone.quaternion.copy(wing.base).premultiply(q)
   }
   for (const leg of bird.legs) {
-    q.setFromAxisAngle(leg.axis, -0.37)
+    q.setFromAxisAngle(leg.axis, -0.37 - glide * 0.18)
     leg.bone.quaternion.copy(leg.base).premultiply(q)
   }
+  const beatTail = Math.sin(phase - 0.6) * 0.08 * flapScale
+  for (const tail of bird.tails) {
+    q.setFromAxisAngle(tail.axis, -pitch * 0.35 + beatTail)
+    tail.bone.quaternion.copy(tail.base).premultiply(q)
+  }
+  for (const head of bird.heads) {
+    // Counter-stabilize the head slightly so the bird keeps eyes on the horizon.
+    q.setFromAxisAngle(head.axis, -pitch * 0.28)
+    head.bone.quaternion.copy(head.base).premultiply(q)
+  }
+  // Subtle buoyancy bob synchronized with the wing downstroke.
+  bird.pose.position.y = -Math.sin(phase - 0.45) * 0.042 * flapScale
 }
 
 function createBird(
@@ -138,6 +205,9 @@ function createBird(
 ): Bird {
   const root = new THREE.Group()
   const pose = new THREE.Group()
+  // Aviation order (Yaw -> Pitch -> Roll) so local X pitches beak up/down
+  // and local Z gently banks wings along the flight axis.
+  pose.rotation.order = 'YXZ'
   const model = clone(source)
   const center = new THREE.Box3()
     .setFromObject(model)
@@ -153,6 +223,8 @@ function createBird(
     pose,
     wings: [],
     legs: [],
+    tails: [],
+    heads: [],
     phase,
     baseYaw,
     refCenter: new THREE.Vector3(),
@@ -163,6 +235,11 @@ function createBird(
     const name = obj.name
     const inv = obj.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
     if (/Shoulder|LArm|RArm|ForeArm|LHand|RHand/.test(name)) {
+      const lag = /LHand|RHand/.test(name)
+        ? 0.92
+        : name.includes('ForeArm')
+          ? 0.52
+          : 0
       bird.wings.push({
         bone: obj,
         base: obj.quaternion.clone(),
@@ -173,12 +250,25 @@ function createBird(
           : species === 21 && /LArm|RArm/.test(name)
             ? 0.86
             : name.includes('ForeArm')
-              ? 0.22
-              : 0.13,
+              ? 0.28
+              : 0.18,
+        lag,
       })
     }
     if (/LThigh|RThigh/.test(name))
       bird.legs.push({
+        bone: obj,
+        base: obj.quaternion.clone(),
+        axis: xaxis.clone().applyQuaternion(inv),
+      })
+    if (/Tail/.test(name))
+      bird.tails.push({
+        bone: obj,
+        base: obj.quaternion.clone(),
+        axis: xaxis.clone().applyQuaternion(inv),
+      })
+    if (/Head/.test(name))
+      bird.heads.push({
         bone: obj,
         base: obj.quaternion.clone(),
         axis: xaxis.clone().applyQuaternion(inv),
@@ -197,6 +287,7 @@ function createBird(
   }
   bird.refCenter.copy(centerSum).divideScalar(POSE_SAMPLES)
   bird.refSize.copy(sizeSum).divideScalar(POSE_SAMPLES)
+  bird.pose.position.y = 0
   return bird
 }
 
@@ -422,10 +513,13 @@ export async function createFlapScene(
     )
     scene.add(player.root)
     const enemyPool = new Map<BirdId, Bird[]>()
-    const activeEnemies = new Map<number | string, { id: BirdId; bird: Bird }>()
+    const activeEnemies = new Map<
+      number | string,
+      { id: BirdId; bird: Bird; smoothedPitch: number; seed: number }
+    >()
     const obtainEnemy = (id: BirdId, key: number | string) => {
       const existing = activeEnemies.get(key)
-      if (existing && existing.id === id) return existing.bird
+      if (existing && existing.id === id) return existing
       if (existing) {
         existing.bird.root.visible = false
         activeEnemies.delete(key)
@@ -442,8 +536,14 @@ export async function createFlapScene(
         pool.push(bird)
       }
       bird.root.visible = true
-      activeEnemies.set(key, { id, bird })
-      return bird
+      const numericSeed =
+        typeof key === 'number'
+          ? key * 1.618
+          : Array.from(key).reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 0) *
+            0.13
+      const entry = { id, bird, smoothedPitch: 0, seed: numericSeed }
+      activeEnemies.set(key, entry)
+      return entry
     }
     const center = new THREE.Vector3()
     const offset = new THREE.Vector3()
@@ -460,15 +560,16 @@ export async function createFlapScene(
     const placeBird = (
       bird: Bird,
       rect: Rect,
-      t: number,
+      phase: number,
       pitch = 0,
       bank = 0,
+      glide = 0,
     ) => {
-      const phase =
-        (((t * 11.6 + bird.phase) % (Math.PI * 2)) + Math.PI * 2) %
-        (Math.PI * 2)
-      poseBird(bird, phase)
-      bird.pose.rotation.set(bank, bird.baseYaw, pitch)
+      const wrappedPhase =
+        ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+      poseBird(bird, wrappedPhase, glide, pitch)
+      // YXZ order: X pitches beak up (-X) / down (+X); Z rolls wings gently.
+      bird.pose.rotation.set(pitch, bird.baseYaw, bank)
       const { width, height } = view(rect)
       bird.root.quaternion.copy(camera.quaternion)
       // Use a uniform scale derived from the bird's average envelope so wings
@@ -521,22 +622,55 @@ export async function createFlapScene(
 
     let lastTick = -1
     let lastAlpha = -1
+    let lastTime = -1
     let lastCurrent: ArcadeRenderFrame['current'] | undefined
     let lastRewards: Readonly<Record<string, number>> = {}
     let smoothedPitch = 0
-    let prevVy = 0
+    let smoothedGlide = 0
+    let playerWingPhase = 0
+    let prevVelocity = 0
     const render = (frame: ArcadeRenderFrame) => {
       if (disposed) return
       const { current, previous } = frame
       const alpha = current.status === 'playing' ? frame.alpha : 1
       if (!dirty && current === lastCurrent && alpha === lastAlpha) return
-      const time = (current.tick + alpha) / 60
-      const spriteTime = getFlapAnimationTime(current.tick, 60)
+      const time = lerp(previous.tick, current.tick, alpha) / 60
+      const dt =
+        lastTime >= 0 ? THREE.MathUtils.clamp(time - lastTime, 0, 0.05) : 1 / 60
+      lastTime = time
       landscape?.render(time)
       const projectedPlayerY = lerp(previous.playerY, current.playerY, alpha)
-      const vy = current.playerY - previous.playerY
-      const targetPitch = THREE.MathUtils.clamp(-vy * 0.042, -0.44, 0.38)
-      smoothedPitch = lerp(smoothedPitch, targetPitch, 0.28)
+      const velocity =
+        current.status === 'playing'
+          ? lerp(previous.velocity, current.velocity, alpha)
+          : 0
+      // Negative velocity = climbing up -> negative X rotation tilts beak up.
+      // Positive velocity = diving down -> positive X rotation tilts beak down.
+      const targetPitch = THREE.MathUtils.clamp(velocity * 0.044, -0.48, 0.52)
+      const pitchRate = targetPitch < smoothedPitch ? 20 : 9
+      smoothedPitch = lerp(
+        smoothedPitch,
+        targetPitch,
+        1 - Math.exp(-dt * pitchRate),
+      )
+      // Blend from energetic flapping during climbs into a sleek dihedral glide
+      // while diving, with faster wingbeats on every upward flap impulse.
+      const targetGlide =
+        current.status === 'playing'
+          ? THREE.MathUtils.smoothstep(velocity, 1.8, 10.5) * 0.78
+          : 0
+      smoothedGlide = lerp(
+        smoothedGlide,
+        targetGlide,
+        1 - Math.exp(-dt * 10),
+      )
+      const climbBoost =
+        current.status === 'playing'
+          ? THREE.MathUtils.clamp(-velocity / 10, 0, 1)
+          : 0
+      const wingCadence = 11.4 + climbBoost * 10.8 - smoothedGlide * 5.2
+      playerWingPhase += dt * wingCadence
+
       const nearTop = projectedPlayerY < 70
       const nearBottom = projectedPlayerY > 470
       const boundary = flapVisualAnchor(
@@ -558,10 +692,9 @@ export async function createFlapScene(
             ? THREE.MathUtils.clamp((projectedPlayerY - 470) / 70, 0, 0.9)
             : 0,
       )
-      const playerBounds = bounds(
+      const playerBounds = getStableFlapBounds(
         settings.sprite,
         FLAP_PLAYER_SIZE,
-        spriteTime,
         true,
       )
       placeBird(
@@ -571,19 +704,20 @@ export async function createFlapScene(
           x: FLAP_PLAYER_X + playerBounds.x,
           y: projectedPlayerY + playerBounds.y,
         },
-        time,
+        playerWingPhase,
         smoothedPitch,
-        Math.sin(time * 4.5) * 0.05,
+        Math.sin(time * 3.8) * 0.045 - smoothedPitch * 0.14,
+        smoothedGlide,
       )
       if (
         current.status === 'playing' &&
         current.tick > lastTick &&
-        vy < -2.2 &&
-        prevVy >= -1.2
+        current.velocity < -2.2 &&
+        prevVelocity >= -1.2
       ) {
         emitFlapPuffs(player.root.position, time)
       }
-      prevVy = vy
+      prevVelocity = current.velocity
       if (current.walls.length) throw new Error('Unsupported Flap wall layout')
       const seen = new Set<number | string>()
       current.enemies.forEach((enemy, i) => {
@@ -595,23 +729,35 @@ export async function createFlapScene(
           | undefined
         if (!species || !sources.has(species))
           throw new Error('Unsupported Flap enemy')
-        const bird = obtainEnemy(species, key)
+        const entry = obtainEnemy(species, key)
         const old =
           enemy.id === undefined
             ? previous.enemies[i]
             : previous.enemies.find((e) => e.id === enemy.id)
-        const box = bounds(variant.sprite, enemy.size, spriteTime, false)
+        const box = getStableFlapBounds(variant.sprite, enemy.size, false)
         const enemyVy = old ? enemy.y - old.y : 0
+        const enemyTargetPitch = THREE.MathUtils.clamp(
+          enemyVy * 0.042,
+          -0.28,
+          0.28,
+        )
+        entry.smoothedPitch = lerp(
+          entry.smoothedPitch,
+          enemyTargetPitch,
+          1 - Math.exp(-dt * 12),
+        )
+        const enemyPhase = time * 11.4 + entry.seed
         placeBird(
-          bird,
+          entry.bird,
           {
             ...box,
             x: (old ? lerp(old.x, enemy.x, alpha) : enemy.x) + box.x,
             y: (old ? lerp(old.y, enemy.y, alpha) : enemy.y) + box.y,
           },
-          time,
-          THREE.MathUtils.clamp(enemyVy * 0.03, -0.25, 0.25),
-          Math.sin(time * 5 + i * 1.3) * 0.06,
+          enemyPhase,
+          entry.smoothedPitch,
+          Math.sin(time * 4.2 + entry.seed) * 0.055,
+          0,
         )
       })
       for (const [key, entry] of activeEnemies) {
@@ -730,8 +876,8 @@ export async function createFlapScene(
           puffs.splice(i, 1)
         } else {
           const tNorm = age / puff.life
-          puff.sprite.position.x += puff.vx * (1 / 60)
-          puff.sprite.position.y += puff.vy * (1 / 60)
+          puff.sprite.position.x += puff.vx * dt
+          puff.sprite.position.y += puff.vy * dt
           puff.sprite.scale.setScalar(puff.baseScale * (1 + tNorm * 1.15))
           puff.sprite.material.opacity = 0.72 * (1 - tNorm) * (1 - tNorm)
         }

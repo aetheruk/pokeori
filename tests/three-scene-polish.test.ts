@@ -93,11 +93,18 @@ describe('Three.js mini-game visual polish invariants', () => {
       expect(source).toContain('normalizePokemonModelMaterials')
     }
 
-    // Flap antialiasing + GLB texture resourcePath + no non-uniform rubber bird scaling
+    // Flap antialiasing + GLB texture resourcePath + uniform bird scaling + jitter-free bounds + YXZ pitch + seamless periodic valley
     expect(flap).toContain('antialias: true')
     expect(flap).not.toContain("parseAsync(await response.arrayBuffer(), '')")
     expect(flap).not.toContain('bird.root.scale.set(sx, sy')
+    expect(flap).toContain('getStableFlapBounds')
+    expect(flap).toContain("pose.rotation.order = 'YXZ'")
+    expect(flap).toContain('smoothedGlide')
     expect(flapLand).toContain('sun.shadow.mapSize.set(1024, 1024)')
+    expect(flapLand).toContain('const LOOP = 72')
+    expect(flapLand).toContain('periodicFbmX')
+    expect(flapLand).toContain('const RIDGE_W = 120')
+    expect(flapLand).toContain('obj.castShadow = false')
 
     // Run crisp shadows + cached bounds + responsive zoom + bottom-anchored grounding + seamless parallax + Geodude + jump/landing rig
     expect(run).toContain('sun.shadow.mapSize.set(1024, 1024)')
