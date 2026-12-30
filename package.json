@@ -1,6 +1,6 @@
 {
   "name": "pokeori",
-  "version": "0.69.247",
+  "version": "0.69.248",
   "description": "Pokeori Pokemon adventure game",
   "license": "MIT",
   "type": "module",
@@ -88,6 +88,7 @@
     "@tailwindcss/postcss": "4.3.5",
     "@types/canvas-confetti": "1.9.0",
     "@types/matter-js": "0.20.2",
+    "cannon-es": "0.20.0",
     "canvas-confetti": "1.9.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

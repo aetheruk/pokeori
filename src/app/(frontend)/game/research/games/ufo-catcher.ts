@@ -27,8 +27,16 @@ import {
   buildUfoCatcherPrizeLayout,
   getEligibleUfoCatcherTiers,
   resolveUfoCatcherAttempt,
+  selectUfoCatcherPrizePool,
   type UfoCatcherControlInput,
 } from '@/utilities/research/ufo-catcher'
+import {
+  UFO_WORLD,
+  UfoPhysicsCabinet,
+  type UfoCapsuleSnapshot,
+  type UfoDropReplay,
+  type UfoPublicCabinet,
+} from '@/utilities/research/ufo-physics'
 import type { Reward } from '@/utilities/rewards/reward-logic'
 import { grantRewards } from '@/utilities/rewards/reward-logic'
 import { createEconomyRequestId, getEconomyActionResult, runEconomyAction } from '@/utilities/economy/transactions'
@@ -40,11 +48,40 @@ import { mergeSummaries } from '../utils'
 
 const UFO_CATCHER_ATTEMPT_TTL_SECONDS = 300
 const UFO_CATCHER_RESULT_TTL_SECONDS = 600
+const UFO_CATCHER_CABINET_TTL_SECONDS = 60 * 60 * 24
 
 interface UfoCatcherPrivateAttempt {
   publicAttempt: UfoCatcherPublicAttempt
   gripRoll: number
   rewardsByTierId: Record<string, Reward[]>
+}
+
+interface UfoCatcherPrivateCabinet {
+  publicCabinet: UfoPublicCabinet
+  rewardsByTierId: Record<string, Reward[]>
+}
+
+export interface UfoCatcherCabinetResponse {
+  success: boolean
+  error?: string
+  cabinet?: UfoPublicCabinet
+  balance?: number
+  summary?: any
+  totalCost?: number
+}
+
+export interface UfoCatcherDropResult {
+  success: boolean
+  error?: string
+  outcome?: 'caught' | 'slip' | 'miss'
+  wonPrizes?: UfoCapsuleSnapshot[]
+  replay?: UfoDropReplay
+  cabinet?: UfoPublicCabinet
+  restockedCabinet?: UfoPublicCabinet
+  balance?: number
+  rewards?: any
+  summary?: any
+  totalCost?: number
 }
 
 export interface UfoCatcherAttemptResult {
@@ -64,6 +101,20 @@ export interface UfoCatcherAttemptResult {
 
 function getAttemptKey(userId: string) {
   return `ufo-catcher:${userId}`
+}
+
+function getCabinetKey(userId: string, encounterId: string) {
+  return `ufo-catcher:cabinet:${userId}:${encounterId}`
+}
+
+function getDropResultKey(userId: string, actionId: unknown) {
+  if (
+    typeof actionId !== 'string' ||
+    !/^[a-zA-Z0-9-]{16,80}$/.test(actionId)
+  ) {
+    return null
+  }
+  return `ufo-catcher:drop:${userId}:${actionId}`
 }
 
 function getResultKey(userId: string, attemptId: unknown) {
@@ -470,5 +521,362 @@ export async function exitUfoCatcher(encounterId: string) {
   } catch (error) {
     console.error('Error exiting UFO Catcher:', error)
     return { success: false, error: 'Unable to leave the UFO Catcher' }
+  }
+}
+
+function secureSeed(): number {
+  const values = new Uint32Array(1)
+  crypto.getRandomValues(values)
+  return values[0] || 1
+}
+
+function buildFreshPrivateCabinet(
+  encounter: UfoCatcherGameConfig,
+  user: any,
+  inventory: Record<string, number>,
+): UfoCatcherPrivateCabinet {
+  const prizeCount = encounter.settings.prizeCount
+  const eligibleTiers = getEligibleUfoCatcherTiers(encounter.settings.tiers, {
+    unlockedIcons: user.unlockedIcons,
+    unlockedTitles: user.unlockedTitles,
+    inventory,
+  })
+  const selectedTiers = selectUfoCatcherPrizePool(
+    eligibleTiers,
+    Array.from({ length: prizeCount }, secureRoll),
+    prizeCount,
+  )
+  const seed = secureSeed()
+  const physics = new UfoPhysicsCabinet({ seed, selectedTiers })
+  const capsules = physics.exportCapsules()
+  const remainingCount = capsules.filter((c) => !c.won).length
+
+  return {
+    publicCabinet: {
+      cabinetId: `cab-${seed.toString(36)}-${Date.now().toString(36)}`,
+      encounterId: encounter.id,
+      seed,
+      createdAt: Date.now(),
+      craneX: UFO_WORLD.homeX,
+      craneZ: UFO_WORLD.homeZ,
+      capsules,
+      remainingCount,
+      totalCount: capsules.length,
+    },
+    rewardsByTierId: Object.fromEntries(
+      eligibleTiers.map((tier) => [tier.id, tier.rewards as Reward[]]),
+    ),
+  }
+}
+
+export async function getUfoCatcherCabinet(
+  encounterId: string,
+): Promise<UfoCatcherCabinetResponse> {
+  try {
+    const user = await getUser()
+    if (!user) return { success: false, error: 'Not authenticated' }
+
+    const encounter = getEncounter(encounterId)
+    if (!encounter) return { success: false, error: 'Invalid game type' }
+
+    const state = await getGameActivityStateForUser(user.id, 'game')
+    if (!state || state.encounterId !== encounterId) {
+      return { success: false, error: 'UFO Catcher session changed' }
+    }
+
+    const lock = await acquireActionLock(
+      `lock:ufo-catcher:action:${user.id}`,
+      30,
+    )
+    if (!lock.acquired) {
+      return { success: false, error: 'Cabinet is updating, please retry' }
+    }
+
+    try {
+      const cabinetKey = getCabinetKey(user.id, encounterId)
+      let privateCabinet =
+        await redis.get<UfoCatcherPrivateCabinet>(cabinetKey)
+
+      if (
+        !privateCabinet ||
+        privateCabinet.publicCabinet.encounterId !== encounterId ||
+        privateCabinet.publicCabinet.remainingCount <= 0
+      ) {
+        const payload = await getPayload({ config: configPromise })
+        const freshInventory = await getUserInventoryMap(payload, user.id)
+        privateCabinet = buildFreshPrivateCabinet(
+          encounter,
+          user,
+          freshInventory,
+        )
+        await redis.set(cabinetKey, privateCabinet, {
+          ex: UFO_CATCHER_CABINET_TTL_SECONDS,
+        })
+      }
+
+      return {
+        success: true,
+        cabinet: privateCabinet.publicCabinet,
+        balance: getCurrencyBalance(user, encounter.settings.cost.currencyType),
+        summary: state.ufoCatcherSession?.totalRewards || {},
+        totalCost: state.ufoCatcherSession?.totalCost || 0,
+      }
+    } finally {
+      await releaseActionLock(lock)
+    }
+  } catch (error) {
+    console.error('Error loading UFO Catcher cabinet:', error)
+    return { success: false, error: 'Unable to load the UFO Catcher cabinet' }
+  }
+}
+
+export async function playUfoCatcherDrop({
+  encounterId,
+  clientActionId,
+  target,
+}: {
+  encounterId: string
+  clientActionId: string
+  target: { x: number; z: number }
+}): Promise<UfoCatcherDropResult> {
+  try {
+    const user = await getUser()
+    if (!user) return { success: false, error: 'Not authenticated' }
+
+    const resultKey = getDropResultKey(user.id, clientActionId)
+    if (!resultKey) return { success: false, error: 'Invalid claw request' }
+
+    const cached = await getIdempotentResult<UfoCatcherDropResult>(resultKey)
+    if (cached) return cached
+
+    if (
+      !target ||
+      !Number.isFinite(target.x) ||
+      !Number.isFinite(target.z) ||
+      target.x < UFO_WORLD.aimMinX - 0.05 ||
+      target.x > UFO_WORLD.aimMaxX + 0.05 ||
+      target.z < UFO_WORLD.aimMinZ - 0.05 ||
+      target.z > UFO_WORLD.aimMaxZ + 0.05
+    ) {
+      return { success: false, error: 'Invalid claw drop coordinates' }
+    }
+
+    const rateLimit = await checkActionRateLimit(
+      user.id,
+      'ufo-catcher-drop',
+      30,
+      60,
+    )
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        error: 'Too many drops. Please wait a moment.',
+      }
+    }
+
+    const actionLock = await acquireActionLock(
+      `lock:ufo-catcher:action:${user.id}`,
+      60,
+    )
+    if (!actionLock.acquired) {
+      return { success: false, error: 'The claw is already dropping' }
+    }
+
+    try {
+      const lockedCached =
+        await getIdempotentResult<UfoCatcherDropResult>(resultKey)
+      if (lockedCached) return lockedCached
+
+      const state = await getGameActivityStateForUser(user.id, 'game')
+      if (!state || state.encounterId !== encounterId) {
+        return { success: false, error: 'UFO Catcher session changed' }
+      }
+
+      const encounter = getEncounter(encounterId)
+      if (!encounter) return { success: false, error: 'Invalid game type' }
+
+      const cabinetKey = getCabinetKey(user.id, encounterId)
+      const payload = await getPayload({ config: configPromise })
+
+      const settlement = await runEconomyAction(
+        {
+          userId: user.id,
+          action: 'ufo-catcher-drop',
+          requestId: createEconomyRequestId(resultKey),
+          payload,
+        },
+        async ({ payload, req }) => {
+          const freshUser = await payload.findByID({
+            collection: 'users',
+            id: user.id,
+            req,
+          })
+          const freshInventory = await getUserInventoryMap(
+            payload,
+            freshUser.id,
+            { req },
+          )
+          const { cost } = encounter.settings
+          const currentBalance = getCurrencyBalance(freshUser, cost.currencyType)
+          if (currentBalance < cost.amount) {
+            throw new Error('Insufficient funds')
+          }
+
+          let privateCabinet =
+            await redis.get<UfoCatcherPrivateCabinet>(cabinetKey)
+          if (
+            !privateCabinet ||
+            privateCabinet.publicCabinet.encounterId !== encounterId ||
+            privateCabinet.publicCabinet.remainingCount <= 0
+          ) {
+            privateCabinet = buildFreshPrivateCabinet(
+              encounter,
+              freshUser,
+              freshInventory,
+            )
+          }
+
+          // Charge Fun Tokens atomically
+          await payload.update({
+            collection: 'users',
+            id: user.id,
+            req,
+            data: {
+              currency: {
+                ...freshUser.currency,
+                [cost.currencyType]: currentBalance - cost.amount,
+              },
+            },
+          })
+
+          // Execute authoritative 3D rigid-body physics drop
+          const physics = new UfoPhysicsCabinet({
+            seed: privateCabinet.publicCabinet.seed,
+            initialCapsules: privateCabinet.publicCabinet.capsules,
+            craneX: target.x,
+            craneZ: target.z,
+          })
+          const simResult = physics.simulateDrop(
+            target.x,
+            target.z,
+            secureRoll(),
+          )
+
+          // Grant rewards for every capsule that physically dropped into the chute
+          let rewardSummary: any = null
+          const rewardsToGrant: Reward[] = []
+          for (const won of simResult.wonCapsules) {
+            const tier = encounter.settings.tiers.find(
+              (entry) => entry.id === won.tierId,
+            )
+            const tierRewards =
+              privateCabinet.rewardsByTierId?.[won.tierId] ||
+              (tier?.rewards as Reward[] | undefined)
+            if (tierRewards) rewardsToGrant.push(...tierRewards)
+          }
+          if (rewardsToGrant.length > 0) {
+            const granted = await grantRewards(user.id, rewardsToGrant, {
+              payload,
+              req,
+            })
+            rewardSummary = granted.summary
+          }
+
+          const wonAny = simResult.wonCapsules.length > 0
+          await incrementUserActivityResult(
+            payload as any,
+            user.id,
+            'gameResults',
+            encounterId,
+            wonAny ? { wins: 1 } : { losses: 1 },
+            { req },
+          )
+
+          const nextState = structuredClone(state)
+          const currentSession = nextState.ufoCatcherSession || {
+            totalRewards: {},
+            totalCost: 0,
+          }
+          if (rewardSummary) {
+            currentSession.totalRewards = mergeSummaries(
+              currentSession.totalRewards,
+              rewardSummary,
+            )
+          }
+          currentSession.totalCost += cost.amount
+          nextState.ufoCatcherSession = currentSession
+          if (wonAny) nextState.wins += 1
+          else nextState.losses += 1
+
+          const updatedUser = await payload.findByID({
+            collection: 'users',
+            id: user.id,
+            req,
+          })
+          const updatedInventory = await getUserInventoryMap(
+            payload,
+            updatedUser.id,
+            { req },
+          )
+
+          const remainingCount = simResult.nextCapsules.filter(
+            (c) => !c.won,
+          ).length
+          const nextPublicCabinet: UfoPublicCabinet = {
+            ...privateCabinet.publicCabinet,
+            craneX: simResult.endCraneX,
+            craneZ: simResult.endCraneZ,
+            capsules: simResult.nextCapsules,
+            remainingCount,
+          }
+          const persistedCabinet: UfoCatcherPrivateCabinet =
+            remainingCount > 0
+              ? {
+                  ...privateCabinet,
+                  publicCabinet: nextPublicCabinet,
+                }
+              : buildFreshPrivateCabinet(
+                  encounter,
+                  updatedUser,
+                  updatedInventory,
+                )
+
+          const response: UfoCatcherDropResult = {
+            success: true,
+            outcome: simResult.outcome,
+            wonPrizes: simResult.wonCapsules,
+            replay: simResult.replay,
+            cabinet: nextPublicCabinet,
+            restockedCabinet:
+              remainingCount === 0 ? persistedCabinet.publicCabinet : undefined,
+            rewards: rewardSummary,
+            summary: currentSession.totalRewards,
+            totalCost: currentSession.totalCost,
+            balance: getCurrencyBalance(updatedUser, cost.currencyType),
+          }
+
+          return { response, nextState, persistedCabinet }
+        },
+      )
+
+      await redis.set(cabinetKey, settlement.persistedCabinet, {
+        ex: UFO_CATCHER_CABINET_TTL_SECONDS,
+      })
+      await saveSessionState(user.id, settlement.nextState)
+      await setIdempotentResult(
+        resultKey,
+        settlement.response,
+        UFO_CATCHER_RESULT_TTL_SECONDS,
+      )
+      return settlement.response
+    } finally {
+      await releaseActionLock(actionLock)
+    }
+  } catch (error) {
+    console.error('Error playing UFO Catcher drop:', error)
+    if (error instanceof Error && error.message === 'Insufficient funds') {
+      return { success: false, error: 'Insufficient funds' }
+    }
+    return { success: false, error: 'The claw failed to drop' }
   }
 }
