@@ -8,7 +8,10 @@ export const slowpokeWellLocations: Location[] = [
     encounters: slowpokeWellB1FEncounters,
     levelRange: slowpokeWellB1FLevelRange,
     timer: 20,
-    rewards: [slowpokeWellYawnDrop],
+    rewards: [
+      slowpokeWellYawnDrop,
+      { type: 'task_complete', targetId: 'often-melt-ice-recipe', dropChance: 12 },
+    ],
   },
   {
     ...slowpokeWellB2FActivity,
@@ -16,6 +19,9 @@ export const slowpokeWellLocations: Location[] = [
     encounters: slowpokeWellB2FEncounters,
     levelRange: slowpokeWellB2FLevelRange,
     timer: 20,
-    rewards: [slowpokeWellBarbarianDrop],
+    rewards: [
+      slowpokeWellBarbarianDrop,
+      { type: 'task_complete', targetId: 'often-melt-ice-recipe', dropChance: 12 },
+    ],
   },
 ]

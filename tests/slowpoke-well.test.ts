@@ -194,7 +194,8 @@ describe('Slowpoke Well B1F', () => {
     })
     expect(yawn.exitModal?.message).toContain('oh man, I’m getting sleepy')
     expect(slowpokeWellYawnDrop).toMatchObject({type:'task_complete',targetId:yawn.id,dropChance:10,secret:true})
-    for (const activity of [catchEntry, battle, field]) expect(activity.rewards).toEqual([slowpokeWellYawnDrop])
+    expect(catchEntry.rewards).toEqual([slowpokeWellYawnDrop, { type: 'task_complete', targetId: 'often-melt-ice-recipe', dropChance: 12 }])
+    for (const activity of [battle, field]) expect(activity.rewards).toEqual([slowpokeWellYawnDrop])
     expect(check(slowpokeWellYawnDrop.requirements!,unlocked)).toBe(true)
     expect(check(slowpokeWellYawnDrop.requirements!,{...unlocked,completedTasks:[...unlocked.completedTasks,stamp(yawn.id)]})).toBe(false)
     expect(fishing.rewards).toEqual([])
@@ -250,7 +251,7 @@ describe('Sleepy eavesdropping and Slowpoke Well B2F', () => {
   test('all four B2F activities group together and require a full second traversal win', () => {
     const completedTasks = [...tasks,stamp(sleep.id)]
     for (const activity of [catchEntry,battle,field,fishing]) {
-      expect(activity).toMatchObject({name:'Slowpoke Well B2F',category:'Johto',subCategory:'Slowpoke Well',requirements:slowpokeWellB2FActivity.requirements,rewards:activity===fishing?[]:[slowpokeWellBarbarianDrop]})
+      expect(activity).toMatchObject({name:'Slowpoke Well B2F',category:'Johto',subCategory:'Slowpoke Well',requirements:slowpokeWellB2FActivity.requirements,rewards:activity===fishing?[]:activity===catchEntry?[slowpokeWellBarbarianDrop,{ type: 'task_complete', targetId: 'often-melt-ice-recipe', dropChance: 12 }]:[slowpokeWellBarbarianDrop]})
       expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:SLOWPOKE_WELL_PASSAGE_GAME_ID,wins:1,losses:0},{gameId:deeper.id,wins:0,losses:1}]})).toBe(false)
       expect(check(activity.requirements!,{completedTasks,gameResults:[{gameId:deeper.id,wins:1,losses:0}]})).toBe(true)
       expect(activity.requirements).toEqual([slowpokeWellDeepPassageWin])
@@ -286,7 +287,8 @@ describe('Slowpoke Well tail collectors', () => {
     expect(barbarian.exitModal?.message).toContain('not attached to Slowpoke')
     expect(slowpokeWellBarbarianDrop).toMatchObject({type:'task_complete',targetId:barbarian.id,dropChance:10,secret:true})
     const b2f = [getLocationById('slowpoke-well-b2f-catch'),getBattleById('slowpoke-well-b2f-battle'),fieldObservationGames.find(game=>game.id==='slowpoke-well-b2f-field-observation')]
-    for (const activity of b2f) expect(activity?.rewards).toEqual([slowpokeWellBarbarianDrop])
+    expect(b2f[0]?.rewards).toEqual([slowpokeWellBarbarianDrop, { type: 'task_complete', targetId: 'often-melt-ice-recipe', dropChance: 12 }])
+    for (const activity of b2f.slice(1)) expect(activity?.rewards).toEqual([slowpokeWellBarbarianDrop])
     expect(slowpokeWellFishing[1]!.rewards).toEqual([])
     expect(check(barbarian.requirements,{gameResults:[]})).toBe(false)
     expect(check(barbarian.requirements,{gameResults})).toBe(true)

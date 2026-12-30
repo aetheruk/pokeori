@@ -49,7 +49,7 @@ Tiered material item ids stay stable as `-t1`, `-t2`, and `-t3`, but player-faci
 
 - Artisan now crafts every ball type except Master Ball. Ball recipes produce 1 ball normally and 2 balls on Perfect quality.
 - Core ball progression currently starts with Poké Ball, adds Moon Ball through the hidden Moon Ball Manual at Artisan 12, Net Ball through the Bug Maniac at Artisan 16, Great Ball at 35, and Ultra Ball at 70. Other specialty balls are held at Artisan 100 until their unlocks are authored. Every ball recipe shows an x3 bulk craft once the player is 5 Artisan levels above that recipe.
-- Poké Ball, Great Ball, and Ultra Ball are visible from their Artisan/material gates. Moon Ball is an authored early specialty recipe at Artisan 12 through its hidden manual and costs 3 Broken Balls, 2 Fairy Gems, and 3 T1 Fairy Charms, while Net Ball is authored at Artisan 16 through the Bug Maniac manual, uses green dye, and only gets its catch bonus on Bug-type Pokemon. Every other craftable specialty ball is temporarily held at Artisan 100 and has a hidden auto `"{Ball Name} Manual"` task gate, so those recipes can be unlocked by authored content before appearing in the Artisan recipe list. Held recipes exist for all 18 type boost item families in three recipe-gated tiers: diminished tier at Artisan 18, normal tier at Artisan 50, and Unstable tier at Artisan 75. Diminished held recipe manual tasks exist for all 18 types; authored prize unlocks are visible recipe prizes, while unauthored manuals remain secret placeholders.
+- Poké Ball, Great Ball, and Ultra Ball are visible from their Artisan/material gates. Moon Ball is an authored early specialty recipe at Artisan 12 through its hidden manual and costs 3 Broken Balls, 2 Fairy Gems, and 3 T1 Fairy Charms, while Net Ball is authored at Artisan 16 through the Bug Maniac manual, uses green dye, and only gets its catch bonus on Bug-type Pokemon. Every other craftable specialty ball is temporarily held at Artisan 100 and has a hidden auto `"{Ball Name} Manual"` task gate, so those recipes can be unlocked by authored content before appearing in the Artisan recipe list. Held recipes exist for all 18 type boost item families in three recipe-gated tiers: diminished tier at Artisan 18, normal tier at Artisan 50, and Unstable tier at Artisan 75. All 18 diminished held recipe manual tasks have authored prize unlocks.
 - Ball recipes use broken ball casings, dye, and themed materials where authored; no ball recipe uses powder. Nest Ball is the Celadon Birdkeeper recipe at Artisan 29 and costs 3 Broken Balls, Green Dye, and Yellow Dye, with no Wood Scraps. Potion mixing unlocks at Artisan 5 and costs XS PokePowder, Purple Dye, and Aqua Solvent. Fresh Water unlocks at Artisan 13 with 3 XS PokePowder, 1 Aqua Solvent, and 1 Water Gem, Super Potion at 32 with S PokePowder, Red Dye, and base Aqua Solvent, Soda Pop at 35 with S PokePowder, base Aqua Solvent, and Blue Dye, and Lemonade at 41 with M PokePowder, base Aqua Solvent, and Yellow Dye. Status remedy mixing unlocks at Artisan 8/18/26/32/39 for Antidote, Paralyze Heal, Awakening, Burn Heal, and Ice Heal; each costs two XS PokePowder, three matching berries, and three matching Pokemon materials: Poison, Grass, Psychic, Water, and Fire respectively. Medicine and status remedy recipes show x3 bulk crafts once the player is 5 Artisan levels above the recipe. Metal Scrap remains the Steel-type material instead of the generic ball casing input.
 - Celadon Mansion's `Ceremony of Stones` and `A Craftsman's Secret` teach the existing `Recipe: Elemental Stones` manual, award one Neutral Stone, and unlock eight level 30 Held recipes: Inferior Fire, Water, Leaf, Thunder, Shiny, Ice, Dark, and Light Stone. Each costs 10 matching gems, 100 matching T1 Pokemon material, 1 Neutral Stone, and 1000 Crystals. Dark uses Dark Gem and Shadow Cloth; Light uses Dragon Gem and Drake Scale. These recipes require Perfect quality; Bad or Good results grant no output and preserve all item and Crystal costs. After the Gentleman’s lesson, Researcher level 25 can find Neutral Stones in every Field Observation on an independent 1-in-16 roll.
 - Existing recipes avoid `+`/T2 material costs; active material and broken-ball drop paths currently emit only base-tier IDs.
@@ -63,17 +63,17 @@ Tiered material item ids stay stable as `-t1`, `-t2`, and `-t3`, but player-faci
 | Water    | Magic Water Recipe         | Vermilion Cove post-regular catches, 12%       |
 | Electric | Weak Magnet Recipe         | Route 10 catches, 12%                       |
 | Grass    | Regular Seed Recipe        | Secret Garden post-trust catches, 12%       |
-| Ice      | Often-Melt Ice Recipe      | Not currently authored                      |
-| Fighting | Brown Belt Recipe          | Not currently authored                      |
+| Ice      | Often-Melt Ice Recipe      | Slowpoke Well B1F/B2F catches, 12% |
+| Fighting | Brown Belt Recipe          | Route 15 catches, 12% |
 | Poison   | Poison Tip Recipe          | Route 22 catches, 12%                       |
 | Ground   | Coarse Sand Recipe         | Diglett's Cave catches, 12%                 |
-| Flying   | Dull Beak Recipe           | Not currently authored                      |
-| Psychic  | Straight Spoon Recipe      | Not currently authored                      |
+| Flying   | Dull Beak Recipe           | Route 8 catches, 12% |
+| Psychic  | Straight Spoon Recipe      | Pokémon Tower 6F drops |
 | Bug      | Aluminium Powder Recipe    | Buggy Champion, 100%                        |
 | Rock     | Brittle Hard Stone Recipe  | Mt. Moon 1F/B1F/B2F catches, 12%            |
-| Ghost    | Faux Spell Tag Recipe      | Not currently authored                      |
-| Dragon   | Chipped Dragon Fang Recipe | Not currently authored                      |
-| Dark     | Chipped Glasses Recipe     | Not currently authored                      |
+| Ghost    | Faux Spell Tag Recipe      | Pokémon Tower 4F drops |
+| Dragon   | Chipped Dragon Fang Recipe | Ruins of Alph outside catches, 12% |
+| Dark     | Chipped Glasses Recipe     | Dark Cave West/East catches, 12% |
 | Steel    | Rusty Coat Recipe          | Rock Tunnel metal mining, 12%               |
 | Fairy    | Fairy Down Recipe          | Clefairy Cavern catches, 12%                |
 
