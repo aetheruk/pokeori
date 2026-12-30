@@ -45,6 +45,8 @@ next-env.d.ts
 /original music/
 
 /tools/*
+!/tools/pokegrab/
+/tools/pokegrab/dist/
 !/tools/content-editor/
 !/tools/content-editor/**
 /tools/content-editor/.next/

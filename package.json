@@ -1,6 +1,6 @@
 {
   "name": "pokeori",
-  "version": "0.69.246",
+  "version": "0.69.247",
   "description": "Pokeori Pokemon adventure game",
   "license": "MIT",
   "type": "module",
@@ -13,6 +13,7 @@
     "build:aot": "bun run build:standalone && bun run precompile:standalone",
     "precompile:standalone": "bun scripts/prepare-native-image-cache.ts .next/standalone && cd .next/standalone && bun compile ./server.js '.next/server/**/*.js' --asset .next --asset public --asset node_modules/@img --external '*/@vercel/og/index.edge.js' --aot-allow-code-from-disk --outfile ./pokeori-aot",
     "dev": "pkill redis-server || true; concurrently --kill-others -n redis,next -c blue,magenta \"./tools/redis-stable/src/redis-server\" \"bun --bun next dev --turbo --experimental-https\"",
+    "pokegrab": "bun tools/pokegrab/build.js",
     "content-editor": "bun run --cwd tools/content-editor dev",
     "content-editor:build": "bun run --cwd tools/content-editor build",
     "content-editor:typecheck": "bun run --cwd tools/content-editor typecheck",
@@ -133,6 +134,7 @@
     "@types/three": "0.188.0",
     "@types/web-push": "3.6.4",
     "baseline-browser-mapping": "2.11.45",
+    "cannon-es": "0.20.0",
     "concurrently": "10.1.0",
     "jsdom": "31.3.0",
     "prettier": "3.10.3",
