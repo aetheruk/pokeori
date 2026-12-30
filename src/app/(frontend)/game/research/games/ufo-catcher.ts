@@ -26,6 +26,8 @@ import { redis } from '@/utilities/redis'
 import {
   buildUfoCatcherPrizeLayout,
   getEligibleUfoCatcherTiers,
+  getLegacyUfoCabinetRemainingSeconds,
+  UFO_CATCHER_CABINET_TTL_SECONDS,
   resolveUfoCatcherAttempt,
   selectUfoCatcherPrizePool,
   type UfoCatcherControlInput,
@@ -48,7 +50,6 @@ import { mergeSummaries } from '../utils'
 
 const UFO_CATCHER_ATTEMPT_TTL_SECONDS = 300
 const UFO_CATCHER_RESULT_TTL_SECONDS = 600
-const UFO_CATCHER_CABINET_TTL_SECONDS = 60 * 60 * 24
 
 interface UfoCatcherPrivateAttempt {
   publicAttempt: UfoCatcherPublicAttempt
@@ -57,6 +58,7 @@ interface UfoCatcherPrivateAttempt {
 }
 
 interface UfoCatcherPrivateCabinet {
+  persistenceWindowSeconds?: number
   publicCabinet: UfoPublicCabinet
   rewardsByTierId: Record<string, Reward[]>
 }
@@ -552,6 +554,7 @@ function buildFreshPrivateCabinet(
   const remainingCount = capsules.filter((c) => !c.won).length
 
   return {
+    persistenceWindowSeconds: UFO_CATCHER_CABINET_TTL_SECONDS,
     publicCabinet: {
       cabinetId: `cab-${seed.toString(36)}-${Date.now().toString(36)}`,
       encounterId: encounter.id,
@@ -567,6 +570,38 @@ function buildFreshPrivateCabinet(
       eligibleTiers.map((tier) => [tier.id, tier.rewards as Reward[]]),
     ),
   }
+}
+
+/** Load old 24h cabinets without extending their original inactivity window. */
+async function loadPrivateCabinet(cabinetKey: string, encounter: UfoCatcherGameConfig) {
+  const cabinet = await redis.get<UfoCatcherPrivateCabinet>(cabinetKey)
+  if (!cabinet || cabinet.persistenceWindowSeconds === UFO_CATCHER_CABINET_TTL_SECONDS) {
+    return cabinet
+  }
+
+  // This helper is called under the per-player action lock. Older records had
+  // an EX of 24 hours, renewed only on creation and drop.
+  const remaining = getLegacyUfoCabinetRemainingSeconds(await redis.ttl(cabinetKey))
+  if (remaining <= 0) return null
+
+  const filler = encounter.settings.tiers.find((tier) => tier.id === 'fun-tokens-filler')
+  const migrated: UfoCatcherPrivateCabinet = {
+    ...cabinet,
+    persistenceWindowSeconds: UFO_CATCHER_CABINET_TTL_SECONDS,
+    publicCabinet: {
+      ...cabinet.publicCabinet,
+      capsules: cabinet.publicCabinet.capsules.map((capsule) =>
+        filler && !capsule.won && capsule.tierId === filler.id
+          ? { ...capsule, label: filler.label }
+          : capsule,
+      ),
+    },
+    rewardsByTierId: filler
+      ? { ...cabinet.rewardsByTierId, [filler.id]: filler.rewards as Reward[] }
+      : cabinet.rewardsByTierId,
+  }
+  await redis.set(cabinetKey, migrated, { ex: remaining })
+  return migrated
 }
 
 export async function getUfoCatcherCabinet(
@@ -595,7 +630,7 @@ export async function getUfoCatcherCabinet(
     try {
       const cabinetKey = getCabinetKey(user.id, encounterId)
       let privateCabinet =
-        await redis.get<UfoCatcherPrivateCabinet>(cabinetKey)
+        await loadPrivateCabinet(cabinetKey, encounter)
 
       if (
         !privateCabinet ||
@@ -723,7 +758,7 @@ export async function playUfoCatcherDrop({
           }
 
           let privateCabinet =
-            await redis.get<UfoCatcherPrivateCabinet>(cabinetKey)
+            await loadPrivateCabinet(cabinetKey, encounter)
           if (
             !privateCabinet ||
             privateCabinet.publicCabinet.encounterId !== encounterId ||
@@ -859,7 +894,10 @@ export async function playUfoCatcherDrop({
         },
       )
 
-      await redis.set(cabinetKey, settlement.persistedCabinet, {
+      await redis.set(cabinetKey, {
+        ...settlement.persistedCabinet,
+        persistenceWindowSeconds: UFO_CATCHER_CABINET_TTL_SECONDS,
+      }, {
         ex: UFO_CATCHER_CABINET_TTL_SECONDS,
       })
       await saveSessionState(user.id, settlement.nextState)
