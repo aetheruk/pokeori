@@ -11,6 +11,7 @@ import {
   LOAD_TEST_BOX_SIZE,
   LOAD_TEST_DATA_SECONDS,
   LOAD_TEST_PREFIX,
+  LOAD_TEST_SETUP_MS,
   type LoadTestConfig,
 } from './model'
 import type { LoadWorkload } from './runner'
@@ -40,9 +41,13 @@ export function syntheticRows(
   runId: string,
   config: LoadTestConfig,
   now = Date.now(),
+  startActor = 0,
+  actorCount = config.users - startActor,
 ): SyntheticRow[] {
   const expiresAt = new Date(now + LOAD_TEST_DATA_SECONDS * 1000)
-  return Array.from({ length: config.users }, (_, actor) => {
+  if (config.profile === 'battle') return []
+  return Array.from({ length: Math.min(actorCount, config.users - startActor) }, (_, index) => {
+    const actor = startActor + index
     const base = { runId, actor, expiresAt }
     const rowId = (kind: string) => `${runId}:${actor}:${kind}`
     const account: SyntheticRow = {
@@ -69,6 +74,7 @@ export function syntheticRows(
       count: 0,
       tasks: Array.from({ length: 60 }, (_, i) => `sample-task-${i}`),
     }
+    if (config.profile === 'gameplay') return [account, inventory]
     const pokemon: SyntheticRow[] = Array.from(
       { length: LOAD_TEST_BOX_SIZE },
       (_, i) => {
@@ -124,6 +130,13 @@ export function createLoadWorkload(
   const client = payload.db.connection.getClient()
 
   async function prepare(cancelled: () => Promise<boolean>) {
+    if (config.profile === 'battle') return
+    const deadline = performance.now() + LOAD_TEST_SETUP_MS
+    const check = async () => {
+      if (performance.now() >= deadline || (await cancelled()))
+        throw new Error('Setup stopped')
+    }
+    await check()
     // Narrow indexes and TTL mean even a crashed process leaves no permanent
     // simulated player state. Never drop the collection or any game collection.
     await collection.createIndex(
@@ -134,11 +147,14 @@ export function createLoadWorkload(
       { runId: 1, actor: 1, kind: 1 },
       { timeoutMS: 5000 },
     )
-    const rows = syntheticRows(runId, config)
-    for (let i = 0; i < rows.length; i += 500) {
-      if (await cancelled()) throw new Error('Stopped')
-      await collection.insertMany(rows.slice(i, i + 500), DB_TIMEOUT)
+    const now = Date.now()
+    const batchActors = config.profile === 'gameplay' ? 250 : 4
+    for (let actor = 0; actor < config.users; actor += batchActors) {
+      await check()
+      const rows = syntheticRows(runId, config, now, actor, batchActors)
+      await collection.insertMany(rows, DB_TIMEOUT)
     }
+    await check()
   }
 
   const run: LoadWorkload = async (actor, action, measure) => {
@@ -239,7 +255,9 @@ export function createLoadWorkload(
 
   async function cleanup(): Promise<boolean> {
     const results = await Promise.allSettled([
-      collection.deleteMany({ runId }, { timeoutMS: 5000 }),
+      config.profile === 'battle'
+        ? Promise.resolve()
+        : collection.deleteMany({ runId }, { timeoutMS: 15_000 }),
       (async () => {
         for (let i = 0; i < config.users; i += 10) {
           await Promise.all(

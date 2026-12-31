@@ -85,7 +85,7 @@ assert.equal(
   403,
 )
 assert.equal((await POST(req({ ...config, confirmed: false }))).status, 400)
-assert.equal((await POST(req({ ...config, users: 101 }))).status, 400)
+assert.equal((await POST(req({ ...config, users: 2001 }))).status, 400)
 assert.equal(initialized, 0)
 assert.equal(store.size, 0)
 const started = await POST(req(config))

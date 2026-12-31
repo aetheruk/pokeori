@@ -2,6 +2,7 @@ import 'server-only'
 import {
   latency,
   LOAD_TEST_THINK_MS,
+  LOAD_TEST_MAX_IN_FLIGHT,
   selectAction,
   type LoadAction,
   type LoadLayer,
@@ -27,11 +28,17 @@ export async function runLoadTest(
   workload: LoadWorkload,
   report: (snapshot: LoadSnapshot) => void,
   shouldStop: () => Promise<boolean>,
-  options: { thinkMs?: number; durationMs?: number; sampleMs?: number } = {},
+  options: {
+    thinkMs?: number
+    durationMs?: number
+    sampleMs?: number
+    maxInFlight?: number
+  } = {},
 ): Promise<{ reason: string; sample: LoadSnapshot }> {
   const thinkMs = options.thinkMs ?? LOAD_TEST_THINK_MS
   const durationMs = options.durationMs ?? config.seconds * 1000
   const sampleMs = options.sampleMs ?? 1000
+  const maxInFlight = options.maxInFlight ?? LOAD_TEST_MAX_IN_FLIGHT
   const started = performance.now()
   const deadline = started + durationMs
   const cpuStart = process.cpuUsage()
@@ -72,7 +79,7 @@ export async function runLoadTest(
     } finally {
       const ms = performance.now() - start
       // Inputs and pacing cap total events; keep a defensive upper bound.
-      if (samples[layer].length < 20_000) samples[layer].push(ms)
+      if (samples[layer].length < 40_000) samples[layer].push(ms)
       if (layer === 'action') {
         slow.push(ms)
         if (slow.length > 8) slow.shift()
@@ -127,9 +134,13 @@ export async function runLoadTest(
     await Promise.all(
       Array.from({ length: config.users }, async (_, actor) => {
         // Spread initial users over a full think interval, not a synchronized burst.
-        await sleep((Math.min(thinkMs, durationMs / 2) * actor) / config.users)
+        await sleep((Math.min(thinkMs, durationMs) * actor) / config.users)
         let step = 0
         while (!stopped && performance.now() < deadline) {
+          if (active >= maxInFlight) {
+            stop(`Safety stop: ${maxInFlight} actions in flight (concurrency ceiling)`)
+            break
+          }
           const actionStart = performance.now()
           active++
           peak = Math.max(peak, active)

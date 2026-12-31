@@ -39,10 +39,10 @@ longer fits, resize the server before raising all container limits.
 
 Sign into the game as an administrator and open Trainer → Events → Load testing
 (or visit `/admin-tools/load-test`). Begin with 1–5 virtual players for 5–15
-seconds. Increase gradually to 10, 25, 50, or 100 only if latency, errors, and
+seconds. Increase gradually through 10, 25, 50, 100, 250, 500, 1000, and 2000 only if latency, errors, and
 health remain acceptable. Only one run is admitted globally, with a 15-second
 cooldown and a 30-second workload limit. The runner stops on repeated failures,
-sustained action latency above two seconds, or excessive event-loop delay;
+sustained action latency above two seconds, 96 concurrent in-flight actions, or excessive event-loop delay;
 Stop drains in-flight operations rather than abandoning transactions.
 
 Workloads use the live app process, native MongoDB pool and Redis/Dragonfly
@@ -53,6 +53,9 @@ spectator turn engine and session serialization. Temporary stand-alone documents
 in `admin_load_test_samples` and namespaced Redis keys are removed after the run
 and expire after 15 minutes if interrupted. No credentials, actual account data,
 game collections, rewards, rankings or player Pokédex are created or changed.
+At 2000 players the target is 500 actions per second, not guaranteed throughput.
+Setup uses bounded insert batches and a 60-second deadline. Battle-only runs
+skip synthetic Mongo data; gameplay-only runs seed only account/inventory rows.
 Preparing synthetic data requires MongoDB permission to create the isolated
 collection and TTL/indexes; failure stops rather than bypassing isolation.
 

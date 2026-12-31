@@ -29,8 +29,12 @@ test('only an admin can run the isolated capacity test, with real database, Redi
     } else {
       await expect(page.getByRole('heading', { name: 'Capacity simulator' })).toBeVisible()
       expect((await context.request.post(origin + '/api/admin/load-test', { headers: { ...headers, origin: 'https://example.test' }, data: body })).status()).toBe(403)
-      expect((await context.request.post(origin + '/api/admin/load-test', { headers, data: { ...body, users: 101 } })).status()).toBe(400)
-      await page.getByRole('button', { name: '10', exact: true }).click()
+      expect((await context.request.post(origin + '/api/admin/load-test', { headers, data: { ...body, users: 2001 } })).status()).toBe(400)
+      for (const n of [250, 500, 1000, 2000]) {
+        await page.getByRole('button', { name: String(n), exact: true }).click()
+        await expect(page.getByLabel('Simulated players')).toHaveValue(String(n))
+      }
+      await page.getByRole('button', { name: '250', exact: true }).click()
       await page.getByLabel('Duration').selectOption('5')
       await page.getByRole('checkbox').check()
       await page.getByRole('button', { name: 'Start load test' }).click()

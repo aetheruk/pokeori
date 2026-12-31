@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import {
   LOAD_TEST_MAX_USERS,
+  LOAD_TEST_USER_PRESETS,
   LOAD_TEST_MAX_SECONDS,
   LOAD_TEST_BOX_SIZE,
   type LoadEvent,
@@ -260,7 +261,7 @@ export default function LoadTestDashboard() {
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            {[1, 5, 10, 25, 50, 100].map((n) => (
+            {LOAD_TEST_USER_PRESETS.map((n) => (
               <Button
                 type="button"
                 key={n}
@@ -295,9 +296,14 @@ export default function LoadTestDashboard() {
           </div>
           <p className="text-xs text-game-muted">
             Each virtual player attempts an action every four seconds, staggered
-            to avoid artificial bursts. Each synthetic Box contains{' '}
+            to avoid artificial bursts ({users / 4} target actions/sec). Each synthetic Box contains{' '}
             {LOAD_TEST_BOX_SIZE} Pokémon.
           </p>
+          {users > 100 && (
+            <p className="rounded-lg border border-game-border p-3 text-sm text-game-muted">
+              High-load test. Increase one tier at a time, ideally when the game is quiet. Setup can take up to a minute; the run stops if the server becomes overloaded.
+            </p>
+          )}
           <label className="flex items-start gap-2 rounded-lg border border-game-border bg-game-canvas p-3 text-sm">
             <input
               type="checkbox"
