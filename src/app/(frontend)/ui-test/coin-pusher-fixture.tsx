@@ -38,17 +38,11 @@ export function CoinPusherFixture({
   const startBalance = variant === 'high-stakes' ? 1200 : 250
   const [initialState, setInitialState] = useState<any>(null)
   const boardRef = useRef<CoinPusherBoard | null>(null)
-  const balanceRef = useRef(startBalance)
-  const totalCostRef = useRef(0)
-  const totalPayoutRef = useRef(0)
   const rngRef = useRef(createSeededRandom(variant === 'high-stakes' ? 77 : 42))
 
   useEffect(() => {
     let active = true
     rngRef.current = createSeededRandom(variant === 'high-stakes' ? 77 : 42)
-    balanceRef.current = startBalance
-    totalCostRef.current = 0
-    totalPayoutRef.current = 0
 
     void (async () => {
       const { createCoinPusherBoard } = await import(
@@ -61,6 +55,7 @@ export function CoinPusherFixture({
         startTime: 1_700_000_000_000,
         coinPusherSession: {
           board,
+          localSession: { seed: 42, startingBalance: startBalance },
           totalCost: 0,
           totalRewards: {},
         },
@@ -74,95 +69,48 @@ export function CoinPusherFixture({
 
   const actions = useMemo<CoinPusherActions>(
     () => ({
-      advance: async (input) => {
-        const { advanceCoinPusher, createCoinPusherBoard } = await import(
-          '@/utilities/research/coin-pusher-simulation'
+      advance: async () => {
+        throw new Error('Local cabinet unexpectedly attempted live settlement')
+      },
+      cashOut: async (input) => {
+        const { replayCoinPusherLocalSession } = await import(
+          '@/utilities/research/coin-pusher-local-session'
         )
-        const { advanceCoinPusherTimeline } = await import(
-          '@/utilities/research/coin-pusher-timeline'
-        )
-        // Exercise real local prediction despite a slow acknowledgement.
         await new Promise((resolve) => setTimeout(resolve, 900))
-        const currentBoard =
-          boardRef.current ||
-          createCoinPusherBoard(encounter.settings, rngRef.current)
-        const cost = encounter.settings.cost.amount * input.drops.length
-        if (balanceRef.current < cost) {
-          return {
-            success: false as const,
-            error: 'Not enough currency to drop a coin.',
-          }
-        }
-        const sim = input.timeline
-          ? advanceCoinPusherTimeline(
-              currentBoard,
-              encounter.settings,
-              input.timeline,
-              rngRef.current,
-              totalCostRef.current > 0,
-            )
-          : advanceCoinPusher(
-              currentBoard,
-              encounter.settings,
-              input.drops,
-              rngRef.current,
-            )
-        const payout = sim.coinPayout * encounter.settings.payout.amount
-        balanceRef.current = balanceRef.current - cost + payout
-        totalCostRef.current += cost
-        totalPayoutRef.current += payout
-        boardRef.current = sim.board
-
-        const rewards =
-          payout || sim.prizesWon.length
-            ? {
-                ...(payout
-                  ? {
-                      currency: [
-                        {
-                          type: encounter.settings.payout.currencyType,
-                          quantity: payout,
-                        },
-                      ],
-                    }
-                  : {}),
-                ...(sim.prizesWon.length
-                  ? {
-                      items: sim.prizesWon.map((id) => ({
-                        id,
-                        name:
-                          encounter.settings.prizePool.find((p) => p.id === id)
-                            ?.label || id,
-                        quantity: 1,
-                      })),
-                    }
-                  : {}),
-              }
-            : null
-
+        if (!boardRef.current)
+          return { success: false as const, error: 'Missing board' }
+        const localSession = { seed: 42, startingBalance: startBalance }
+        const replay = replayCoinPusherLocalSession(
+          boardRef.current,
+          encounter.settings,
+          localSession,
+          input.proof,
+        )
+        const totals = replay.totals
         return {
           success: true as const,
-          replayed: false,
-          actionId: input.actionId,
           session: {
-            board: sim.board,
-            totalCost: totalCostRef.current,
+            board: replay.snapshot(),
+            totalCost: totals.cost,
             totalRewards: {
-              currency: [
-                {
-                  type: encounter.settings.payout.currencyType,
-                  quantity: totalPayoutRef.current,
-                },
-              ],
-              items: rewards?.items || [],
+              currency: totals.payout
+                ? [
+                    {
+                      type: encounter.settings.payout.currencyType,
+                      quantity: totals.payout,
+                    },
+                  ]
+                : [],
+              items: totals.prizes.map((id) => ({
+                id,
+                name:
+                  encounter.settings.prizePool.find((p) => p.id === id)
+                    ?.label ?? id,
+                quantity: 1,
+              })),
             },
+            localSession: { ...localSession, settled: true },
           },
-          rewards,
-          frames: sim.frames,
-          hasMotion: sim.hasMotion,
-          coinsWon: sim.coinsWon,
-          coinPayout: payout,
-          prizesWon: sim.prizesWon,
         }
       },
       complete: async () => ({
@@ -171,7 +119,7 @@ export function CoinPusherFixture({
         summary: {},
       }),
     }),
-    [encounter],
+    [encounter, startBalance],
   )
 
   return (

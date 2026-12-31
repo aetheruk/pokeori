@@ -575,8 +575,8 @@ export class CoinPusherPlaybackEngine {
     this.bodies = out
   }
 
-  step(rawDt: number): void {
-    const dt = clamp(rawDt, 0.001, 0.25)
+  step(rawDt: number, maxDt = 0.25): void {
+    const dt = clamp(rawDt, 0.001, maxDt)
     this.clock += dt
     this.dropPulseAge += dt
     this.celebrationAge += dt

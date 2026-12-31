@@ -193,6 +193,7 @@ import type { RockPushGameConfig } from '@/data/games/rock-push/types'
 import type { PachinkoGameConfig, PachinkoGameSettings } from '@/data/games/pachinko/types'
 import type { CoinPusherSettings } from '@/data/games/coin-pusher/types'
 import { createCoinPusherBoard, type CoinPusherBoard } from '@/utilities/research/coin-pusher-simulation'
+import { coinPusherSeededRandom, coinPusherSeedKey, LOCAL_PUSHER_SEED_TTL, type CoinPusherLocalConfig } from '@/utilities/research/coin-pusher-local-session'
 import type { GridObjectPlacement } from '@/data/games/grid-tiles/types'
 import type { TaskCondition } from '@/data/tasks/types'
 import {
@@ -295,6 +296,7 @@ export interface GameActivityState {
     totalCost: number
   }
   coinPusherSession?: {
+    localSession?: CoinPusherLocalConfig & { settled?: boolean }
     board: CoinPusherBoard
     totalRewards: any
     totalCost: number
@@ -1766,6 +1768,12 @@ export async function startGameActivity(
         const pending = await readUnsettledRingEntry(payload, user.id)
         if (pending) { await persistRingEntry(pending); existingState = pending }
       }
+      const activeCoinPusher = existingState?.coinPusherSession?.localSession &&
+        !existingState.coinPusherSession.localSession.settled && existingState.expiry > Date.now() &&
+        (!existingState.gridAdventureContext || await isGridAdventureActivityContextActive(user.id, existingState.encounterId, existingState.gridAdventureContext))
+      if (activeCoinPusher && existingState?.encounterId !== validatedEncounterId && domain === 'game') {
+        return { success: false, error: 'Cash out your active Coin Pusher session first.' }
+      }
       const activePaidRing = existingState?.roundData?.kind === 'ring-battle' &&
         existingState.roundData.rules?.rosterSelection?.consume === true && existingState.expiry > Date.now()
       if (activePaidRing && existingState?.encounterId !== validatedEncounterId && domain === 'game') {
@@ -1793,7 +1801,7 @@ export async function startGameActivity(
         shouldRestoreExistingGameActivity({
           existingEncounterId: existingState.encounterId,
           requestedEncounterId: validatedEncounterId,
-          forceReset: encounter.gameType === 'tower-defence' || activePaidRing ? false : validatedForceReset ?? false,
+          forceReset: encounter.gameType === 'tower-defence' || activePaidRing || activeCoinPusher ? false : validatedForceReset ?? false,
         })
       if (
         existingState &&
@@ -2642,6 +2650,15 @@ export async function startGameActivity(
         }
       }
 
+      // Empty/abandoned cashouts must not reroll the board or the prize
+      // plan. Rotate this offer only after a validated paid session.
+      let cabinetSeed: number | undefined
+      if (encounter.gameType === 'coin-pusher') {
+        const offerKey = coinPusherSeedKey(user.id, validatedEncounterId)
+        cabinetSeed = await redis.get<number>(offerKey) ?? randomInt(0, 2 ** 32)
+        await redis.set(offerKey, cabinetSeed, { ex: LOCAL_PUSHER_SEED_TTL })
+      }
+
       const state: GameActivityState = {
         userId: user.id,
         encounterId: validatedEncounterId,
@@ -2681,7 +2698,11 @@ export async function startGameActivity(
         activeAbilitySourceFormId,
         slotsSession: slotsSessionData,
         coinPusherSession: encounter.gameType === 'coin-pusher' ? {
-          board: createCoinPusherBoard(encounter.settings as CoinPusherSettings, () => randomInt(0, 1_000_000) / 1_000_000),
+          localSession: {
+            seed: cabinetSeed!,
+            startingBalance: Math.max(0, Math.floor(user.currency?.[(encounter.settings as CoinPusherSettings).cost.currencyType] || 0)),
+          },
+          board: createCoinPusherBoard(encounter.settings as CoinPusherSettings, coinPusherSeededRandom(cabinetSeed! ^ 0x7abf631d)),
           totalRewards: {},
           totalCost: 0,
         } : undefined,
@@ -3703,6 +3724,10 @@ export async function completeGameActivity(
           success: false,
           error: 'This activity is no longer part of the active Grid Adventure.',
         }
+      }
+
+      if (encounter.gameType === 'coin-pusher' && state.coinPusherSession?.localSession && !state.coinPusherSession.localSession.settled) {
+        return { success: false, error: 'Cash out your Coin Pusher session first.' }
       }
 
       const isUndergroundMining = encounter.gameType === 'underground-mining'

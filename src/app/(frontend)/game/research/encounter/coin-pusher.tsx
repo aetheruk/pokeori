@@ -26,7 +26,16 @@ import {
   type CoinPusherTimeline,
 } from '@/utilities/research/coin-pusher-protocol'
 import type { CoinPusherPredictionClient } from './coin-pusher-prediction-client'
-import { advanceCoinPusherGame } from '../games/coin-pusher'
+import {
+  advanceCoinPusherGame,
+  cashOutCoinPusherGame,
+} from '../games/coin-pusher'
+import {
+  LOCAL_PUSHER_MAX_DROPS,
+  type CoinPusherLocalConfig,
+  type CoinPusherLocalSession,
+  type CoinPusherLocalProof,
+} from '@/utilities/research/coin-pusher-local-session'
 import {
   CoinPusher3D,
   type CoinPusher3DHandle,
@@ -42,6 +51,7 @@ import {
 } from './coin-pusher-scene-model'
 
 type Session = {
+  localSession?: CoinPusherLocalConfig & { settled?: boolean }
   board: CoinPusherBoard
   totalCost: number
   totalRewards: any
@@ -57,11 +67,13 @@ type AdvanceRequest = {
 
 export interface CoinPusherActions {
   advance: typeof advanceCoinPusherGame
+  cashOut?: typeof cashOutCoinPusherGame
   complete: typeof completeGame
 }
 
 const defaultActions: CoinPusherActions = {
   advance: advanceCoinPusherGame,
+  cashOut: cashOutCoinPusherGame,
   complete: completeGame,
 }
 
@@ -236,6 +248,19 @@ export function CoinPusherGame({
   )
 
   const initial = state?.coinPusherSession as Session | undefined
+  const localConfig = initial?.localSession
+  const localRef = useRef<CoinPusherLocalSession | null>(null)
+  const localCashoutStarted = useRef(false)
+  const [localLimit, setLocalLimit] = useState(false)
+  const localStorageKey = `coin-pusher-local:${user?.id}:${encounter.id}:${state?.startTime}`
+  const saveLocalProof = useCallback(
+    (proof: CoinPusherLocalProof) => {
+      try {
+        localStorage.setItem(localStorageKey, JSON.stringify(proof))
+      } catch {}
+    },
+    [localStorageKey],
+  )
   const pusher3dRef = useRef<CoinPusher3DHandle | null>(null)
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const fallbackPointer = useRef<{
@@ -302,6 +327,70 @@ export function CoinPusherGame({
     (threeStatus === 'loading' || !predictionReady) && Boolean(session)
 
   useEffect(() => {
+    if (localConfig) {
+      let active = true
+      void import('@/utilities/research/coin-pusher-local-session')
+        .then(
+          ({
+            CoinPusherLocalSession,
+            replayCoinPusherLocalSession,
+            isCoinPusherLocalProof,
+          }) => {
+            if (!active || !initial) return
+            if (localConfig.settled) {
+              localCashoutStarted.current = true
+              setPredictionReady(true)
+              return
+            }
+            let proof: unknown
+            try {
+              proof = JSON.parse(
+                localStorage.getItem(localStorageKey) || 'null',
+              )
+              localCashoutStarted.current =
+                localStorage.getItem(`${localStorageKey}:pending`) === 'true'
+            } catch {}
+            if (localCashoutStarted.current) {
+              failedRef.current = true
+              setErrorMessage('Retry cashout to recover your saved result.')
+            }
+            const local = isCoinPusherLocalProof(proof)
+              ? replayCoinPusherLocalSession(
+                  initial.board,
+                  settings,
+                  localConfig,
+                  proof,
+                )
+              : new CoinPusherLocalSession(initial.board, settings, localConfig)
+            localRef.current = local
+            setDisplayBalance(local.balance)
+            setLocalLimit(local.limitReached)
+            const board = local.snapshot()
+            pusher3dRef.current?.loadBoard(board)
+            setFallbackBoard(board)
+            setSession((prev) => (prev ? { ...prev, board } : prev))
+            setPredictionReady(true)
+          },
+        )
+        .catch(() => {
+          if (active)
+            setErrorMessage(
+              'The saved cabinet could not load. Please reopen it.',
+            )
+        })
+      const save = () => {
+        if (localRef.current) saveLocalProof(localRef.current.proof)
+      }
+      document.addEventListener('visibilitychange', save)
+      window.addEventListener('pagehide', save)
+      return () => {
+        active = false
+        save()
+        document.removeEventListener('visibilitychange', save)
+        window.removeEventListener('pagehide', save)
+        localRef.current = null
+      }
+    }
     try {
       requestRef.current = JSON.parse(
         sessionStorage.getItem(storageKey) || 'null',
@@ -330,7 +419,14 @@ export function CoinPusherGame({
       predictorRef.current = null
       if (winBannerTimerRef.current) clearTimeout(winBannerTimerRef.current)
     }
-  }, [settings, storageKey])
+  }, [
+    settings,
+    storageKey,
+    localConfig,
+    initial,
+    localStorageKey,
+    saveLocalProof,
+  ])
 
   // Render 2D fallback canvas whenever session or aim updates in fallback mode
   useEffect(() => {
@@ -396,6 +492,52 @@ export function CoinPusherGame({
   const nextPrediction = useCallback(():
     | CoinPusherPlaybackSegment
     | undefined => {
+    if (localConfig) {
+      const local = localRef.current
+      if (
+        !local ||
+        localCashoutStarted.current ||
+        failedRef.current ||
+        pausingRef.current ||
+        document.hidden ||
+        !local.canAdvance
+      )
+        return undefined
+      const queued = queueRef.current.shift() ?? null
+      const drop = local.canDrop ? queued : null
+      const sim = local.next(drop)
+      if (queued !== null) {
+        setPendingCount(queueRef.current.length)
+        setDisplayBalance(local.balance)
+      }
+      if (sim.coinPayout || sim.prizesWon.length) {
+        setDisplayBalance(local.balance)
+        pusher3dRef.current?.confirmWin()
+        handleSegmentComplete({ ...sim, rewards: null, wonCoins: sim.coinsWon })
+      }
+      if (
+        drop !== null ||
+        sim.coinPayout ||
+        sim.prizesWon.length ||
+        local.windows % 6 === 0
+      )
+        saveLocalProof(local.proof)
+      if (local.limitReached) {
+        if (queueRef.current.length) {
+          queueRef.current = []
+          setPendingCount(0)
+        }
+        setLocalLimit(true)
+      }
+      return {
+        ...sim,
+        predictionBackend: 'local',
+        rewards: null,
+        wonCoins: sim.coinsWon,
+        coinPayout: 0,
+        prizesWon: [],
+      }
+    }
     const predictor = predictorRef.current
     if (
       !predictor ||
@@ -417,10 +559,10 @@ export function CoinPusherGame({
       prizesWon: [],
       hasMotion: sim.hasMotion,
     }
-  }, [])
+  }, [localConfig, handleSegmentComplete, saveLocalProof])
 
   useEffect(() => {
-    if (!predictionReady || threeStatus === 'loading') return
+    if (localConfig || !predictionReady || threeStatus === 'loading') return
     const prepare = () => {
       const predictor = predictorRef.current
       if (
@@ -443,7 +585,7 @@ export function CoinPusherGame({
     prepare()
     const timer = window.setInterval(prepare, 16)
     return () => window.clearInterval(timer)
-  }, [predictionReady, threeStatus])
+  }, [localConfig, predictionReady, threeStatus])
 
   const outstandingDrops = useCallback(() => {
     const pending =
@@ -632,7 +774,7 @@ export function CoinPusherGame({
   )
 
   useEffect(() => {
-    if (!predictionReady) return
+    if (localConfig || !predictionReady) return
     void flush()
     const timer = window.setInterval(() => {
       if (!closing && !result) void flush()
@@ -645,7 +787,7 @@ export function CoinPusherGame({
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', settleWhenHidden)
     }
-  }, [closing, flush, predictionReady, result])
+  }, [closing, flush, localConfig, predictionReady, result])
 
   // Reduced-motion and WebGL-loss fallback use the same prediction and sync
   // protocol, but draw the compact 2D snapshots at a modest cadence.
@@ -672,6 +814,28 @@ export function CoinPusherGame({
         recoveringRef.current
       )
         return
+      if (localConfig) {
+        const local = localRef.current
+        if (!local || localCashoutStarted.current || localLimit) return
+        if (
+          !local.canDrop ||
+          local.balance < (queueRef.current.length + 1) * cost.amount
+        ) {
+          setErrorMessage('Not enough currency to drop a coin.')
+          return
+        }
+        if (
+          queueRef.current.length >= 12 ||
+          local.dropCount + queueRef.current.length >= LOCAL_PUSHER_MAX_DROPS
+        )
+          return
+        setErrorMessage(null)
+        playSfx('select')
+        pusher3dRef.current?.triggerDropPulse()
+        queueRef.current.push(position)
+        setPendingCount(queueRef.current.length)
+        return
+      }
       const outstanding = outstandingDrops()
       if (balance < cost.amount * (outstanding + 1)) {
         setErrorMessage('Not enough currency to drop a coin.')
@@ -686,6 +850,8 @@ export function CoinPusherGame({
     },
     [
       balance,
+      localConfig,
+      localLimit,
       closing,
       cost.amount,
       outstandingDrops,
@@ -735,32 +901,77 @@ export function CoinPusherGame({
     if (
       queueRef.current.length > 0 ||
       recoveringRef.current ||
-      failedRef.current
+      (failedRef.current && !localConfig)
     ) {
       setErrorMessage('Please wait for your coins to settle.')
       return
     }
     pausingRef.current = true
     setClosing(true)
-    // Wait for the in-flight idempotent request, then commit every remaining
-    // preview window before ending the authoritative session.
-    while (busyRef.current)
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    while (requestRef.current || predictorRef.current?.pending.length) {
-      if (!(await flush(true))) {
-        pausingRef.current = false
+    if (localConfig) {
+      localCashoutStarted.current = true
+      failedRef.current = false
+      setErrorMessage(null)
+      try {
+        if (!sessionRef.current?.localSession?.settled) {
+          const local = localRef.current
+          if (!local || !actions.cashOut)
+            throw new Error('The local session could not be restored.')
+          const proof = local.proof
+          saveLocalProof(proof)
+          try {
+            localStorage.setItem(`${localStorageKey}:pending`, 'true')
+          } catch {}
+          const settled = await actions.cashOut({
+            encounterId: encounter.id,
+            startTime: state.startTime,
+            proof,
+          })
+          if (!settled.success)
+            throw new Error(settled.error || 'Cashout could not be confirmed.')
+          sessionRef.current = settled.session
+          setSession(settled.session)
+          accountDirtyRef.current = true
+        }
+      } catch (error) {
+        failedRef.current = true
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Cashout interrupted. Tap retry.',
+        )
         setClosing(false)
         return
+      }
+    } else {
+      // Wait for the in-flight idempotent request, then commit every remaining
+      // preview window before ending the authoritative session.
+      while (busyRef.current)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      while (requestRef.current || predictorRef.current?.pending.length) {
+        if (!(await flush(true))) {
+          pausingRef.current = false
+          setClosing(false)
+          return
+        }
       }
     }
     const res = await actions.complete(encounter.id, true)
     if (!res.success) {
+      if (localConfig) failedRef.current = true
       setErrorMessage(res.error || 'Could not leave the machine.')
       pausingRef.current = false
       setClosing(false)
       return
     }
 
+    if (localConfig) {
+      try {
+        localStorage.removeItem(localStorageKey)
+        localStorage.removeItem(`${localStorageKey}:pending`)
+      } catch {}
+      localRef.current = null
+    }
     const accumulated = sessionRef.current?.totalRewards || {}
     const completedSummary = res.summary || {}
     const allItemSummaries = [
@@ -819,21 +1030,28 @@ export function CoinPusherGame({
     )
   }
 
-  const marqueeBadge = winBanner
-    ? 'PAYOUT!'
-    : pendingCount > 0
-      ? 'DROPPING'
-      : balance < cost.amount
-        ? 'EMPTY'
-        : isHighStakes
-          ? 'HIGH STAKES'
-          : 'READY'
+  const marqueeBadge = localLimit
+    ? 'CASH OUT'
+    : winBanner
+      ? 'PAYOUT!'
+      : pendingCount > 0
+        ? 'DROPPING'
+        : balance < cost.amount
+          ? 'EMPTY'
+          : isHighStakes
+            ? 'HIGH STAKES'
+            : 'READY'
 
   return (
     <div
       className="game-activity-chrome relative grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-game-canvas text-game-ink"
       data-three-status={threeStatus}
-      data-confirmed-tick={session.board.tick}
+      data-confirmed-tick={
+        localConfig && !session.localSession?.settled
+          ? initial?.board.tick
+          : session.board.tick
+      }
+      data-settlement-mode={localConfig ? 'cashout' : 'live'}
       data-prediction-ready={predictionReady}
     >
       {showLoadingOverlay && (
@@ -956,6 +1174,8 @@ export function CoinPusherGame({
             <CoinPusher3D
               ref={pusher3dRef}
               isHighStakes={isHighStakes}
+              localSession={Boolean(localConfig)}
+              paused={closing || Boolean(result)}
               denominations={denominations}
               prizePool={settings.prizePool}
               initialBoard={session.board}
@@ -987,7 +1207,8 @@ export function CoinPusherGame({
                     onClick={() => {
                       failedRef.current = false
                       setErrorMessage(null)
-                      void flush()
+                      if (localConfig) void leave()
+                      else void flush()
                     }}
                   >
                     Retry · {errorMessage}

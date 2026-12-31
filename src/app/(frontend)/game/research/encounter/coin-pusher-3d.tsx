@@ -28,6 +28,8 @@ export interface CoinPusher3DHandle {
 
 interface CoinPusher3DProps {
   isHighStakes: boolean
+  localSession?: boolean
+  paused?: boolean
   denominations: CoinPusherSettings['coinDenominations']
   prizePool: CoinPusherPrize[]
   initialBoard: CoinPusherBoard | null
@@ -45,6 +47,8 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
   function CoinPusher3D(
     {
       isHighStakes,
+      localSession,
+      paused,
       denominations,
       prizePool,
       initialBoard,
@@ -60,6 +64,8 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
     ref,
   ) {
     const rootRef = useRef<HTMLDivElement>(null)
+    const pausedRef = useRef(paused)
+    pausedRef.current = paused
     const engineRef = useRef<CoinPusherSceneHandle | null>(null)
     const initialBoardRef = useRef<CoinPusherBoard | null>(initialBoard)
     initialBoardRef.current = initialBoard
@@ -137,9 +143,11 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
       const animate = (now: number) => {
         if (!engine) return
         try {
-          const dt = lastTime ? Math.min(0.25, (now - lastTime) / 1000) : 1 / 60
+          const dt = lastTime
+            ? Math.min(localSession ? 1 : 0.25, (now - lastTime) / 1000)
+            : 1 / 60
           lastTime = now
-          engine.render(dt)
+          if (!pausedRef.current) engine.render(dt)
           raf = requestAnimationFrame(animate)
         } catch {
           fallback()
@@ -159,6 +167,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
           if (version !== generation) return
           const next = await createCoinPusherScene(container, {
             isHighStakes,
+            localSession,
             denominations,
             prizePool,
             onContextLost: fallback,
@@ -287,7 +296,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
         container.removeEventListener('pointercancel', onPointerCancel)
         container.removeEventListener('lostpointercapture', onPointerCancel)
       }
-    }, [denominations, isHighStakes, prizePool])
+    }, [denominations, isHighStakes, localSession, prizePool])
 
     return (
       <div
