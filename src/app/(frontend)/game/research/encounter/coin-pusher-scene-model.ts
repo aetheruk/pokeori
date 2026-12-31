@@ -7,6 +7,7 @@ import {
 import type { TaskIcon } from '@/data/tasks/types'
 import { getTrainerSpriteUrl } from '@/data/trainers'
 import { getPokemonImageUrl } from '@/utilities/pokemon/image-url'
+import { COIN_PUSHER_CABINET } from '@/utilities/research/coin-pusher-cabinet'
 import type {
   CoinDenomination,
   CoinPusherBoard,
@@ -28,8 +29,7 @@ export const PUSHER_WORLD = {
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -1.04,
-  pusherExtendedZ: 0.88,
+  ...COIN_PUSHER_CABINET,
   pusherPeriodTicks: 72,
   ticksPerSecond: 36,
   dropY: 5.05,

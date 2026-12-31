@@ -1,3 +1,4 @@
+import { getCoinPusherPayoutLip } from '@/utilities/research/coin-pusher-cabinet'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type {
@@ -531,7 +532,20 @@ export async function createCoinPusherScene(
   deckPlane.receiveShadow = true
   scene.add(deckPlane)
 
-  // Polished brass front payout cliff lip
+  // Physical raised payout ridge: geometry shared with Cannon.
+  const lip = getCoinPusherPayoutLip(PUSHER_WORLD.deckTopY, PUSHER_WORLD.deckFrontZ)
+  const payoutRamp = addMesh(
+    trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, lip.thickness, lip.length)),
+    matBrass,
+    0,
+    lip.centerY,
+    lip.centerZ,
+    scene,
+    { cast: true, receive: true },
+  )
+  payoutRamp.rotation.x = lip.rotationX
+
+  // Decorative brass edging beneath the raised payout lip
   addMesh(
     trackGeo(new RoundedBoxGeometry(PUSHER_WORLD.deckWidth + 0.06, 0.14, 0.12, 2, 0.03)),
     matBrass,

@@ -1,5 +1,9 @@
 import * as C from 'cannon-es'
 import type { CoinPusherSettings } from '@/data/games/coin-pusher/types'
+import {
+  COIN_PUSHER_CABINET,
+  getCoinPusherPayoutLip,
+} from './coin-pusher-cabinet'
 
 export type CoinDenomination = 'bronze' | 'silver' | 'gold'
 
@@ -19,8 +23,7 @@ export const COIN_PUSHER_WORLD = {
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -1.04,
-  pusherExtendedZ: 0.88,
+  ...COIN_PUSHER_CABINET,
   pusherPeriodTicks: 72,
   dt: 1 / 36,
   stepsPerSegment: 18,
@@ -254,6 +257,23 @@ function createPhysicsWorld(initialTick: number) {
     COIN_PUSHER_WORLD.deckTopY,
     deckDepth,
   )
+
+  // A genuine shallow ramp across the payout edge. It resists an unassisted
+  // slide but coins can climb it under pressure; the side gutters stay open.
+  const lip = getCoinPusherPayoutLip(
+    COIN_PUSHER_WORLD.deckTopY,
+    COIN_PUSHER_WORLD.deckFrontZ,
+  )
+  const payoutLip = addStaticBox(
+    0,
+    lip.centerY,
+    lip.centerZ,
+    COIN_PUSHER_WORLD.deckWidth,
+    lip.thickness,
+    lip.length,
+  )
+  payoutLip.quaternion.setFromEuler(lip.rotationX, 0, 0)
+  payoutLip.aabbNeedsUpdate = true
 
   // Upper back scraper wall sits directly above the moving pusher shelf
   // so retracting scrapes dropped coins cleanly onto the lower playfield.
@@ -516,7 +536,7 @@ export function createCoinPusherBoard(
   }
 
   // Lower deck base carpet: 2 staggered rows x 9 cols = 18 coins tightly
-  // spanning from the extended pusher face (0.88) to the front cliff (2.20).
+  // spanning the lower field in front of the shortened pusher stroke.
   // Keep the frontmost lip (row 1) bronze-focused so shiny silver/gold coins
   // sit visibly mid-deck and must be pushed forward rather than farmed on entry.
   for (let row = 0; row < 2; row++) {
@@ -529,7 +549,7 @@ export function createCoinPusherBoard(
           : chooseDenomination(settings, random)
       const x =
         -2.6 + col * 0.65 + (row % 2 ? 0.12 : -0.12) + (random() - 0.5) * 0.05
-      const z = 1.15 + row * 0.62 + (random() - 0.5) * 0.04
+      const z = 0.99 + row * 0.62 + (random() - 0.5) * 0.04
       addFreshCoin(x, 0.96, z, denom)
     }
   }
@@ -538,19 +558,20 @@ export function createCoinPusherBoard(
   for (let i = 0; i < 8; i++) {
     const denom = chooseDenomination(settings, random)
     const x = -2.35 + i * 0.67 + (random() - 0.5) * 0.08
-    const z = 1.42 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
+    const z = 1.28 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
     addFreshCoin(x, 1.09, z, denom)
   }
 
-  // Upper pusher shelf: 1 full row of 8 coins riding on the reciprocating
-  // top deck so the upper shelf looks genuinely stocked and every new drop
-  // immediately scrapes coins forward onto the lower deck.
-  for (let col = 0; col < 8; col++) {
-    const denom: CoinDenomination =
-      random() < 0.22 ? 'silver' : random() < 0.08 ? 'gold' : 'bronze'
-    const x = -2.45 + col * 0.7 + (random() - 0.5) * 0.06
-    const z = -1.24 + (random() - 0.5) * 0.04
-    addFreshCoin(x, 1.72, z, denom)
+  // Upper pusher shelf: two staggered rows, with more room near full
+  // retraction. New drops can accumulate and displace coins onto the lower deck.
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 8; col++) {
+      const denom: CoinDenomination =
+        random() < 0.22 ? 'silver' : random() < 0.08 ? 'gold' : 'bronze'
+      const x = -2.45 + col * 0.7 + (row ? 0.12 : 0) + (random() - 0.5) * 0.06
+      const z = -1.24 + row * 0.58 + (random() - 0.5) * 0.04
+      addFreshCoin(x, 1.72, z, denom)
+    }
   }
 
   // Settle coins over 2 full pusher cycles suppressing any initial settling spills

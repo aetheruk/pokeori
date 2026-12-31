@@ -125,6 +125,14 @@ function drawFallbackBoard(
   ctx.fillStyle = '#cf9442'
   ctx.fillRect(padX + 2, pusherBottomY - 4, deckW - 4, 6)
 
+  // Raised brass payout lip (same depth as the 3D physics).
+  const lipStart = toCanvas(
+    0,
+    PUSHER_WORLD.deckFrontZ - PUSHER_WORLD.payoutLipDepth,
+  ).cy
+  ctx.fillStyle = '#cf9442'
+  ctx.fillRect(padX, lipStart, deckW, padTop + deckH - lipStart)
+
   // Front win chute
   ctx.fillStyle = isHighStakes ? '#114930' : '#164a47'
   ctx.fillRect(padX, padTop + deckH + 6, deckW, 46)
