@@ -755,6 +755,7 @@ export function advanceCoinPusher(
   random: () => number,
   steps: number = COIN_PUSHER_WORLD.stepsPerSegment,
   mode: 'legacy' | 'prediction' | 'authoritative' = 'legacy',
+  captureFrames = mode !== 'authoritative',
 ) {
   const effectiveSource = isLegacy2DCoinPusherBoard(source)
     ? createCoinPusherBoard(settings, random)
@@ -865,7 +866,7 @@ export function advanceCoinPusher(
     frames.push(frame)
   }
 
-  if (mode !== 'authoritative') captureFrame(true)
+  if (captureFrames) captureFrame(true)
 
   const spawnDropCoin = (normalizedX: number) => {
     board.lastDropTick = board.tick
@@ -1032,7 +1033,7 @@ export function advanceCoinPusher(
     }
 
     if (
-      mode !== 'authoritative' &&
+      captureFrames &&
       ((step + 1) % COIN_PUSHER_WORLD.frameStride === 0 ||
         step + 1 === steps ||
         pendingAdded.length > 0 ||

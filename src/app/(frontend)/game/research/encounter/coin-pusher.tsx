@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { completeGame } from '@/utilities/games/client-action-recovery'
 import type { CoinPusherBoard } from '@/utilities/research/coin-pusher-simulation'
 import {
+  COIN_PUSHER_IDLE_SYNC_WINDOWS,
   COIN_PUSHER_MAX_PENDING_WINDOWS,
   COIN_PUSHER_MAX_WINDOWS,
   COIN_PUSHER_SYNC_WINDOWS,
@@ -272,6 +273,27 @@ export function CoinPusherGame({
   )
   const storageKey = `coin-pusher:${encounter.id}:${state?.startTime}`
   const winBannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const accountDirtyRef = useRef(false)
+  const accountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const refreshUserRef = useRef(refreshUser)
+  refreshUserRef.current = refreshUser
+
+  // The machine's balance is already updated from confirmed settlement totals.
+  // Do not run a full account/domain sync for every 1–2 second physics batch.
+  const refreshAccount = useCallback(() => {
+    if (accountTimerRef.current) clearTimeout(accountTimerRef.current)
+    accountTimerRef.current = null
+    if (accountDirtyRef.current) {
+      accountDirtyRef.current = false
+      void refreshUserRef.current(true)
+    }
+  }, [])
+  const scheduleAccountRefresh = useCallback(() => {
+    accountDirtyRef.current = true
+    if (accountTimerRef.current) clearTimeout(accountTimerRef.current)
+    accountTimerRef.current = setTimeout(refreshAccount, 4000)
+  }, [refreshAccount])
+  useEffect(() => refreshAccount, [refreshAccount])
 
   const userBalance = Number((user?.currency as any)?.[cost.currencyType] || 0)
   const balance = displayBalance ?? userBalance
@@ -379,8 +401,7 @@ export function CoinPusherGame({
       !predictor ||
       recoveringRef.current ||
       failedRef.current ||
-      pausingRef.current ||
-      predictor.pending.length >= COIN_PUSHER_MAX_PENDING_WINDOWS
+      pausingRef.current
     )
       return undefined
     const sim = predictor.consume()
@@ -413,6 +434,7 @@ export function CoinPusherGame({
         return
       if (
         threeStatus === 'ready' &&
+        predictor.backend === 'local' &&
         (pusher3dRef.current?.remainingSeconds() ?? 0) > 0.105
       )
         return
@@ -449,7 +471,7 @@ export function CoinPusherGame({
       const hasDrops = pending.some((x) => x !== null)
       const threshold = hasDrops
         ? COIN_PUSHER_SYNC_WINDOWS
-        : COIN_PUSHER_MAX_WINDOWS
+        : COIN_PUSHER_IDLE_SYNC_WINDOWS
       if (
         !oldRequest &&
         (!pending.length || (!force && pending.length < threshold))
@@ -585,7 +607,7 @@ export function CoinPusherGame({
           setDisplayBalance((prev) =>
             Math.max(0, (prev ?? userBalance) + balanceDelta),
           )
-          void refreshUser(true)
+          scheduleAccountRefresh()
         }
         return true
       } catch {
@@ -603,6 +625,7 @@ export function CoinPusherGame({
       handleSegmentComplete,
       outstandingDrops,
       refreshUser,
+      scheduleAccountRefresh,
       storageKey,
       userBalance,
     ],
@@ -613,7 +636,7 @@ export function CoinPusherGame({
     void flush()
     const timer = window.setInterval(() => {
       if (!closing && !result) void flush()
-    }, 100)
+    }, 50)
     const settleWhenHidden = () => {
       if (document.hidden && !closing && !result) void flush(true)
     }
@@ -1080,7 +1103,8 @@ export function CoinPusherGame({
           title="Coin Pusher"
           message="Your collected tokens and prize capsules are safely claimed."
           onClose={() => {
-            void refreshUser(true)
+            accountDirtyRef.current = true
+            refreshAccount()
             if (gridReturn) {
               gridReturn.returnFromActivity(result.activitySuccess === true)
             } else {

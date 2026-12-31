@@ -73,7 +73,7 @@ export class CoinPusherPrediction {
     this.board = board
   }
 
-  next(drop: number | null) {
+  next(drop: number | null, captureFrames = true) {
     const startBoard = this.board
     const simulation = advanceCoinPusher(
       startBoard,
@@ -82,6 +82,7 @@ export class CoinPusherPrediction {
       () => 0.5,
       COIN_PUSHER_WINDOW_TICKS,
       'prediction',
+      captureFrames,
     )
     this.board = simulation.board
     this.pending.push(drop)
@@ -103,6 +104,6 @@ export class CoinPusherPrediction {
     this.pending = []
     this.checkpoints = []
     this.board = board
-    for (const drop of outstanding) this.next(drop)
+    for (const drop of outstanding) this.next(drop, false)
   }
 }

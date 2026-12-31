@@ -609,7 +609,14 @@ export class CoinPusherPlaybackEngine {
       return
     }
 
+    this.advanceTrack(dt)
+  }
+
+  // A slow render frame can span multiple short physics windows. Consume
+  // the remaining time instead of discarding it at every boundary.
+  private advanceTrack(dt: number): void {
     const track = this.activeTrack
+    if (!track) return
     const frames = track.segment.frames
     const totalTicks = Math.max(1, track.endTick - track.startTick)
     const remainingTicks = Math.max(0, totalTicks - track.elapsedTicks)
@@ -710,7 +717,9 @@ export class CoinPusherPlaybackEngine {
     this.bodies = out
 
     if (track.elapsedTicks >= totalTicks) {
-      const overflowTicks = Math.min(2, track.elapsedTicks - totalTicks)
+      const overflowSeconds =
+        Math.max(0, track.elapsedTicks - totalTicks) /
+        (PUSHER_WORLD.ticksPerSecond * speedFactor)
       // Finalize exact resting poses from authoritative board snapshot
       const completed = track.segment
       this.restingPoses.clear()
@@ -738,7 +747,8 @@ export class CoinPusherPlaybackEngine {
 
       const next = this.queue.shift() ?? this.callbacks.onNeedSegment?.()
       if (next) {
-        this.beginSegment(next, overflowTicks)
+        this.beginSegment(next)
+        if (overflowSeconds > 0.000001) this.advanceTrack(overflowSeconds)
       }
     }
   }

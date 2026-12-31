@@ -546,6 +546,59 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
 })
 
 describe('Coin Pusher client 60fps playback interpolation', () => {
+  test('consumes multiple prepared windows on slow render frames without losing simulation time', async () => {
+    const { CoinPusherPrediction } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const initial: CoinPusherBoard = {
+      version: 2,
+      revision: 0,
+      nextId: 1,
+      tick: 0,
+      lastDropTick: 0,
+      pusherTick: 0,
+      bodies: [],
+    }
+    const predictor = new CoinPusherPrediction(initial, standard.settings)
+    const engine = new CoinPusherPlaybackEngine()
+    engine.loadBoard(initial)
+    engine.setCallbacks({
+      onNeedSegment: () => ({
+        ...predictor.next(null),
+        rewards: null,
+        wonCoins: 0,
+      }),
+    })
+    // Four frames per second, more than one six-tick window each frame.
+    for (let i = 0; i < 12; i++) engine.step(0.25)
+    expect(engine.visualTick).toBeCloseTo(108, 5)
+    expect(engine.pusherFrontZ).toBeCloseTo(getPusherFrontZ(108), 5)
+  })
+
+  test('checkpoint replay without frame encoding retains identical physics', () => {
+    const initial = createCoinPusherBoard(standard.settings, createRng(67))
+    const full = advanceCoinPusher(
+      initial,
+      standard.settings,
+      [0.6],
+      () => 0.5,
+      6,
+      'prediction',
+    )
+    const replay = advanceCoinPusher(
+      initial,
+      standard.settings,
+      [0.6],
+      () => 0.5,
+      6,
+      'prediction',
+      false,
+    )
+    expect(replay.frames).toEqual([])
+    expect(replay.board).toEqual(full.board)
+    expect(replay.coinPayout).toBe(full.coinPayout)
+  })
+
   test('interpolates server 3D segments smoothly to completion and fires callbacks', () => {
     const rng = createRng(42)
     const initial = createCoinPusherBoard(standard.settings, rng)

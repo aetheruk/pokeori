@@ -353,12 +353,19 @@ export async function createCoinPusherScene(
     alpha: false,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(getPreferredPixelRatio(2))
+  // Full-height portrait canvases at 2x DPR are expensive on mobile GPUs.
+  const preferredRatio = getPreferredPixelRatio(
+    container.clientWidth < 600 ? 1.5 : 2,
+  )
+  let renderRatio = preferredRatio
+  renderer.setPixelRatio(renderRatio)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.06
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
 
   const canvas = renderer.domElement
   canvas.style.display = 'block'
@@ -1185,6 +1192,7 @@ export async function createCoinPusherScene(
     camera.lookAt(lookTarget)
     camera.updateProjectionMatrix()
     renderer.setSize(width, height, false)
+    renderer.shadowMap.needsUpdate = true
   }
   resize()
 
@@ -1211,8 +1219,34 @@ export async function createCoinPusherScene(
     )
   }
 
+  let shadowAge = 0
+  let slowFrames = 0
+  let sampleFrames = 0
   const render = (dtSeconds: number) => {
+    // Scale down only when the device is struggling, keeping cabinet
+    // geometry, materials, projection and hit testing identical.
+    if (dtSeconds > 0.035) slowFrames++
+    if (++sampleFrames >= 45) {
+      if (slowFrames >= 15 && renderRatio > 0.85) {
+        renderRatio = Math.max(0.85, renderRatio - 0.25)
+        renderer.setPixelRatio(renderRatio)
+        renderer.setSize(
+          Math.max(1, container.clientWidth),
+          Math.max(1, container.clientHeight),
+          false,
+        )
+      }
+      sampleFrames = 0
+      slowFrames = 0
+    }
     engine.step(dtSeconds)
+    // Moving coins still cast shadows, but the expensive shadow pass need
+    // not run on every interpolated frame.
+    shadowAge += dtSeconds
+    if (shadowAge >= (renderRatio < 1.25 ? 0.1 : 0.066)) {
+      shadowAge = 0
+      renderer.shadowMap.needsUpdate = true
+    }
 
     // Update reciprocating pusher shelf
     pusherGroup.position.set(0, pusherY, engine.pusherFrontZ)

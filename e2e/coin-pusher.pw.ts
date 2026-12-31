@@ -42,3 +42,23 @@ test('3D prediction keeps advancing while an authoritative acknowledgement is de
   await expect.poll(async () => Number(await scene.getAttribute('data-predicted-tick')), { timeout: 3000 }).toBeGreaterThan(before + 36)
   await expect.poll(async () => Number(await root.getAttribute('data-confirmed-tick')), { timeout: 8000 }).toBeGreaterThan(0)
 })
+
+test('repeated drops remain responsive under delayed settlement', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/ui-test/coin-pusher')
+  const root = page.locator('[data-three-status="ready"][data-prediction-ready="true"]')
+  await expect(root).toBeVisible({ timeout: 20000 })
+  const scene = root.locator('[data-predicted-tick]')
+  await expect(scene).toBeVisible({ timeout: 15000 })
+  await expect(scene).toHaveAttribute('data-prediction-backend', 'worker')
+  const glass = (await scene.boundingBox())!
+  const before = Number(await scene.getAttribute('data-predicted-drops') || 0)
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.click(glass.x + glass.width * (0.2 + (i % 6) * 0.12), glass.y + glass.height * 0.45)
+    await expect.poll(async () => Number(await scene.getAttribute('data-predicted-drops') || 0), { timeout: 4000 }).toBeGreaterThanOrEqual(before + i + 1)
+  }
+  const tick = Number(await scene.getAttribute('data-predicted-tick'))
+  await expect.poll(async () => Number(await scene.getAttribute('data-predicted-tick')), { timeout: 4000 }).toBeGreaterThan(tick + 36)
+  await expect.poll(async () => Number(await root.getAttribute('data-confirmed-tick')), { timeout: 8000 }).toBeGreaterThan(tick - 36)
+  await expect(root.getByText(/Retry ·/)).toHaveCount(0)
+})

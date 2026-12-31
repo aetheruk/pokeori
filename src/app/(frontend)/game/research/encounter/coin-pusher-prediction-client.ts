@@ -10,16 +10,16 @@ import type {
 type Window = ReturnType<CoinPusherPrediction['next']>
 
 /**
- * Keeps Cannon's contact solver off the rendering thread. Only one short
- * window is prepared ahead, so aim/drop inputs are never queued behind seconds
- * of animation. The fallback still predicts locally if Worker is unavailable.
+ * Keeps Cannon's contact solver off the rendering thread. A small rolling
+ * buffer prevents occasional expensive solves or authoritative replays from
+ * starving playback. The fallback still predicts locally if Worker is unavailable.
  */
 export class CoinPusherPredictionClient {
   pending: CoinPusherTimeline = []
   private checkpoint: CoinPusherBoard
   private worker?: Worker
   private local?: CoinPusherPrediction
-  private prepared?: Window
+  private prepared: Window[] = []
   private generating = false
   private generation = 0
   private disposed = false
@@ -38,7 +38,7 @@ export class CoinPusherPredictionClient {
         event: MessageEvent<PredictionWorkerResponse>,
       ) => {
         if (this.disposed || event.data.id !== this.generation) return
-        this.prepared = event.data.simulation
+        this.prepared.push(event.data.simulation)
         this.generating = false
       }
       this.worker.onerror = () => this.activateLocalFallback()
@@ -59,7 +59,7 @@ export class CoinPusherPredictionClient {
     this.local = new CoinPusherPrediction(this.checkpoint, this.settings)
     let last: Window | undefined
     for (const drop of this.pending) last = this.local.next(drop)
-    if (this.generating) this.prepared = last
+    if (this.generating && last) this.prepared.push(last)
     this.generating = false
   }
 
@@ -68,7 +68,11 @@ export class CoinPusherPredictionClient {
   }
 
   get canPrepare() {
-    return !this.disposed && !this.generating && !this.prepared
+    return (
+      !this.disposed &&
+      !this.generating &&
+      this.prepared.length < (this.worker ? 2 : 1)
+    )
   }
 
   prepare(drop: number | null) {
@@ -77,7 +81,7 @@ export class CoinPusherPredictionClient {
     this.generating = true
     const id = ++this.generation
     if (this.local) {
-      this.prepared = this.local.next(drop)
+      this.prepared.push(this.local.next(drop))
       this.generating = false
     } else {
       this.post({ type: 'next', drop, id })
@@ -85,9 +89,7 @@ export class CoinPusherPredictionClient {
   }
 
   consume(): Window | undefined {
-    const next = this.prepared
-    this.prepared = undefined
-    return next
+    return this.prepared.shift()
   }
 
   acknowledge(board: CoinPusherBoard, windows: number) {
@@ -99,7 +101,7 @@ export class CoinPusherPredictionClient {
 
   reset(board: CoinPusherBoard) {
     this.generation++
-    this.prepared = undefined
+    this.prepared = []
     this.generating = false
     this.pending = []
     this.checkpoint = board
