@@ -11,6 +11,7 @@ import { createEconomyRequestId, getEconomyActionErrorMessage, getEconomyActionR
 import { redis } from '@/utilities/redis'
 import { advanceCoinPusher } from '@/utilities/research/coin-pusher-simulation'
 import { COIN_PUSHER_WINDOW_TICKS, isCoinPusherTimeline, type CoinPusherTimeline } from '@/utilities/research/coin-pusher-protocol'
+import { isCoinPusherLocalProof, replayCoinPusherLocalSession, LOCAL_PUSHER_TICKS, coinPusherSeedKey, LOCAL_PUSHER_SEED_TTL } from '@/utilities/research/coin-pusher-local-session'
 import { advanceCoinPusherTimeline } from '@/utilities/research/coin-pusher-timeline'
 import { grantRewards, type Reward } from '@/utilities/rewards/reward-logic'
 import { mergeSummaries } from '../utils'
@@ -41,12 +42,16 @@ export async function recoverCoinPusherSettlement(encounterId: string) {
     const key = `game:${user.id}`
     const state = await redis.get<GameActivityState>(key)
     if (!state || state.encounterId !== encounterId || !state.coinPusherSession) return { success: true }
-    const receipt = await getEconomyActionResult<{ session: NonNullable<GameActivityState['coinPusherSession']>; previousState: GameActivityState }>({
+    if (state.coinPusherSession.localSession?.settled) return { success: true }
+    const receipt = await getEconomyActionResult<{ session: NonNullable<GameActivityState['coinPusherSession']>; previousState: GameActivityState; nextSeed?: number }>({
       userId: user.id, action: 'coin-pusher',
-      requestId: createEconomyRequestId(`${state.startTime}:${encounterId}:${state.coinPusherSession.board.revision}`),
+      requestId: createEconomyRequestId(state.coinPusherSession.localSession ? `${state.startTime}:${encounterId}:local-cashout` : `${state.startTime}:${encounterId}:${state.coinPusherSession.board.revision}`),
     })
-    if (!receipt) return { success: true }
-    const saved = await redis.setManyIfValue(key, receipt.previousState, [{ key, value: { ...state, coinPusherSession: receipt.session }, ttlSeconds: Math.max(60, Math.ceil((state.expiry - Date.now()) / 1000) + 120) }])
+    if (!receipt) return state.coinPusherSession.localSession ? { success: false, error: 'Cash out your Coin Pusher session first.' } : { success: true }
+    const saved = await redis.setManyIfValue(key, receipt.previousState, [
+      { key, value: { ...state, coinPusherSession: receipt.session }, ttlSeconds: Math.max(60, Math.ceil((state.expiry - Date.now()) / 1000) + 120) },
+      ...(typeof receipt.nextSeed !== 'number' ? [] : [{ key: coinPusherSeedKey(user.id, encounterId), value: receipt.nextSeed, ttlSeconds: LOCAL_PUSHER_SEED_TTL }]),
+    ])
     return saved ? { success: true } : { success: false, error: 'The machine state could not be saved. Please retry.' }
   } catch (error) {
     console.error('Coin pusher recovery failed:', error)
@@ -85,6 +90,7 @@ export async function advanceCoinPusherGame(input: {
     if (!state || state.encounterId !== input.encounterId || state.expiry <= Date.now() || !state.coinPusherSession) {
       return { success: false as const, error: 'This game session has expired.' }
     }
+    if (state.coinPusherSession.localSession) return { success: false as const, error: 'Use the session cashout to settle this cabinet.' }
     const encounter = state.eventConfigSnapshot || getGameById(input.encounterId)
     if (encounter?.gameType !== 'coin-pusher') return { success: false as const, error: 'Invalid game.' }
     if (encounter.gridAdventureOnly && !(await isGridAdventureActivityContextActive(user.id, state.encounterId, state.gridAdventureContext))) {
@@ -203,4 +209,86 @@ export async function advanceCoinPusherGame(input: {
   } finally {
     await releaseActionLock(lock)
   }
+}
+
+
+/** Settle a finite, local-only cabinet session exactly once. The client
+ * submits only aim positions and their simulation window, not board or wins.
+ * The server reconstructs all spending, coin payouts and capsule rewards. */
+export async function cashOutCoinPusherGame(input: {
+  encounterId: string
+  startTime: number
+  proof: unknown
+}) {
+  const user = await getUser()
+  if (!user) return { success: false as const, error: 'Not authenticated' }
+  if (!input || typeof input.encounterId !== 'string' || !Number.isSafeInteger(input.startTime) || !isCoinPusherLocalProof(input.proof)) {
+    return { success: false as const, error: 'Invalid Coin Pusher session.' }
+  }
+  const proof = input.proof
+  const limit = await checkActionRateLimit(user.id, 'coin-pusher-cashout', 10, 60)
+  if (!limit.allowed) return { success: false as const, error: 'Please wait before retrying cashout.' }
+  const lock = await acquireActionLock(`lock:game:settle:${user.id}`, 60)
+  if (!lock.acquired) return { success: false as const, error: 'The machine is busy.' }
+  try {
+    const key = `game:${user.id}`
+    const state = await redis.get<GameActivityState>(key)
+    if (!state || state.encounterId !== input.encounterId || state.startTime !== input.startTime ||
+      state.expiry <= Date.now() || !state.coinPusherSession?.localSession) {
+      return { success: false as const, error: 'This cabinet session has expired.' }
+    }
+    const current = state.coinPusherSession
+    if (current.localSession!.settled) return { success: true as const, session: current }
+    const encounter = state.eventConfigSnapshot || getGameById(input.encounterId)
+    if (encounter?.gameType !== 'coin-pusher') return { success: false as const, error: 'Invalid game.' }
+    if (encounter.gridAdventureOnly && !(await isGridAdventureActivityContextActive(user.id, state.encounterId, state.gridAdventureContext))) {
+      return { success: false as const, error: 'This machine is no longer part of the active adventure.' }
+    }
+    const maxTicks = Math.max(0, Date.now() - state.startTime) / 1000 * 36 + 72
+    if (proof.windows * LOCAL_PUSHER_TICKS > maxTicks) return { success: false as const, error: 'Session advanced too quickly. Please retry.' }
+    const settings = encounter.settings as CoinPusherSettings
+    if (settings.cost.currencyType !== settings.payout.currencyType) return { success: false as const, error: 'Invalid cabinet currency.' }
+    const payload = await getPayload({ config: configPromise })
+    const requestId = createEconomyRequestId(`${state.startTime}:${state.encounterId}:local-cashout`)
+    const result = await runEconomyAction({ userId: user.id, action: 'coin-pusher', payload, requestId }, async ({ payload, req }) => {
+      const freshUser = await payload.findByID({ collection: 'users', id: user.id, req })
+      const balance = freshUser.currency?.[settings.cost.currencyType] || 0
+      const replay = replayCoinPusherLocalSession(current.board, settings, {
+        ...current.localSession!,
+        startingBalance: Math.min(balance, current.localSession!.startingBalance),
+      }, proof)
+      const totals = replay.totals
+      const nextBalance = balance - totals.cost + totals.payout
+      if (nextBalance < 0) throw new Error('COIN_PUSHER_INSUFFICIENT_FUNDS')
+      if (totals.cost || totals.payout) {
+        await payload.update({ collection: 'users', id: user.id, data: {
+          currency: { ...freshUser.currency, [settings.cost.currencyType]: nextBalance },
+        }, req })
+      }
+      let summary: any = totals.payout ? { currency: [{ type: settings.payout.currencyType, quantity: totals.payout }] } : {}
+      const rewards = totals.prizes.flatMap(id => settings.prizePool.find(prize => prize.id === id)?.rewards ?? [])
+      if (rewards.length) {
+        const granted = await grantRewards(user.id, rewards as Reward[], { payload, req })
+        summary = mergeCoinPusherSummaries(summary, granted.summary)
+      }
+      return {
+        previousState: state,
+        ...(totals.cost > 0 ? { nextSeed: randomInt(0, 2 ** 32) } : {}),
+        session: { board: replay.snapshot(), totalCost: totals.cost, totalRewards: summary,
+          localSession: { ...current.localSession!, settled: true } },
+      }
+    })
+    const saved = await redis.setManyIfValue(key, result.previousState, [{
+      key, value: { ...state, coinPusherSession: result.session },
+      ttlSeconds: Math.max(60, Math.ceil((state.expiry - Date.now()) / 1000) + 120),
+    }, ...(typeof result.nextSeed !== 'number' ? [] : [{ key: coinPusherSeedKey(user.id, state.encounterId), value: result.nextSeed, ttlSeconds: LOCAL_PUSHER_SEED_TTL }])])
+    if (!saved) return { success: false as const, error: 'Cashout was not confirmed. Retry to recover the same result.' }
+    return { success: true as const, session: result.session }
+  } catch (error) {
+    if (error instanceof Error && (error.message === 'Invalid or unaffordable drop' || error.message === 'COIN_PUSHER_INSUFFICIENT_FUNDS')) {
+      return { success: false as const, error: 'Your token balance changed. There are not enough tokens to validate this session.' }
+    }
+    console.error('Coin pusher cashout failed:', error)
+    return { success: false as const, error: getEconomyActionErrorMessage(error) }
+  } finally { await releaseActionLock(lock) }
 }
