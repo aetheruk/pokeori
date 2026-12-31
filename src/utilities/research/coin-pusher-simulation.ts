@@ -190,8 +190,8 @@ function createPhysicsWorld(initialTick: number) {
   )
   world.addContactMaterial(
     new C.ContactMaterial(pusherMat, coinMat, {
-      friction: 0.24,
-      restitution: 0.04,
+      friction: 0.27,
+      restitution: 0.01,
     }),
   )
   world.addContactMaterial(
@@ -266,14 +266,15 @@ function createPhysicsWorld(initialTick: number) {
   payoutLip.quaternion.setFromEuler(lip.rotationX, 0, 0)
   payoutLip.aabbNeedsUpdate = true
 
-  // Upper back scraper wall sits directly above the moving pusher shelf
-  // so retracting scrapes dropped coins cleanly onto the lower playfield.
+  // The scraper face overlaps the upper shelf slightly, so retraction
+  // slides thin coins horizontally rather than catching their underside.
+  const scraperBottomY = COIN_PUSHER_WORLD.pusherTopY - 0.12
   addStaticBox(
     0,
-    (COIN_PUSHER_WORLD.pusherTopY + COIN_PUSHER_WORLD.dropY + 0.8) / 2,
+    (scraperBottomY + COIN_PUSHER_WORLD.dropY + 0.8) / 2,
     COIN_PUSHER_WORLD.backWallFrontZ - 0.3,
     7.0,
-    COIN_PUSHER_WORLD.dropY + 0.8 - COIN_PUSHER_WORLD.pusherTopY,
+    COIN_PUSHER_WORLD.dropY + 0.8 - scraperBottomY,
     0.6,
     glassMat,
   )
@@ -298,8 +299,11 @@ function createPhysicsWorld(initialTick: number) {
   addStaticBox(3.35, 2.8, sideCenterZ, 0.3, 5.2, sideDepth)
 
   // Moving upper pusher shelf (kinematic)
+  // Overlap the deck slightly: a flush collision edge can catch under thin
+  // coins and lever them upwards instead of sweeping horizontally.
+  const pusherSkirt = 0.12
   const pusherCenterY =
-    COIN_PUSHER_WORLD.deckTopY + COIN_PUSHER_WORLD.pusherThickness / 2
+    COIN_PUSHER_WORLD.deckTopY + (COIN_PUSHER_WORLD.pusherThickness - pusherSkirt) / 2
   const pusher = new C.Body({
     mass: 0,
     type: C.Body.KINEMATIC,
@@ -314,7 +318,7 @@ function createPhysicsWorld(initialTick: number) {
     new C.Box(
       new C.Vec3(
         (COIN_PUSHER_WORLD.deckWidth - 0.04) / 2,
-        COIN_PUSHER_WORLD.pusherThickness / 2,
+        (COIN_PUSHER_WORLD.pusherThickness + pusherSkirt) / 2,
         COIN_PUSHER_WORLD.pusherDepth / 2,
       ),
     ),
@@ -452,6 +456,27 @@ function stepPusherWorld(
     }
   }
 
+  // Once resting on either tier, resist artificial corner-induced pitch
+  // and roll. Coins remain free to yaw, climb the lip, stack and tumble off.
+  // Do not apply this while a coin falls through the pegboard or over an edge.
+  for (const entry of entries) {
+    if (entry.kind !== 'coin') continue
+    const body = entry.body
+    const p = body.position
+    const onLowerDeck = p.y >= COIN_PUSHER_WORLD.deckTopY - 0.04 &&
+      p.y <= COIN_PUSHER_WORLD.deckTopY + 0.28 &&
+      p.z < COIN_PUSHER_WORLD.deckFrontZ - 0.24
+    const onUpperShelf = p.y >= COIN_PUSHER_WORLD.pusherTopY - 0.04 &&
+      p.y <= COIN_PUSHER_WORLD.pusherTopY + 0.33 &&
+      p.z < nextFront - 0.24
+    const grounded = (onLowerDeck || onUpperShelf) &&
+      Math.abs(p.x) < COIN_PUSHER_WORLD.deckWidth / 2 - 0.25
+    body.angularFactor.set(grounded ? 0.3 : 1, 1, grounded ? 0.3 : 1)
+    if (grounded) {
+      body.angularVelocity.x *= 0.58
+      body.angularVelocity.z *= 0.58
+    }
+  }
   ctx.world.step(COIN_PUSHER_WORLD.dt)
 }
 
@@ -544,7 +569,7 @@ export function createCoinPusherBoard(
           : chooseDenomination(settings, random)
       const x =
         -2.6 + col * 0.65 + (row % 2 ? 0.12 : -0.12) + (random() - 0.5) * 0.05
-      const z = 0.63 + row * 0.6 + (random() - 0.5) * 0.04
+      const z = 0.68 + row * 0.61 + (random() - 0.5) * 0.04
       addFreshCoin(x, 0.96, z, denom)
     }
   }
@@ -553,7 +578,7 @@ export function createCoinPusherBoard(
   for (let i = 0; i < 8; i++) {
     const denom = chooseDenomination(settings, random)
     const x = -2.35 + i * 0.67 + (random() - 0.5) * 0.08
-    const z = 1.37 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
+    const z = 1.48 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
     addFreshCoin(x, 1.09, z, denom)
   }
 

@@ -397,6 +397,7 @@ export const vitaminItems: Item[] = [
       "A beautiful bottle cap that gives off a golden glimmer. It can be used to maximize all of a Pokémon's individual strengths.",
     category: 'vitamin',
     spriteId: 'gold-bottle-cap',
+    useLockedReason: 'Gold Bottle Caps cannot be used yet.',
     effects: {
       maximizeIv: true,
     },

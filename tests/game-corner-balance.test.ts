@@ -5,6 +5,9 @@ import { celadonGameCornermatch3gamesEntries } from '@/data/games/match3/entries
 import { celadonGameCornerPachinkoEntries } from '@/data/games/pachinko/entries/celadon-game-corner'
 import { celadonGameCornerPrizeWheelEntries } from '@/data/games/prize-wheel/entries/celadon-game-corner'
 import { celadonGameCornerSlotEntries } from '@/data/games/slots/entries/celadon-game-corner'
+import { getItemById } from '@/data/items'
+import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
+import { getRemainingStock, isOutOfStock } from '@/utilities/shops/stock'
 import { scratchCards } from '@/data/scratchcards'
 import { celadonGameCornerShops } from '@/data/shops/entries/celadon-game-corner'
 import { celadonGameCornerTasks } from '@/data/tasks/entries/celadon-game-corner'
@@ -82,6 +85,66 @@ describe('Celadon Game Corner balance and presentation', () => {
       prizeExchange?.items.find((item) => item.id === 'game-corner-nugget')
         ?.stock,
     ).toBe(10)
+  })
+
+  test('all Prize Exchange Pokémon are non-Shadow including the premium Shiny Porygon', () => {
+    const exchange = celadonGameCornerShops.find(
+      (shop) => shop.id === 'celadon-game-corner-prize-exchange',
+    )!
+    const pokemon = exchange.items.flatMap((item) =>
+      item.rewards.filter((reward) => reward.type === 'pokemon'),
+    )
+    expect(pokemon.map((reward) => reward.targetId).sort((a, b) => Number(a) - Number(b))).toEqual([83, 108, 122, 124, 137, 137, 479])
+    for (const reward of pokemon) {
+      expect(['normal', 'shiny']).toContain(resolvePokemonRarity(reward.pokemonData || {}))
+      expect(reward.pokemonData?.isShadow).not.toBe(true)
+      expect(reward.pokemonData?.ballType).toBe('poke-ball')
+      expect(reward.pokemonData?.level).toBe(20)
+    }
+    expect(exchange.items.some((item) => item.name.startsWith('Shadow '))).toBe(false)
+  })
+
+  test('restores the authentic Backup Ability Patch at 2,000 Fun Tokens with unlimited stock', () => {
+    const exchange = celadonGameCornerShops.find(
+      (shop) => shop.id === 'celadon-game-corner-prize-exchange',
+    )!
+    const patch = exchange.items.find((item) => item.id === 'game-corner-backup-ability-patch')!
+    expect(patch.cost).toEqual([{ type: 'currency', id: 'fun-tokens', amount: 2000 }])
+    expect(patch.rewards).toEqual([{ type: 'item', targetId: 'backup-ability-patch', quantity: 1, dropChance: 100 }])
+    expect(patch.stock).toBeUndefined()
+    expect(isOutOfStock(patch, { count: 9999 })).toBe(false)
+    expect(getRemainingStock(patch, { count: 9999 })).toBeUndefined()
+    expect(getItemById('backup-ability-patch')?.effects).toMatchObject({
+      teachAbility: 'backup',
+      usableByForms: ['137'],
+    })
+  })
+
+  test('offers one Gold Bottle Cap for 250,000 Fun Tokens', () => {
+    const exchange = celadonGameCornerShops.find(
+      (shop) => shop.id === 'celadon-game-corner-prize-exchange',
+    )!
+    const cap = exchange.items.find((item) => item.id === 'game-corner-gold-bottle-cap')!
+    expect(cap.cost).toEqual([{ type: 'currency', id: 'fun-tokens', amount: 250000 }])
+    expect(cap.rewards).toEqual([{ type: 'item', targetId: 'gold-bottle-cap', quantity: 1, dropChance: 100 }])
+    expect(cap.stock).toBe(1)
+    expect(cap.daily).not.toBe(true)
+    expect(isOutOfStock(cap, { count: 0 })).toBe(false)
+    expect(isOutOfStock(cap, { count: 1 })).toBe(true)
+    expect(getRemainingStock(cap, { count: 1 })).toBe(0)
+  })
+
+  test('offers a guaranteed level 20 Shiny Porygon for 999,000 Fun Tokens', () => {
+    const exchange = celadonGameCornerShops.find(
+      (shop) => shop.id === 'celadon-game-corner-prize-exchange',
+    )!
+    const shiny = exchange.items.find((item) => item.id === 'game-corner-shiny-porygon')!
+    expect(shiny.cost).toEqual([{ type: 'currency', id: 'fun-tokens', amount: 999000 }])
+    expect(shiny.rewards[0]).toMatchObject({
+      type: 'pokemon', targetId: 137, quantity: 1, dropChance: 100,
+      pokemonData: { formId: '137', level: 20, rarity: 'shiny', shiny: true, ballType: 'poke-ball', background: '/backgrounds/silph.avif' },
+    })
+    expect(resolvePokemonRarity(shiny.rewards[0].pokemonData || {})).toBe('shiny')
   })
 
   test('awards Porygon in a Poké Ball with the Silph Co. background', () => {

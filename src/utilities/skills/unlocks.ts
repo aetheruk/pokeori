@@ -247,9 +247,10 @@ export function getItemSkillRequirement(
 }
 
 export function getItemSkillLockReason(
-  item: Pick<Item, 'name' | 'skillRequirements'>,
+  item: Pick<Item, 'name' | 'skillRequirements' | 'useLockedReason'>,
   skills: SkillDataMap | null | undefined,
 ): string | null {
+  if (item.useLockedReason) return item.useLockedReason
   if (!item.skillRequirements) return null
 
   for (const [skillId, requiredLevel] of Object.entries(
@@ -264,7 +265,7 @@ export function getItemSkillLockReason(
 }
 
 export function canUseItemWithSkillRequirements(
-  item: Pick<Item, 'name' | 'skillRequirements'>,
+  item: Pick<Item, 'name' | 'skillRequirements' | 'useLockedReason'>,
   skills: SkillDataMap | null | undefined,
 ): boolean {
   return getItemSkillLockReason(item, skills) === null

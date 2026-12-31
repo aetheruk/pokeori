@@ -111,6 +111,45 @@ describe('Coin Pusher 3D world parity and palette', () => {
 })
 
 describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
+  test('packed coins slide across the lower deck and upper scraper instead of flipping upright', () => {
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const makeBoard = (tick: number, y: number, zs: number[]): CoinPusherBoard => ({
+      version: 2,
+      revision: 0,
+      tick,
+      nextId: 10,
+      bodies: zs.map((z, i): CoinPusherBody => ({
+        id: i + 1,
+        kind: 'coin',
+        denomination: 'bronze',
+        x: 0,
+        y,
+        z,
+        qx: 0,
+        qy: Math.sin(0.45 / 2),
+        qz: 0,
+        qw: Math.cos(0.45 / 2),
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        ax: 0,
+        ay: 0,
+        az: 0,
+      })),
+    })
+    const lower = advanceCoinPusher(makeBoard(0, 0.944, [0.39, 0.97, 1.55]), settings, [], () => 0.5, 72)
+    const upper = advanceCoinPusher(makeBoard(36, 1.704, [-1.8, -1.22, -0.63]), settings, [], () => 0.5, 36)
+    for (const result of [lower, upper]) {
+      const rearCoin = result.frames.flatMap((frame) => frame.b).filter((body) => body[0] === 1)
+      expect(rearCoin.length).toBeGreaterThan(5)
+      const upY = rearCoin.map((body) => 1 - 2 * (body[4] ** 2 + body[6] ** 2))
+      expect(Math.min(...upY)).toBeGreaterThan(0.92)
+    }
+    expect(lower.board.bodies.find((body) => body.id === 1)!.z).toBeGreaterThan(0.8)
+    expect(lower.coinsWon).toBe(0)
+    expect(upper.coinsWon).toBe(0)
+  })
+
   test('the physical payout lip retains an unassisted edge coin, but a packed line can push it over', () => {
     const settings = { ...standard.settings, bubbleChance: 0 }
     const makeBoard = (positions: number[]): CoinPusherBoard => ({

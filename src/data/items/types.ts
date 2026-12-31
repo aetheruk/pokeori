@@ -177,6 +177,8 @@ export interface Item {
   hueRotate?: number
   spriteFilter?: string
   unique?: boolean
+  /** Item can be collected, but use is disabled until a future release. */
+  useLockedReason?: string
   skillRequirements?: ItemSkillRequirements
   moveId?: string // Link to a MoveConfig id for TMs
   scratchCardId?: string // Link to a ScratchCardConfig id
