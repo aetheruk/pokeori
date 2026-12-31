@@ -256,20 +256,14 @@ function createWinTrayTexture(palette: CoinPusherPalette): THREE.CanvasTexture {
     c.lineCap = 'round'
     c.lineJoin = 'round'
     for (const cx of [120, 256, 392]) {
-      for (const cy of [34, 66]) {
+      for (const cy of [52, 92]) {
         c.beginPath()
-        c.moveTo(cx - 28, cy - 10)
-        c.lineTo(cx, cy + 10)
-        c.lineTo(cx + 28, cy - 10)
+        c.moveTo(cx - 28, cy - 11)
+        c.lineTo(cx, cy + 11)
+        c.lineTo(cx + 28, cy - 11)
         c.stroke()
       }
     }
-
-    c.fillStyle = 'rgba(255, 255, 255, 0.84)'
-    c.font = '900 24px "Nunito Sans", system-ui, sans-serif'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillText('WIN CHUTE', w / 2, 112)
   })
 }
 
@@ -697,8 +691,8 @@ export async function createCoinPusherScene(
   }
 
   // 4. Staggered 3D Brass Deflector Pins on the upper pegboard
-  const pinShaftGeo = trackGeo(new THREE.CylinderGeometry(0.062, 0.062, 0.64, 14))
-  const pinCapGeo = trackGeo(new THREE.SphereGeometry(0.092, 16, 14))
+  const pinShaftGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 14))
+  const pinCapGeo = trackGeo(new THREE.SphereGeometry(0.088, 16, 14))
   for (const row of PUSHER_WORLD.pins) {
     for (const px of row.xs) {
       const shaft = new THREE.Mesh(pinShaftGeo, matBrass)
@@ -707,7 +701,7 @@ export async function createCoinPusherScene(
       shaft.castShadow = true
       scene.add(shaft)
 
-      addMesh(pinCapGeo, matBrassBright, px, row.y, PUSHER_WORLD.dropZ + 0.29, scene, {
+      addMesh(pinCapGeo, matBrassBright, px, row.y, PUSHER_WORLD.dropZ + 0.11, scene, {
         cast: true,
       })
     }
@@ -715,7 +709,7 @@ export async function createCoinPusherScene(
 
   // Upper front transparent acrylic deflector cover (single-pass clearcoat glass)
   addMesh(
-    trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, 2.75, 0.06)),
+    trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, 2.75, 0.04)),
     matGlass,
     0,
     4.02,

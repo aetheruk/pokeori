@@ -23,17 +23,17 @@ export const PUSHER_WORLD = {
   deckBackZ: -1.8,
   deckFrontZ: 2.2,
   backWallFrontZ: -1.55,
-  deflectorGlassZ: -0.9,
+  deflectorGlassZ: -1.26,
   sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -0.92,
+  pusherRetractedZ: -1.04,
   pusherExtendedZ: 0.88,
   pusherPeriodTicks: 72,
   ticksPerSecond: 36,
   dropY: 5.05,
-  dropZ: -1.24,
+  dropZ: -1.42,
   dropMinX: -2.42,
   dropMaxX: 2.42,
   winYThreshold: 0.45,
@@ -547,8 +547,9 @@ export class CoinPusherPlaybackEngine {
 
     const track = this.activeTrack
     const frames = track.segment.frames
-    // Speed slightly adjusts (0.94x when prefetching, 1.08x when catching up) for zero hitching
-    const speedFactor = this.queue.length > 0 ? 1.06 : 0.96
+    // Run at true 1.0x speed and gently catch up if rapid taps produce multiple segments
+    const speedFactor =
+      this.queue.length >= 2 ? 1.65 : this.queue.length === 1 ? 1.28 : 1.0
     track.elapsedTicks += dt * PUSHER_WORLD.ticksPerSecond * speedFactor
 
     const totalTicks = Math.max(1, track.endTick - track.startTick)
