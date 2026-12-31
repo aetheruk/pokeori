@@ -129,9 +129,19 @@ Economy actions deliberately fail closed when transactions are unavailable.
 Payload adapter support transactions; a false value makes the application
 unhealthy.
 
-The runtime MongoDB pool is capped at 20 connections with a minimum of 2,
-60-second idle retirement, 5-second connect/server-selection timeouts, and a
-30-second socket timeout.
+The runtime MongoDB pool defaults to 40 connections per app process per server
+(`MONGODB_MAX_POOL_SIZE` can override it with an integer 2–100). A setting of 20
+restores the earlier ceiling. The minimum remains 2, idle retirement 60 seconds,
+connect/server selection 5 seconds, socket timeout 30 seconds, and connection
+checkout wait is bounded at 2 seconds. Compare 20/40 before increasing further;
+more connections can increase contention on the one-vCPU MongoDB container.
+The capacity report includes driver pool checkout, read/write command and
+transaction commit timings and peak pending checkouts during the work phase.
+Command monitoring is enabled at connection creation; only the simulator
+subscribes during the run. Only aggregate numeric metrics are retained; no
+command contents are captured.
+Use Coolify's MongoDB CPU chart alongside these diagnostics to distinguish
+pool queuing from database resource saturation.
 
 ## Dragonfly
 

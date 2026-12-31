@@ -6,6 +6,7 @@ import path from 'node:path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { mongoPoolSize } from './utilities/mongo-pool-config'
 
 import { Users } from './collections/Users'
 import { PushSubscriptions } from './collections/PushSubscriptions'
@@ -97,7 +98,11 @@ export default buildConfig({
     url: databaseUrl,
     ensureIndexes: process.env.NODE_ENV !== 'production',
     connectOptions: {
-      maxPoolSize: 20,
+      maxPoolSize: mongoPoolSize(process.env.MONGODB_MAX_POOL_SIZE),
+      waitQueueTimeoutMS: 2_000,
+      // Driver must enable command timing when pooled sockets are created.
+      // Only the administrator simulator subscribes, and retains numeric summaries.
+      monitorCommands: true,
       minPoolSize: 2,
       maxIdleTimeMS: 60_000,
       connectTimeoutMS: 5_000,

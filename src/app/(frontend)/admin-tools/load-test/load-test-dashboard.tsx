@@ -479,6 +479,51 @@ export default function LoadTestDashboard() {
             host. This is a server-side workload model, not a browser, CDN, or
             exact end-to-end player benchmark.
           </p>
+          {sample?.mongoDiagnostics && (
+            <div className="mt-4 border-t border-game-border pt-4">
+              <h3 className="font-bold">MongoDB diagnostics</h3>
+              <p className="mt-1 text-sm text-game-muted">
+                Pool: {sample.mongoDiagnostics.maxPoolSize} maximum connections ·
+                Peak pending checkouts: {sample.mongoDiagnostics.peakPendingCheckouts} ·
+                Queue timeout: {format(sample.mongoDiagnostics.waitQueueTimeoutMs, ' ms')}
+              </p>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-right text-xs tabular-nums sm:text-sm">
+                  <thead className="text-game-muted">
+                    <tr>
+                      <th className="text-left">Operation</th>
+                      <th>Count</th><th>p50</th><th>p95</th><th>Max</th><th>Errors</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {([
+                      ['checkout', 'Pool checkout'],
+                      ['reads', 'Read commands'],
+                      ['writes', 'Write commands'],
+                      ['commits', 'Transaction commit'],
+                    ] as const).map(([key, label]) => {
+                      const m = sample.mongoDiagnostics![key]
+                      return (
+                        <tr key={key} className="border-t border-game-border">
+                          <th scope="row" className="py-3 text-left">{label}</th>
+                          <td>{format(m.count)}</td>
+                          <td>{format(m.p50, ' ms')}</td>
+                          <td>{format(m.p95, ' ms')}</td>
+                          <td>{format(m.max, ' ms')}</td>
+                          <td>{format(m.errors)}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-xs text-game-muted">
+                Native driver timings cover the shared app pool during this run.
+                Command durations exclude connection checkout but include database
+                processing and network time. Compare with MongoDB CPU in Coolify.
+              </p>
+            </div>
+          )}
           <Button
             className="mt-4 w-full"
             variant="outline"

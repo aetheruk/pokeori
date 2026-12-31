@@ -27,6 +27,15 @@ export type Latency = {
   p95: number | null
   max: number | null
 }
+export type MongoDiagnostics = {
+  maxPoolSize: number
+  waitQueueTimeoutMs: number
+  peakPendingCheckouts: number
+  checkout: Latency
+  reads: Latency
+  writes: Latency
+  commits: Latency
+}
 export type LoadSnapshot = {
   elapsed: number
   active: number
@@ -39,6 +48,7 @@ export type LoadSnapshot = {
   heapMb: number
   loopDelayMs: number
   layers: Record<LoadLayer, Latency>
+  mongoDiagnostics?: MongoDiagnostics
 }
 export type LoadEvent =
   | { type: 'preparing'; runId: string }
