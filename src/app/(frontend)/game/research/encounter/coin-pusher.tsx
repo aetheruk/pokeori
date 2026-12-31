@@ -128,7 +128,7 @@ function drawFallbackBoard(
   })
 
   // Moving pusher shelf
-  const pusherFront = getPusherFrontZ(board.tick)
+  const pusherFront = getPusherFrontZ(board.pusherTick ?? board.tick)
   const pusherBottomY = toCanvas(0, pusherFront).cy
   ctx.fillStyle = isHighStakes ? '#d9a13455' : '#287f7a44'
   ctx.fillRect(

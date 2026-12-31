@@ -65,6 +65,10 @@ export interface CoinPusherBoard {
   revision: number
   nextId: number
   tick: number
+  /** Last physical drop tick, persisted across six-tick checkpoints. */
+  lastDropTick?: number
+  /** Motor phase ticks stop only at full retraction after inactivity. */
+  pusherTick?: number
   bodies: CoinPusherBody[]
 }
 
@@ -81,6 +85,7 @@ export interface CoinPusherFrameMeta {
  */
 export interface CoinPusherFrame {
   tick: number
+  pusherTick?: number
   /** Moved/active bodies: [id, x, y, z, qx, qy, qz, qw] */
   b: Array<[number, number, number, number, number, number, number, number]>
   /** Newly spawned bodies on this frame (dropped coins or prize capsules) */
@@ -303,7 +308,8 @@ function createPhysicsWorld(initialTick: number) {
   // coins and lever them upwards instead of sweeping horizontally.
   const pusherSkirt = 0.12
   const pusherCenterY =
-    COIN_PUSHER_WORLD.deckTopY + (COIN_PUSHER_WORLD.pusherThickness - pusherSkirt) / 2
+    COIN_PUSHER_WORLD.deckTopY +
+    (COIN_PUSHER_WORLD.pusherThickness - pusherSkirt) / 2
   const pusher = new C.Body({
     mass: 0,
     type: C.Body.KINEMATIC,
@@ -432,8 +438,10 @@ function stepPusherWorld(
   ctx: ReturnType<typeof createPhysicsWorld>,
   entries: InternalBody[],
   nextTick: number,
+  idleRest = false,
+  previousPusherTick = nextTick - 1,
 ) {
-  const prevFront = getCoinPusherPusherZ(nextTick - 1)
+  const prevFront = getCoinPusherPusherZ(previousPusherTick)
   const nextFront = getCoinPusherPusherZ(nextTick)
   const prevCenterZ = prevFront - COIN_PUSHER_WORLD.pusherDepth / 2
   const nextCenterZ = nextFront - COIN_PUSHER_WORLD.pusherDepth / 2
@@ -456,6 +464,9 @@ function stepPusherWorld(
     }
   }
 
+  // Remember slow, flat coins on the fixed lower deck so the contact solver
+  // cannot ratchet them forwards by fractions of a pixel on every idle tick.
+  const restingLowerCoins: { body: C.Body; x: number; z: number }[] = []
   // Once resting on either tier, resist artificial corner-induced pitch
   // and roll. Coins remain free to yaw, climb the lip, stack and tumble off.
   // Do not apply this while a coin falls through the pegboard or over an edge.
@@ -463,21 +474,110 @@ function stepPusherWorld(
     if (entry.kind !== 'coin') continue
     const body = entry.body
     const p = body.position
-    const onLowerDeck = p.y >= COIN_PUSHER_WORLD.deckTopY - 0.04 &&
+    const onLowerDeck =
+      p.y >= COIN_PUSHER_WORLD.deckTopY - 0.04 &&
       p.y <= COIN_PUSHER_WORLD.deckTopY + 0.28 &&
       p.z < COIN_PUSHER_WORLD.deckFrontZ - 0.24
-    const onUpperShelf = p.y >= COIN_PUSHER_WORLD.pusherTopY - 0.04 &&
+    const onUpperShelf =
+      p.y >= COIN_PUSHER_WORLD.pusherTopY - 0.04 &&
       p.y <= COIN_PUSHER_WORLD.pusherTopY + 0.33 &&
       p.z < nextFront - 0.24
-    const grounded = (onLowerDeck || onUpperShelf) &&
+    const standingNearLowerDeck =
+      p.y >= COIN_PUSHER_WORLD.deckTopY &&
+      p.y <= COIN_PUSHER_WORLD.deckTopY + 0.39 &&
+      p.z < COIN_PUSHER_WORLD.deckFrontZ - 0.24
+    const standingNearUpperShelf =
+      p.y >= COIN_PUSHER_WORLD.pusherTopY &&
+      p.y <= COIN_PUSHER_WORLD.pusherTopY + 0.39 &&
+      p.z < nextFront - 0.24
+    const supported =
+      (onLowerDeck || onUpperShelf) &&
       Math.abs(p.x) < COIN_PUSHER_WORLD.deckWidth / 2 - 0.25
-    body.angularFactor.set(grounded ? 0.3 : 1, 1, grounded ? 0.3 : 1)
-    if (grounded) {
+    // The old height-only gate also arrested freshly dropped upright coins.
+    // Resist rotation only once a coin is nearly flat on either face.
+    const q = body.quaternion
+    const upY = 1 - 2 * (q.x * q.x + q.z * q.z)
+    const settledFlat = supported && Math.abs(upY) > 0.85
+    const stableLowerContact =
+      idleRest &&
+      p.y >= COIN_PUSHER_WORLD.deckTopY &&
+      p.y <= COIN_PUSHER_WORLD.deckTopY + 0.18 &&
+      p.z <= COIN_PUSHER_WORLD.deckFrontZ &&
+      p.z > COIN_PUSHER_WORLD.deckBackZ &&
+      Math.abs(p.x) < COIN_PUSHER_WORLD.deckWidth / 2 &&
+      Math.abs(upY) > 0.92 &&
+      Math.abs(body.velocity.y) < 0.12 &&
+      Math.hypot(body.velocity.x, body.velocity.z) < 0.1
+    if (stableLowerContact) restingLowerCoins.push({ body, x: p.x, z: p.z })
+    body.angularFactor.set(settledFlat ? 0.3 : 1, 1, settledFlat ? 0.3 : 1)
+    if (settledFlat) {
       body.angularVelocity.x *= 0.58
       body.angularVelocity.z *= 0.58
+    } else if (
+      (standingNearLowerDeck || standingNearUpperShelf) &&
+      Math.abs(p.x) < COIN_PUSHER_WORLD.deckWidth / 2 - 0.25 &&
+      Math.abs(upY) < 0.3 &&
+      Math.abs(body.velocity.y) < 0.35 &&
+      Math.hypot(body.angularVelocity.x, body.angularVelocity.z) < 1.8
+    ) {
+      // A coin can balance exactly on a square collision edge. Add a tiny
+      // deterministic angular bias only to a near-stationary standing coin.
+      // Keep falling coins in the chute untouched. Lean into existing tilt
+      // or toward the open shelf if balanced perfectly upright.
+      const normalX = 2 * (q.x * q.y - q.z * q.w)
+      const normalZ = 2 * (q.y * q.z + q.x * q.w)
+      const leanForward = standingNearUpperShelf || p.z < 1.3
+      const sign =
+        Math.abs(upY) < 0.15
+          ? (leanForward ? -1 : 1) * (normalZ >= 0 ? 1 : -1)
+          : Math.sign(upY)
+      body.wakeUp()
+      const tippingTorque = body.mass * 1.5
+      body.torque.x -= normalZ * sign * tippingTorque
+      body.torque.z += normalX * sign * tippingTorque
     }
   }
   ctx.world.step(COIN_PUSHER_WORLD.dt)
+
+  // Allow the paid drop and several full strokes to settle naturally. Once
+  // idle, static friction discards only sub-threshold horizontal solver drift.
+  // Any meaningful shove (or fall/tilt) breaks the hold immediately, so
+  // paid pushes, cascades and the raised payout lip still work physically.
+  if (!restingLowerCoins.length) return
+  const pushedBodies = new Set<C.Body>()
+  for (const contact of ctx.world.contacts) {
+    const horizontalForce =
+      Math.abs(contact.multiplier) * Math.hypot(contact.ni.x, contact.ni.z)
+    if (
+      contact.bj.type !== C.Body.STATIC &&
+      horizontalForce > contact.bi.mass * 4.5
+    )
+      pushedBodies.add(contact.bi)
+    if (
+      contact.bi.type !== C.Body.STATIC &&
+      horizontalForce > contact.bj.mass * 4.5
+    )
+      pushedBodies.add(contact.bj)
+  }
+  for (const { body, x, z } of restingLowerCoins) {
+    if (pushedBodies.has(body)) continue
+    const p = body.position
+    const q = body.quaternion
+    if (
+      p.y < COIN_PUSHER_WORLD.deckTopY - 0.02 ||
+      p.y > COIN_PUSHER_WORLD.deckTopY + 0.2 ||
+      Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) < 0.9 ||
+      Math.abs(body.velocity.y) > 0.15 ||
+      Math.hypot(body.velocity.x, body.velocity.z) > 0.12 ||
+      Math.hypot(p.x - x, p.z - z) > 0.0035
+    )
+      continue
+    p.x = x
+    p.z = z
+    body.velocity.x = 0
+    body.velocity.z = 0
+    body.aabbNeedsUpdate = true
+  }
 }
 
 /**
@@ -638,6 +738,8 @@ export function createCoinPusherBoard(
     revision: 0,
     nextId,
     tick: 0,
+    lastDropTick: 0,
+    pusherTick: 0,
     bodies: entries.map(snapshotBody),
   }
 }
@@ -674,6 +776,8 @@ export function advanceCoinPusher(
     revision: effectiveSource.revision,
     nextId: effectiveSource.nextId,
     tick: effectiveSource.tick,
+    lastDropTick: effectiveSource.lastDropTick ?? effectiveSource.tick,
+    pusherTick: effectiveSource.pusherTick ?? effectiveSource.tick,
     bodies: effectiveSource.bodies.map((b) => ({ ...b })),
   }
 
@@ -691,7 +795,7 @@ export function advanceCoinPusher(
     sideLosses++
   }
 
-  const ctx = createPhysicsWorld(board.tick)
+  const ctx = createPhysicsWorld(board.pusherTick ?? board.tick)
   const entries: InternalBody[] = board.bodies.map((data) => ({
     id: data.id,
     kind: data.kind,
@@ -745,7 +849,11 @@ export function advanceCoinPusher(
         moved.push([entry.id, x, y, z, qx, qy, qz, qw])
       }
     }
-    const frame: CoinPusherFrame = { tick: board.tick, b: moved }
+    const frame: CoinPusherFrame = {
+      tick: board.tick,
+      pusherTick: board.pusherTick,
+      b: moved,
+    }
     if (pendingAdded.length) {
       frame.added = pendingAdded
       pendingAdded = []
@@ -760,6 +868,7 @@ export function advanceCoinPusher(
   if (mode !== 'authoritative') captureFrame(true)
 
   const spawnDropCoin = (normalizedX: number) => {
+    board.lastDropTick = board.tick
     const dropX =
       COIN_PUSHER_WORLD.dropMinX +
       normalizedX * (COIN_PUSHER_WORLD.dropMaxX - COIN_PUSHER_WORLD.dropMinX)
@@ -877,7 +986,23 @@ export function advanceCoinPusher(
     }
 
     board.tick++
-    stepPusherWorld(ctx, entries, board.tick)
+    const ticksSinceDrop = board.tick - (board.lastDropTick ?? board.tick)
+    const idleRest = ticksSinceDrop >= COIN_PUSHER_WORLD.pusherPeriodTicks * 3
+    // Let several complete strokes settle a paid drop. Then park at full
+    // retraction, so the motor cannot endlessly ratchet a settled bed into
+    // the payout chute. A new drop restarts the motor in this same tick.
+    const previousPusherTick = board.pusherTick ?? board.tick - 1
+    const parkMotor =
+      ticksSinceDrop >= COIN_PUSHER_WORLD.pusherPeriodTicks * 6 &&
+      previousPusherTick % COIN_PUSHER_WORLD.pusherPeriodTicks === 0
+    board.pusherTick = previousPusherTick + (parkMotor ? 0 : 1)
+    stepPusherWorld(
+      ctx,
+      entries,
+      board.pusherTick,
+      idleRest,
+      previousPusherTick,
+    )
 
     for (let i = entries.length - 1; i >= 0; i--) {
       const entry = entries[i]

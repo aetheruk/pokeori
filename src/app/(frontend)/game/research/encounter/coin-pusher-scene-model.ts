@@ -361,7 +361,7 @@ export class CoinPusherPlaybackEngine {
     this.fallingBodies = []
     this.restingPoses.clear()
     this.visualTick = board.tick
-    this.pusherFrontZ = getPusherFrontZ(board.tick)
+    this.pusherFrontZ = getPusherFrontZ(board.pusherTick ?? board.tick)
     for (const b of board.bodies) {
       this.restingPoses.set(b.id, {
         id: b.id,
@@ -449,7 +449,20 @@ export class CoinPusherPlaybackEngine {
       nextPoses,
     }
     this.visualTick = startTick + elapsedTicks
-    this.pusherFrontZ = getPusherFrontZ(this.visualTick)
+    const firstPhase = frames[0].pusherTick ?? startTick
+    const secondPhase = frames[1]?.pusherTick ?? frames[1]?.tick ?? firstPhase
+    this.pusherFrontZ = getPusherFrontZ(
+      lerp(
+        firstPhase,
+        secondPhase,
+        clamp(
+          elapsedTicks /
+            Math.max(1, (frames[1]?.tick ?? startTick) - startTick),
+          0,
+          1,
+        ),
+      ),
+    )
   }
 
   private applyFrame(
@@ -620,7 +633,6 @@ export class CoinPusherPlaybackEngine {
       track.startTick + track.elapsedTicks,
     )
     this.visualTick = currentTick
-    this.pusherFrontZ = getPusherFrontZ(currentTick)
 
     // Advance keyframe window sequentially so delta-compressed poses stay exact
     while (
@@ -641,6 +653,9 @@ export class CoinPusherPlaybackEngine {
     const span = Math.max(0.0001, f1.tick - f0.tick)
     const alpha =
       f1.tick > f0.tick ? clamp((currentTick - f0.tick) / span, 0, 1) : 1
+    this.pusherFrontZ = getPusherFrontZ(
+      lerp(f0.pusherTick ?? f0.tick, f1.pusherTick ?? f1.tick, alpha),
+    )
 
     // Interpolate all active 3D coins & prize capsules at 60fps
     const out: CoinPusherVisualBody[] = []
@@ -715,7 +730,9 @@ export class CoinPusherPlaybackEngine {
         })
       }
       this.visualTick = completed.board.tick
-      this.pusherFrontZ = getPusherFrontZ(completed.board.tick)
+      this.pusherFrontZ = getPusherFrontZ(
+        completed.board.pusherTick ?? completed.board.tick,
+      )
       this.activeTrack = null
       if (!completed.startBoard) this.callbacks.onSegmentComplete?.(completed)
 
