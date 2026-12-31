@@ -10,6 +10,8 @@ import { acquireActionLock, checkActionRateLimit, releaseActionLock } from '@/ut
 import { createEconomyRequestId, getEconomyActionErrorMessage, getEconomyActionResult, runEconomyAction } from '@/utilities/economy/transactions'
 import { redis } from '@/utilities/redis'
 import { advanceCoinPusher } from '@/utilities/research/coin-pusher-simulation'
+import { COIN_PUSHER_WINDOW_TICKS, isCoinPusherTimeline, type CoinPusherTimeline } from '@/utilities/research/coin-pusher-protocol'
+import { advanceCoinPusherTimeline } from '@/utilities/research/coin-pusher-timeline'
 import { grantRewards, type Reward } from '@/utilities/rewards/reward-logic'
 import { mergeSummaries } from '../utils'
 
@@ -60,14 +62,17 @@ export async function advanceCoinPusherGame(input: {
   revision: number
   actionId: string
   drops: number[]
+  timeline?: CoinPusherTimeline
 }) {
   const user = await getUser()
   if (!user) return { success: false as const, error: 'Not authenticated' }
   if (!input || typeof input.encounterId !== 'string' ||
     !Number.isSafeInteger(input.revision) || input.revision < 0 ||
     typeof input.actionId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(input.actionId) ||
-    !Array.isArray(input.drops) || input.drops.length > 3 ||
-    input.drops.some((x) => typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1)) {
+    !Array.isArray(input.drops) ||
+    (input.timeline === undefined
+      ? input.drops.length > 3 || input.drops.some((x) => typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1)
+      : !isCoinPusherTimeline(input.timeline, input.drops))) {
     return { success: false as const, error: 'Invalid drop' }
   }
   const limit = await checkActionRateLimit(user.id, 'coin-pusher', 80, 60)
@@ -91,20 +96,33 @@ export async function advanceCoinPusherGame(input: {
         userId: user.id, action: 'coin-pusher',
         requestId: createEconomyRequestId(`${state.startTime}:${state.encounterId}:${input.revision}`),
       })
-      return { success: true as const, replayed: receipt?.actionId !== input.actionId, actionId: receipt?.actionId || '', session: state.coinPusherSession, rewards: receipt?.rewards || null }
+      return { success: true as const, replayed: input.drops.length > 0 && receipt?.actionId !== input.actionId, actionId: receipt?.actionId || '', session: state.coinPusherSession, rewards: receipt?.rewards || null }
     }
-    if (!input.drops.length && state.coinPusherSession.board.revision === 0) {
+    if (input.timeline === undefined && !input.drops.length && state.coinPusherSession.totalCost === 0) {
       return { success: true as const, replayed: false, actionId: input.actionId, session: state.coinPusherSession, rewards: null }
     }
+    // At most two seconds of speculative lead; elapsed time is server-owned.
+    if (input.timeline && state.coinPusherSession.board.tick + input.timeline.length * COIN_PUSHER_WINDOW_TICKS >
+      Math.max(0, Date.now() - state.startTime) / 1000 * 36 + 72) {
+      return { success: false as const, error: 'The machine is advancing too quickly. Please retry.' }
+    }
     const settings = encounter.settings as CoinPusherSettings
+    const currentSession = state.coinPusherSession
+    // Only normalized inputs and a bounded number of fixed windows cross the
+    // boundary. The board, prize RNG, currency and rewards are server-owned.
+    const simulate = () => input.timeline === undefined
+      ? advanceCoinPusher(currentSession.board, settings, input.drops, random)
+      : advanceCoinPusherTimeline(currentSession.board, settings, input.timeline, random, currentSession.totalCost > 0)
     const payload = await getPayload({ config: configPromise })
     const requestId = createEconomyRequestId(`${state.startTime}:${state.encounterId}:${input.revision}`)
+    let idleSimulation: ReturnType<typeof simulate> | undefined
     if (!input.drops.length) {
       // Most idle frames do not change the player's account. Keep those in
       // Redis only, after checking for a transaction that may need recovery.
       const committed = await getEconomyActionResult({ userId: user.id, action: 'coin-pusher', requestId, payload })
       if (!committed) {
-        const simulation = advanceCoinPusher(state.coinPusherSession.board, settings, [], random)
+        const simulation = simulate()
+        idleSimulation = simulation
         if (!simulation.coinsWon && !simulation.prizesWon.length) {
           const session = { ...state.coinPusherSession, board: simulation.board }
           const saved = await redis.setManyIfValue(key, state, [{ key, value: { ...state, coinPusherSession: session }, ttlSeconds: Math.max(60, Math.ceil((state.expiry - Date.now()) / 1000) + 120) }])
@@ -132,7 +150,7 @@ export async function advanceCoinPusherGame(input: {
       const cost = settings.cost.amount * input.drops.length
       const currentBalance = freshUser.currency?.[settings.cost.currencyType] || 0
       if (currentBalance < cost) throw new Error('COIN_PUSHER_INSUFFICIENT_FUNDS')
-      const simulation = advanceCoinPusher(state.coinPusherSession!.board, settings, input.drops, random)
+      const simulation = idleSimulation ?? simulate()
       const payout = simulation.coinPayout * settings.payout.amount
       const currency = { ...freshUser.currency }
       currency[settings.cost.currencyType] = currentBalance - cost

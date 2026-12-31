@@ -145,7 +145,12 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
     }
     let immediatePrizeWins = 0
     for (let i = 0; i < 4; i++) {
-      const res = advanceCoinPusher(bubbleBoard, bubbleSettings, [0.5], bubbleRng)
+      const res = advanceCoinPusher(
+        bubbleBoard,
+        bubbleSettings,
+        [0.5],
+        bubbleRng,
+      )
       immediatePrizeWins += res.prizesWon.length
       bubbleBoard = res.board
     }
@@ -162,9 +167,7 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
       revision: 3,
       nextId: 10,
       tick: 90,
-      bodies: [
-        { id: 1, shelf: 0, kind: 'coin', x: 100, y: 80, vx: 0, vy: 0 },
-      ],
+      bodies: [{ id: 1, shelf: 0, kind: 'coin', x: 100, y: 80, vx: 0, vy: 0 }],
     } as any
     expect(isLegacy2DCoinPusherBoard(legacy2DBoard)).toBe(true)
     const migrated = advanceCoinPusher(
@@ -279,4 +282,135 @@ describe('Coin Pusher 3D bundle boundaries and visual polish invariants', () => 
     expect(sceneSrc).toContain('envMap.dispose()')
     expect(sceneSrc).not.toContain('transmission:')
   })
+})
+
+describe('Hybrid coin pusher input replay and local prediction', () => {
+  test('only bounded, finite, matched drop input windows are accepted', async () => {
+    const { isCoinPusherTimeline, COIN_PUSHER_MAX_WINDOWS } = await import(
+      '@/utilities/research/coin-pusher-protocol'
+    )
+    expect(isCoinPusherTimeline([null, 0, 1], [0, 1])).toBe(true)
+    expect(isCoinPusherTimeline([null], [])).toBe(true)
+    expect(isCoinPusherTimeline([], [])).toBe(false)
+    expect(isCoinPusherTimeline([NaN], [NaN])).toBe(false)
+    expect(isCoinPusherTimeline([1.1], [1.1])).toBe(false)
+    expect(isCoinPusherTimeline([0.1], [])).toBe(false)
+    expect(isCoinPusherTimeline([0.1], [0.2])).toBe(false)
+    expect(isCoinPusherTimeline([undefined], [])).toBe(false)
+    expect(
+      isCoinPusherTimeline(Array(COIN_PUSHER_MAX_WINDOWS + 1).fill(null), []),
+    ).toBe(false)
+  })
+
+  test('predicts matching physical drops, then rebases unsent input over a server-only capsule', async () => {
+    const { CoinPusherPrediction, advanceCoinPusherTimeline } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const initial = createCoinPusherBoard(settings, createRng(212))
+    const predictor = new CoinPusherPrediction(initial, settings)
+    for (const drop of [null, 0.35, null, null, 0.8, null]) predictor.next(drop)
+    const settled = advanceCoinPusherTimeline(
+      initial,
+      settings,
+      predictor.pending,
+      createRng(1),
+      false,
+    )
+    expect(predictor.board).toEqual(settled.board)
+    expect(settled.frames).toEqual([])
+    predictor.acknowledge(settled.board, 6)
+    expect(predictor.pending).toEqual([])
+    expect(predictor.board).toEqual(settled.board)
+
+    const spawnSettings = { ...settings, bubbleChance: 1, maxBubbles: 10 }
+    const prediction = new CoinPusherPrediction(settled.board, spawnSettings)
+    const spawn = prediction.next(0.3)
+    prediction.next(null)
+    prediction.next(0.7)
+    const confirmed = advanceCoinPusherTimeline(
+      settled.board,
+      spawnSettings,
+      [0.3],
+      createRng(12),
+      true,
+    )
+    expect(
+      confirmed.board.bodies.filter((body) => body.kind === 'bubble').length,
+    ).toBeGreaterThan(
+      spawn.board.bodies.filter((body) => body.kind === 'bubble').length,
+    )
+    expect(confirmed.board.nextId).toEqual(spawn.board.nextId)
+    prediction.acknowledge(confirmed.board, 1)
+    expect(prediction.pending).toEqual([null, 0.7])
+    const expected = new CoinPusherPrediction(confirmed.board, spawnSettings)
+    expected.next(null)
+    expected.next(0.7)
+    expect(prediction.board).toEqual(expected.board)
+  }, 15000)
+
+  test('machine continues moving and drops locally across a simulated two-second network stall without crediting preview wins', async () => {
+    const { CoinPusherPrediction } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const initial = createCoinPusherBoard(settings, createRng(43))
+    const predictor = new CoinPusherPrediction(initial, settings)
+    const engine = new CoinPusherPlaybackEngine()
+    engine.loadBoard(initial)
+    let windows = 0
+    let confirmed = 0
+    let localCoin = false
+    engine.setCallbacks({
+      onWinTick: () => confirmed++,
+      onSegmentComplete: () => confirmed++,
+      onNeedSegment: () => {
+        const sim = predictor.next(windows++ === 1 ? 0.53 : null)
+        localCoin ||= sim.frames.some((frame) =>
+          frame.added?.some((b) => b.kind === 'coin'),
+        )
+        return {
+          startBoard: sim.startBoard,
+          board: sim.board,
+          frames: sim.frames,
+          hasMotion: sim.hasMotion,
+          rewards: null,
+          wonCoins: 0,
+          coinPayout: 0,
+          prizesWon: [],
+        }
+      },
+    })
+    // No server acknowledgement or playback segments are delivered.
+    for (let i = 0; i < 120; i++) {
+      const before = engine.visualTick
+      engine.step(1 / 60)
+      expect(engine.visualTick).toBeGreaterThanOrEqual(before)
+    }
+    expect(engine.visualTick).toBeGreaterThan(70)
+    expect(windows).toBeGreaterThanOrEqual(12)
+    expect(localCoin).toBe(true)
+    expect(confirmed).toBe(0)
+  }, 15000)
+
+  test('no pre-payment idle window can award a coin, even if it crosses the chute', async () => {
+    const { advanceCoinPusherTimeline } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const initial = createCoinPusherBoard(settings, createRng(12))
+    const body = initial.bodies.find((b) => b.kind === 'coin')!
+    const board = {
+      ...initial,
+      bodies: [{ ...body, x: 0, y: 0.3, z: 2.5, vy: -1 }],
+    }
+    expect(
+      advanceCoinPusherTimeline(board, settings, [null], createRng(7), false)
+        .coinPayout,
+    ).toBe(0)
+    expect(
+      advanceCoinPusherTimeline(board, settings, [null], createRng(7), true)
+        .coinPayout,
+    ).toBeGreaterThan(0)
+  }, 15000)
 })

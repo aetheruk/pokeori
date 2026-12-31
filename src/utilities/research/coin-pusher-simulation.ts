@@ -5,8 +5,8 @@ export type CoinDenomination = 'bronze' | 'silver' | 'gold'
 
 /**
  * Shared 3D cabinet geometry for the server-authoritative cannon-es Coin Pusher.
- * Mirrored in src/app/(frontend)/game/research/encounter/coin-pusher-scene-model.ts
- * so client bundles never import cannon-es.
+ * Also used by the lazy-loaded client predictor. Economic outcomes are
+ * always computed independently on the server.
  */
 export const COIN_PUSHER_WORLD = {
   deckWidth: 6.4,
@@ -257,10 +257,26 @@ function createPhysicsWorld(initialTick: number) {
 
   // Upper back scraper wall sits directly above the moving pusher shelf
   // so retracting scrapes dropped coins cleanly onto the lower playfield.
-  addStaticBox(0, 3.9, COIN_PUSHER_WORLD.backWallFrontZ - 0.3, 7.0, 4.46, 0.6, glassMat)
+  addStaticBox(
+    0,
+    3.9,
+    COIN_PUSHER_WORLD.backWallFrontZ - 0.3,
+    7.0,
+    4.46,
+    0.6,
+    glassMat,
+  )
 
   // Upper front deflector glass keeps dropped coins tightly flat inside the pegboard chute
-  addStaticBox(0, 4.15, COIN_PUSHER_WORLD.deflectorGlassZ, 6.6, 3.2, 0.06, glassMat)
+  addStaticBox(
+    0,
+    4.15,
+    COIN_PUSHER_WORLD.deflectorGlassZ,
+    6.6,
+    3.2,
+    0.06,
+    glassMat,
+  )
 
   // Left & right upper side walls stop at sideWallEndZ = 0.9, leaving real
   // recessed front side loss gutters along z in [0.9, 2.20].
@@ -375,7 +391,8 @@ function snapshotBody(entry: InternalBody): CoinPusherBody {
   return {
     id: entry.id,
     kind: entry.kind,
-    denomination: entry.kind === 'coin' ? entry.denomination || 'bronze' : undefined,
+    denomination:
+      entry.kind === 'coin' ? entry.denomination || 'bronze' : undefined,
     prizeId: entry.prizeId,
     x: round3(body.position.x),
     y: round3(body.position.y),
@@ -404,7 +421,11 @@ function stepPusherWorld(
   const nextCenterZ = nextFront - COIN_PUSHER_WORLD.pusherDepth / 2
 
   ctx.pusher.position.set(0, ctx.pusherCenterY, nextCenterZ)
-  ctx.pusher.velocity.set(0, 0, (nextCenterZ - prevCenterZ) / COIN_PUSHER_WORLD.dt)
+  ctx.pusher.velocity.set(
+    0,
+    0,
+    (nextCenterZ - prevCenterZ) / COIN_PUSHER_WORLD.dt,
+  )
 
   // Wake sleeping coins near the moving pusher shelf or riding on top of it
   for (const entry of entries) {
@@ -507,10 +528,7 @@ export function createCoinPusherBoard(
             : 'bronze'
           : chooseDenomination(settings, random)
       const x =
-        -2.6 +
-        col * 0.65 +
-        (row % 2 ? 0.12 : -0.12) +
-        (random() - 0.5) * 0.05
+        -2.6 + col * 0.65 + (row % 2 ? 0.12 : -0.12) + (random() - 0.5) * 0.05
       const z = 1.15 + row * 0.62 + (random() - 0.5) * 0.04
       addFreshCoin(x, 0.96, z, denom)
     }
@@ -580,7 +598,7 @@ export function createCoinPusherBoard(
 }
 
 /**
- * Advances a fixed simulation segment (default 54 ticks = 1.5s at 36Hz).
+ * Advances a fixed simulation segment (default 18 ticks = 0.5s at 36Hz).
  * Only server-validated normalized drop positions (`0..1`) are accepted.
  */
 export function advanceCoinPusher(
@@ -589,6 +607,7 @@ export function advanceCoinPusher(
   drops: number[],
   random: () => number,
   steps: number = COIN_PUSHER_WORLD.stepsPerSegment,
+  mode: 'legacy' | 'prediction' | 'authoritative' = 'legacy',
 ) {
   const effectiveSource = isLegacy2DCoinPusherBoard(source)
     ? createCoinPusherBoard(settings, random)
@@ -693,7 +712,7 @@ export function advanceCoinPusher(
     frames.push(frame)
   }
 
-  captureFrame(true)
+  if (mode !== 'authoritative') captureFrame(true)
 
   const spawnDropCoin = (normalizedX: number) => {
     const dropX =
@@ -703,8 +722,19 @@ export function advanceCoinPusher(
     // Orient coin squarely upright inside the narrow front glass chute so it
     // slides cleanly past the brass pins without tilting or flipping out of plane.
     q.setFromEuler(Math.PI / 2, 0, 0)
+    // Shared, predictable physical jitter; prize rolls still use private server RNG.
+    // Reserve the capsule ID even when no capsule spawns so speculative coins
+    // can be reconciled by ID without being confused with authoritative prizes.
+    const jitter =
+      ((Math.imul(board.tick + 1, 2654435761) ^
+        Math.imul(Math.round(normalizedX * 65535), 1597334677)) >>>
+        0) /
+      4294967296
+    const motionRandom = mode === 'legacy' ? random : () => jitter
+    const coinId = board.nextId++
+    const capsuleId = mode === 'legacy' ? undefined : board.nextId++
     const data: CoinPusherBody = {
-      id: board.nextId++,
+      id: coinId,
       kind: 'coin',
       denomination: 'bronze',
       x: dropX,
@@ -714,12 +744,12 @@ export function advanceCoinPusher(
       qy: q.y,
       qz: q.z,
       qw: q.w,
-      vx: (random() - 0.5) * 0.12,
+      vx: (motionRandom() - 0.5) * 0.12,
       vy: -1.8,
       vz: 0,
       ax: 0,
       ay: 0,
-      az: (random() - 0.5) * 0.4,
+      az: (motionRandom() - 0.5) * 0.4,
     }
     entries.push({
       id: data.id,
@@ -738,6 +768,7 @@ export function advanceCoinPusher(
     // coin bed instead of bouncing/rolling straight down the prize chute.
     const activeBubbles = entries.filter((e) => e.kind === 'bubble').length
     if (
+      mode !== 'prediction' &&
       activeBubbles < settings.maxBubbles &&
       entries.length < MAX_BODIES &&
       random() < settings.bubbleChance
@@ -756,7 +787,7 @@ export function advanceCoinPusher(
           }
         }
         const bubbleData: CoinPusherBody = {
-          id: board.nextId++,
+          id: capsuleId ?? board.nextId++,
           kind: 'bubble',
           prizeId,
           x: bx,
@@ -831,10 +862,11 @@ export function advanceCoinPusher(
     }
 
     if (
-      (step + 1) % COIN_PUSHER_WORLD.frameStride === 0 ||
-      step + 1 === steps ||
-      pendingAdded.length > 0 ||
-      pendingRemoved.length > 0
+      mode !== 'authoritative' &&
+      ((step + 1) % COIN_PUSHER_WORLD.frameStride === 0 ||
+        step + 1 === steps ||
+        pendingAdded.length > 0 ||
+        pendingRemoved.length > 0)
     ) {
       captureFrame(false)
     }
