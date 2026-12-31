@@ -117,10 +117,6 @@ function drawFallbackBoard(
   // Front win chute
   ctx.fillStyle = isHighStakes ? '#114930' : '#164a47'
   ctx.fillRect(padX, padTop + deckH + 6, deckW, 46)
-  ctx.fillStyle = '#ffffffcc'
-  ctx.font = 'bold 12px sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText('WIN CHUTE', w / 2, padTop + deckH + 34)
 
   // Bodies sorted by Y so upper-layer coins render on top
   const sorted = [...board.bodies].sort((a, b) => a.y - b.y)
@@ -299,14 +295,19 @@ export function CoinPusherGame({
 
   const flush = useCallback(async () => {
     if (busyRef.current || failedRef.current || !sessionRef.current) return false
-    // Keep at most 1 segment prefetched ahead of active playback for zero latency
-    if ((pusher3dRef.current?.queueDepth() ?? 0) >= 2) return false
 
     const oldRequest = requestRef.current
     const hasQueuedDrops = queueRef.current.length > 0
     const shouldStreamIdle = settleCyclesRef.current > 0
 
     if (!oldRequest && !hasQueuedDrops && !shouldStreamIdle) {
+      return false
+    }
+
+    // Never prefetch idle settle segments ahead of active playback — doing so
+    // adds latency before the player's next coin drop can start.
+    const queueDepth = pusher3dRef.current?.queueDepth() ?? 0
+    if (!oldRequest && !hasQueuedDrops && queueDepth >= 1) {
       return false
     }
 
@@ -382,7 +383,7 @@ export function CoinPusherGame({
 
       // Keep streaming smoothly while drops are tumbling or coins are still settling
       if (drops.length > 0 || hasMotion || wonCoins > 0 || prizesWon.length > 0) {
-        settleCyclesRef.current = Math.max(settleCyclesRef.current, drops.length > 0 ? 3 : 2)
+        settleCyclesRef.current = Math.max(settleCyclesRef.current, drops.length > 0 ? 6 : 3)
       } else {
         settleCyclesRef.current = Math.max(0, settleCyclesRef.current - 1)
       }
@@ -430,6 +431,11 @@ export function CoinPusherGame({
       return false
     } finally {
       busyRef.current = false
+      if (queueRef.current.length > 0 && !failedRef.current) {
+        queueMicrotask(() => {
+          void flush()
+        })
+      }
     }
   }, [
     actions,
@@ -585,7 +591,7 @@ export function CoinPusherGame({
   const marqueeBadge = winBanner
     ? 'PAYOUT!'
     : pendingCount > 0
-      ? `QUEUED ×${pendingCount}`
+      ? 'DROPPING'
       : isHighStakes
         ? 'HIGH STAKES'
         : 'READY'
@@ -809,10 +815,6 @@ export function CoinPusherGame({
                 ) : winBanner ? (
                   <span className="font-extrabold text-game-teal">
                     {winBanner}
-                  </span>
-                ) : pendingCount > 0 ? (
-                  <span className="font-semibold text-game-muted">
-                    {pendingCount} coin{pendingCount === 1 ? '' : 's'} queued
                   </span>
                 ) : (
                   <span className="text-game-muted">

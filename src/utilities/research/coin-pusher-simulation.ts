@@ -14,19 +14,19 @@ export const COIN_PUSHER_WORLD = {
   deckBackZ: -1.8,
   deckFrontZ: 2.2,
   backWallFrontZ: -1.55,
-  deflectorGlassZ: -0.9,
+  deflectorGlassZ: -1.26,
   sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -0.92,
+  pusherRetractedZ: -1.04,
   pusherExtendedZ: 0.88,
   pusherPeriodTicks: 72,
   dt: 1 / 36,
-  stepsPerSegment: 54,
-  frameStride: 3,
+  stepsPerSegment: 18,
+  frameStride: 2,
   dropY: 5.05,
-  dropZ: -1.24,
+  dropZ: -1.42,
   dropMinX: -2.42,
   dropMaxX: 2.42,
   winYThreshold: 0.45,
@@ -180,6 +180,8 @@ function createPhysicsWorld(initialTick: number) {
   const deckMat = new C.Material('deck')
   const coinMat = new C.Material('coin')
   const pusherMat = new C.Material('pusher')
+  const glassMat = new C.Material('glass')
+  const bubbleMat = new C.Material('bubble')
   world.addContactMaterial(
     new C.ContactMaterial(deckMat, coinMat, {
       friction: 0.14,
@@ -196,6 +198,30 @@ function createPhysicsWorld(initialTick: number) {
     new C.ContactMaterial(pusherMat, coinMat, {
       friction: 0.24,
       restitution: 0.04,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(glassMat, coinMat, {
+      friction: 0.0,
+      restitution: 0.08,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(bubbleMat, deckMat, {
+      friction: 0.45,
+      restitution: 0.0,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(bubbleMat, coinMat, {
+      friction: 0.45,
+      restitution: 0.0,
+    }),
+  )
+  world.addContactMaterial(
+    new C.ContactMaterial(bubbleMat, pusherMat, {
+      friction: 0.4,
+      restitution: 0.0,
     }),
   )
 
@@ -231,13 +257,13 @@ function createPhysicsWorld(initialTick: number) {
 
   // Upper back scraper wall sits directly above the moving pusher shelf
   // so retracting scrapes dropped coins cleanly onto the lower playfield.
-  addStaticBox(0, 3.9, COIN_PUSHER_WORLD.backWallFrontZ - 0.3, 7.0, 4.46, 0.6)
+  addStaticBox(0, 3.9, COIN_PUSHER_WORLD.backWallFrontZ - 0.3, 7.0, 4.46, 0.6, glassMat)
 
-  // Upper front deflector glass keeps dropped coins inside the pegboard chute
-  addStaticBox(0, 4.15, COIN_PUSHER_WORLD.deflectorGlassZ, 6.6, 3.2, 0.12)
+  // Upper front deflector glass keeps dropped coins tightly flat inside the pegboard chute
+  addStaticBox(0, 4.15, COIN_PUSHER_WORLD.deflectorGlassZ, 6.6, 3.2, 0.06, glassMat)
 
-  // Left & right upper side walls stop at sideWallEndZ = 0.65, leaving real
-  // recessed front side loss gutters along z in [0.65, 2.20].
+  // Left & right upper side walls stop at sideWallEndZ = 0.9, leaving real
+  // recessed front side loss gutters along z in [0.9, 2.20].
   addStaticBox(-3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
   addStaticBox(3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
 
@@ -272,10 +298,10 @@ function createPhysicsWorld(initialTick: number) {
     for (const px of row.xs) {
       const pin = new C.Body({
         mass: 0,
-        material: pusherMat,
+        material: glassMat,
         position: new C.Vec3(px, row.y, COIN_PUSHER_WORLD.dropZ),
       })
-      pin.addShape(new C.Box(new C.Vec3(0.085, 0.085, 0.35)))
+      pin.addShape(new C.Box(new C.Vec3(0.085, 0.085, 0.17)))
       world.addBody(pin)
     }
   }
@@ -302,10 +328,18 @@ function createPhysicsWorld(initialTick: number) {
         COIN_PUSHER_WORLD.coinDims.gold.halfExtent,
       ),
     ),
-    bubble: new C.Sphere(COIN_PUSHER_WORLD.bubbleRadius),
+    // Flat-bottomed collider keeps prize capsules settled in the coin bed so they
+    // slide forward only when pushed by coins instead of rolling off the cliff.
+    bubble: new C.Box(
+      new C.Vec3(
+        COIN_PUSHER_WORLD.bubbleRadius * 0.82,
+        COIN_PUSHER_WORLD.bubbleRadius * 0.88,
+        COIN_PUSHER_WORLD.bubbleRadius * 0.82,
+      ),
+    ),
   }
 
-  return { world, pusher, pusherCenterY, coinMat, shapes }
+  return { world, pusher, pusherCenterY, coinMat, bubbleMat, shapes }
 }
 
 function makeBody(
@@ -320,11 +354,11 @@ function makeBody(
   const shape = isBubble ? ctx.shapes.bubble : ctx.shapes[denom]
   const body = new C.Body({
     mass,
-    material: ctx.coinMat,
+    material: isBubble ? ctx.bubbleMat : ctx.coinMat,
     shape,
     position: new C.Vec3(data.x, data.y, data.z),
-    linearDamping: isBubble ? 0.16 : 0.1,
-    angularDamping: isBubble ? 0.44 : 0.35,
+    linearDamping: isBubble ? 0.36 : 0.1,
+    angularDamping: isBubble ? 0.94 : 0.35,
     sleepSpeedLimit: 0.11,
     sleepTimeLimit: 0.25,
   })
@@ -666,12 +700,9 @@ export function advanceCoinPusher(
       COIN_PUSHER_WORLD.dropMinX +
       normalizedX * (COIN_PUSHER_WORLD.dropMaxX - COIN_PUSHER_WORLD.dropMinX)
     const q = new C.Quaternion()
-    // Orient coin upright/slightly angled as it enters the vertical pegboard chute
-    q.setFromEuler(
-      Math.PI / 2 + (random() - 0.5) * 0.16,
-      (random() - 0.5) * 0.45,
-      (random() - 0.5) * 0.16,
-    )
+    // Orient coin squarely upright inside the narrow front glass chute so it
+    // slides cleanly past the brass pins without tilting or flipping out of plane.
+    q.setFromEuler(Math.PI / 2, 0, 0)
     const data: CoinPusherBody = {
       id: board.nextId++,
       kind: 'coin',
@@ -683,12 +714,12 @@ export function advanceCoinPusher(
       qy: q.y,
       qz: q.z,
       qw: q.w,
-      vx: (random() - 0.5) * 0.25,
-      vy: -1.4,
-      vz: 0.12,
-      ax: (random() - 0.5) * 1.4,
-      ay: (random() - 0.5) * 1.4,
-      az: (random() - 0.5) * 1.4,
+      vx: (random() - 0.5) * 0.12,
+      vy: -1.8,
+      vz: 0,
+      ax: 0,
+      ay: 0,
+      az: (random() - 0.5) * 0.4,
     }
     entries.push({
       id: data.id,
@@ -702,7 +733,9 @@ export function advanceCoinPusher(
       denomination: 'bronze',
     })
 
-    // Chance to drop a new prize capsule onto the upper shelf (up to maxBubbles)
+    // Chance to place a new prize capsule gently onto the mid-back lower deck
+    // (behind the front cliff, zero forward velocity) so it settles into the
+    // coin bed instead of bouncing/rolling straight down the prize chute.
     const activeBubbles = entries.filter((e) => e.kind === 'bubble').length
     if (
       activeBubbles < settings.maxBubbles &&
@@ -711,21 +744,31 @@ export function advanceCoinPusher(
     ) {
       const prizeId = choosePrize(settings, random)
       if (prizeId) {
-        const bx = -2.1 + random() * 4.2
+        const existingBubbleXs = entries
+          .filter((e) => e.kind === 'bubble')
+          .map((e) => e.body.position.x)
+        let bx = -1.9 + random() * 3.8
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const candidate = -1.9 + random() * 3.8
+          if (existingBubbleXs.every((ex) => Math.abs(ex - candidate) > 0.95)) {
+            bx = candidate
+            break
+          }
+        }
         const bubbleData: CoinPusherBody = {
           id: board.nextId++,
           kind: 'bubble',
           prizeId,
           x: bx,
-          y: 2.55,
-          z: getCoinPusherPusherZ(board.tick) - 0.52,
+          y: 1.54,
+          z: 1.32,
           qx: 0,
           qy: 0,
           qz: 0,
           qw: 1,
           vx: 0,
-          vy: -0.6,
-          vz: 0.35,
+          vy: -0.05,
+          vz: 0,
           ax: 0,
           ay: 0,
           az: 0,

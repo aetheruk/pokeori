@@ -116,6 +116,7 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
         highStakes.settings,
         [dropPos],
         rng,
+        54,
       )
       expect(res.board.revision).toBe(board.revision + 1)
       expect(res.frames.length).toBeGreaterThan(5)
@@ -128,6 +129,33 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
     expect(totalWon).toBeGreaterThan(5)
     expect(totalPayout).toBeGreaterThan(5)
     expect(totalPrizes).toBeGreaterThanOrEqual(0)
+
+    // Newly spawned prize capsules settle onto the coin bed without immediately
+    // rolling or bouncing straight into the prize chute.
+    const bubbleRng = createRng(101)
+    const bubbleSettings = {
+      ...standard.settings,
+      bubbleChance: 1,
+      maxBubbles: 4,
+    }
+    let bubbleBoard = createCoinPusherBoard(bubbleSettings, bubbleRng)
+    bubbleBoard = {
+      ...bubbleBoard,
+      bodies: bubbleBoard.bodies.filter((b) => b.kind !== 'bubble'),
+    }
+    let immediatePrizeWins = 0
+    for (let i = 0; i < 4; i++) {
+      const res = advanceCoinPusher(bubbleBoard, bubbleSettings, [0.5], bubbleRng)
+      immediatePrizeWins += res.prizesWon.length
+      bubbleBoard = res.board
+    }
+    for (let i = 0; i < 4; i++) {
+      const res = advanceCoinPusher(bubbleBoard, bubbleSettings, [], bubbleRng)
+      immediatePrizeWins += res.prizesWon.length
+      bubbleBoard = res.board
+    }
+    expect(bubbleBoard.bodies.filter((b) => b.kind === 'bubble').length).toBe(4)
+    expect(immediatePrizeWins).toBe(0)
 
     // Legacy 2D board detection & seamless migration to 3D board v2
     const legacy2DBoard = {
