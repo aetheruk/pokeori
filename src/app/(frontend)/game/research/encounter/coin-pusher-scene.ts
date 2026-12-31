@@ -25,7 +25,7 @@ import {
 } from './three-scene-polish'
 
 const TAU = Math.PI * 2
-const MAX_INSTANCES_PER_DENOM = 84
+const MAX_INSTANCES_PER_DENOM = 128
 
 export interface CoinPusherSceneHandle {
   loadBoard: (board: CoinPusherBoard) => void
@@ -256,20 +256,20 @@ function createWinTrayTexture(palette: CoinPusherPalette): THREE.CanvasTexture {
     c.lineCap = 'round'
     c.lineJoin = 'round'
     for (const cx of [120, 256, 392]) {
-      for (const cy of [46, 86]) {
+      for (const cy of [34, 66]) {
         c.beginPath()
-        c.moveTo(cx - 32, cy - 12)
-        c.lineTo(cx, cy + 12)
-        c.lineTo(cx + 32, cy - 12)
+        c.moveTo(cx - 28, cy - 10)
+        c.lineTo(cx, cy + 10)
+        c.lineTo(cx + 28, cy - 10)
         c.stroke()
       }
     }
 
-    c.fillStyle = 'rgba(255, 255, 255, 0.72)'
-    c.font = '900 26px "Nunito Sans", system-ui, sans-serif'
+    c.fillStyle = 'rgba(255, 255, 255, 0.84)'
+    c.font = '900 24px "Nunito Sans", system-ui, sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText('WIN CHUTE', w / 2, 148)
+    c.fillText('WIN CHUTE', w / 2, 112)
   })
 }
 
@@ -657,11 +657,11 @@ export async function createCoinPusherScene(
   // Side walls enclosing upper playfield + outer arcade cabinet columns
   for (const side of [-1, 1]) {
     addMesh(
-      trackGeo(new THREE.BoxGeometry(0.32, 5.4, 2.6)),
+      trackGeo(new THREE.BoxGeometry(0.32, 5.4, 2.8)),
       matAccent,
       side * 3.36,
       2.95,
-      -0.85,
+      -0.75,
       scene,
       { receive: true },
     )
@@ -697,8 +697,8 @@ export async function createCoinPusherScene(
   }
 
   // 4. Staggered 3D Brass Deflector Pins on the upper pegboard
-  const pinShaftGeo = trackGeo(new THREE.CylinderGeometry(0.085, 0.085, 0.66, 14))
-  const pinCapGeo = trackGeo(new THREE.SphereGeometry(0.135, 16, 14))
+  const pinShaftGeo = trackGeo(new THREE.CylinderGeometry(0.062, 0.062, 0.64, 14))
+  const pinCapGeo = trackGeo(new THREE.SphereGeometry(0.092, 16, 14))
   for (const row of PUSHER_WORLD.pins) {
     for (const px of row.xs) {
       const shaft = new THREE.Mesh(pinShaftGeo, matBrass)
@@ -707,7 +707,7 @@ export async function createCoinPusherScene(
       shaft.castShadow = true
       scene.add(shaft)
 
-      addMesh(pinCapGeo, matBrassBright, px, row.y, PUSHER_WORLD.dropZ + 0.3, scene, {
+      addMesh(pinCapGeo, matBrassBright, px, row.y, PUSHER_WORLD.dropZ + 0.29, scene, {
         cast: true,
       })
     }
@@ -801,68 +801,17 @@ export async function createCoinPusherScene(
     pusherGroup,
   )
 
-  // 6. Overhead Sliding Coin Dropper Carriage & Rail
-  addMesh(
-    trackGeo(new THREE.CylinderGeometry(0.065, 0.065, PUSHER_WORLD.deckWidth + 0.4, 14)),
-    matChrome,
-    0,
-    5.52,
-    PUSHER_WORLD.dropZ,
-    scene,
-  ).rotation.z = Math.PI / 2
-
-  const dropperGroup = new THREE.Group()
-  dropperGroup.position.set(0, 5.45, PUSHER_WORLD.dropZ)
-  scene.add(dropperGroup)
-
-  addMesh(
-    trackGeo(new RoundedBoxGeometry(0.96, 0.44, 0.48, 2, 0.08)),
-    matAccent,
-    0,
-    0.06,
-    0,
-    dropperGroup,
-    { cast: true },
-  )
-  addMesh(
-    trackGeo(new RoundedBoxGeometry(0.72, 0.14, 0.52, 2, 0.03)),
-    matBrassBright,
-    0,
-    -0.16,
-    0,
-    dropperGroup,
-  )
-  const dropperLed = addMesh(
-    trackGeo(new THREE.BoxGeometry(0.56, 0.09, 0.06)),
-    matLedGlow,
-    0,
-    0.08,
-    0.24,
-    dropperGroup,
-  )
-  // Poised bronze coin sitting right inside the dropper nozzle
-  const poisedCoinMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xd98e46,
-      metalness: 0.82,
-      roughness: 0.24,
-    }),
-  )
-  const poisedCoin = new THREE.Mesh(
-    trackGeo(new THREE.CylinderGeometry(0.36, 0.36, 0.09, 24)),
-    poisedCoinMat,
-  )
-  poisedCoin.rotation.x = Math.PI / 2
-  poisedCoin.position.set(0, -0.34, 0)
-  dropperGroup.add(poisedCoin)
-
-  // 7. InstancedMesh 3D Metallic Coins (3 draw calls total for all coins!)
+  // 6. InstancedMesh 3D Metallic Coins (3 draw calls total for all coins!)
   const coinEdgeColors: Record<CoinDenomination, number> = {
     bronze: 0xb6692c,
     silver: 0xb8c5cf,
     gold: 0xe3a826,
   }
   const coinMeshes = {} as Record<CoinDenomination, THREE.InstancedMesh>
+  const coinMats = {} as Record<
+    CoinDenomination,
+    [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]
+  >
   for (const denom of ['bronze', 'silver', 'gold'] as const) {
     const dims = PUSHER_WORLD.coinDims[denom]
     const faceTex = trackTex(
@@ -882,13 +831,14 @@ export async function createCoinPusherScene(
         roughness: 0.28,
       }),
     )
+    coinMats[denom] = [edgeMat, faceMat, faceMat]
     const geo = trackGeo(
       new THREE.CylinderGeometry(dims.radius, dims.radius, dims.height, 26),
     )
     // Cylinder material groups: 0 = side rim, 1 = top cap, 2 = bottom cap
     const mesh = new THREE.InstancedMesh(
       geo,
-      [edgeMat, faceMat, faceMat],
+      coinMats[denom],
       MAX_INSTANCES_PER_DENOM,
     )
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -899,6 +849,61 @@ export async function createCoinPusherScene(
     scene.add(mesh)
     coinMeshes[denom] = mesh
   }
+
+  // 7. Overhead Sliding Coin Dropper Carriage & Rail
+  addMesh(
+    trackGeo(new THREE.CylinderGeometry(0.06, 0.06, PUSHER_WORLD.deckWidth + 0.4, 14)),
+    matChrome,
+    0,
+    5.52,
+    PUSHER_WORLD.dropZ,
+    scene,
+  ).rotation.z = Math.PI / 2
+
+  const dropperGroup = new THREE.Group()
+  dropperGroup.position.set(0, 5.45, PUSHER_WORLD.dropZ)
+  scene.add(dropperGroup)
+
+  addMesh(
+    trackGeo(new RoundedBoxGeometry(0.78, 0.36, 0.44, 2, 0.07)),
+    matAccent,
+    0,
+    0.05,
+    0,
+    dropperGroup,
+    { cast: true },
+  )
+  addMesh(
+    trackGeo(new RoundedBoxGeometry(0.58, 0.12, 0.48, 2, 0.03)),
+    matBrassBright,
+    0,
+    -0.14,
+    0,
+    dropperGroup,
+  )
+  const dropperLed = addMesh(
+    trackGeo(new THREE.BoxGeometry(0.46, 0.08, 0.05)),
+    matLedGlow,
+    0,
+    0.06,
+    0.22,
+    dropperGroup,
+  )
+  // Poised embossed bronze coin sitting right inside the dropper nozzle
+  const poisedCoin = new THREE.Mesh(
+    trackGeo(
+      new THREE.CylinderGeometry(
+        PUSHER_WORLD.coinDims.bronze.radius,
+        PUSHER_WORLD.coinDims.bronze.radius,
+        PUSHER_WORLD.coinDims.bronze.height,
+        26,
+      ),
+    ),
+    coinMats.bronze,
+  )
+  poisedCoin.rotation.x = Math.PI / 2
+  poisedCoin.position.set(0, -0.32, 0)
+  dropperGroup.add(poisedCoin)
 
   // 8. Pooled 3D Prize Capsules (colored glossy lower cup + clear upper dome + crisp sprite)
   const prizeById = new Map(options.prizePool.map((p) => [p.id, p]))
@@ -926,25 +931,25 @@ export async function createCoinPusherScene(
     ),
   )
   const bubbleRingGeo = trackGeo(
-    new THREE.TorusGeometry(PUSHER_WORLD.bubbleRadius * 0.99, 0.032, 10, 28),
+    new THREE.TorusGeometry(PUSHER_WORLD.bubbleRadius * 0.99, 0.026, 10, 28),
   )
   const bubbleUpperMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      roughness: 0.08,
-      metalness: 0.05,
+      roughness: 0.06,
+      metalness: 0.06,
       clearcoat: 1,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.05,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.32,
       depthWrite: false,
     }),
   )
   const bubbleRingMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.25,
-      metalness: 0.12,
+      roughness: 0.22,
+      metalness: 0.14,
     }),
   )
   const bubbleCupMats: Record<CoinPusherPrize['rarity'], THREE.MeshStandardMaterial> = {
@@ -953,6 +958,7 @@ export async function createCoinPusherScene(
         color: PRIZE_BUBBLE_STYLE.common.cupHex,
         roughness: 0.24,
         metalness: 0.12,
+        side: THREE.DoubleSide,
       }),
     ),
     uncommon: trackMat(
@@ -960,6 +966,7 @@ export async function createCoinPusherScene(
         color: PRIZE_BUBBLE_STYLE.uncommon.cupHex,
         roughness: 0.24,
         metalness: 0.14,
+        side: THREE.DoubleSide,
       }),
     ),
     rare: trackMat(
@@ -967,6 +974,7 @@ export async function createCoinPusherScene(
         color: PRIZE_BUBBLE_STYLE.rare.cupHex,
         roughness: 0.22,
         metalness: 0.18,
+        side: THREE.DoubleSide,
       }),
     ),
     'ultra-rare': trackMat(
@@ -976,6 +984,7 @@ export async function createCoinPusherScene(
         emissiveIntensity: 0.35,
         roughness: 0.2,
         metalness: 0.32,
+        side: THREE.DoubleSide,
       }),
     ),
   }
@@ -1003,14 +1012,17 @@ export async function createCoinPusherScene(
     const lowerCup = new THREE.Mesh(bubbleGeoLower, bubbleCupMats[rarity])
     lowerCup.castShadow = true
     lowerCup.receiveShadow = true
+    lowerCup.renderOrder = 1
     shell.add(lowerCup)
-
-    const upperDome = new THREE.Mesh(bubbleGeoUpper, bubbleUpperMat)
-    shell.add(upperDome)
 
     const ring = new THREE.Mesh(bubbleRingGeo, bubbleRingMat)
     ring.rotation.x = Math.PI / 2
+    ring.renderOrder = 1
     shell.add(ring)
+
+    const upperDome = new THREE.Mesh(bubbleGeoUpper, bubbleUpperMat)
+    upperDome.renderOrder = 3
+    shell.add(upperDome)
 
     let tex: THREE.CanvasTexture | undefined
     if (prize) {
@@ -1029,8 +1041,9 @@ export async function createCoinPusherScene(
       }),
     )
     const sprite = new THREE.Sprite(spriteMat)
-    sprite.scale.set(0.62, 0.62, 1)
-    sprite.position.set(0, 0.04, 0)
+    sprite.scale.set(0.46, 0.46, 1)
+    sprite.position.set(0, 0.08, 0)
+    sprite.renderOrder = 2
     root.add(sprite)
 
     scene.add(root)
@@ -1079,20 +1092,22 @@ export async function createCoinPusherScene(
     camera.aspect = aspect
 
     if (aspect < 0.85) {
-      // Portrait mobile (390×844): frame full 6.4-wide cabinet with margin & show win chute + dropper
+      // Portrait mobile (e.g. 390×844): compute exact distance so the full 6.4-wide
+      // deck + both recessed side gutters fit cleanly with zero horizontal clipping.
       camera.fov = 52
-      const pull = Math.max(0, (0.85 - aspect) * 6.4)
-      camera.position.set(0, 6.2 + pull * 0.45, 7.6 + pull * 1.15)
-      lookTarget.set(0, 1.78, 0.25)
+      const tanHalfHFov = Math.tan((camera.fov * Math.PI) / 360) * aspect
+      const dist = Math.max(8.4, 3.68 / Math.max(0.2, tanHalfHFov))
+      camera.position.set(0, 1.9 + dist * 0.48, 1.5 + dist * 0.86)
+      lookTarget.set(0, 1.95, 0.2)
     } else if (aspect < 1.25) {
       camera.fov = 44
-      camera.position.set(0, 5.9, 7.4)
+      camera.position.set(0, 5.9, 7.6)
       lookTarget.set(0, 2.05, 0.12)
     } else {
-      // Landscape desktop (1280×844): generous close-up showcasing depth, pegboard, and brimming cliff
-      camera.fov = 39
-      camera.position.set(0, 5.65, 7.35)
-      lookTarget.set(0, 2.15, 0.12)
+      // Landscape desktop (1280×844): frame overhead dropper, pegboard pins, upper shelf, and brimming cliff
+      camera.fov = 43
+      camera.position.set(0, 5.85, 8.05)
+      lookTarget.set(0, 2.42, 0.05)
     }
     camera.lookAt(lookTarget)
     camera.updateProjectionMatrix()
@@ -1136,7 +1151,7 @@ export async function createCoinPusherScene(
     // Update sliding overhead coin dropper carriage + release animation
     dropperGroup.position.set(engine.dropperX, 5.45, PUSHER_WORLD.dropZ)
     const pulse = engine.dropPulseAge < 0.22 ? 1 - engine.dropPulseAge / 0.22 : 0
-    poisedCoin.position.y = -0.34 - pulse * 0.28
+    poisedCoin.position.y = -0.32 - pulse * 0.26
     poisedCoin.scale.setScalar(1 - pulse * 0.2)
     dropperLed.scale.x = 1 + pulse * 0.28
 
@@ -1170,7 +1185,12 @@ export async function createCoinPusherScene(
         const vis = getOrCreateBubbleVisual(body.id, body.prizeId)
         vis.root.visible = true
         vis.root.position.set(body.x, body.y, body.z)
-        vis.shell.quaternion.set(body.qx, body.qy, body.qz, body.qw)
+        // Weighted gacha capsule: keep the colored cup underneath with subtle
+        // natural sway from physics motion so the clear upper dome and inner
+        // reward sprite are always crisp and never occluded by an inverted shell.
+        const tiltX = Math.max(-0.22, Math.min(0.22, body.qx * 0.55))
+        const tiltZ = Math.max(-0.22, Math.min(0.22, body.qz * 0.55))
+        vis.shell.rotation.set(tiltX, body.qy * 1.4, tiltZ)
         const s = body.opacity < 1 ? Math.max(0.35, body.opacity) : 1
         vis.root.scale.setScalar(s)
       }

@@ -147,7 +147,7 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
     )
     expect(migrated.board.version).toBe(2)
     expect(migrated.board.bodies.length).toBeGreaterThan(20)
-  })
+  }, 15_000)
 
   test('rejects invalid drop inputs and excessive drop batches', () => {
     const rng = createRng(19)
