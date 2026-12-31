@@ -7,7 +7,10 @@ import {
   createCoinPusherBoard,
   getCoinPusherPusherZ,
   isLegacy2DCoinPusherBoard,
+  type CoinPusherBoard,
+  type CoinPusherBody,
 } from '@/utilities/research/coin-pusher-simulation'
+import { getCoinPusherPayoutLip } from '@/utilities/research/coin-pusher-cabinet'
 import {
   aimToWorldX,
   CoinPusherPlaybackEngine,
@@ -36,6 +39,31 @@ describe('Coin Pusher 3D world parity and palette', () => {
       COIN_PUSHER_WORLD.pusherRetractedZ,
     )
     expect(PUSHER_WORLD.pusherExtendedZ).toBe(COIN_PUSHER_WORLD.pusherExtendedZ)
+    expect(PUSHER_WORLD.payoutLipRise).toBe(COIN_PUSHER_WORLD.payoutLipRise)
+    expect(PUSHER_WORLD.payoutLipDepth).toBe(COIN_PUSHER_WORLD.payoutLipDepth)
+    // Both ends stop sooner: retain more upper-shelf depth and exert less
+    // pressure on the lower carpet.
+    expect(PUSHER_WORLD.pusherRetractedZ).toBeGreaterThan(-1.04)
+    expect(
+      PUSHER_WORLD.pusherRetractedZ - PUSHER_WORLD.backWallFrontZ,
+    ).toBeGreaterThan(PUSHER_WORLD.coinDims.bronze.radius * 2)
+    expect(PUSHER_WORLD.pusherExtendedZ).toBeLessThan(0.88)
+    expect(getPusherFrontZ(0)).toBe(PUSHER_WORLD.pusherRetractedZ)
+    expect(getPusherFrontZ(PUSHER_WORLD.pusherPeriodTicks / 2)).toBeCloseTo(
+      PUSHER_WORLD.pusherExtendedZ,
+      8,
+    )
+    const lip = getCoinPusherPayoutLip(
+      PUSHER_WORLD.deckTopY,
+      PUSHER_WORLD.deckFrontZ,
+    )
+    const topAt = (end: number) =>
+      lip.centerY +
+      (lip.thickness / 2) * Math.cos(lip.rotationX) -
+      ((end * lip.length) / 2) * Math.sin(lip.rotationX)
+    expect(topAt(-1)).toBeCloseTo(PUSHER_WORLD.deckTopY, 8)
+    expect(topAt(1)).toBeCloseTo(PUSHER_WORLD.deckTopY + lip.rise, 8)
+
     expect(PUSHER_WORLD.pusherPeriodTicks).toBe(
       COIN_PUSHER_WORLD.pusherPeriodTicks,
     )
@@ -73,6 +101,63 @@ describe('Coin Pusher 3D world parity and palette', () => {
 })
 
 describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
+  test('the physical payout lip retains an unassisted edge coin, but a packed line can push it over', () => {
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const makeBoard = (positions: number[]): CoinPusherBoard => ({
+      version: 2,
+      revision: 0,
+      tick: 0,
+      nextId: 10,
+      bodies: positions.map(
+        (z, i): CoinPusherBody => ({
+          id: i + 1,
+          kind: 'coin',
+          denomination: 'bronze',
+          x: 0,
+          y:
+            COIN_PUSHER_WORLD.deckTopY +
+            COIN_PUSHER_WORLD.coinDims.bronze.height / 2,
+          z,
+          qx: 0,
+          qy: 0,
+          qz: 0,
+          qw: 1,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          ax: 0,
+          ay: 0,
+          az: 0,
+        }),
+      ),
+    })
+    const nearEdge = 2.12
+    const idle = advanceCoinPusher(
+      makeBoard([nearEdge]),
+      settings,
+      [],
+      () => 0.5,
+      144,
+    )
+    expect(idle.coinsWon).toBe(0)
+    expect(idle.board.bodies).toHaveLength(1)
+    // The same edge coin physically rises onto the ramp, not just a render.
+    expect(idle.board.bodies[0].y).toBeGreaterThan(
+      COIN_PUSHER_WORLD.deckTopY +
+        COIN_PUSHER_WORLD.coinDims.bronze.height / 2 +
+        0.005,
+    )
+    const pushed = advanceCoinPusher(
+      makeBoard([0.53, 1.06, 1.6, nearEdge]),
+      settings,
+      [],
+      () => 0.5,
+      144,
+    )
+    expect(pushed.coinsWon).toBeGreaterThan(0)
+    expect(pushed.coinPayout).toBeGreaterThan(0)
+  })
+
   test('seeds a brimming multi-layered 3D deck with zero free idle payouts', () => {
     const rng = createRng(42)
     const board = createCoinPusherBoard(standard.settings, rng)
@@ -126,8 +211,10 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
       board = res.board
     }
 
-    expect(totalWon).toBeGreaterThan(5)
-    expect(totalPayout).toBeGreaterThan(5)
+    // The shorter stroke/physical ridge deliberately lowers early payout
+    // frequency. Still require repeated genuine wins, not merely one spill.
+    expect(totalWon).toBeGreaterThanOrEqual(3)
+    expect(totalPayout).toBeGreaterThanOrEqual(totalWon)
     expect(totalPrizes).toBeGreaterThanOrEqual(0)
 
     // Newly spawned prize capsules settle onto the coin bed without immediately
