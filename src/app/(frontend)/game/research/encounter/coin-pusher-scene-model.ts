@@ -21,10 +21,7 @@ import type {
 export const PUSHER_WORLD = {
   deckWidth: 6.4,
   deckTopY: 0.9,
-  deckBackZ: -1.8,
   deckFrontZ: 2.2,
-  backWallFrontZ: -1.55,
-  deflectorGlassZ: -1.26,
   sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
@@ -32,15 +29,9 @@ export const PUSHER_WORLD = {
   ...COIN_PUSHER_CABINET,
   pusherPeriodTicks: 72,
   ticksPerSecond: 36,
-  dropY: 5.05,
-  dropZ: -1.42,
   dropMinX: -2.42,
   dropMaxX: 2.42,
   winYThreshold: 0.45,
-  pins: [
-    { y: 4.25, xs: [-2.2, -1.1, 0, 1.1, 2.2] },
-    { y: 3.35, xs: [-1.65, -0.55, 0.55, 1.65] },
-  ],
   coinDims: {
     bronze: { radius: 0.3, height: 0.088 },
     silver: { radius: 0.33, height: 0.098 },

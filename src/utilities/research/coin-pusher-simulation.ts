@@ -15,10 +15,7 @@ export type CoinDenomination = 'bronze' | 'silver' | 'gold'
 export const COIN_PUSHER_WORLD = {
   deckWidth: 6.4,
   deckTopY: 0.9,
-  deckBackZ: -1.8,
   deckFrontZ: 2.2,
-  backWallFrontZ: -1.55,
-  deflectorGlassZ: -1.26,
   sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
@@ -28,17 +25,11 @@ export const COIN_PUSHER_WORLD = {
   dt: 1 / 36,
   stepsPerSegment: 18,
   frameStride: 2,
-  dropY: 5.05,
-  dropZ: -1.42,
   dropMinX: -2.42,
   dropMaxX: 2.42,
   winYThreshold: 0.45,
   winZThreshold: 2.12,
   winMaxAbsX: 3.16,
-  pins: [
-    { y: 4.25, xs: [-2.2, -1.1, 0, 1.1, 2.2] },
-    { y: 3.35, xs: [-1.65, -0.55, 0.55, 1.65] },
-  ],
   coinDims: {
     bronze: { radius: 0.3, halfExtent: 0.27, height: 0.088, mass: 1.0 },
     silver: { radius: 0.33, halfExtent: 0.295, height: 0.098, mass: 1.2 },
@@ -247,7 +238,7 @@ function createPhysicsWorld(initialTick: number) {
     return b
   }
 
-  // Lower main playfield deck: y_top = 0.90, width = 6.4, z in [-1.8, 2.2]
+  // Lower main playfield deck: use the same bounds as the rendered cabinet.
   const deckDepth = COIN_PUSHER_WORLD.deckFrontZ - COIN_PUSHER_WORLD.deckBackZ
   addStaticBox(
     0,
@@ -279,10 +270,10 @@ function createPhysicsWorld(initialTick: number) {
   // so retracting scrapes dropped coins cleanly onto the lower playfield.
   addStaticBox(
     0,
-    3.9,
+    (COIN_PUSHER_WORLD.pusherTopY + COIN_PUSHER_WORLD.dropY + 0.8) / 2,
     COIN_PUSHER_WORLD.backWallFrontZ - 0.3,
     7.0,
-    4.46,
+    COIN_PUSHER_WORLD.dropY + 0.8 - COIN_PUSHER_WORLD.pusherTopY,
     0.6,
     glassMat,
   )
@@ -290,18 +281,21 @@ function createPhysicsWorld(initialTick: number) {
   // Upper front deflector glass keeps dropped coins tightly flat inside the pegboard chute
   addStaticBox(
     0,
-    4.15,
+    (2.55 + COIN_PUSHER_WORLD.dropY + 0.7) / 2,
     COIN_PUSHER_WORLD.deflectorGlassZ,
     6.6,
-    3.2,
+    COIN_PUSHER_WORLD.dropY + 0.7 - 2.55,
     0.06,
     glassMat,
   )
 
   // Left & right upper side walls stop at sideWallEndZ = 0.9, leaving real
   // recessed front side loss gutters along z in [0.9, 2.20].
-  addStaticBox(-3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
-  addStaticBox(3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
+  const sideDepth = COIN_PUSHER_WORLD.sideWallEndZ - COIN_PUSHER_WORLD.deckBackZ
+  const sideCenterZ =
+    (COIN_PUSHER_WORLD.sideWallEndZ + COIN_PUSHER_WORLD.deckBackZ) / 2
+  addStaticBox(-3.35, 2.8, sideCenterZ, 0.3, 5.2, sideDepth)
+  addStaticBox(3.35, 2.8, sideCenterZ, 0.3, 5.2, sideDepth)
 
   // Moving upper pusher shelf (kinematic)
   const pusherCenterY =
@@ -440,7 +434,8 @@ function stepPusherWorld(
   const prevCenterZ = prevFront - COIN_PUSHER_WORLD.pusherDepth / 2
   const nextCenterZ = nextFront - COIN_PUSHER_WORLD.pusherDepth / 2
 
-  ctx.pusher.position.set(0, ctx.pusherCenterY, nextCenterZ)
+  // Cannon integrates kinematic velocity during step, so begin at the previous pose.
+  ctx.pusher.position.set(0, ctx.pusherCenterY, prevCenterZ)
   ctx.pusher.velocity.set(
     0,
     0,
@@ -535,21 +530,21 @@ export function createCoinPusherBoard(
     })
   }
 
-  // Lower deck base carpet: 2 staggered rows x 9 cols = 18 coins tightly
+  // Lower deck base carpet: 3 staggered rows x 9 cols = 27 coins tightly
   // spanning the lower field in front of the shortened pusher stroke.
-  // Keep the frontmost lip (row 1) bronze-focused so shiny silver/gold coins
+  // Keep the frontmost rows bronze-focused so shiny silver/gold coins
   // sit visibly mid-deck and must be pushed forward rather than farmed on entry.
-  for (let row = 0; row < 2; row++) {
+  for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 9; col++) {
       const denom: CoinDenomination =
-        row === 1
+        row >= 1
           ? random() < 0.08
             ? 'silver'
             : 'bronze'
           : chooseDenomination(settings, random)
       const x =
         -2.6 + col * 0.65 + (row % 2 ? 0.12 : -0.12) + (random() - 0.5) * 0.05
-      const z = 0.99 + row * 0.62 + (random() - 0.5) * 0.04
+      const z = 0.63 + row * 0.6 + (random() - 0.5) * 0.04
       addFreshCoin(x, 0.96, z, denom)
     }
   }
@@ -558,7 +553,7 @@ export function createCoinPusherBoard(
   for (let i = 0; i < 8; i++) {
     const denom = chooseDenomination(settings, random)
     const x = -2.35 + i * 0.67 + (random() - 0.5) * 0.08
-    const z = 1.28 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
+    const z = 1.37 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
     addFreshCoin(x, 1.09, z, denom)
   }
 
@@ -569,7 +564,11 @@ export function createCoinPusherBoard(
       const denom: CoinDenomination =
         random() < 0.22 ? 'silver' : random() < 0.08 ? 'gold' : 'bronze'
       const x = -2.45 + col * 0.7 + (row ? 0.12 : 0) + (random() - 0.5) * 0.06
-      const z = -1.24 + row * 0.58 + (random() - 0.5) * 0.04
+      const z =
+        COIN_PUSHER_WORLD.backWallFrontZ +
+        0.31 +
+        row * 0.66 +
+        (random() - 0.5) * 0.04
       addFreshCoin(x, 1.72, z, denom)
     }
   }

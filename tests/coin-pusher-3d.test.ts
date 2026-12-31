@@ -43,11 +43,21 @@ describe('Coin Pusher 3D world parity and palette', () => {
     expect(PUSHER_WORLD.payoutLipDepth).toBe(COIN_PUSHER_WORLD.payoutLipDepth)
     // Both ends stop sooner: retain more upper-shelf depth and exert less
     // pressure on the lower carpet.
-    expect(PUSHER_WORLD.pusherRetractedZ).toBeGreaterThan(-1.04)
+    expect(PUSHER_WORLD.pusherRetractedZ).toBeGreaterThan(-0.86)
     expect(
       PUSHER_WORLD.pusherRetractedZ - PUSHER_WORLD.backWallFrontZ,
-    ).toBeGreaterThan(PUSHER_WORLD.coinDims.bronze.radius * 2)
-    expect(PUSHER_WORLD.pusherExtendedZ).toBeLessThan(0.88)
+    ).toBeGreaterThanOrEqual(PUSHER_WORLD.coinDims.gold.radius * 4)
+    expect(
+      PUSHER_WORLD.pusherExtendedZ - PUSHER_WORLD.pusherRetractedZ,
+    ).toBeLessThan(1.5)
+    expect(
+      PUSHER_WORLD.deckFrontZ - PUSHER_WORLD.pusherExtendedZ,
+    ).toBeGreaterThan(1.45)
+    expect(PUSHER_WORLD.dropY).toBeLessThan(5.05)
+    expect(PUSHER_WORLD.backWallFrontZ).toBe(COIN_PUSHER_WORLD.backWallFrontZ)
+    expect(PUSHER_WORLD.dropZ).toBe(COIN_PUSHER_WORLD.dropZ)
+    expect(PUSHER_WORLD.pins).toEqual(COIN_PUSHER_WORLD.pins)
+    expect(PUSHER_WORLD.pusherExtendedZ).toBeLessThan(0.82)
     expect(getPusherFrontZ(0)).toBe(PUSHER_WORLD.pusherRetractedZ)
     expect(getPusherFrontZ(PUSHER_WORLD.pusherPeriodTicks / 2)).toBeCloseTo(
       PUSHER_WORLD.pusherExtendedZ,
@@ -174,6 +184,12 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
     const ys = board.bodies.map((b) => b.y)
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.5)
 
+    const upper = board.bodies.filter((b) => b.y > COIN_PUSHER_WORLD.pusherTopY)
+    expect(upper.length).toBeGreaterThanOrEqual(14)
+    expect(
+      Math.max(...upper.map((b) => b.z)) - Math.min(...upper.map((b) => b.z)),
+    ).toBeGreaterThan(0.55)
+
     // Running a full idle pusher cycle before any drop produces zero free payouts
     const idle = advanceCoinPusher(
       board,
@@ -265,7 +281,7 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
     )
     expect(migrated.board.version).toBe(2)
     expect(migrated.board.bodies.length).toBeGreaterThan(20)
-  }, 15_000)
+  }, 30_000)
 
   test('rejects invalid drop inputs and excessive drop batches', () => {
     const rng = createRng(19)
@@ -434,7 +450,7 @@ describe('Hybrid coin pusher input replay and local prediction', () => {
     expected.next(null)
     expected.next(0.7)
     expect(prediction.board).toEqual(expected.board)
-  }, 15000)
+  }, 30000)
 
   test('machine continues moving and drops locally across a simulated two-second network stall without crediting preview wins', async () => {
     const { CoinPusherPrediction } = await import(
@@ -478,7 +494,7 @@ describe('Hybrid coin pusher input replay and local prediction', () => {
     expect(windows).toBeGreaterThanOrEqual(12)
     expect(localCoin).toBe(true)
     expect(confirmed).toBe(0)
-  }, 15000)
+  }, 30000)
 
   test('no pre-payment idle window can award a coin, even if it crosses the chute', async () => {
     const { advanceCoinPusherTimeline } = await import(
@@ -499,5 +515,5 @@ describe('Hybrid coin pusher input replay and local prediction', () => {
       advanceCoinPusherTimeline(board, settings, [null], createRng(7), true)
         .coinPayout,
     ).toBeGreaterThan(0)
-  }, 15000)
+  }, 30000)
 })

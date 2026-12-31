@@ -61,7 +61,9 @@ function makeCanvasTexture(
   return tex
 }
 
-function createBackWallTexture(palette: CoinPusherPalette): THREE.CanvasTexture {
+function createBackWallTexture(
+  palette: CoinPusherPalette,
+): THREE.CanvasTexture {
   return makeCanvasTexture(1024, 820, (c, w, h) => {
     const grad = c.createLinearGradient(0, 0, 0, h)
     grad.addColorStop(0, palette.wallTopCss)
@@ -70,7 +72,14 @@ function createBackWallTexture(palette: CoinPusherPalette): THREE.CanvasTexture 
     c.fillStyle = grad
     c.fillRect(0, 0, w, h)
 
-    const glow = c.createRadialGradient(w * 0.5, 160, 20, w * 0.5, 180, w * 0.65)
+    const glow = c.createRadialGradient(
+      w * 0.5,
+      160,
+      20,
+      w * 0.5,
+      180,
+      w * 0.65,
+    )
     glow.addColorStop(0, 'rgba(255, 255, 250, 0.56)')
     glow.addColorStop(0.6, 'rgba(255, 255, 250, 0.14)')
     glow.addColorStop(1, 'rgba(255, 255, 250, 0)')
@@ -533,9 +542,14 @@ export async function createCoinPusherScene(
   scene.add(deckPlane)
 
   // Physical raised payout ridge: geometry shared with Cannon.
-  const lip = getCoinPusherPayoutLip(PUSHER_WORLD.deckTopY, PUSHER_WORLD.deckFrontZ)
+  const lip = getCoinPusherPayoutLip(
+    PUSHER_WORLD.deckTopY,
+    PUSHER_WORLD.deckFrontZ,
+  )
   const payoutRamp = addMesh(
-    trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, lip.thickness, lip.length)),
+    trackGeo(
+      new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, lip.thickness, lip.length),
+    ),
     matBrass,
     0,
     lip.centerY,
@@ -547,7 +561,15 @@ export async function createCoinPusherScene(
 
   // Decorative brass edging beneath the raised payout lip
   addMesh(
-    trackGeo(new RoundedBoxGeometry(PUSHER_WORLD.deckWidth + 0.06, 0.14, 0.12, 2, 0.03)),
+    trackGeo(
+      new RoundedBoxGeometry(
+        PUSHER_WORLD.deckWidth + 0.06,
+        0.14,
+        0.12,
+        2,
+        0.03,
+      ),
+    ),
     matBrass,
     0,
     PUSHER_WORLD.deckTopY - 0.05,
@@ -644,10 +666,10 @@ export async function createCoinPusherScene(
     }),
   )
   addMesh(
-    trackGeo(new THREE.BoxGeometry(9.4, 6.2, 0.36)),
+    trackGeo(new THREE.BoxGeometry(9.4, 5.7, 0.36)),
     matBackWall,
     0,
-    3.8,
+    3.55,
     PUSHER_WORLD.backWallFrontZ - 0.18,
     scene,
     { receive: true },
@@ -655,7 +677,15 @@ export async function createCoinPusherScene(
 
   // Brass scraper bar along the bottom edge of the back wall (right above pusher shelf)
   addMesh(
-    trackGeo(new RoundedBoxGeometry(PUSHER_WORLD.deckWidth + 0.12, 0.16, 0.18, 2, 0.03)),
+    trackGeo(
+      new RoundedBoxGeometry(
+        PUSHER_WORLD.deckWidth + 0.12,
+        0.16,
+        0.18,
+        2,
+        0.03,
+      ),
+    ),
     matBrass,
     0,
     PUSHER_WORLD.pusherTopY + 0.09,
@@ -667,11 +697,17 @@ export async function createCoinPusherScene(
   // Side walls enclosing upper playfield + outer arcade cabinet columns
   for (const side of [-1, 1]) {
     addMesh(
-      trackGeo(new THREE.BoxGeometry(0.32, 5.4, 2.8)),
+      trackGeo(
+        new THREE.BoxGeometry(
+          0.32,
+          5.4,
+          PUSHER_WORLD.sideWallEndZ - PUSHER_WORLD.deckBackZ,
+        ),
+      ),
       matAccent,
       side * 3.36,
       2.95,
-      -0.75,
+      (PUSHER_WORLD.sideWallEndZ + PUSHER_WORLD.deckBackZ) / 2,
       scene,
       { receive: true },
     )
@@ -717,18 +753,32 @@ export async function createCoinPusherScene(
       shaft.castShadow = true
       scene.add(shaft)
 
-      addMesh(pinCapGeo, matBrassBright, px, row.y, PUSHER_WORLD.dropZ + 0.11, scene, {
-        cast: true,
-      })
+      addMesh(
+        pinCapGeo,
+        matBrassBright,
+        px,
+        row.y,
+        PUSHER_WORLD.dropZ + 0.11,
+        scene,
+        {
+          cast: true,
+        },
+      )
     }
   }
 
   // Upper front transparent acrylic deflector cover (single-pass clearcoat glass)
   addMesh(
-    trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth, 2.75, 0.04)),
+    trackGeo(
+      new THREE.BoxGeometry(
+        PUSHER_WORLD.deckWidth,
+        PUSHER_WORLD.dropY + 0.7 - 2.55,
+        0.04,
+      ),
+    ),
     matGlass,
     0,
-    4.02,
+    (2.55 + PUSHER_WORLD.dropY + 0.7) / 2,
     PUSHER_WORLD.deflectorGlassZ,
     scene,
   )
@@ -736,7 +786,7 @@ export async function createCoinPusherScene(
     trackGeo(new THREE.BoxGeometry(PUSHER_WORLD.deckWidth + 0.08, 0.08, 0.12)),
     matBrass,
     0,
-    2.64,
+    2.55,
     PUSHER_WORLD.deflectorGlassZ,
     scene,
   )
@@ -745,8 +795,7 @@ export async function createCoinPusherScene(
   const pusherGroup = new THREE.Group()
   scene.add(pusherGroup)
 
-  const pusherY =
-    PUSHER_WORLD.deckTopY + PUSHER_WORLD.pusherThickness / 2
+  const pusherY = PUSHER_WORLD.deckTopY + PUSHER_WORLD.pusherThickness / 2
   // Main brushed-metal pusher body
   addMesh(
     trackGeo(
@@ -786,7 +835,9 @@ export async function createCoinPusherScene(
 
   // Bold brass front bumper bar + glowing LED accent strip on the pusher face
   addMesh(
-    trackGeo(new RoundedBoxGeometry(PUSHER_WORLD.deckWidth - 0.04, 0.22, 0.1, 2, 0.03)),
+    trackGeo(
+      new RoundedBoxGeometry(PUSHER_WORLD.deckWidth - 0.04, 0.22, 0.1, 2, 0.03),
+    ),
     matBrass,
     0,
     PUSHER_WORLD.pusherThickness / 2 - 0.12,
@@ -820,7 +871,11 @@ export async function createCoinPusherScene(
   const coinMeshes = {} as Record<CoinDenomination, THREE.InstancedMesh>
   const coinMats = {} as Record<
     CoinDenomination,
-    [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]
+    [
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+      THREE.MeshStandardMaterial,
+    ]
   >
   for (const denom of ['bronze', 'silver', 'gold'] as const) {
     const dims = PUSHER_WORLD.coinDims[denom]
@@ -862,16 +917,18 @@ export async function createCoinPusherScene(
 
   // 7. Overhead Sliding Coin Dropper Carriage & Rail
   addMesh(
-    trackGeo(new THREE.CylinderGeometry(0.06, 0.06, PUSHER_WORLD.deckWidth + 0.4, 14)),
+    trackGeo(
+      new THREE.CylinderGeometry(0.06, 0.06, PUSHER_WORLD.deckWidth + 0.4, 14),
+    ),
     matChrome,
     0,
-    5.52,
+    PUSHER_WORLD.dropY + 0.47,
     PUSHER_WORLD.dropZ,
     scene,
   ).rotation.z = Math.PI / 2
 
   const dropperGroup = new THREE.Group()
-  dropperGroup.position.set(0, 5.45, PUSHER_WORLD.dropZ)
+  dropperGroup.position.set(0, PUSHER_WORLD.dropY + 0.4, PUSHER_WORLD.dropZ)
   scene.add(dropperGroup)
 
   addMesh(
@@ -962,7 +1019,10 @@ export async function createCoinPusherScene(
       metalness: 0.14,
     }),
   )
-  const bubbleCupMats: Record<CoinPusherPrize['rarity'], THREE.MeshStandardMaterial> = {
+  const bubbleCupMats: Record<
+    CoinPusherPrize['rarity'],
+    THREE.MeshStandardMaterial
+  > = {
     common: trackMat(
       new THREE.MeshStandardMaterial({
         color: PRIZE_BUBBLE_STYLE.common.cupHex,
@@ -1009,7 +1069,10 @@ export async function createCoinPusherScene(
   }
   const bubbleVisuals = new Map<number, BubbleVisual>()
 
-  const getOrCreateBubbleVisual = (id: number, prizeId?: string): BubbleVisual => {
+  const getOrCreateBubbleVisual = (
+    id: number,
+    prizeId?: string,
+  ): BubbleVisual => {
     const existing = bubbleVisuals.get(id)
     if (existing) return existing
 
@@ -1107,16 +1170,16 @@ export async function createCoinPusherScene(
       camera.fov = 52
       const tanHalfHFov = Math.tan((camera.fov * Math.PI) / 360) * aspect
       const dist = Math.max(8.4, 3.68 / Math.max(0.2, tanHalfHFov))
-      camera.position.set(0, 1.9 + dist * 0.48, 1.5 + dist * 0.86)
-      lookTarget.set(0, 1.95, 0.2)
+      camera.position.set(0, 1.9 + dist * 0.65, 1.5 + dist * 0.78)
+      lookTarget.set(0, 1.75, 0.05)
     } else if (aspect < 1.25) {
       camera.fov = 44
-      camera.position.set(0, 5.9, 7.6)
+      camera.position.set(0, 6.8, 7.6)
       lookTarget.set(0, 2.05, 0.12)
     } else {
       // Landscape desktop (1280×844): frame overhead dropper, pegboard pins, upper shelf, and brimming cliff
       camera.fov = 43
-      camera.position.set(0, 5.85, 8.05)
+      camera.position.set(0, 6.8, 8.05)
       lookTarget.set(0, 2.42, 0.05)
     }
     camera.lookAt(lookTarget)
@@ -1129,27 +1192,23 @@ export async function createCoinPusherScene(
   const tmpQuat = new THREE.Quaternion()
   const tmpScale = new THREE.Vector3()
   const tmpMatrix = new THREE.Matrix4()
-  const raycaster = new THREE.Raycaster()
-  const ndc = new THREE.Vector2()
-  const dropPlane = new THREE.Plane(
-    new THREE.Vector3(0, 0, 1),
-    -PUSHER_WORLD.dropZ,
-  )
-  const hitPoint = new THREE.Vector3()
+  const railStart = new THREE.Vector3()
+  const railEnd = new THREE.Vector3()
 
   const screenClientXToAim = (clientX: number): number => {
     const rect = canvas.getBoundingClientRect()
     if (rect.width <= 0) return 0.5
-    ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1
-    ndc.y = 0.2
-    raycaster.setFromCamera(ndc, camera)
-    if (raycaster.ray.intersectPlane(dropPlane, hitPoint)) {
-      const normalized =
-        (hitPoint.x - PUSHER_WORLD.dropMinX) /
-        (PUSHER_WORLD.dropMaxX - PUSHER_WORLD.dropMinX)
-      return Math.min(1, Math.max(0, normalized))
-    }
-    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    railStart
+      .set(PUSHER_WORLD.dropMinX, PUSHER_WORLD.dropY + 0.4, PUSHER_WORLD.dropZ)
+      .project(camera)
+    railEnd
+      .set(PUSHER_WORLD.dropMaxX, PUSHER_WORLD.dropY + 0.4, PUSHER_WORLD.dropZ)
+      .project(camera)
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1
+    return Math.min(
+      1,
+      Math.max(0, (ndcX - railStart.x) / (railEnd.x - railStart.x)),
+    )
   }
 
   const render = (dtSeconds: number) => {
@@ -1159,8 +1218,13 @@ export async function createCoinPusherScene(
     pusherGroup.position.set(0, pusherY, engine.pusherFrontZ)
 
     // Update sliding overhead coin dropper carriage + release animation
-    dropperGroup.position.set(engine.dropperX, 5.45, PUSHER_WORLD.dropZ)
-    const pulse = engine.dropPulseAge < 0.22 ? 1 - engine.dropPulseAge / 0.22 : 0
+    dropperGroup.position.set(
+      engine.dropperX,
+      PUSHER_WORLD.dropY + 0.4,
+      PUSHER_WORLD.dropZ,
+    )
+    const pulse =
+      engine.dropPulseAge < 0.22 ? 1 - engine.dropPulseAge / 0.22 : 0
     poisedCoin.position.y = -0.32 - pulse * 0.26
     poisedCoin.scale.setScalar(1 - pulse * 0.2)
     dropperLed.scale.x = 1 + pulse * 0.28
