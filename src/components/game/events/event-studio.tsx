@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import {
   Swords,
   MapPin,
@@ -227,6 +228,8 @@ export function EventStudio({
             Create temporary adventures and changes to the world.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button variant="outline" asChild><Link href="/admin-tools/load-test">Load testing</Link></Button>
         <Button
           onClick={() => {
             setSelected(null)
@@ -236,6 +239,7 @@ export function EventStudio({
         >
           Create event
         </Button>
+        </div>
       </div>
       <p role="status" className="whitespace-pre-wrap text-sm">
         {message}

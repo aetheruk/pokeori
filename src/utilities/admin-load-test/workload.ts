@@ -1,0 +1,256 @@
+import 'server-only'
+import type { Payload } from 'payload'
+import { redis } from '@/utilities/redis'
+import {
+  createBattleBetsFixture,
+  getBattleBetsRoster,
+  resolveNextBattleBetsTurn,
+  type BattleBetsFixture,
+} from '@/utilities/battle-bets-matchmaking'
+import {
+  LOAD_TEST_BOX_SIZE,
+  LOAD_TEST_DATA_SECONDS,
+  LOAD_TEST_PREFIX,
+  type LoadTestConfig,
+} from './model'
+import type { LoadWorkload } from './runner'
+
+const COLLECTION = 'admin_load_test_samples'
+const DB_TIMEOUT = { timeoutMS: 2500 }
+type SyntheticRow = {
+  _id: string
+  runId: string
+  actor: number
+  kind: 'account' | 'inventory' | 'task' | 'pokemon'
+  expiresAt: Date
+  coins?: number
+  count?: number
+  level?: number
+  speciesId?: number
+  formId?: string
+  experience?: number
+  ivs?: Record<string, number>
+  evs?: Record<string, number>
+  items?: { itemId: string; quantity: number }[]
+  tasks?: string[]
+  assignedMoves?: { moveId: string }[]
+}
+
+export function syntheticRows(
+  runId: string,
+  config: LoadTestConfig,
+  now = Date.now(),
+): SyntheticRow[] {
+  const expiresAt = new Date(now + LOAD_TEST_DATA_SECONDS * 1000)
+  return Array.from({ length: config.users }, (_, actor) => {
+    const base = { runId, actor, expiresAt }
+    const rowId = (kind: string) => `${runId}:${actor}:${kind}`
+    const account: SyntheticRow = {
+      ...base,
+      _id: rowId('account'),
+      kind: 'account',
+      coins: 1000,
+      count: 0,
+    }
+    const inventory: SyntheticRow = {
+      ...base,
+      _id: rowId('inventory'),
+      kind: 'inventory',
+      count: 10,
+      items: Array.from({ length: 48 }, (_, i) => ({
+        itemId: `sample-item-${i}`,
+        quantity: 10 + i,
+      })),
+    }
+    const tasks: SyntheticRow = {
+      ...base,
+      _id: rowId('task'),
+      kind: 'task',
+      count: 0,
+      tasks: Array.from({ length: 60 }, (_, i) => `sample-task-${i}`),
+    }
+    const pokemon: SyntheticRow[] = Array.from(
+      { length: LOAD_TEST_BOX_SIZE },
+      (_, i) => {
+        const speciesId = 1 + ((i + actor * 13) % 386)
+        return {
+          ...base,
+          _id: rowId(`pokemon:${i}`),
+          kind: 'pokemon',
+          speciesId,
+          formId: String(speciesId),
+          level: 20 + (i % 40),
+          experience: i * 200,
+          ivs: {
+            hp: 20,
+            attack: 22,
+            defense: 21,
+            speed: 30,
+            specialAttack: 24,
+            specialDefense: 18,
+          },
+          evs: {
+            hp: 0,
+            attack: 35,
+            defense: 0,
+            speed: 50,
+            specialAttack: 0,
+            specialDefense: 0,
+          },
+          assignedMoves: [{ moveId: 'tackle' }, { moveId: 'protect' }],
+        }
+      },
+    )
+    return [account, inventory, tasks, ...pokemon]
+  }).flat()
+}
+
+/** This is deliberately NOT a Payload user collection. No login, real player IDs,
+ * game rewards, rankings, notifications or user state can be written here. */
+export function createLoadWorkload(
+  payload: Payload,
+  runId: string,
+  config: LoadTestConfig,
+) {
+  const db = payload.db.connection.db
+  if (!db) throw new Error('Database unavailable')
+  const collection = db.collection<SyntheticRow>(COLLECTION)
+  const key = (actor: number) => LOAD_TEST_PREFIX + runId + ':actor:' + actor
+  const rowId = (actor: number, kind: string) => `${runId}:${actor}:${kind}`
+  const roster =
+    config.profile === 'mixed' || config.profile === 'battle'
+      ? getBattleBetsRoster()
+      : []
+  const client = payload.db.connection.getClient()
+
+  async function prepare(cancelled: () => Promise<boolean>) {
+    // Narrow indexes and TTL mean even a crashed process leaves no permanent
+    // simulated player state. Never drop the collection or any game collection.
+    await collection.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, timeoutMS: 5000 },
+    )
+    await collection.createIndex(
+      { runId: 1, actor: 1, kind: 1 },
+      { timeoutMS: 5000 },
+    )
+    const rows = syntheticRows(runId, config)
+    for (let i = 0; i < rows.length; i += 500) {
+      if (await cancelled()) throw new Error('Stopped')
+      await collection.insertMany(rows.slice(i, i + 500), DB_TIMEOUT)
+    }
+  }
+
+  const run: LoadWorkload = async (actor, action, measure) => {
+    const sessionKey = key(actor)
+    const cached = await measure('redis', () =>
+      redis.get<{ turns: number; fixture?: BattleBetsFixture }>(sessionKey),
+    )
+    const state = cached ?? { turns: 0 }
+    if (action === 'browse') {
+      // Parallel, indexed reads with projection, representative of account/domain
+      // synchronization and a full Box read. Serialize as the real API does.
+      const [account, inventory, tasks, pokemon] = await measure(
+        'mongo',
+        async () => {
+          const results = await Promise.allSettled([
+            collection.findOne(
+              { _id: rowId(actor, 'account'), runId },
+              DB_TIMEOUT,
+            ),
+            collection.findOne(
+              { _id: rowId(actor, 'inventory'), runId },
+              DB_TIMEOUT,
+            ),
+            collection.findOne(
+              { _id: rowId(actor, 'task'), runId },
+              DB_TIMEOUT,
+            ),
+            collection
+              .find(
+                { runId, actor, kind: 'pokemon' },
+                {
+                  ...DB_TIMEOUT,
+                  projection: {
+                    speciesId: 1,
+                    formId: 1,
+                    level: 1,
+                    experience: 1,
+                    ivs: 1,
+                    evs: 1,
+                    assignedMoves: 1,
+                  },
+                },
+              )
+              .limit(LOAD_TEST_BOX_SIZE)
+              .toArray(),
+          ])
+          // Drain all reads even if one failed before releasing the worker.
+          return results.map((result) => {
+            if (result.status === 'rejected') throw result.reason
+            return result.value
+          })
+        },
+      )
+      JSON.stringify({ account, inventory, tasks, pokemon })
+    } else if (action === 'gameplay') {
+      // Real Mongo transaction/commit pressure, but solely synthetic documents.
+      await measure('mongo', async () => {
+        const session = client.startSession()
+        try {
+          session.startTransaction({ maxCommitTimeMS: 1500 })
+          await collection.updateOne(
+            { _id: rowId(actor, 'account'), runId },
+            { $inc: { coins: 1, count: 1 } },
+            { session, ...DB_TIMEOUT },
+          )
+          await collection.updateOne(
+            { _id: rowId(actor, 'inventory'), runId },
+            { $inc: { count: 1 } },
+            { session, ...DB_TIMEOUT },
+          )
+          await session.commitTransaction()
+        } catch (error) {
+          if (session.inTransaction()) await session.abortTransaction()
+          throw error
+        } finally {
+          await session.endSession()
+        }
+      })
+    } else {
+      await measure('battle', async () => {
+        if (!state.fixture || state.fixture.battleState.status !== 'ongoing') {
+          const fixture = createBattleBetsFixture({
+            pokemonPool: roster,
+            inventory: {},
+          })
+          if (!fixture) throw new Error('Synthetic battle unavailable')
+          state.fixture = fixture
+        }
+        // Same non-persisting turn engine used by spectator battles.
+        await resolveNextBattleBetsTurn(state.fixture)
+      })
+    }
+    state.turns++
+    await measure('redis', () =>
+      redis.set(sessionKey, state, { ex: LOAD_TEST_DATA_SECONDS }),
+    )
+  }
+
+  async function cleanup(): Promise<boolean> {
+    const results = await Promise.allSettled([
+      collection.deleteMany({ runId }, { timeoutMS: 5000 }),
+      (async () => {
+        for (let i = 0; i < config.users; i += 10) {
+          await Promise.all(
+            Array.from({ length: Math.min(10, config.users - i) }, (_, n) =>
+              redis.del(key(i + n)),
+            ),
+          )
+        }
+      })(),
+    ])
+    return results.every((result) => result.status === 'fulfilled')
+  }
+  return { prepare, run, cleanup }
+}
