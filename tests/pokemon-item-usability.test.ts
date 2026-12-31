@@ -171,6 +171,13 @@ describe('Pokemon item usability', () => {
     ).toBe('Levitate cannot be overwritten.')
   })
 
+  test('the Gold Bottle Cap can be collected but its IV effect is locked until a future release', () => {
+    const cap = item('gold-bottle-cap')
+    expect(cap.effects?.maximizeIv).toBe(true)
+    expect(getPokemonItemUnavailableReason(cap, { speciesId: 137, formId: '137', level: 50, ivs: { hp: 10 } })).toBe('Gold Bottle Caps cannot be used yet.')
+    expect(getPokemonItemUnavailableReason(item('bottle-cap'), { speciesId: 137, formId: '137', level: 50, ivs: { hp: 10 } })).toBeNull()
+  })
+
   test('Pokemon item picker uses concise effect labels instead of item descriptions', () => {
     expect(getPokemonItemEffectLabel(item('rare-candy-m'))).toBe('XP +800')
     expect(getPokemonItemEffectLabel(item('protein'))).toBe('Attack EV + 10')

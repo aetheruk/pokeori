@@ -239,6 +239,28 @@ describe('shared grid sprite sets', () => {
     ).toBe(gridTilePalettes['celadon-game-corner'].floor.markers?.goal?.src)
   })
 
+  test('Celadon Game Corner carpet is opaque and deliberately low contrast', async () => {
+    const floors = gridTilePalettes['celadon-game-corner'].floor
+    const common = await sharp(path.join(process.cwd(), 'public', floors.common.src))
+      .ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    expect(common.info.width).toBe(64)
+    expect(common.info.height).toBe(64)
+    const luminance: number[] = []
+    for (let i = 0; i < common.data.length; i += 4) {
+      expect(common.data[i + 3]).toBe(255)
+      luminance.push(0.2126 * common.data[i] + 0.7152 * common.data[i + 1] + 0.0722 * common.data[i + 2])
+    }
+    expect(Math.max(...luminance) - Math.min(...luminance)).toBeLessThan(30)
+    const rare = await sharp(path.join(process.cwd(), 'public', floors.rare![0].asset.src)).ensureAlpha().raw().toBuffer()
+    let changed = 0
+    for (let i = 0; i < rare.length; i += 4) {
+      expect(rare[i + 3]).toBe(255)
+      if (rare[i] !== common.data[i] || rare[i + 1] !== common.data[i + 1] || rare[i + 2] !== common.data[i + 2]) changed++
+    }
+    expect(changed).toBeGreaterThan(0)
+    expect(changed).toBeLessThan(64 * 64 * 0.05)
+  })
+
   test('rare floors retain the common tile with a sparse texture overlay', async () => {
     for (const palette of Object.values(
       gridTilePalettes,

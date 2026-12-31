@@ -113,10 +113,10 @@ export const gridTilePalettes = {
     logicalTileSize: GRID_LOGICAL_TILE_SIZE,
     nativeTileSize: 64,
     floor: {
-      common: { src: '/games/grid-tiles/celadon-game-corner/floor/common.png' },
+      common: { src: '/games/grid-tiles/celadon-game-corner/floor/carpet.svg' },
       rare: [{
         id: 'lucky-star',
-        asset: { src: '/games/grid-tiles/celadon-game-corner/floor/rare-lucky-star.png' },
+        asset: { src: '/games/grid-tiles/celadon-game-corner/floor/carpet-lucky-star.svg' },
         weight: 1,
       }],
       rareChance: 0.08,
@@ -145,7 +145,7 @@ export const gridTilePalettes = {
     },
     credits: [{
       label: 'Pokeori Celadon Game Corner pixel-art tiles',
-      notice: 'AI-generated opaque 64×64 checkerboard floor tiles, a full-bleed back wall, and an integrated wall doorway for the shared 16×16 logical grid.',
+      notice: 'Subtle 64×64 burgundy carpet with a tonal lucky-star variant, full-bleed walls, and an integrated doorway for the shared 16×16 logical grid.',
       external: false,
     }],
   },
