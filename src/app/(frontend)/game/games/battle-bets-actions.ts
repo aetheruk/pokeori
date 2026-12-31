@@ -1,40 +1,10 @@
 'use server'
 
-import { EXISTING_RANDOM_HELD_BERRY_IDS } from '@/data/items/entries/berries'
-
 import configPromise from '@payload-config'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
-import {
-  type PvpMove,
-  resolvePvpTurn,
-} from '@/app/(frontend)/game/battles/pvp/resolution'
 import { getGameById } from '@/data/games'
-import { createInitialPowersState } from '@/data/powers'
-import type { BattleEnemy, TrainerBattleItemConfig } from '@/data/types'
-import type { Pokemon, User } from '@/payload-types'
-import {
-  processBattleAbilitySuppressionForState,
-  processBattleAbilityTerrainSet,
-  processBattleAbilityWeatherSet,
-} from '@/utilities/battle/abilities'
-import { initializeBattlePokemon } from '@/utilities/battle/battle-logic'
-import {
-  chooseEnemyBattleAction,
-  type EnemyBattleAction,
-  initializeEnemyAiMoveLoadouts,
-} from '@/utilities/battle/enemy-ai'
-import {
-  resolveEnemyBattleEvs,
-  resolveEnemyBattleIvs,
-} from '@/utilities/battle/enemy-stat-rolls'
-import { initializeTeamMoveUses } from '@/utilities/battle/move-uses'
-import { applyBattleRarityEntryEffects } from '@/utilities/battle/rarity-effects'
-import {
-  applyTrainerItemIfTriggered,
-  normalizeTrainerBattleItems,
-} from '@/utilities/battle/trainer-items'
-import type { BattlePokemon, BattleState } from '@/utilities/battle/types'
+import type { User } from '@/payload-types'
 import {
   type BattleBetsPokemonPreview,
   type BattleBetsPublicState,
@@ -43,11 +13,9 @@ import {
   constrainBattleBetsWinChance,
   calculateBattleBetsDecimalOdds,
   calculateBattleBetsPayout,
+  calculateBattleBetsFixedPayout,
   calculateBattleBetsSettlement,
-  getBattleBetsFallbackWinner,
-  mirrorBattleBetsBattleState,
 } from '@/utilities/battle-bets'
-import { ROCKET_BATTLE_MUSIC } from '@/utilities/battle/music'
 import { getGameUserData } from '@/utilities/game-data'
 import {
   acquireActionLock,
@@ -56,40 +24,26 @@ import {
   releaseActionLock,
   setIdempotentResult,
 } from '@/utilities/game-integrity'
-import { getPokemonForm } from '@/utilities/pokemon/pokedex'
 import { redis } from '@/utilities/redis'
 import { checkRequirement } from '@/utilities/requirements'
 import type { RewardSummary } from '@/utilities/rewards/reward-logic'
-import { resolveEnemyBattleMoveUseLimit } from '@/utilities/skills/unlocks'
 import { incrementUserActivityResult } from '@/utilities/user-state'
 import { recordDailyActivityProgress } from '@/utilities/tasks/daily-progress'
 import { runEconomyAction } from '@/utilities/economy/transactions'
+
 import {
-  getSeenPokemonOptions,
-  getVsSeekerTrainerHealingItemId,
-  getVsSeekerTrainerLevel,
-  VS_SEEKER_HELD_BERRY_CHANCE,
-} from '@/utilities/vs-seeker'
+  type BattleBetsFixture,
+  type BattleBetsCandidate,
+  getBattleBetsRoster,
+  selectFixedReturnBattleBetsFixture,
+  orientFixtureForBackedSide,
+  resolveNextBattleBetsTurn,
+  addCandidateSimulations,
+} from '@/utilities/battle-bets-matchmaking'
 
 const GAME_ID = 'celadon-high-stakes-battle-bets'
 const SESSION_TTL_SECONDS = 60 * 60
 const ACTION_LOCK_SECONDS = 120
-const MAX_FIXTURE_ATTEMPTS = 2
-const PREVIEW_SIMULATION_COUNT = 8
-const MAX_BATTLE_TURNS = 100
-const FEMALE_USER_ID = 'battle-bets-rocket-f'
-const MALE_USER_ID = 'battle-bets-rocket-m'
-const HELD_BERRY_IDS = [...EXISTING_RANDOM_HELD_BERRY_IDS]
-
-type SeenPokedex = Record<string, Record<string, { seen?: boolean }>>
-
-interface BattleBetsFixture {
-  battleState: BattleState
-  playerTrainerItems?: TrainerBattleItemConfig[]
-  enemyTrainerItems?: TrainerBattleItemConfig[]
-  playerTrainerItemLastUsedTurn?: number
-  enemyTrainerItemLastUsedTurn?: number
-}
 
 interface BattleBetsStoredState
   extends Omit<
@@ -107,22 +61,6 @@ interface BattleBetsStoredState
     target: number
   }
   fixture: BattleBetsFixture
-}
-
-interface TrainerItemRuntime {
-  items?: TrainerBattleItemConfig[]
-  lastUsedTurn?: number
-}
-
-interface SimulatedBattle {
-  winner: BattleBetsSide
-}
-
-interface BattleBetsCandidate {
-  fixture: BattleBetsFixture
-  femaleWins: number
-  simulations: number
-  attempt: number
 }
 
 type ActionFailure = { success: false; error: string }
@@ -177,25 +115,6 @@ function isValidClientActionId(value: string): boolean {
   )
 }
 
-function pickRandom<T>(values: T[], random: () => number): T {
-  return values[Math.floor(random() * values.length)]
-}
-
-function pickRandomUnique<T>(
-  values: T[],
-  count: number,
-  random: () => number,
-): T[] {
-  const remaining = [...values]
-  const selected: T[] = []
-  while (selected.length < count && remaining.length > 0) {
-    selected.push(
-      remaining.splice(Math.floor(random() * remaining.length), 1)[0],
-    )
-  }
-  return selected
-}
-
 function getBattleBetsGame() {
   const game = getGameById(GAME_ID)
   return game?.gameType === 'battle-bets' ? game : null
@@ -246,7 +165,7 @@ function toPublicState(state: BattleBetsStoredState): BattleBetsPublicState {
   const game = getBattleBetsGame()
   const houseEdge = game?.settings.houseEdge ?? 0.05
   const chances =
-    state.phase === 'inspect' && !state.pricingPending
+    state.phase === 'inspect' && !state.pricingPending && state.fixedOdds === undefined
       ? getEffectiveWinChances(state.femaleChance)
       : { femaleChance: state.femaleChance, maleChance: state.maleChance }
   return {
@@ -256,15 +175,16 @@ function toPublicState(state: BattleBetsStoredState): BattleBetsPublicState {
     phase: state.phase,
     femaleTeam: state.femaleTeam,
     maleTeam: state.maleTeam,
-    femaleOdds: calculateBattleBetsDecimalOdds({
+    femaleOdds: state.fixedOdds ?? calculateBattleBetsDecimalOdds({
       selectedProbability: state.pricingPending ? 0 : chances.femaleChance,
       houseEdge,
     }),
-    maleOdds: calculateBattleBetsDecimalOdds({
+    maleOdds: state.fixedOdds ?? calculateBattleBetsDecimalOdds({
       selectedProbability: state.pricingPending ? 0 : chances.maleChance,
       houseEdge,
     }),
     pricingPending: state.pricingPending,
+    fixedOdds: state.fixedOdds,
     selectedSide: state.selectedSide,
     stake: state.stake,
     potentialPayout: state.potentialPayout,
@@ -280,24 +200,6 @@ function toPublicState(state: BattleBetsStoredState): BattleBetsPublicState {
   }
 }
 
-function buildSeenPokedex(
-  entries: Array<{
-    speciesId?: string | number | null
-    formId?: string | number | null
-    seen?: boolean | null
-  }>,
-): SeenPokedex {
-  const pokedex: SeenPokedex = {}
-  for (const entry of entries) {
-    if (entry.speciesId == null || entry.formId == null) continue
-    const speciesId = String(entry.speciesId)
-    const formId = String(entry.formId)
-    pokedex[speciesId] ??= {}
-    pokedex[speciesId][formId] = { seen: Boolean(entry.seen) }
-  }
-  return pokedex
-}
-
 function buildInventoryMap(
   entries: Array<{ itemId?: string | null; quantity?: number | null }>,
 ): Record<string, number> {
@@ -309,461 +211,6 @@ function buildInventoryMap(
       )
       .map((entry) => [entry.itemId, Math.max(0, entry.quantity ?? 0)]),
   )
-}
-
-function buildBattlePokemon(params: {
-  enemy: BattleEnemy
-  side: BattleBetsSide
-  index: number
-  random: () => number
-}): BattlePokemon {
-  const { enemy, random } = params
-  const formId = enemy.formId || String(enemy.speciesId)
-  const form = getPokemonForm(formId)
-  const level = typeof enemy.level === 'number' ? enemy.level : enemy.level.min
-  const ownerId = params.side === 'female' ? FEMALE_USER_ID : MALE_USER_ID
-  const mockPokemon = {
-    id: `${ownerId}-${params.index}-${formId}`,
-    speciesId: enemy.speciesId,
-    formId,
-    level,
-    name: form?.name || enemy.name || 'Unknown Pokémon',
-    gender: 'genderless',
-    user: ownerId,
-    originalTrainer: ownerId,
-    stats: null,
-    ivs: resolveEnemyBattleIvs({
-      enemy,
-      level,
-      isWildBattle: false,
-      random,
-    }),
-    evs: resolveEnemyBattleEvs({
-      enemy,
-      level,
-      isWildBattle: false,
-      random,
-    }),
-    rarity: 'normal',
-    isShadow: false,
-    isRadiant: false,
-    shiny: false,
-    heldItemId: enemy.heldItemId,
-    aiMoves: enemy.aiMoves,
-  } as unknown as Pokemon
-
-  const pokemon = initializeBattlePokemon(mockPokemon)
-  pokemon.isShadow = false
-  pokemon.aiMoves = enemy.aiMoves
-  return pokemon
-}
-
-function createTeamConfig(params: {
-  pokemonPool: ReturnType<typeof getSeenPokemonOptions>
-  inventory: Record<string, number>
-  random: () => number
-}): {
-  enemies: BattleEnemy[]
-  trainerItems?: TrainerBattleItemConfig[]
-} | null {
-  const pool = params.pokemonPool
-  if (pool.length < 3) return null
-
-  const level = getVsSeekerTrainerLevel(params.inventory)
-  const enemies = pickRandomUnique(pool, 3, params.random).map((entry) => {
-    const enemy: BattleEnemy = {
-      speciesId: entry.speciesId,
-      formId: entry.formId,
-      level,
-      isShadow: false,
-    }
-    if (
-      HELD_BERRY_IDS.length > 0 &&
-      params.random() < VS_SEEKER_HELD_BERRY_CHANCE
-    ) {
-      enemy.heldItemId = pickRandom(HELD_BERRY_IDS, params.random)
-    }
-    return enemy
-  })
-  const healingItemId = getVsSeekerTrainerHealingItemId({
-    inventory: params.inventory,
-    rng: params.random,
-  })
-
-  return {
-    enemies,
-    trainerItems: healingItemId
-      ? [{ itemId: healingItemId, quantity: 1 }]
-      : undefined,
-  }
-}
-
-function createBattleBetsFixture(params: {
-  pokemonPool: ReturnType<typeof getSeenPokemonOptions>
-  inventory: Record<string, number>
-  random?: () => number
-}): BattleBetsFixture | null {
-  const random = params.random ?? Math.random
-  const femaleConfig = createTeamConfig({ ...params, random })
-  const maleConfig = createTeamConfig({ ...params, random })
-  if (!femaleConfig || !maleConfig) return null
-
-  const femaleTeam = femaleConfig.enemies.map((enemy, index) =>
-    buildBattlePokemon({ enemy, side: 'female', index, random }),
-  )
-  const maleTeam = maleConfig.enemies.map((enemy, index) =>
-    buildBattlePokemon({ enemy, side: 'male', index, random }),
-  )
-  const moveUseLimit = resolveEnemyBattleMoveUseLimit([
-    ...femaleTeam.map((pokemon) => pokemon.level),
-    ...maleTeam.map((pokemon) => pokemon.level),
-  ])
-  initializeTeamMoveUses(femaleTeam, moveUseLimit)
-  initializeTeamMoveUses(maleTeam, moveUseLimit)
-  if (femaleTeam[0]) femaleTeam[0].activeTurnStarted = 1
-  if (maleTeam[0]) maleTeam[0].activeTurnStarted = 1
-
-  const femalePowers = createInitialPowersState({
-    movesPerBattle: moveUseLimit,
-    teraUsesPerBattle: 0,
-    dynamaxPerBattle: 0,
-    megaEvolutionsPerBattle: 0,
-    zMovesPerBattle: 0,
-  })
-  const malePowers = createInitialPowersState({
-    movesPerBattle: moveUseLimit,
-    teraUsesPerBattle: 0,
-    dynamaxPerBattle: 0,
-    megaEvolutionsPerBattle: 0,
-    zMovesPerBattle: 0,
-  })
-
-  const battleState: BattleState = {
-    playerTeam: femaleTeam,
-    enemyTeam: maleTeam,
-    activePlayerIndex: 0,
-    activeEnemyIndex: 0,
-    turn: 1,
-    history: [],
-    status: 'ongoing',
-    battleId: GAME_ID,
-    background: '/backgrounds/celadon-game-corner-arcade.avif',
-    playerName: 'Rocket Grunt F',
-    enemyName: 'Rocket Grunt M',
-    isWildBattle: false,
-    isPvp: true,
-    itemsUsedThisBattle: [],
-    powers: femalePowers,
-    pvpPowers: {
-      [FEMALE_USER_ID]: femalePowers,
-      [MALE_USER_ID]: malePowers,
-    },
-    pvpMoveUseLimits: {
-      [FEMALE_USER_ID]: moveUseLimit,
-      [MALE_USER_ID]: moveUseLimit,
-    },
-    pvpItemUseLimits: {
-      [FEMALE_USER_ID]: 0,
-      [MALE_USER_ID]: 0,
-    },
-    config: {
-      movesPerBattle: moveUseLimit,
-      itemsPerBattle: 0,
-      allowSwapping: true,
-      maxPokemon: 3,
-      music: ROCKET_BATTLE_MUSIC,
-    },
-    ai: { version: 1, profile: 'advanced' },
-    playerTrainer: {
-      name: 'Rocket Grunt F',
-      icon: '/sprites/trainers/rocket-grunt-f.avif',
-      banner: 'celadon-game-corner',
-      title: 'Battle Champ',
-    },
-    enemyTrainer: {
-      name: 'Rocket Grunt M',
-      icon: '/sprites/trainers/rocket-grunt-m.avif',
-      banner: 'celadon-game-corner',
-      title: 'Battle Champ',
-    },
-  }
-
-  initializeEnemyAiMoveLoadouts({
-    state: battleState,
-    profile: 'advanced',
-    random,
-  })
-  initializeEnemyAiMoveLoadouts({
-    state: mirrorBattleBetsBattleState(battleState),
-    profile: 'advanced',
-    random,
-  })
-  const initialMessages = [
-    ...applyBattleRarityEntryEffects(
-      battleState.playerTeam[battleState.activePlayerIndex],
-      random,
-      battleState,
-    ),
-    ...applyBattleRarityEntryEffects(
-      battleState.enemyTeam[battleState.activeEnemyIndex],
-      random,
-      battleState,
-    ),
-    ...processBattleAbilitySuppressionForState(battleState),
-    ...processBattleAbilityWeatherSet({
-      state: battleState,
-      pokemon: battleState.playerTeam[battleState.activePlayerIndex],
-      ownerName: battleState.playerName,
-    }),
-    ...processBattleAbilityTerrainSet({
-      state: battleState,
-      pokemon: battleState.playerTeam[battleState.activePlayerIndex],
-      ownerName: battleState.playerName,
-    }),
-    ...processBattleAbilityWeatherSet({
-      state: battleState,
-      pokemon: battleState.enemyTeam[battleState.activeEnemyIndex],
-      ownerName: battleState.enemyName,
-    }),
-    ...processBattleAbilityTerrainSet({
-      state: battleState,
-      pokemon: battleState.enemyTeam[battleState.activeEnemyIndex],
-      ownerName: battleState.enemyName,
-    }),
-  ]
-  if (initialMessages.length > 0) {
-    battleState.history.unshift({
-      turn: 1,
-      playerStance: 'tech',
-      enemyStance: 'tech',
-      result: 'tie',
-      damageDealt: 0,
-      damageTaken: 0,
-      message: initialMessages.join('\n'),
-    })
-  }
-
-  return {
-    battleState,
-    playerTrainerItems: normalizeTrainerBattleItems(femaleConfig.trainerItems),
-    enemyTrainerItems: normalizeTrainerBattleItems(maleConfig.trainerItems),
-  }
-}
-
-function orientFixtureForBackedSide(
-  fixture: BattleBetsFixture,
-  side: BattleBetsSide,
-): BattleBetsFixture {
-  if (side === 'female') return fixture
-
-  return {
-    battleState: mirrorBattleBetsBattleState(fixture.battleState),
-    playerTrainerItems: fixture.enemyTrainerItems,
-    enemyTrainerItems: fixture.playerTrainerItems,
-    playerTrainerItemLastUsedTurn: fixture.enemyTrainerItemLastUsedTurn,
-    enemyTrainerItemLastUsedTurn: fixture.playerTrainerItemLastUsedTurn,
-  }
-}
-
-function enemyActionToPvpMove(action: EnemyBattleAction): PvpMove {
-  switch (action.kind) {
-    case 'move':
-      return {
-        stance: action.move.stance,
-        attackType: action.move.attackType,
-        specialMoveId: action.move.move.id,
-        calledByMetronome: action.move.calledByMetronome,
-      }
-    case 'switch':
-      return {
-        stance: 'speed',
-        attackType: `swap:${action.newIndex}`,
-      }
-    case 'item':
-      return { stance: 'tech', skipAction: true }
-    case 'stance':
-      return { stance: action.stance }
-  }
-}
-
-function chooseSideMove(params: {
-  state: BattleState
-  side: 'player' | 'enemy'
-  trainerItemRuntime: TrainerItemRuntime
-  random: () => number
-}): PvpMove {
-  const view =
-    params.side === 'player'
-      ? mirrorBattleBetsBattleState(params.state)
-      : { ...params.state }
-  view.trainerItems = params.trainerItemRuntime.items
-  view.trainerItemLastUsedTurn = params.trainerItemRuntime.lastUsedTurn
-  const item = applyTrainerItemIfTriggered(view, 'enemy-action')
-  params.trainerItemRuntime.items = view.trainerItems
-  params.trainerItemRuntime.lastUsedTurn = view.trainerItemLastUsedTurn
-  if (item.used) {
-    return {
-      stance: 'tech',
-      skipAction: item.skipsEnemyAction !== false,
-      spectatorMessage: item.message,
-    }
-  }
-
-  const enemyMon = view.enemyTeam[view.activeEnemyIndex]
-  const playerMon = view.playerTeam[view.activePlayerIndex]
-  return enemyActionToPvpMove(
-    chooseEnemyBattleAction({
-      state: view,
-      enemyMon,
-      playerMon,
-      canUseItems: false,
-      canSwitch: true,
-      consumeMoveUse: false,
-      random: params.random,
-    }),
-  )
-}
-
-function getFallbackWinner(
-  state: BattleState,
-  random: () => number,
-): BattleBetsSide {
-  return getBattleBetsFallbackWinner({
-    femaleRemainingHp: state.playerTeam.reduce(
-      (total, pokemon) => total + pokemon.currentHp,
-      0,
-    ),
-    femaleMaximumHp: state.playerTeam.reduce(
-      (total, pokemon) => total + pokemon.maxHp,
-      0,
-    ),
-    maleRemainingHp: state.enemyTeam.reduce(
-      (total, pokemon) => total + pokemon.currentHp,
-      0,
-    ),
-    maleMaximumHp: state.enemyTeam.reduce(
-      (total, pokemon) => total + pokemon.maxHp,
-      0,
-    ),
-    random,
-  })
-}
-
-async function simulateBattle(
-  fixture: BattleBetsFixture,
-  options: { random?: () => number } = {},
-): Promise<SimulatedBattle> {
-  const random = options.random ?? Math.random
-  let state = structuredClone(fixture.battleState)
-  const playerItems: TrainerItemRuntime = {
-    items: structuredClone(fixture.playerTrainerItems),
-  }
-  const enemyItems: TrainerItemRuntime = {
-    items: structuredClone(fixture.enemyTrainerItems),
-  }
-  while (state.status === 'ongoing' && state.turn <= MAX_BATTLE_TURNS) {
-    const playerMove = chooseSideMove({
-      state,
-      side: 'player',
-      trainerItemRuntime: playerItems,
-      random,
-    })
-    const enemyMove = chooseSideMove({
-      state,
-      side: 'enemy',
-      trainerItemRuntime: enemyItems,
-      random,
-    })
-    state = await resolvePvpTurn(state, playerMove, enemyMove, {
-      persist: false,
-      random,
-    })
-  }
-
-  const winner =
-    state.status === 'won'
-      ? 'female'
-      : state.status === 'lost'
-        ? 'male'
-        : getFallbackWinner(state, random)
-  return { winner }
-}
-
-async function addCandidateSimulations(params: {
-  candidate: BattleBetsCandidate
-  count: number
-}): Promise<void> {
-  while (params.candidate.simulations < params.count) {
-    const result = await simulateBattle(params.candidate.fixture)
-    if (result.winner === 'female') params.candidate.femaleWins += 1
-    params.candidate.simulations += 1
-  }
-}
-
-async function resolveNextBattleBetsTurn(
-  fixture: BattleBetsFixture,
-  random: () => number = Math.random,
-): Promise<boolean> {
-  let state = fixture.battleState
-  if (state.status !== 'ongoing') {
-    return true
-  }
-
-  const playerItems: TrainerItemRuntime = {
-    items: fixture.playerTrainerItems,
-    lastUsedTurn: fixture.playerTrainerItemLastUsedTurn,
-  }
-  const enemyItems: TrainerItemRuntime = {
-    items: fixture.enemyTrainerItems,
-    lastUsedTurn: fixture.enemyTrainerItemLastUsedTurn,
-  }
-  const playerMove = chooseSideMove({
-    state,
-    side: 'player',
-    trainerItemRuntime: playerItems,
-    random,
-  })
-  const enemyMove = chooseSideMove({
-    state,
-    side: 'enemy',
-    trainerItemRuntime: enemyItems,
-    random,
-  })
-
-  state = await resolvePvpTurn(state, playerMove, enemyMove, {
-    persist: false,
-    random,
-  })
-  fixture.battleState = state
-  fixture.playerTrainerItems = playerItems.items
-  fixture.enemyTrainerItems = enemyItems.items
-  fixture.playerTrainerItemLastUsedTurn = playerItems.lastUsedTurn
-  fixture.enemyTrainerItemLastUsedTurn = enemyItems.lastUsedTurn
-
-  if (state.status === 'won' || state.status === 'lost') return true
-  if (state.status === 'draw') {
-    const winner = getFallbackWinner(state, random)
-    state.status = winner === 'female' ? 'won' : 'lost'
-    state.history[0]!.message += `\nThe judge awards the battle to ${
-      winner === 'female' ? state.playerName : state.enemyName
-    }.`
-    return true
-  }
-  if (state.turn <= MAX_BATTLE_TURNS) return false
-
-  const winner = getFallbackWinner(state, random)
-  state.status = winner === 'female' ? 'won' : 'lost'
-  state.history.unshift({
-    turn: Math.max(1, state.turn - 1),
-    playerStance: 'tech',
-    enemyStance: 'tech',
-    result: winner === 'female' ? 'win' : 'loss',
-    damageDealt: 0,
-    damageTaken: 0,
-    message: `${winner === 'female' ? state.playerName : state.enemyName} takes the judge's decision when the book calls time.`,
-  })
-  fixture.battleState = state
-  return true
 }
 
 function createTeamPreview(
@@ -799,13 +246,8 @@ async function createSession(params: {
 }): Promise<{ state?: BattleBetsStoredState; error?: string }> {
   const game = getBattleBetsGame()
   if (!game) return { error: 'Battle Bets is unavailable.' }
-  const simulationCount = game.settings.simulationCount ?? 200
-  const minimumWinChance = game.settings.minimumWinChance ?? 0.25
-  const maximumWinChance = game.settings.maximumWinChance ?? 0.75
-
   const userData = await getGameUserData(params.user, [
     'inventory',
-    'pokedex',
     'currency',
     'completedTasks',
   ])
@@ -820,55 +262,15 @@ async function createSession(params: {
     return { error: 'Complete Battle Bets in the High Stakes Room first.' }
   }
 
-  const pokedex = buildSeenPokedex(userData.pokedex || [])
-  const pokemonPool = getSeenPokemonOptions(pokedex)
+  const pokemonPool = getBattleBetsRoster(
+    game.settings.minimumBaseStatTotal ?? 450,
+    game.settings.maximumSpeciesId ?? 386,
+  )
   const inventory = buildInventoryMap(userData.inventory || [])
-  if (pokemonPool.length < 3) {
-    return {
-      error:
-        'You need at least three seen non-Legendary Pokémon before the book can make a match.',
-    }
-  }
-
-  const candidates: BattleBetsCandidate[] = []
-  let selected: BattleBetsCandidate | undefined
-  for (let attempt = 0; attempt < MAX_FIXTURE_ATTEMPTS; attempt += 1) {
-    const fixture = createBattleBetsFixture({ pokemonPool, inventory })
-    if (!fixture) break
-    const candidate: BattleBetsCandidate = {
-      fixture,
-      femaleWins: 0,
-      simulations: 0,
-      attempt,
-    }
-    await addCandidateSimulations({
-      candidate,
-      count: Math.min(simulationCount, PREVIEW_SIMULATION_COUNT),
-    })
-    candidates.push(candidate)
-
-    if (
-      candidate.femaleWins / candidate.simulations >= minimumWinChance &&
-      candidate.femaleWins / candidate.simulations <= maximumWinChance
-    ) {
-      selected = candidate
-      break
-    }
-  }
-  if (candidates.length === 0) {
-    return { error: 'The house could not prepare a valid matchup.' }
-  }
-
-  if (!selected) {
-    selected = candidates.sort(
-      (left, right) =>
-        Math.abs(0.5 - left.femaleWins / left.simulations) -
-          Math.abs(0.5 - right.femaleWins / right.simulations) ||
-        left.attempt - right.attempt,
-    )[0]
-  }
-
-  if (!selected) return { error: 'The house could not prepare a valid matchup.' }
+  const { selected } = await selectFixedReturnBattleBetsFixture({
+    pokemonPool, inventory, budget: game.settings.matchmakingSimulationBudget ?? 48,
+  })
+  if (!selected) return { error: 'The house could not prepare a competitive matchup. Please try again.' }
 
   const createdAt = Date.now()
   return {
@@ -879,14 +281,12 @@ async function createSession(params: {
       phase: 'inspect',
       femaleTeam: createTeamPreview('female', selected.fixture),
       maleTeam: createTeamPreview('male', selected.fixture),
-      femaleChance: 0.5,
-      maleChance: 0.5,
-      pricingPending: true,
-      pricing: {
-        femaleWins: selected.femaleWins,
-        simulations: selected.simulations,
-        target: simulationCount,
-      },
+      // The actual result remains random. Preview simulations select the
+      // roster, not a winner or an odds multiplier.
+      femaleChance: selected.femaleWins / selected.simulations,
+      maleChance: 1 - selected.femaleWins / selected.simulations,
+      pricingPending: false,
+      fixedOdds: game.settings.fixedOdds ?? 1.5,
       createdAt,
       expiresAt: createdAt + SESSION_TTL_SECONDS * 1000,
       fixture: selected.fixture,
@@ -959,7 +359,7 @@ export async function startBattleBets(
     if (
       existing &&
       (existing.phase === 'battle' ||
-        (existing.phase === 'inspect' && !forceReset))
+        (existing.phase === 'inspect' && !forceReset && existing.fixedOdds !== undefined))
     ) {
       const freshUser = (await payload.findByID({
         collection: 'users',
@@ -1151,11 +551,13 @@ export async function placeBattleBet(
 
     const game = getBattleBetsGame()
     if (!game) return { success: false, error: 'Battle Bets is unavailable.' }
-    const { femaleChance, maleChance } = getEffectiveWinChances(
-      state.femaleChance,
-    )
+    const { femaleChance, maleChance } = state.fixedOdds === undefined
+      ? getEffectiveWinChances(state.femaleChance)
+      : { femaleChance: state.femaleChance, maleChance: state.maleChance }
     const selectedProbability = side === 'female' ? femaleChance : maleChance
-    const potentialPayout = calculateBattleBetsPayout({
+    const potentialPayout = state.fixedOdds !== undefined
+      ? calculateBattleBetsFixedPayout({ stake, fixedOdds: state.fixedOdds })
+      : calculateBattleBetsPayout({
       stake,
       selectedProbability,
       houseEdge: game.settings.houseEdge ?? 0.05,
@@ -1405,7 +807,9 @@ export async function advanceBattleBetsBattle(
       const selectedProbability =
         state.selectedSide === 'female' ? state.femaleChance : state.maleChance
       const game = getBattleBetsGame()
-      const payout = calculateBattleBetsSettlement({
+      const payout = state.fixedOdds !== undefined
+        ? calculateBattleBetsFixedPayout({ won, stake: state.stake || 0, fixedOdds: state.fixedOdds })
+        : calculateBattleBetsSettlement({
         won,
         stake: state.stake || 0,
         selectedProbability,

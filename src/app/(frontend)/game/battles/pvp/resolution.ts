@@ -113,6 +113,8 @@ export async function resolvePvpTurn(
   options: {
     persist?: boolean
     random?: () => number
+    /** Skip visual event reconstruction for non-persisting single battles. */
+    headless?: boolean
   } = {},
 ): Promise<BattleState> {
   if (state.format === 'double') {
@@ -165,7 +167,9 @@ export async function resolvePvpTurn(
   if (p1Move.attackType === 'power:z-move' || p2Move.attackType === 'power:z-move' || p1Move.powers?.zMoveCharge || p2Move.powers?.zMoveCharge) {
     throw new Error('Arm Z-Move before submitting a turn.')
   }
-  beginBattlePresentation(state)
+  const headless = options.persist === false && options.headless === true
+  if (headless) state.presentation = undefined
+  else beginBattlePresentation(state)
   const shouldPersist = options.persist !== false
   const random = options.random ?? Math.random
   // Helper to apply powers
@@ -940,7 +944,7 @@ export async function resolvePvpTurn(
   if (shouldPersist && state.status === 'ongoing') {
     await persistConsumedHeldItems(state)
   }
-  finalizeBattlePresentation(state)
+  if (!headless) finalizeBattlePresentation(state)
   if (shouldPersist && state.status !== 'ongoing') return settlePvpOutcome(state)
   return state
 }

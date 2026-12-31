@@ -29,6 +29,8 @@ export interface BattleBetsPublicState {
   maleTeam: BattleBetsTeamPreview
   femaleOdds: number
   maleOdds: number
+  /** Gross multiplier, frozen for new fixed-return sessions. */
+  fixedOdds?: number
   pricingPending?: boolean
   selectedSide?: BattleBetsSide
   stake?: number
@@ -54,14 +56,8 @@ export function constrainBattleBetsWinChance(params: {
     return 0.5
   }
 
-  const minimum = Math.max(
-    params.minimumWinChance,
-    1 - params.maximumWinChance,
-  )
-  const maximum = Math.min(
-    params.maximumWinChance,
-    1 - params.minimumWinChance,
-  )
+  const minimum = Math.max(params.minimumWinChance, 1 - params.maximumWinChance)
+  const maximum = Math.min(params.maximumWinChance, 1 - params.minimumWinChance)
   if (minimum > maximum) return 0.5
 
   return Math.max(minimum, Math.min(maximum, params.femaleWinChance))
@@ -106,6 +102,25 @@ export function calculateBattleBetsPayout(params: {
           houseEdge: params.houseEdge,
         }),
     ),
+  )
+}
+
+export function calculateBattleBetsFixedPayout(params: {
+  stake: number
+  fixedOdds: number
+  won?: boolean
+}): number {
+  if (
+    params.won === false ||
+    !Number.isSafeInteger(params.stake) ||
+    params.stake <= 0 ||
+    !Number.isFinite(params.fixedOdds) ||
+    params.fixedOdds < 1
+  )
+    return 0
+  return Math.min(
+    Number.MAX_SAFE_INTEGER,
+    Math.floor(params.stake * params.fixedOdds),
   )
 }
 
