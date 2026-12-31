@@ -15,12 +15,12 @@ export const COIN_PUSHER_WORLD = {
   deckFrontZ: 2.2,
   backWallFrontZ: -1.55,
   deflectorGlassZ: -0.9,
-  sideWallEndZ: 0.45,
+  sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -1.15,
-  pusherExtendedZ: 0.35,
+  pusherRetractedZ: -0.92,
+  pusherExtendedZ: 0.88,
   pusherPeriodTicks: 72,
   dt: 1 / 36,
   stepsPerSegment: 54,
@@ -33,15 +33,15 @@ export const COIN_PUSHER_WORLD = {
   winZThreshold: 2.12,
   winMaxAbsX: 3.16,
   pins: [
-    { y: 4.25, xs: [-2.0, -1.0, 0, 1.0, 2.0] },
-    { y: 3.3, xs: [-1.5, -0.5, 0.5, 1.5] },
+    { y: 4.25, xs: [-2.2, -1.1, 0, 1.1, 2.2] },
+    { y: 3.35, xs: [-1.65, -0.55, 0.55, 1.65] },
   ],
   coinDims: {
-    bronze: { radius: 0.44, halfExtent: 0.39, height: 0.124, mass: 1.0 },
-    silver: { radius: 0.495, halfExtent: 0.44, height: 0.14, mass: 1.2 },
-    gold: { radius: 0.54, halfExtent: 0.48, height: 0.156, mass: 1.42 },
+    bronze: { radius: 0.3, halfExtent: 0.27, height: 0.088, mass: 1.0 },
+    silver: { radius: 0.33, halfExtent: 0.295, height: 0.098, mass: 1.2 },
+    gold: { radius: 0.36, halfExtent: 0.32, height: 0.108, mass: 1.42 },
   },
-  bubbleRadius: 0.46,
+  bubbleRadius: 0.35,
   bubbleMass: 0.9,
 } as const
 
@@ -95,7 +95,7 @@ export interface CoinPusherFrame {
   removed?: Array<{ id: number; outcome: 'win' | 'side' }>
 }
 
-const MAX_BODIES = 76
+const MAX_BODIES = 80
 const DEFAULT_DENOMINATIONS: CoinPusherSettings['coinDenominations'] = {
   bronze: { value: 1, weight: 76 },
   silver: { value: 10, weight: 20 },
@@ -236,10 +236,10 @@ function createPhysicsWorld(initialTick: number) {
   // Upper front deflector glass keeps dropped coins inside the pegboard chute
   addStaticBox(0, 4.15, COIN_PUSHER_WORLD.deflectorGlassZ, 6.6, 3.2, 0.12)
 
-  // Left & right upper side walls stop at sideWallEndZ = 0.45, leaving real
-  // recessed front side loss gutters along z in [0.45, 2.20].
-  addStaticBox(-3.35, 2.8, -0.85, 0.3, 5.2, 2.6)
-  addStaticBox(3.35, 2.8, -0.85, 0.3, 5.2, 2.6)
+  // Left & right upper side walls stop at sideWallEndZ = 0.65, leaving real
+  // recessed front side loss gutters along z in [0.65, 2.20].
+  addStaticBox(-3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
+  addStaticBox(3.35, 2.8, -0.75, 0.3, 5.2, 2.8)
 
   // Moving upper pusher shelf (kinematic)
   const pusherCenterY =
@@ -265,7 +265,9 @@ function createPhysicsWorld(initialTick: number) {
   )
   world.addBody(pusher)
 
-  // Staggered brass deflector pins on the upper back pegboard
+  // Staggered brass deflector pins on the upper back pegboard — full Z-depth
+  // box colliders span from backWallFrontZ to deflectorGlassZ so coins can
+  // never slip past or clip through a pin shaft.
   for (const row of COIN_PUSHER_WORLD.pins) {
     for (const px of row.xs) {
       const pin = new C.Body({
@@ -273,7 +275,7 @@ function createPhysicsWorld(initialTick: number) {
         material: pusherMat,
         position: new C.Vec3(px, row.y, COIN_PUSHER_WORLD.dropZ),
       })
-      pin.addShape(new C.Sphere(0.13))
+      pin.addShape(new C.Box(new C.Vec3(0.085, 0.085, 0.35)))
       world.addBody(pin)
     }
   }
@@ -458,53 +460,48 @@ export function createCoinPusherBoard(
     })
   }
 
-  // Lower deck base carpet: 3 staggered rows x 6 cols = 18 coins.
-  // Keep the frontmost lip (row 2) bronze-focused so shiny silver/gold coins
+  // Lower deck base carpet: 2 staggered rows x 9 cols = 18 coins tightly
+  // spanning from the extended pusher face (0.88) to the front cliff (2.20).
+  // Keep the frontmost lip (row 1) bronze-focused so shiny silver/gold coins
   // sit visibly mid-deck and must be pushed forward rather than farmed on entry.
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 6; col++) {
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 9; col++) {
       const denom: CoinDenomination =
-        row === 2
+        row === 1
           ? random() < 0.08
             ? 'silver'
             : 'bronze'
           : chooseDenomination(settings, random)
       const x =
-        -2.38 +
-        col * 0.95 +
-        (row % 2 ? 0.16 : -0.16) +
-        (random() - 0.5) * 0.08
-      const z = 0.52 + row * 0.64 + (random() - 0.5) * 0.07
-      addFreshCoin(x, 1.0, z, denom)
+        -2.6 +
+        col * 0.65 +
+        (row % 2 ? 0.12 : -0.12) +
+        (random() - 0.5) * 0.05
+      const z = 1.15 + row * 0.62 + (random() - 0.5) * 0.04
+      addFreshCoin(x, 0.96, z, denom)
     }
   }
 
-  // Second overlapping lower carpet layer: 12 coins for authentic 3D depth/tilt
-  for (let i = 0; i < 12; i++) {
+  // Second overlapping lower carpet layer: 8 coins for authentic 3D depth/tilt
+  for (let i = 0; i < 8; i++) {
     const denom = chooseDenomination(settings, random)
-    const col = i % 6
-    const row = Math.floor(i / 6)
-    const x = -2.2 + col * 0.88 + (random() - 0.5) * 0.14
-    const z = 0.68 + row * 0.7 + (random() - 0.5) * 0.1
-    addFreshCoin(x, 1.18, z, denom)
+    const x = -2.35 + i * 0.67 + (random() - 0.5) * 0.08
+    const z = 1.42 + (i % 2 ? 0.24 : -0.18) + (random() - 0.5) * 0.05
+    addFreshCoin(x, 1.09, z, denom)
   }
 
-  // Upper pusher shelf: 1 neat front row of 6 coins waiting to be scraped forward
-  for (let col = 0; col < 6; col++) {
-    const denom = random() < 0.2 ? 'silver' : 'bronze'
-    const x = -2.25 + col * 0.9 + (random() - 0.5) * 0.12
-    const z = -1.22 + (random() - 0.5) * 0.08
-    addFreshCoin(x, 1.76, z, denom)
+  // Upper pusher shelf: 1 full row of 8 coins riding on the reciprocating
+  // top deck so the upper shelf looks genuinely stocked and every new drop
+  // immediately scrapes coins forward onto the lower deck.
+  for (let col = 0; col < 8; col++) {
+    const denom: CoinDenomination =
+      random() < 0.22 ? 'silver' : random() < 0.08 ? 'gold' : 'bronze'
+    const x = -2.45 + col * 0.7 + (random() - 0.5) * 0.06
+    const z = -1.24 + (random() - 0.5) * 0.04
+    addFreshCoin(x, 1.72, z, denom)
   }
 
-  // Starting prize capsules deliberately perched mid-deck behind the front cliff
-  const startingBubbleXs = [-1.05, 1.05].slice(0, settings.maxBubbles)
-  for (const bx of startingBubbleXs) {
-    const prizeId = choosePrize(settings, random)
-    if (prizeId) addFreshBubble(bx, 1.56, 0.74, prizeId)
-  }
-
-  // Settle over 2 full pusher cycles suppressing any initial settling spills
+  // Settle coins over 2 full pusher cycles suppressing any initial settling spills
   const settleTicks = COIN_PUSHER_WORLD.pusherPeriodTicks * 2
   for (let t = 1; t <= settleTicks; t++) {
     stepPusherWorld(ctx, entries, t)
@@ -517,11 +514,22 @@ export function createCoinPusherBoard(
     }
   }
 
+  // Place starting prize capsules onto the settled mid-deck coin bed and
+  // let them nestle briefly so they are always visibly perched on entry.
+  const startingBubbleXs = [-1.15, 1.15].slice(0, settings.maxBubbles)
+  for (const bx of startingBubbleXs) {
+    const prizeId = choosePrize(settings, random)
+    if (prizeId) addFreshBubble(bx, 1.42, 1.36, prizeId)
+  }
+  for (let t = 0; t < 24; t++) {
+    ctx.world.step(COIN_PUSHER_WORLD.dt)
+  }
+
   // Ensure any coin poised precariously over the front cliff during settle is
-  // nudged 0.08 back so a fresh board stays calm on idle before the first drop.
+  // nudged back slightly so a fresh board stays calm on idle before the first drop.
   for (const entry of entries) {
-    if (entry.body.position.z > COIN_PUSHER_WORLD.deckFrontZ - 0.28) {
-      entry.body.position.z = COIN_PUSHER_WORLD.deckFrontZ - 0.3
+    if (entry.body.position.z > COIN_PUSHER_WORLD.deckFrontZ - 0.22) {
+      entry.body.position.z = COIN_PUSHER_WORLD.deckFrontZ - 0.24
     }
     entry.body.velocity.setZero()
     entry.body.angularVelocity.setZero()

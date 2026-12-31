@@ -24,12 +24,12 @@ export const PUSHER_WORLD = {
   deckFrontZ: 2.2,
   backWallFrontZ: -1.55,
   deflectorGlassZ: -0.9,
-  sideWallEndZ: 0.45,
+  sideWallEndZ: 0.9,
   pusherTopY: 1.66,
   pusherThickness: 0.76,
   pusherDepth: 3.2,
-  pusherRetractedZ: -1.15,
-  pusherExtendedZ: 0.35,
+  pusherRetractedZ: -0.92,
+  pusherExtendedZ: 0.88,
   pusherPeriodTicks: 72,
   ticksPerSecond: 36,
   dropY: 5.05,
@@ -38,15 +38,15 @@ export const PUSHER_WORLD = {
   dropMaxX: 2.42,
   winYThreshold: 0.45,
   pins: [
-    { y: 4.25, xs: [-2.0, -1.0, 0, 1.0, 2.0] },
-    { y: 3.3, xs: [-1.5, -0.5, 0.5, 1.5] },
+    { y: 4.25, xs: [-2.2, -1.1, 0, 1.1, 2.2] },
+    { y: 3.35, xs: [-1.65, -0.55, 0.55, 1.65] },
   ],
   coinDims: {
-    bronze: { radius: 0.44, height: 0.124 },
-    silver: { radius: 0.495, height: 0.14 },
-    gold: { radius: 0.54, height: 0.156 },
+    bronze: { radius: 0.3, height: 0.088 },
+    silver: { radius: 0.33, height: 0.098 },
+    gold: { radius: 0.36, height: 0.108 },
   },
-  bubbleRadius: 0.46,
+  bubbleRadius: 0.35,
 } as const
 
 export interface CoinPusherPalette {
