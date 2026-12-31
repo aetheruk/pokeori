@@ -11,7 +11,7 @@ export const battleBetsGames: BattleBetsGameConfig[] = [
     background: '/backgrounds/celadon-game-corner-prize-wheel.avif',
     requirements: [{ type: 'task_completed', targetId: 'battle-bets' }],
     rewards: [],
-    settings: { fixedOdds: 1.5, minimumBaseStatTotal: 450, maximumSpeciesId: 386, matchmakingSimulationBudget: 48 },
+    settings: { fixedOdds: 1.85, minimumBaseStatTotal: 450, maximumSpeciesId: 386, matchmakingSimulationBudget: 48 },
   },
 ]
 

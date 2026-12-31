@@ -124,8 +124,18 @@ const roster = new Set(getBattleBetsRoster().map((p) => p.formId))
 let opened = await startBattleBets()
 if (!opened.success) opened = await startBattleBets(true)
 assert(opened.success, 'A player with no seen Pokémon can get a match')
-assert.equal(opened.state.femaleOdds, 1.5)
-assert.equal(opened.state.maleOdds, 1.5)
+assert.equal(opened.state.femaleOdds, 1.85)
+assert.equal(opened.state.maleOdds, 1.85)
+const legacy = process.argv.includes('--legacy-odds')
+const expectedOdds = legacy ? 1.5 : 1.85
+if (legacy) {
+  // Simulate a quoted fixture carried over from the previous release.
+  state.get('battle-bets:spectator').fixedOdds = expectedOdds
+  opened = await startBattleBets()
+  assert(opened.success)
+  assert.equal(opened.state.femaleOdds, expectedOdds)
+  assert.equal(opened.state.maleOdds, expectedOdds)
+}
 assert.equal(opened.state.pricingPending, false)
 assert.equal(user.currency['fun-tokens'], 1000)
 assert.deepEqual(dbWrites, [])
@@ -142,10 +152,15 @@ assert(
   ),
 )
 const stake = 101
+const expectedPayout = legacy ? 151 : 186
 let placed = await placeBattleBet('male', stake, 'fixed-wager-0001')
 assert(placed.success)
-assert.equal(placed.state.potentialPayout, 151)
+assert.equal(placed.state.potentialPayout, expectedPayout)
 assert.equal(user.currency['fun-tokens'], 899)
+const resumed = await startBattleBets()
+assert(resumed.success)
+assert.equal(resumed.state.phase, 'battle')
+assert.equal(resumed.state.potentialPayout, expectedPayout)
 for (let i = 0; placed.state.phase !== 'result' && i < 105; i++) {
   placed = await advanceBattleBetsBattle(
     `fixed-turn-${String(i).padStart(3, '0')}`,
@@ -153,12 +168,12 @@ for (let i = 0; placed.state.phase !== 'result' && i < 105; i++) {
   assert(placed.success)
 }
 assert.equal(placed.state.phase, 'result')
-assert.equal(placed.state.payout, placed.state.won ? 151 : 0)
-assert.equal(user.currency['fun-tokens'], placed.state.won ? 1050 : 899)
+assert.equal(placed.state.payout, placed.state.won ? expectedPayout : 0)
+assert.equal(user.currency['fun-tokens'], placed.state.won ? 899 + expectedPayout : 899)
 assert.equal(recorded, 1)
 assert.equal(daily, placed.state.won ? 1 : 0)
 assert.equal(dbWrites.length, placed.state.won ? 2 : 1)
 assert.equal((await advanceBattleBetsBattle('fixed-retry-0001')).success, true)
 assert.equal(recorded, 1)
-assert.equal(user.currency['fun-tokens'], placed.state.won ? 1050 : 899)
+assert.equal(user.currency['fun-tokens'], placed.state.won ? 899 + expectedPayout : 899)
 console.log('Fixed return spectator battle preserved Pokédex and owned Pokémon')
