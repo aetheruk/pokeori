@@ -11,7 +11,7 @@ import {
   LOAD_TEST_DATA_SECONDS,
   LOAD_TEST_MAX_USERS,
 } from '@/utilities/admin-load-test/model'
-import { runLoadTest } from '@/utilities/admin-load-test/runner'
+import { runLoadTest, nextActionStart } from '@/utilities/admin-load-test/runner'
 import { syntheticRows } from '@/utilities/admin-load-test/workload'
 
 describe('administrator load test', () => {
@@ -181,6 +181,24 @@ describe('administrator load test', () => {
       p95: null,
       max: null,
     })
+  })
+
+  test('actions beyond the deadline are never pulled into a final burst', async () => {
+    expect(nextActionStart(10_999.5, 4_000, 15_000)).toBe(14_999.5)
+    expect(nextActionStart(11_000, 4_000, 15_000)).toBeNull()
+    expect(nextActionStart(14_999.8, 4_000, 15_000)).toBeNull()
+    const seen = new Map<number, number>()
+    const result = await runLoadTest(
+      { users: 8, seconds: 5, profile: 'battle' },
+      async (actor) => { seen.set(actor, (seen.get(actor) ?? 0) + 1) },
+      () => {},
+      async () => false,
+      { thinkMs: 1000, durationMs: 120, sampleMs: 20 },
+    )
+    expect(result.reason).toBe('Completed')
+    expect(result.sample.completed).toBe(8)
+    expect([...seen.values()]).toEqual(Array(8).fill(1))
+    expect(result.sample.elapsed).toBeGreaterThanOrEqual(0.12)
   })
 
   test('paced workers report real concurrency, timings and drain before returning', async () => {
