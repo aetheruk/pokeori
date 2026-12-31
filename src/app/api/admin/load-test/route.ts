@@ -130,12 +130,21 @@ export async function POST(request: Request) {
               runId,
               setupMs: Math.round(performance.now() - setup),
             })
-            result = await runLoadTest(
-              config,
-              workload.run,
-              (sample) => emit({ type: 'sample', sample }),
-              shouldStop,
-            )
+            const diagnostics = workload.startDiagnostics()
+            try {
+              result = await runLoadTest(
+                config,
+                workload.run,
+                (sample) => emit({
+                  type: 'sample',
+                  sample: { ...sample, mongoDiagnostics: diagnostics.snapshot() },
+                }),
+                shouldStop,
+              )
+              result.sample.mongoDiagnostics = diagnostics.snapshot()
+            } finally {
+              diagnostics.stop()
+            }
           } catch {
             emit({
               type: 'error',

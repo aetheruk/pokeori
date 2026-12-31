@@ -15,6 +15,7 @@ import {
   type LoadTestConfig,
 } from './model'
 import type { LoadWorkload } from './runner'
+import { startMongoDiagnostics } from './mongo-diagnostics'
 
 const COLLECTION = 'admin_load_test_samples'
 const DB_TIMEOUT = { timeoutMS: 2500 }
@@ -270,5 +271,5 @@ export function createLoadWorkload(
     ])
     return results.every((result) => result.status === 'fulfilled')
   }
-  return { prepare, run, cleanup }
+  return { prepare, run, cleanup, startDiagnostics: () => startMongoDiagnostics(client) }
 }

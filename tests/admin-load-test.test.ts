@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { EventEmitter } from 'node:events'
+import { mongoPoolSize } from '@/utilities/mongo-pool-config'
+import { startMongoDiagnostics } from '@/utilities/admin-load-test/mongo-diagnostics'
 import {
   acceptsLoadRequest,
   parseLoadConfig,
@@ -12,6 +15,40 @@ import { runLoadTest } from '@/utilities/admin-load-test/runner'
 import { syntheticRows } from '@/utilities/admin-load-test/workload'
 
 describe('administrator load test', () => {
+  test('pool configuration defaults to 40 and supports bounded overrides', () => {
+    expect(mongoPoolSize(undefined)).toBe(40)
+    expect(mongoPoolSize('20')).toBe(20)
+    expect(mongoPoolSize('60')).toBe(60)
+    for (const raw of ['0', '1', '101', '2.5', 'abc', 'Infinity'])
+      expect(() => mongoPoolSize(raw)).toThrow('MONGODB_MAX_POOL_SIZE')
+  })
+
+  test('native Mongo diagnostics distinguish checkout, commands and commit and remove listeners', () => {
+    const client = Object.assign(new EventEmitter(), {
+      options: { maxPoolSize: 40, waitQueueTimeoutMS: 2000, monitorCommands: true },
+    })
+    const monitor = startMongoDiagnostics(client as unknown as Parameters<typeof startMongoDiagnostics>[0])
+    client.emit('connectionCheckOutStarted')
+    client.emit('connectionCheckOutStarted')
+    client.emit('connectionCheckedOut', { durationMS: 5 })
+    client.emit('connectionCheckOutFailed', { durationMS: 50 })
+    client.emit('commandSucceeded', { commandName: 'find', duration: 7, reply: { secret: 'never record' } })
+    client.emit('commandSucceeded', { commandName: 'update', duration: 9 })
+    client.emit('commandFailed', { commandName: 'commitTransaction', duration: 14 })
+    const report = monitor.snapshot()
+    expect(report.maxPoolSize).toBe(40)
+    expect(report.peakPendingCheckouts).toBe(2)
+    expect(report.checkout).toEqual(latency([5, 50], 1))
+    expect(report.reads).toEqual(latency([7], 0))
+    expect(report.writes).toEqual(latency([9], 0))
+    expect(report.commits).toEqual(latency([14], 1))
+    expect(JSON.stringify(report)).not.toContain('secret')
+    monitor.stop()
+    monitor.stop()
+    expect(client.eventNames()).toEqual([])
+    client.emit('commandSucceeded', { commandName: 'find', duration: 99 })
+    expect(monitor.snapshot()).toEqual(report)
+  })
   test('strictly bounds inputs and requires an allowlisted profile', () => {
     const config = { users: 100, seconds: 30, profile: 'mixed' as const }
     expect(parseLoadConfig(config)).toEqual(config)

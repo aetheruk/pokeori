@@ -46,6 +46,11 @@ test('only an admin can run the isolated capacity test, with real database, Redi
         const count = await row.getByRole('cell').first().innerText()
         expect(Number(count.replaceAll(',', ''))).toBeGreaterThan(0)
       }
+      await expect(page.getByRole('heading', { name: 'MongoDB diagnostics' })).toBeVisible()
+      for (const name of ['Pool checkout', 'Read commands', 'Write commands', 'Transaction commit']) {
+        const row = page.getByRole('row', { name: new RegExp(name) })
+        expect(Number((await row.getByRole('cell').first().innerText()).replaceAll(',', ''))).toBeGreaterThan(0)
+      }
       await expect(page.getByRole('button', { name: 'Download report' })).toBeEnabled()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     }

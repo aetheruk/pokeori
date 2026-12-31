@@ -42,6 +42,7 @@ mock.module('@/utilities/admin-load-test/workload', () => ({
     initialized++
     return {
       prepare: async () => {},
+      startDiagnostics: () => ({ snapshot: () => ({}), stop: () => {} }),
       run: async () => {},
       cleanup: async () => {
         cleaned++
