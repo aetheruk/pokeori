@@ -1,0 +1,170 @@
+import { describe, expect, test } from 'bun:test'
+import {
+  acceptsLoadRequest,
+  parseLoadConfig,
+  latency,
+  selectAction,
+  LOAD_TEST_BOX_SIZE,
+  LOAD_TEST_DATA_SECONDS,
+  LOAD_TEST_MAX_USERS,
+} from '@/utilities/admin-load-test/model'
+import { runLoadTest } from '@/utilities/admin-load-test/runner'
+import { syntheticRows } from '@/utilities/admin-load-test/workload'
+
+describe('administrator load test', () => {
+  test('strictly bounds inputs and requires an allowlisted profile', () => {
+    const config = { users: 100, seconds: 30, profile: 'mixed' as const }
+    expect(parseLoadConfig(config)).toEqual(config)
+    for (const input of [
+      { ...config, users: LOAD_TEST_MAX_USERS + 1 },
+      { ...config, users: 0 },
+      { ...config, users: 2.5 },
+      { ...config, users: '10' },
+      { ...config, seconds: 31 },
+      { ...config, seconds: 0 },
+      { ...config, profile: 'https://example.com' },
+      null,
+      '',
+      [],
+    ])
+      expect(parseLoadConfig(input)).toBeNull()
+  })
+
+  test('rejects missing custom header, cross-origin and malformed requests', () => {
+    const base = {
+      origin: 'https://pokeori.app',
+      host: 'pokeori.app',
+      'x-forwarded-proto': 'https',
+      'x-pokeori-load-test': '1',
+      'content-type': 'application/json',
+      'sec-fetch-site': 'same-origin',
+    }
+    const url = 'http://pokeori.app/api/admin/load-test'
+    expect(acceptsLoadRequest(new Headers(base), url)).toBe(true)
+    expect(
+      acceptsLoadRequest(
+        new Headers({ ...base, origin: 'https://evil.example' }),
+        url,
+      ),
+    ).toBe(false)
+    expect(
+      acceptsLoadRequest(
+        new Headers({ ...base, 'x-pokeori-load-test': 'no' }),
+        url,
+      ),
+    ).toBe(false)
+    expect(
+      acceptsLoadRequest(
+        new Headers({ ...base, 'sec-fetch-site': 'cross-site' }),
+        url,
+      ),
+    ).toBe(false)
+    expect(
+      acceptsLoadRequest(
+        new Headers({ ...base, 'content-type': 'text/plain' }),
+        url,
+      ),
+    ).toBe(false)
+    const noOrigin = new Headers(base)
+    noOrigin.delete('origin')
+    expect(acceptsLoadRequest(noOrigin, url)).toBe(false)
+  })
+
+  test('synthetic player records have run-scoped unique IDs and automatic expiry', () => {
+    const rows = syntheticRows(
+      'test-run',
+      { users: 3, seconds: 5, profile: 'mixed' as const },
+      0,
+    )
+    expect(rows).toHaveLength(3 * (LOAD_TEST_BOX_SIZE + 3))
+    expect(new Set(rows.map((r) => r._id)).size).toBe(rows.length)
+    expect(
+      rows.every(
+        (r) => r.runId === 'test-run' && r._id.startsWith('test-run:'),
+      ),
+    ).toBe(true)
+    expect(
+      rows.every(
+        (r) => r.expiresAt.getTime() === LOAD_TEST_DATA_SECONDS * 1000,
+      ),
+    ).toBe(true)
+    expect(rows.filter((r) => r.kind === 'pokemon')).toHaveLength(
+      3 * LOAD_TEST_BOX_SIZE,
+    )
+  })
+
+  test('mixed workload has the documented distribution and percentiles use nearest rank', () => {
+    const actions = Array.from({ length: 10 }, (_, actor) =>
+      selectAction('mixed', actor, 0),
+    )
+    expect(actions.filter((a) => a === 'browse')).toHaveLength(5)
+    expect(actions.filter((a) => a === 'gameplay')).toHaveLength(3)
+    expect(actions.filter((a) => a === 'battle')).toHaveLength(2)
+    expect(latency([50, 1, 5, 10], 0)).toEqual({
+      count: 4,
+      errors: 0,
+      p50: 5,
+      p95: 50,
+      max: 50,
+    })
+    expect(latency([], 1)).toEqual({
+      count: 0,
+      errors: 1,
+      p50: null,
+      p95: null,
+      max: null,
+    })
+  })
+
+  test('paced workers report real concurrency, timings and drain before returning', async () => {
+    let inFlight = 0
+    const result = await runLoadTest(
+      { users: 4, seconds: 5, profile: 'browse' },
+      async (_, action, measure) => {
+        expect(action).toBe('browse')
+        inFlight++
+        await measure('mongo', () => Bun.sleep(10))
+        await measure('redis', () => Bun.sleep(1))
+        inFlight--
+      },
+      () => {},
+      async () => false,
+      { thinkMs: 15, durationMs: 80, sampleMs: 20 },
+    )
+    expect(result.reason).toBe('Completed')
+    expect(result.sample.completed).toBeGreaterThanOrEqual(4)
+    expect(result.sample.peak).toBeGreaterThan(1)
+    expect(result.sample.layers.mongo.count).toBe(result.sample.completed)
+    expect(result.sample.layers.redis.count).toBe(result.sample.completed)
+    expect(inFlight).toBe(0)
+    expect(result.sample.active).toBe(0)
+  })
+
+  test('errors circuit-break and explicit stop prevents further work', async () => {
+    const config = { users: 1, seconds: 5, profile: 'gameplay' as const }
+    const failure = await runLoadTest(
+      config,
+      async () => {
+        throw new Error('offline')
+      },
+      () => {},
+      async () => false,
+      { thinkMs: 1, durationMs: 200, sampleMs: 10 },
+    )
+    expect(failure.reason).toContain('Safety stop')
+    expect(failure.sample.failed).toBe(3)
+    expect(failure.sample.active).toBe(0)
+    let called = 0
+    const stopped = await runLoadTest(
+      config,
+      async () => {
+        called++
+      },
+      () => {},
+      async () => true,
+      { thinkMs: 1, durationMs: 30, sampleMs: 5 },
+    )
+    expect(stopped.reason).toContain('Stopped')
+    expect(called).toBe(0)
+  })
+})

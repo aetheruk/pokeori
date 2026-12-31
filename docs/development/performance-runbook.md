@@ -35,6 +35,38 @@ Dragonfly above 75% of its limit, or `/api/health` failures. First inspect a
 runaway query or key family; if traffic is legitimate and the working set no
 longer fits, resize the server before raising all container limits.
 
+## Administrator capacity simulator
+
+Sign into the game as an administrator and open Trainer → Events → Load testing
+(or visit `/admin-tools/load-test`). Begin with 1–5 virtual players for 5–15
+seconds. Increase gradually to 10, 25, 50, or 100 only if latency, errors, and
+health remain acceptable. Only one run is admitted globally, with a 15-second
+cooldown and a 30-second workload limit. The runner stops on repeated failures,
+sustained action latency above two seconds, or excessive event-loop delay;
+Stop drains in-flight operations rather than abandoning transactions.
+
+Workloads use the live app process, native MongoDB pool and Redis/Dragonfly
+connection. Browse performs representative indexed account, task, inventory,
+and 100-Pokémon Box reads; gameplay performs a real two-document Mongo
+transaction plus Redis session reads/writes; battle runs the real non-persisting
+spectator turn engine and session serialization. Temporary stand-alone documents
+in `admin_load_test_samples` and namespaced Redis keys are removed after the run
+and expire after 15 minutes if interrupted. No credentials, actual account data,
+game collections, rewards, rankings or player Pokédex are created or changed.
+Preparing synthetic data requires MongoDB permission to create the isolated
+collection and TTL/indexes; failure stops rather than bypassing isolation.
+
+The report includes throughput, per-layer p50/p95/max and errors, app-process
+CPU (100% per core), RSS/heap and event-loop delay. Mongo timing includes driver
+pool waits and grouped reads/commits. These are server-side workload estimates,
+not equivalent to the same number of physical browsers, CDN requests, or
+complete player actions with auth and every production collection hook.
+Compare successive runs and check Coolify host/Mongo/Dragonfly resource charts
+and /api/health before drawing capacity conclusions. Do not run peak tests
+during a deployment or busy gameplay; an action safety stop is not a capacity
+guarantee. Download JSON reports to compare changes. CI includes a small
+administrator-only end-to-end run against disposable services.
+
 ## MongoDB rollout
 
 Production uses the private Coolify `pokeori-mongodb` resource (`mongo:7`) with

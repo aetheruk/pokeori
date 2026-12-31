@@ -1,0 +1,166 @@
+import 'server-only'
+import {
+  latency,
+  LOAD_TEST_THINK_MS,
+  selectAction,
+  type LoadAction,
+  type LoadLayer,
+  type LoadSnapshot,
+  type LoadTestConfig,
+} from './model'
+
+export type Measure = <T>(
+  layer: LoadLayer,
+  task: () => Promise<T> | T,
+) => Promise<T>
+export type LoadWorkload = (
+  actor: number,
+  action: LoadAction,
+  measure: Measure,
+) => Promise<void>
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)))
+
+/** One paced worker per synthetic player; all workers drain before cleanup. */
+export async function runLoadTest(
+  config: LoadTestConfig,
+  workload: LoadWorkload,
+  report: (snapshot: LoadSnapshot) => void,
+  shouldStop: () => Promise<boolean>,
+  options: { thinkMs?: number; durationMs?: number; sampleMs?: number } = {},
+): Promise<{ reason: string; sample: LoadSnapshot }> {
+  const thinkMs = options.thinkMs ?? LOAD_TEST_THINK_MS
+  const durationMs = options.durationMs ?? config.seconds * 1000
+  const sampleMs = options.sampleMs ?? 1000
+  const started = performance.now()
+  const deadline = started + durationMs
+  const cpuStart = process.cpuUsage()
+  const samples: Record<LoadLayer, number[]> = {
+    action: [],
+    mongo: [],
+    redis: [],
+    battle: [],
+  }
+  const errors: Record<LoadLayer, number> = {
+    action: 0,
+    mongo: 0,
+    redis: 0,
+    battle: 0,
+  }
+  let active = 0,
+    peak = 0,
+    completed = 0,
+    failed = 0
+  let loopDelay = 0,
+    lastTick = started
+  let reason = 'Completed'
+  let stopped = false
+  const slow: number[] = []
+  function stop(message: string) {
+    if (!stopped) {
+      stopped = true
+      reason = message
+    }
+  }
+  const measure: Measure = async (layer, task) => {
+    const start = performance.now()
+    try {
+      return await task()
+    } catch (error) {
+      errors[layer]++
+      throw error
+    } finally {
+      const ms = performance.now() - start
+      // Inputs and pacing cap total events; keep a defensive upper bound.
+      if (samples[layer].length < 20_000) samples[layer].push(ms)
+      if (layer === 'action') {
+        slow.push(ms)
+        if (slow.length > 8) slow.shift()
+        if (slow.filter((n) => n > 2000).length >= 4)
+          stop('Safety stop: sustained action latency above 2 seconds')
+      }
+    }
+  }
+  function snapshot(): LoadSnapshot {
+    const elapsed = Math.max(1, performance.now() - started)
+    const cpu = process.cpuUsage(cpuStart)
+    const mem = process.memoryUsage()
+    return {
+      elapsed: elapsed / 1000,
+      active,
+      peak,
+      completed,
+      failed,
+      actionsPerSecond: completed / (elapsed / 1000),
+      cpuPercent: (cpu.user + cpu.system) / (elapsed * 10),
+      rssMb: mem.rss / 1048576,
+      heapMb: mem.heapUsed / 1048576,
+      loopDelayMs: loopDelay,
+      layers: {
+        action: latency(samples.action, errors.action),
+        mongo: latency(samples.mongo, errors.mongo),
+        redis: latency(samples.redis, errors.redis),
+        battle: latency(samples.battle, errors.battle),
+      },
+    }
+  }
+  let monitoring = false
+  const timer = setInterval(async () => {
+    const now = performance.now()
+    loopDelay = Math.max(0, now - lastTick - sampleMs)
+    lastTick = now
+    if (loopDelay > 1000)
+      stop('Safety stop: application event loop delayed by over 1 second')
+    report(snapshot())
+    if (monitoring || stopped) return
+    monitoring = true
+    try {
+      if (await shouldStop()) stop('Stopped by administrator')
+    } catch {
+      stop('Safety stop: control connection unavailable')
+    } finally {
+      monitoring = false
+    }
+  }, sampleMs)
+  try {
+    if (await shouldStop()) stop('Stopped by administrator')
+    await Promise.all(
+      Array.from({ length: config.users }, async (_, actor) => {
+        // Spread initial users over a full think interval, not a synchronized burst.
+        await sleep((Math.min(thinkMs, durationMs / 2) * actor) / config.users)
+        let step = 0
+        while (!stopped && performance.now() < deadline) {
+          const actionStart = performance.now()
+          active++
+          peak = Math.max(peak, active)
+          try {
+            await measure('action', () =>
+              workload(
+                actor,
+                selectAction(config.profile, actor, step++),
+                measure,
+              ),
+            )
+            completed++
+          } catch {
+            failed++
+            if (failed >= 3) stop('Safety stop: three failed actions')
+          } finally {
+            active--
+          }
+          if (!stopped && performance.now() < deadline) {
+            await sleep(
+              Math.min(
+                Math.max(0, deadline - performance.now()),
+                Math.max(0, thinkMs - (performance.now() - actionStart)),
+              ),
+            )
+          }
+        }
+      }),
+    )
+  } finally {
+    clearInterval(timer)
+  }
+  return { reason, sample: snapshot() }
+}

@@ -66,6 +66,11 @@ start_server() {
 }
 start_server
 bun run test:e2e --config playwright.performance.config.ts production-csp
+users_before="$(query 'db.getSiblingDB("pokeori_standalone_test").users.countDocuments({})')"
+bun run test:e2e --config playwright.performance.config.ts admin-load-test
+test "$(query 'db.getSiblingDB("pokeori_standalone_test").users.countDocuments({})')" = "$users_before"
+query 'quit(db.getSiblingDB("pokeori_standalone_test").admin_load_test_samples.countDocuments({}) === 0 ? 0 : 1)'
+test -z "$(docker exec "$cache" redis-cli -n 14 --scan --pattern 'pokeori:admin-load-test:*:actor:*')"
 bun scripts/prepare-production-smoke.ts --seed-pokemon
 bun run test:e2e --config playwright.performance.config.ts production-interactions navigation-timings
 POKEORI_MOBILE_SOAK="${POKEORI_MOBILE_SOAK:-short}" bun run test:e2e --config playwright.performance.config.ts mobile-soak
