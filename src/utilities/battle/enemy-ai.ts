@@ -713,6 +713,39 @@ function estimateDamageScore(params: {
   return Math.max(0, score)
 }
 
+/** Non-mutating opening pressure from the actual frozen AI loadout. Used
+ * only for matchmaking shortlists, never as a probability or damage roll. */
+export function estimateInitialAiMatchupPressure(
+  attacker: BattlePokemon,
+  defender: BattlePokemon,
+): number {
+  let best = Math.max(
+    ...(['power', 'speed', 'tech'] as BattleStance[]).map(stance =>
+      scoreStance({self:attacker,opponent:defender,stance}),
+    ),
+  )
+  let sustain = 1
+  for (const id of attacker.aiMoveLoadout ?? []) {
+    const move = getMove(id)
+    if (!move) continue
+    if (move.heal || move.absorb) sustain = Math.max(sustain, move.healFull ? 1.3 : 1.12)
+    if (move.damage <= 0 && !move.damageRange && !move.multiHit) continue
+    const type = getBestAttackTypeForDamage({move,attacker,defender})
+    const multiplier = getMoveDamageMultiplier(move, defender.types, () => 0.5)
+    const accuracy = move.alwaysHits ? 1 : Math.min(1, Math.max(0,move.accuracy/100))
+    const pace = 1 + (move.charged ?? 0) + (move.recharge ?? 0)
+    const stances: BattleStance[] = move.stance === 'random' ? ['power','speed','tech'] : [move.stance]
+    const scores = stances.map(stance => estimateDamageScore({
+      attacker,defender,stance,damageMultiplier:multiplier,
+      attackType:type.attackType,move,
+    }) * accuracy / pace)
+    const score = scores.reduce((sum,n)=>sum+n,0) / scores.length
+    if (Number.isFinite(score)) best = Math.max(best,score)
+  }
+  // A percentage of the opponent's HP per turn, with modest sustain credit.
+  return Math.max(0.001,best * sustain / Math.max(1,defender.maxHp))
+}
+
 function getBestStanceScore(params: {
   self: BattlePokemon
   opponent: BattlePokemon

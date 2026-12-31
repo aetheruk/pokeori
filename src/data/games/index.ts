@@ -480,6 +480,10 @@ export interface GameSettings {
   maxSubmissions?: number
   buyIn?: number
   houseEdge?: number
+  fixedOdds?: number
+  minimumBaseStatTotal?: number
+  maximumSpeciesId?: number
+  matchmakingSimulationBudget?: number
   simulationCount?: number
   minimumWinChance?: number
   maximumWinChance?: number

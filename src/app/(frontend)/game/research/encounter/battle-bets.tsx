@@ -224,7 +224,9 @@ export function BattleBetsGame({
           className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 border border-game-night-border/60 bg-game-night-surface/90 text-game-night-ink hover:bg-game-night-surface-raised hover:text-game-night-ink sm:right-5 sm:top-5"
           disabled={busy}
           onClick={() => void returnToExplore()}
-          aria-label={returnTo ? 'Return to Grid Adventure' : 'Return to Explore'}
+          aria-label={
+            returnTo ? 'Return to Grid Adventure' : 'Return to Explore'
+          }
         >
           <DoorOpen className="h-4 w-4" />
         </Button>
@@ -244,6 +246,7 @@ export function BattleBetsGame({
               <TeamCard
                 team={state.femaleTeam}
                 odds={state.femaleOdds}
+                fixedOdds={state.fixedOdds}
                 pricingPending={state.pricingPending === true}
                 disabled={
                   busy ||
@@ -255,6 +258,7 @@ export function BattleBetsGame({
               <TeamCard
                 team={state.maleTeam}
                 odds={state.maleOdds}
+                fixedOdds={state.fixedOdds}
                 pricingPending={state.pricingPending === true}
                 disabled={
                   busy ||
@@ -284,7 +288,11 @@ export function BattleBetsGame({
               {selectedSide === 'female'
                 ? state.femaleTeam.trainerName
                 : state.maleTeam.trainerName}{' '}
-              at {formatOdds(selectedOdds)}.
+              at{' '}
+              {state.fixedOdds !== undefined
+                ? `${state.fixedOdds}×`
+                : formatOdds(selectedOdds)}
+              .
             </DialogDescription>
           </DialogHeader>
 
@@ -374,12 +382,14 @@ function TokenChip({ balance }: { balance: number }) {
 function TeamCard({
   team,
   odds,
+  fixedOdds,
   pricingPending,
   disabled,
   onBet,
 }: {
   team: BattleBetsTeamPreview
   odds: number
+  fixedOdds?: number
   pricingPending: boolean
   disabled: boolean
   onBet: () => void
@@ -401,10 +411,18 @@ function TeamCard({
         </h2>
         <div className="text-right">
           <p className="font-mono text-base font-semibold leading-none text-game-ochre">
-            {pricingPending ? '…' : formatOdds(odds)}
+            {pricingPending
+              ? '…'
+              : fixedOdds !== undefined
+                ? `${fixedOdds}×`
+                : formatOdds(odds)}
           </p>
           <p className="mt-1 text-[0.55rem] uppercase tracking-wider text-game-night-ink/50">
-            {pricingPending ? 'calculating' : 'odds'}
+            {pricingPending
+              ? 'calculating'
+              : fixedOdds !== undefined
+                ? 'return'
+                : 'odds'}
           </p>
         </div>
       </div>
@@ -588,7 +606,10 @@ function BattleBetsBattle({
             </p>
           </div>
           <div className="shrink-0 font-mono text-xs text-game-ochre">
-            {state.stake?.toLocaleString()} at {formatOdds(selectedOdds)}
+            {state.stake?.toLocaleString()} at{' '}
+            {state.fixedOdds !== undefined
+              ? `${state.fixedOdds}×`
+              : formatOdds(selectedOdds)}
           </div>
           {turnError && (
             <Button
@@ -624,13 +645,17 @@ function BattleBetsBattle({
             icon={{ type: 'trainer', id: selectedTrainer.trainerSpriteId }}
             iconAlt={selectedTrainer.trainerName}
             titleColor={state.won ? 'text-game-ochre' : 'text-game-danger'}
-            returnText={returnTo ? 'Return to Grid Adventure' : 'Return to Explore'}
+            returnText={
+              returnTo ? 'Return to Grid Adventure' : 'Return to Explore'
+            }
             onReturn={() => void onReturn()}
-            secondaryAction={!returnTo ? (
-              <Button disabled={busy} onClick={() => void onPlayAgain()}>
-                {busy ? 'Preparing matchup…' : 'Play Again'}
-              </Button>
-            ) : undefined}
+            secondaryAction={
+              !returnTo ? (
+                <Button disabled={busy} onClick={() => void onPlayAgain()}>
+                  {busy ? 'Preparing matchup…' : 'Play Again'}
+                </Button>
+              ) : undefined
+            }
           />
         </div>
       )}

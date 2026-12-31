@@ -2,8 +2,16 @@ import { describe, expect, test } from 'bun:test'
 import { resolvePvpTurn } from '@/app/(frontend)/game/battles/pvp/resolution'
 import { battleBetsGames } from '@/data/games/battle-bets'
 import {
+  getBattleBetsRoster,
+  shortlistBattleBetsTeams,
+  createBattleBetsFixture,
+} from '@/utilities/battle-bets-matchmaking'
+import { getPokemonSpecies, getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { getPersistentPokemonId } from '@/utilities/battle/pokemon-metrics'
+import {
   calculateBattleBetsDecimalOdds,
   calculateBattleBetsPayout,
+  calculateBattleBetsFixedPayout,
   calculateBattleBetsSettlement,
   getBattleBetsFallbackWinner,
   mirrorBattleBetsBattleState,
@@ -11,13 +19,79 @@ import {
 import { makePvpBattleState } from './helpers/battle-fixtures'
 
 describe('Battle Bets', () => {
-  test('authors the house edge, simulation count, and odds band without a fixed buy-in', () => {
+  test('authors the classic roster, bounded search and fixed gross return without a buy-in', () => {
     expect(battleBetsGames[0].settings).toEqual({
-      houseEdge: 0.05,
-      simulationCount: 200,
-      minimumWinChance: 0.25,
-      maximumWinChance: 0.75,
+      fixedOdds: 1.5,
+      minimumBaseStatTotal: 450,
+      maximumSpeciesId: 386,
+      matchmakingSimulationBudget: 48,
     })
+  })
+
+  test('the shared classic pool contains exactly 140 eligible canonical species', () => {
+    const roster = getBattleBetsRoster(450, 386)
+    expect(roster).toHaveLength(140)
+    expect(new Set(roster.map((p) => p.speciesId)).size).toBe(140)
+    for (const p of roster) {
+      const species = getPokemonSpecies(p.speciesId)!
+      const form = getPokemonForm(p.formId)!
+      expect(p.speciesId).toBeLessThanOrEqual(386)
+      expect(p.formId).toBe(String(p.speciesId))
+      expect(species.is_legendary || species.is_mythical).toBe(false)
+      expect(
+        Object.values(form.stats).reduce((sum, n) => sum + n, 0),
+      ).toBeGreaterThanOrEqual(450)
+    }
+    expect(roster.some((p) => p.speciesId === 376)).toBe(true)
+    expect(roster.some((p) => p.speciesId === 10)).toBe(false)
+  })
+
+  test('analytic shortlist creates six distinct eligible Pokémon and spectator IDs are not persistent', () => {
+    const roster = getBattleBetsRoster()
+    let seed = 42
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 4294967296
+    }
+    const candidates = shortlistBattleBetsTeams({ pokemonPool: roster, random })
+    expect(candidates.length).toBeGreaterThan(4)
+    for (const candidate of candidates) {
+      expect(candidate.teams.map((t) => t.length)).toEqual([3, 3])
+      expect(new Set(candidate.teams.flat().map((p) => p.formId)).size).toBe(6)
+    }
+    const fixture = createBattleBetsFixture({
+      pokemonPool: roster,
+      inventory: {},
+      random,
+      teams: candidates[0].teams,
+      balanceRoster: true,
+    })!
+    expect(fixture.playerTrainerItems).toEqual(fixture.enemyTrainerItems)
+    expect(
+      [
+        ...fixture.battleState.playerTeam,
+        ...fixture.battleState.enemyTeam,
+      ].every((p) => getPersistentPokemonId(p) === null),
+    ).toBe(true)
+  })
+
+  test('fixed gross return is exact, whole-token and zero for a loss', () => {
+    expect(calculateBattleBetsFixedPayout({ stake: 100, fixedOdds: 1.5 })).toBe(
+      150,
+    )
+    expect(calculateBattleBetsFixedPayout({ stake: 101, fixedOdds: 1.5 })).toBe(
+      151,
+    )
+    expect(
+      calculateBattleBetsFixedPayout({
+        stake: 100,
+        fixedOdds: 1.5,
+        won: false,
+      }),
+    ).toBe(0)
+    expect(calculateBattleBetsFixedPayout({ stake: -1, fixedOdds: 1.5 })).toBe(
+      0,
+    )
   })
 
   test('prices a winning stake as a gross decimal-odds return', () => {
@@ -101,6 +175,41 @@ describe('Battle Bets', () => {
         random: () => 0.9,
       }),
     ).toBe('male')
+  })
+
+  test('headless preview skips only presentation, not authoritative battle outcomes', async () => {
+    const initial = makePvpBattleState()
+    const oldRandom = Math.random
+    try {
+      const makeRandom = () => {
+        let seed = 91
+        return () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+          return seed / 4294967296
+        }
+      }
+      const p1 = { stance: 'power' as const, attackType: 'normal' }
+      const p2 = { stance: 'speed' as const, attackType: 'normal' }
+      let random = makeRandom()
+      Math.random = random
+      const visible = await resolvePvpTurn(structuredClone(initial), p1, p2, {
+        persist: false,
+        random,
+      })
+      random = makeRandom()
+      Math.random = random
+      const headless = await resolvePvpTurn(structuredClone(initial), p1, p2, {
+        persist: false,
+        random,
+        headless: true,
+      })
+      expect(headless.presentation).toBeUndefined()
+      const { presentation: _presentation, ...visibleState } = visible
+      const { presentation: _headlessPresentation, ...headlessState } = headless
+      expect(headlessState).toEqual(visibleState)
+    } finally {
+      Math.random = oldRandom
+    }
   })
 
   test('supports a read-only spectator item turn without attacking', async () => {

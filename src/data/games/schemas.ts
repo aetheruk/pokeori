@@ -1820,13 +1820,17 @@ export const settingsByGameType: Record<string, z.ZodTypeAny> = {
     }),
   'battle-bets': z
     .object({
-      houseEdge: z.number().min(0).max(0.25),
-      simulationCount: z.number().int().min(1).max(500),
-      minimumWinChance: z.number().min(0.01).max(0.5),
-      maximumWinChance: z.number().min(0.5).max(0.99),
+      fixedOdds: z.number().min(1).max(10),
+      minimumBaseStatTotal: z.number().int().min(100).max(700),
+      maximumSpeciesId: z.number().int().min(6).max(1025),
+      matchmakingSimulationBudget: z.number().int().min(12).max(64),
+      houseEdge: z.number().min(0).max(0.25).optional(),
+      simulationCount: z.number().int().min(1).max(500).optional(),
+      minimumWinChance: z.number().min(0.01).max(0.5).optional(),
+      maximumWinChance: z.number().min(0.5).max(0.99).optional(),
     })
     .strict()
-    .refine((settings) => settings.minimumWinChance < settings.maximumWinChance),
+    .refine((settings) => (settings.minimumWinChance ?? 0.25) < (settings.maximumWinChance ?? 0.75)),
   'brick-breaker': brickBreakerSettingsSchema,
   'auto-chess': z.object({autoChess:z.object({ruleset:z.enum(['classic','academy','endless']),tutorial:z.boolean(),rounds:z.number().int().min(1).max(30).optional(),startingCoins:z.number().int().min(4).max(30).optional(),startingLives:z.number().int().min(1).max(5).optional(),initialCapacity:z.number().int().min(1).max(6).optional(),maxCapacity:z.number().int().min(1).max(6).optional(),difficulty:z.number().min(0.5).max(2).optional(),progression:z.enum(['merge','items']).optional(),roster:z.discriminatedUnion('mode',[z.object({mode:z.literal('all'),recruitment:z.literal('unevolved').optional()}).strict(),z.object({mode:z.literal('random'),size:z.number().int().min(12).max(60).optional(),recruitment:z.literal('unevolved').optional()}).strict(),z.object({mode:z.literal('fixed'),familyIds:z.array(z.string()).min(1).max(60),recruitment:z.literal('unevolved').optional()}).strict()]).optional()}).strict().refine(v=>(v.initialCapacity??3)<=(v.maxCapacity??6), 'Initial capacity cannot exceed maximum capacity').refine(v=>validChessRoster(v.roster)&&(v.ruleset!=='classic'||(v.roster===undefined&&v.progression===undefined))&&(v.progression!=='items'||!!v.roster)&&(v.roster?.mode!=='all'||v.progression==='items'),'Invalid Auto Chess recruitment roster')}).strict(),
   'ring-battle': z.object({
