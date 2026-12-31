@@ -111,44 +111,252 @@ describe('Coin Pusher 3D world parity and palette', () => {
 })
 
 describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
+  test('idle motor parks smoothly at full retraction and resumes on the first paid drop', () => {
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const period = COIN_PUSHER_WORLD.pusherPeriodTicks
+    const board: CoinPusherBoard = {
+      version: 2,
+      revision: 0,
+      nextId: 1,
+      tick: period * 6 - 2,
+      pusherTick: period * 6 - 2,
+      lastDropTick: 0,
+      bodies: [],
+    }
+    const parked = advanceCoinPusher(
+      board,
+      settings,
+      [],
+      () => 0.5,
+      6,
+      'prediction',
+    )
+    expect(parked.board.tick).toBe(board.tick + 6)
+    expect(parked.board.pusherTick).toBe(period * 6)
+    expect(parked.frames.at(-1)?.pusherTick).toBe(period * 6)
+    const engine = new CoinPusherPlaybackEngine()
+    engine.loadBoard(board)
+    engine.enqueueSegment({
+      startBoard: board,
+      ...parked,
+      rewards: null,
+      wonCoins: 0,
+    })
+    for (let i = 0; i < 30; i++) engine.step(1 / 60)
+    expect(engine.pusherFrontZ).toBeCloseTo(
+      COIN_PUSHER_WORLD.pusherRetractedZ,
+      8,
+    )
+    const resumed = advanceCoinPusher(
+      parked.board,
+      settings,
+      [0.5],
+      () => 0.5,
+      6,
+      'prediction',
+    )
+    expect(resumed.board.pusherTick).toBe(period * 6 + 6)
+    expect(resumed.board.lastDropTick).toBe(parked.board.tick)
+    engine.enqueueSegment({
+      startBoard: parked.board,
+      ...resumed,
+      rewards: null,
+      wonCoins: 0,
+    })
+    for (let i = 0; i < 30; i++) engine.step(1 / 60)
+    expect(engine.pusherFrontZ).toBeCloseTo(
+      getCoinPusherPusherZ(resumed.board.pusherTick!),
+      8,
+    )
+    expect(engine.pusherFrontZ).toBeGreaterThan(
+      COIN_PUSHER_WORLD.pusherRetractedZ,
+    )
+  })
+
   test('packed coins slide across the lower deck and upper scraper instead of flipping upright', () => {
     const settings = { ...standard.settings, bubbleChance: 0 }
-    const makeBoard = (tick: number, y: number, zs: number[]): CoinPusherBoard => ({
+    const makeBoard = (
+      tick: number,
+      y: number,
+      zs: number[],
+    ): CoinPusherBoard => ({
       version: 2,
       revision: 0,
       tick,
       nextId: 10,
-      bodies: zs.map((z, i): CoinPusherBody => ({
-        id: i + 1,
-        kind: 'coin',
-        denomination: 'bronze',
-        x: 0,
-        y,
-        z,
-        qx: 0,
-        qy: Math.sin(0.45 / 2),
-        qz: 0,
-        qw: Math.cos(0.45 / 2),
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        ax: 0,
-        ay: 0,
-        az: 0,
-      })),
+      bodies: zs.map(
+        (z, i): CoinPusherBody => ({
+          id: i + 1,
+          kind: 'coin',
+          denomination: 'bronze',
+          x: 0,
+          y,
+          z,
+          qx: 0,
+          qy: Math.sin(0.45 / 2),
+          qz: 0,
+          qw: Math.cos(0.45 / 2),
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          ax: 0,
+          ay: 0,
+          az: 0,
+        }),
+      ),
     })
-    const lower = advanceCoinPusher(makeBoard(0, 0.944, [0.39, 0.97, 1.55]), settings, [], () => 0.5, 72)
-    const upper = advanceCoinPusher(makeBoard(36, 1.704, [-1.8, -1.22, -0.63]), settings, [], () => 0.5, 36)
+    const lower = advanceCoinPusher(
+      makeBoard(0, 0.944, [0.39, 0.97, 1.55]),
+      settings,
+      [],
+      () => 0.5,
+      72,
+    )
+    const upper = advanceCoinPusher(
+      makeBoard(36, 1.704, [-1.8, -1.22, -0.63]),
+      settings,
+      [],
+      () => 0.5,
+      36,
+    )
     for (const result of [lower, upper]) {
-      const rearCoin = result.frames.flatMap((frame) => frame.b).filter((body) => body[0] === 1)
+      const rearCoin = result.frames
+        .flatMap((frame) => frame.b)
+        .filter((body) => body[0] === 1)
       expect(rearCoin.length).toBeGreaterThan(5)
       const upY = rearCoin.map((body) => 1 - 2 * (body[4] ** 2 + body[6] ** 2))
       expect(Math.min(...upY)).toBeGreaterThan(0.92)
     }
-    expect(lower.board.bodies.find((body) => body.id === 1)!.z).toBeGreaterThan(0.8)
+    expect(lower.board.bodies.find((body) => body.id === 1)!.z).toBeGreaterThan(
+      0.8,
+    )
     expect(lower.coinsWon).toBe(0)
     expect(upper.coinsWon).toBe(0)
   })
+
+  test('upright coins left by the previous release topple naturally on either tier', () => {
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const standingCoin = (
+      id: number,
+      x: number,
+      y: number,
+      z: number,
+      denomination: 'bronze' | 'silver' | 'gold' = 'bronze',
+    ): CoinPusherBody => ({
+      id,
+      kind: 'coin',
+      denomination,
+      x,
+      y: y + COIN_PUSHER_WORLD.coinDims[denomination].halfExtent,
+      z,
+      qx: Math.SQRT1_2,
+      qy: 0,
+      qz: 0,
+      qw: Math.SQRT1_2,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      ax: 0,
+      ay: 0,
+      az: 0,
+    })
+    // Persisted v0.69.261 board: several upright coins, no lastDropTick.
+    let board: CoinPusherBoard = {
+      version: 2,
+      revision: 0,
+      nextId: 10,
+      tick: 0,
+      bodies: [
+        ...[-1.5, -0.75, 0, 0.75, 1.5].map((x, i) =>
+          standingCoin(
+            i + 1,
+            x,
+            COIN_PUSHER_WORLD.pusherTopY,
+            -1.83,
+            i === 1 ? 'silver' : i === 3 ? 'gold' : 'bronze',
+          ),
+        ),
+        standingCoin(6, 0, COIN_PUSHER_WORLD.deckTopY, 1.4),
+      ],
+    }
+    const initial = board.bodies.length
+    for (let i = 0; i < 24; i++) {
+      const next = advanceCoinPusher(
+        board,
+        settings,
+        [],
+        () => 0.5,
+        6,
+        'prediction',
+      )
+      expect(next.coinsWon).toBe(0)
+      board = next.board
+    }
+    expect(board.bodies).toHaveLength(initial)
+    for (const coin of board.bodies) {
+      const upY = Math.abs(1 - 2 * (coin.qx ** 2 + coin.qz ** 2))
+      expect(upY).toBeGreaterThan(0.95)
+    }
+  })
+
+  test('settled coin bed does not ratchet forward and pay out during prolonged idle checkpoints', () => {
+    const settings = { ...standard.settings, bubbleChance: 0 }
+    const rng = createRng(42)
+    let board = createCoinPusherBoard(settings, rng)
+    // Restores a realistic, paid board rather than just a single loose coin.
+    for (let i = 0; i < 10; i++) {
+      board = advanceCoinPusher(
+        board,
+        settings,
+        [(i * 0.29) % 1],
+        rng,
+        54,
+      ).board
+    }
+    const lastDropTick = board.lastDropTick
+    const count = board.bodies.length
+    let lateWins = 0
+    let stableBoard: CoinPusherBoard | undefined
+    for (let i = 0; i < 360; i++) {
+      const next = advanceCoinPusher(
+        board,
+        settings,
+        [],
+        () => 0.5,
+        6,
+        'authoritative',
+      )
+      board = next.board
+      if (i === 60) stableBoard = board
+      if (i > 60) lateWins += next.coinsWon
+    }
+    expect(board.lastDropTick).toBe(lastDropTick)
+    expect(board.pusherTick).toBeDefined()
+    expect(board.pusherTick! % COIN_PUSHER_WORLD.pusherPeriodTicks).toBe(0)
+    expect(board.pusherTick!).toBeLessThan(board.tick)
+    expect(lateWins).toBe(0)
+    expect(board.bodies).toHaveLength(count)
+    const resting = stableBoard!.bodies.filter(
+      (coin) => coin.kind === 'coin' && coin.y < 1.13 && coin.z > 1.25,
+    )
+    const finalById = new Map(board.bodies.map((coin) => [coin.id, coin]))
+    expect(resting.length).toBeGreaterThan(4)
+    for (const coin of resting) {
+      expect(Math.abs(finalById.get(coin.id)!.z - coin.z)).toBeLessThan(0.08)
+    }
+    // Paid input takes the static-friction settling grace period again.
+    const resumed = advanceCoinPusher(
+      board,
+      settings,
+      [0.5],
+      () => 0.5,
+      6,
+      'authoritative',
+    )
+    expect(resumed.board.lastDropTick).toBe(board.tick)
+    expect(resumed.board.pusherTick).toBe(board.pusherTick! + 6)
+    expect(resumed.board.nextId).toBeGreaterThan(board.nextId)
+  }, 90000)
 
   test('the physical payout lip retains an unassisted edge coin, but a packed line can push it over', () => {
     const settings = { ...standard.settings, bubbleChance: 0 }
