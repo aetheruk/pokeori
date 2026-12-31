@@ -358,11 +358,12 @@ export async function createCoinPusherScene(
     container.clientWidth < 600 ? 1.5 : 2,
   )
   let renderRatio = preferredRatio
+  let useContactShadows = container.clientWidth < 600
   renderer.setPixelRatio(renderRatio)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.06
   renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !useContactShadows
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -409,7 +410,7 @@ export async function createCoinPusherScene(
 
   const keyLight = new THREE.DirectionalLight(0xfff9ef, 1.38)
   keyLight.position.set(-1.5, 11.4, 4.4)
-  keyLight.castShadow = true
+  keyLight.castShadow = !useContactShadows
   keyLight.shadow.mapSize.set(1024, 1024)
   keyLight.shadow.camera.left = -4.6
   keyLight.shadow.camera.right = 4.6
@@ -1196,6 +1197,50 @@ export async function createCoinPusherScene(
   }
   resize()
 
+  // The phone-size cabinet uses one instanced decal draw instead of a
+  // second rendering pass of every coin, pin and cabinet mesh. The soft
+  // contact shading tracks the physical coin positions and deck heights.
+  const contactTexture = trackTex(
+    makeCanvasTexture(64, 64, (ctx, w, h) => {
+      const gradient = ctx.createRadialGradient(
+        w / 2,
+        h / 2,
+        0,
+        w / 2,
+        h / 2,
+        w / 2,
+      )
+      gradient.addColorStop(0, 'rgba(18, 38, 36, 0.25)')
+      gradient.addColorStop(0.6, 'rgba(18, 38, 36, 0.18)')
+      gradient.addColorStop(1, 'rgba(18, 38, 36, 0)')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, w, h)
+    }),
+  )
+  const contactGeometry = trackGeo(new THREE.PlaneGeometry(1, 1))
+  contactGeometry.rotateX(-Math.PI / 2)
+  const contactShadows = new THREE.InstancedMesh(
+    contactGeometry,
+    trackMat(
+      new THREE.MeshBasicMaterial({
+        map: contactTexture,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+    ),
+    MAX_INSTANCES_PER_DENOM,
+  )
+  contactShadows.frustumCulled = false
+  contactShadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  contactShadows.count = 0
+  contactShadows.visible = useContactShadows
+  scene.add(contactShadows)
+  const shadowRotation = new THREE.Quaternion()
+
   const tmpPos = new THREE.Vector3()
   const tmpQuat = new THREE.Quaternion()
   const tmpScale = new THREE.Vector3()
@@ -1220,15 +1265,22 @@ export async function createCoinPusherScene(
   }
 
   let shadowAge = 0
+  let shadowFrames = 0
   let slowFrames = 0
   let sampleFrames = 0
   const render = (dtSeconds: number) => {
     // Scale down only when the device is struggling, keeping cabinet
     // geometry, materials, projection and hit testing identical.
     if (dtSeconds > 0.035) slowFrames++
-    if (++sampleFrames >= 45) {
-      if (slowFrames >= 15 && renderRatio > 0.85) {
-        renderRatio = Math.max(0.85, renderRatio - 0.25)
+    if (++sampleFrames >= 30 || slowFrames >= 8) {
+      if (slowFrames >= 8 && !useContactShadows) {
+        useContactShadows = true
+        keyLight.castShadow = false
+        renderer.shadowMap.enabled = false
+        contactShadows.visible = true
+      }
+      if (slowFrames >= 8 && renderRatio > 0.75) {
+        renderRatio = Math.max(0.75, renderRatio - 0.25)
         renderer.setPixelRatio(renderRatio)
         renderer.setSize(
           Math.max(1, container.clientWidth),
@@ -1242,10 +1294,14 @@ export async function createCoinPusherScene(
     engine.step(dtSeconds)
     // Moving coins still cast shadows, but the expensive shadow pass need
     // not run on every interpolated frame.
-    shadowAge += dtSeconds
-    if (shadowAge >= (renderRatio < 1.25 ? 0.1 : 0.066)) {
-      shadowAge = 0
-      renderer.shadowMap.needsUpdate = true
+    if (!useContactShadows) {
+      shadowAge += dtSeconds
+      shadowFrames++
+      if (shadowAge >= 0.066 && shadowFrames >= 3) {
+        shadowAge = 0
+        shadowFrames = 0
+        renderer.shadowMap.needsUpdate = true
+      }
     }
 
     // Update reciprocating pusher shelf
@@ -1275,8 +1331,36 @@ export async function createCoinPusherScene(
       gold: 0,
     }
     const activeBubbleIds = new Set<number>()
+    let shadowCount = 0
 
     for (const body of engine.bodies) {
+      if (
+        useContactShadows &&
+        shadowCount < MAX_INSTANCES_PER_DENOM &&
+        body.opacity >= 0.99
+      ) {
+        const upper =
+          body.y >= PUSHER_WORLD.pusherTopY &&
+          body.z < engine.pusherFrontZ &&
+          body.z > PUSHER_WORLD.backWallFrontZ
+        const deckY = upper ? PUSHER_WORLD.pusherTopY : PUSHER_WORLD.deckTopY
+        if (
+          Math.abs(body.x) < PUSHER_WORLD.deckWidth / 2 &&
+          body.z >= PUSHER_WORLD.backWallFrontZ &&
+          body.z < PUSHER_WORLD.deckFrontZ &&
+          body.y >= deckY &&
+          body.y <= deckY + 0.6
+        ) {
+          const radius =
+            body.kind === 'coin'
+              ? PUSHER_WORLD.coinDims[body.denomination].radius
+              : PUSHER_WORLD.bubbleRadius
+          tmpPos.set(body.x, deckY + 0.018, body.z)
+          tmpScale.set(radius * 2.45, 1, radius * 2.45)
+          tmpMatrix.compose(tmpPos, shadowRotation, tmpScale)
+          contactShadows.setMatrixAt(shadowCount++, tmpMatrix)
+        }
+      }
       if (body.kind === 'coin') {
         const denom = body.denomination
         const idx = counts[denom]
@@ -1309,6 +1393,9 @@ export async function createCoinPusherScene(
       mesh.count = counts[denom]
       mesh.instanceMatrix.needsUpdate = true
     }
+
+    contactShadows.count = shadowCount
+    if (useContactShadows) contactShadows.instanceMatrix.needsUpdate = true
 
     // Remove visuals for bubbles that have left the scene
     for (const [id, vis] of bubbleVisuals) {
