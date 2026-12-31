@@ -19,8 +19,11 @@ export type LoadWorkload = (
   action: LoadAction,
   measure: Measure,
 ) => Promise<void>
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)))
+/** Never move a scheduled action forward to the run deadline. */
+export function nextActionStart(actionStart: number, thinkMs: number, deadline: number): number | null {
+  const next = actionStart + thinkMs
+  return next < deadline ? next : null
+}
 
 /** One paced worker per synthetic player; all workers drain before cleanup. */
 export async function runLoadTest(
@@ -63,10 +66,27 @@ export async function runLoadTest(
   let reason = 'Completed'
   let stopped = false
   const slow: number[] = []
+  const waiters = new Set<() => void>()
+  async function waitUntil(target: number) {
+    // Timers can fire fractionally early; always re-check the monotonic clock.
+    while (!stopped && performance.now() < target) {
+      await new Promise<void>((resolve) => {
+        const wake = () => {
+          clearTimeout(timer)
+          waiters.delete(wake)
+          resolve()
+        }
+        const timer = setTimeout(wake, Math.max(1, Math.ceil(target - performance.now())))
+        waiters.add(wake)
+      })
+    }
+  }
   function stop(message: string) {
     if (!stopped) {
       stopped = true
       reason = message
+      // Wake idle workers immediately, but let launched actions drain normally.
+      for (const wake of waiters) wake()
     }
   }
   const measure: Measure = async (layer, task) => {
@@ -134,7 +154,7 @@ export async function runLoadTest(
     await Promise.all(
       Array.from({ length: config.users }, async (_, actor) => {
         // Spread initial users over a full think interval, not a synchronized burst.
-        await sleep((Math.min(thinkMs, durationMs) * actor) / config.users)
+        await waitUntil(started + (Math.min(thinkMs, durationMs) * actor) / config.users)
         let step = 0
         while (!stopped && performance.now() < deadline) {
           if (active >= maxInFlight) {
@@ -159,17 +179,15 @@ export async function runLoadTest(
           } finally {
             active--
           }
-          if (!stopped && performance.now() < deadline) {
-            await sleep(
-              Math.min(
-                Math.max(0, deadline - performance.now()),
-                Math.max(0, thinkMs - (performance.now() - actionStart)),
-              ),
-            )
-          }
+          const next = nextActionStart(actionStart, thinkMs, deadline)
+          if (stopped || next === null) break
+          await waitUntil(next)
         }
       }),
     )
+    // Keep the planned measurement window even if the last scheduled action
+    // finishes early. An overload stop wakes sleepers and ends after draining.
+    if (!stopped) await waitUntil(deadline)
   } finally {
     clearInterval(timer)
   }

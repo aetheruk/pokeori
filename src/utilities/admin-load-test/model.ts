@@ -1,6 +1,7 @@
 export const LOAD_TEST_MAX_USERS = 2000
 export const LOAD_TEST_MAX_IN_FLIGHT = 96
 export const LOAD_TEST_SETUP_MS = 60_000
+export const LOAD_TEST_SETTLE_MS = 5_000
 export const LOAD_TEST_USER_PRESETS = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2000] as const
 export const LOAD_TEST_MAX_SECONDS = 30
 export const LOAD_TEST_THINK_MS = 4_000

@@ -54,7 +54,10 @@ in `admin_load_test_samples` and namespaced Redis keys are removed after the run
 and expire after 15 minutes if interrupted. No credentials, actual account data,
 game collections, rewards, rankings or player Pokédex are created or changed.
 At 2000 players the target is 500 actions per second, not guaranteed throughput.
-Setup uses bounded insert batches and a 60-second deadline. Battle-only runs
+Setup uses bounded insert batches and a 60-second deadline, including five
+seconds of settling after synthetic MongoDB inserts. Workers whose next action
+is due at or after the deadline do not launch it; safety stops wake idle
+workers immediately and drain only active work. Battle-only runs
 skip synthetic Mongo data; gameplay-only runs seed only account/inventory rows.
 Preparing synthetic data requires MongoDB permission to create the isolated
 collection and TTL/indexes; failure stops rather than bypassing isolation.

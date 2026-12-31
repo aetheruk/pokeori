@@ -12,6 +12,7 @@ import {
   LOAD_TEST_DATA_SECONDS,
   LOAD_TEST_PREFIX,
   LOAD_TEST_SETUP_MS,
+  LOAD_TEST_SETTLE_MS,
   type LoadTestConfig,
 } from './model'
 import type { LoadWorkload } from './runner'
@@ -154,6 +155,12 @@ export function createLoadWorkload(
       await check()
       const rows = syntheticRows(runId, config, now, actor, batchActors)
       await collection.insertMany(rows, DB_TIMEOUT)
+    }
+    // Do not start the timed workload immediately after bulk inserts. The
+    // seeding phase remains bounded and interruptible; no extra writes here.
+    for (let waited = 0; waited < LOAD_TEST_SETTLE_MS; waited += 500) {
+      await check()
+      await new Promise<void>((resolve) => setTimeout(resolve, 500))
     }
     await check()
   }
