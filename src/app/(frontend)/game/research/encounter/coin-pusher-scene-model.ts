@@ -325,6 +325,26 @@ export class CoinPusherPlaybackEngine {
     return this.queue.length + (this.activeTrack ? 1 : 0)
   }
 
+  get remainingSeconds(): number {
+    let ticks = 0
+    if (this.activeTrack) {
+      const total = Math.max(
+        1,
+        this.activeTrack.endTick - this.activeTrack.startTick,
+      )
+      ticks += Math.max(0, total - this.activeTrack.elapsedTicks)
+    }
+    for (const seg of this.queue) {
+      if (seg.frames.length >= 2) {
+        ticks += Math.max(
+          1,
+          seg.frames[seg.frames.length - 1].tick - seg.frames[0].tick,
+        )
+      }
+    }
+    return ticks / PUSHER_WORLD.ticksPerSecond
+  }
+
   setAim(normalizedX: number): void {
     this.aim = clamp(normalizedX, 0, 1)
   }
@@ -371,7 +391,10 @@ export class CoinPusherPlaybackEngine {
     }
   }
 
-  private beginSegment(segment: CoinPusherPlaybackSegment): void {
+  private beginSegment(
+    segment: CoinPusherPlaybackSegment,
+    initialElapsedTicks = 0,
+  ): void {
     const frames = segment.frames
     const prevPoses = new Map<number, PoseState>()
     const nextPoses = new Map<number, PoseState>()
@@ -392,17 +415,18 @@ export class CoinPusherPlaybackEngine {
 
     const startTick = frames[0].tick
     const endTick = frames[frames.length - 1].tick
+    const elapsedTicks = clamp(initialElapsedTicks, 0, Math.max(0, endTick - startTick))
     this.activeTrack = {
       segment,
-      elapsedTicks: 0,
+      elapsedTicks,
       startTick,
       endTick,
       frameIdx: 0,
       prevPoses,
       nextPoses,
     }
-    this.visualTick = startTick
-    this.pusherFrontZ = getPusherFrontZ(startTick)
+    this.visualTick = startTick + elapsedTicks
+    this.pusherFrontZ = getPusherFrontZ(this.visualTick)
   }
 
   private applyFrame(
@@ -547,12 +571,22 @@ export class CoinPusherPlaybackEngine {
 
     const track = this.activeTrack
     const frames = track.segment.frames
-    // Run at true 1.0x speed and gently catch up if rapid taps produce multiple segments
+    const totalTicks = Math.max(1, track.endTick - track.startTick)
+    const remainingTicks = Math.max(0, totalTicks - track.elapsedTicks)
+    // Seamless continuous motion:
+    // - Accelerate slightly if player drops are pending or multiple segments queued
+    // - Ease down gently in the last ~150ms if waiting on a slow mobile RTT so
+    //   the pusher never freezes at a segment boundary
     const speedFactor =
-      this.queue.length >= 2 ? 1.65 : this.queue.length === 1 ? 1.28 : 1.0
+      this.queuedDrops > 0 || this.queue.length >= 2
+        ? 1.45
+        : this.queue.length === 1
+          ? 1.04
+          : remainingTicks < 6
+            ? 0.82
+            : 1.0
     track.elapsedTicks += dt * PUSHER_WORLD.ticksPerSecond * speedFactor
 
-    const totalTicks = Math.max(1, track.endTick - track.startTick)
     const currentTick = Math.min(track.endTick, track.startTick + track.elapsedTicks)
     this.visualTick = currentTick
     this.pusherFrontZ = getPusherFrontZ(currentTick)
@@ -630,6 +664,7 @@ export class CoinPusherPlaybackEngine {
     this.bodies = out
 
     if (track.elapsedTicks >= totalTicks) {
+      const overflowTicks = Math.min(2, track.elapsedTicks - totalTicks)
       // Finalize exact resting poses from authoritative board snapshot
       const completed = track.segment
       this.restingPoses.clear()
@@ -655,7 +690,7 @@ export class CoinPusherPlaybackEngine {
 
       const next = this.queue.shift()
       if (next) {
-        this.beginSegment(next)
+        this.beginSegment(next, overflowTicks)
       }
     }
   }

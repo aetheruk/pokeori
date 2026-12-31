@@ -304,10 +304,12 @@ export function CoinPusherGame({
       return false
     }
 
-    // Never prefetch idle settle segments ahead of active playback — doing so
-    // adds latency before the player's next coin drop can start.
-    const queueDepth = pusher3dRef.current?.queueDepth() ?? 0
-    if (!oldRequest && !hasQueuedDrops && queueDepth >= 1) {
+    // Just-in-time idle prefetch: start fetching the next idle settle segment
+    // ~340ms before playback runs out so the response arrives before the current
+    // 0.5s segment ends (zero pauses) without stacking extra idle segments ahead
+    // of the player's next coin drop.
+    const remaining = pusher3dRef.current?.remainingSeconds() ?? 0
+    if (!oldRequest && !hasQueuedDrops && remaining > 0.34) {
       return false
     }
 
@@ -452,7 +454,7 @@ export function CoinPusherGame({
     void flush()
     const timer = window.setInterval(() => {
       if (!closing && !result) void flush()
-    }, 140)
+    }, 40)
     return () => window.clearInterval(timer)
   }, [closing, flush, result])
 
