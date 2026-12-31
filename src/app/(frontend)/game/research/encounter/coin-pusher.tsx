@@ -71,6 +71,21 @@ const DEFAULT_DENOMINATIONS: CoinPusherGameConfig['settings']['coinDenominations
     gold: { value: 25, weight: 4 },
   }
 
+function fallbackAimFromClientX(canvas: HTMLCanvasElement, clientX: number) {
+  const { width, left } = canvas.getBoundingClientRect()
+  if (width <= 0) return 0.5
+  const x = ((clientX - left) / width) * 360
+  const worldX = ((x - 28) / 304 - 0.5) * PUSHER_WORLD.deckWidth
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      (worldX - PUSHER_WORLD.dropMinX) /
+        (PUSHER_WORLD.dropMaxX - PUSHER_WORLD.dropMinX),
+    ),
+  )
+}
+
 function drawFallbackBoard(
   ctx: CanvasRenderingContext2D,
   board: CoinPusherBoard,
@@ -222,6 +237,12 @@ export function CoinPusherGame({
   const initial = state?.coinPusherSession as Session | undefined
   const pusher3dRef = useRef<CoinPusher3DHandle | null>(null)
   const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const fallbackPointer = useRef<{
+    id: number
+    x: number
+    y: number
+    moved: boolean
+  } | null>(null)
 
   const [threeStatus, setThreeStatus] = useState<CoinPusher3DStatus>('loading')
   const [session, setSession] = useState<Session | undefined>(initial)
@@ -775,20 +796,22 @@ export function CoinPusherGame({
     )
   }
 
-  const canAfford = balance >= cost.amount
   const marqueeBadge = winBanner
     ? 'PAYOUT!'
     : pendingCount > 0
       ? 'DROPPING'
-      : isHighStakes
-        ? 'HIGH STAKES'
-        : 'READY'
+      : balance < cost.amount
+        ? 'EMPTY'
+        : isHighStakes
+          ? 'HIGH STAKES'
+          : 'READY'
 
   return (
     <div
-      className="game-activity-chrome relative grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-game-canvas text-game-ink"
+      className="game-activity-chrome relative grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-game-canvas text-game-ink"
       data-three-status={threeStatus}
       data-confirmed-tick={session.board.tick}
+      data-prediction-ready={predictionReady}
     >
       {showLoadingOverlay && (
         <GameLoadingState
@@ -848,7 +871,7 @@ export function CoinPusherGame({
       </header>
 
       {/* Nearly Full-Screen 3D Coin Pusher Cabinet */}
-      <main className="relative z-10 flex min-h-0 w-full items-stretch justify-center px-1.5 py-0.5 sm:px-3 sm:py-1">
+      <main className="relative z-10 flex min-h-0 w-full items-stretch justify-center px-1.5 pt-0.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:px-3">
         <section
           aria-label="Coin Pusher cabinet"
           className="relative flex h-full w-full max-w-[1240px] flex-col overflow-hidden rounded-2xl border-[3px] shadow-[0_20px_48px_rgba(18,38,38,0.22)]"
@@ -929,6 +952,35 @@ export function CoinPusherGame({
               )}
             />
 
+            <div
+              aria-live="polite"
+              className="absolute inset-x-2 top-2 z-30 flex justify-center pointer-events-none"
+            >
+              {errorMessage ? (
+                failedRef.current ? (
+                  <button
+                    type="button"
+                    className="pointer-events-auto rounded-full bg-game-surface-raised px-3 py-2 text-xs font-bold text-game-danger shadow-md"
+                    onClick={() => {
+                      failedRef.current = false
+                      setErrorMessage(null)
+                      void flush()
+                    }}
+                  >
+                    Retry · {errorMessage}
+                  </button>
+                ) : (
+                  <span className="rounded-full bg-game-surface-raised px-3 py-2 text-xs font-bold text-game-danger shadow-md">
+                    {errorMessage}
+                  </span>
+                )
+              ) : (
+                <span className="sr-only">
+                  {winBanner || 'Tap the glass to drop a coin. Slide to aim.'}
+                </span>
+              )}
+            </div>
+
             {/* Subtle Front Glass Specular Reflection */}
             {threeReady && (
               <div
@@ -951,15 +1003,58 @@ export function CoinPusherGame({
                   width={720}
                   height={880}
                   aria-label="Coin pusher machine. Tap to drop a coin."
-                  className="h-full max-w-full cursor-pointer object-contain touch-manipulation"
+                  className="h-auto w-auto max-h-full max-w-full cursor-pointer touch-none"
                   onPointerDown={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect()
-                    const nextAim = Math.min(
-                      1,
-                      Math.max(0, (event.clientX - rect.left) / rect.width),
+                    if (!event.isPrimary || event.button !== 0) return
+                    fallbackPointer.current = {
+                      id: event.pointerId,
+                      x: event.clientX,
+                      y: event.clientY,
+                      moved: false,
+                    }
+                    event.currentTarget.setPointerCapture(event.pointerId)
+                    handleAimUpdate(
+                      fallbackAimFromClientX(
+                        event.currentTarget,
+                        event.clientX,
+                      ),
                     )
-                    handleAimUpdate(nextAim)
-                    enqueueDrop(nextAim)
+                  }}
+                  onPointerMove={(event) => {
+                    const pointer = fallbackPointer.current
+                    if (!pointer || pointer.id !== event.pointerId) return
+                    if (
+                      Math.hypot(
+                        event.clientX - pointer.x,
+                        event.clientY - pointer.y,
+                      ) > 12
+                    )
+                      pointer.moved = true
+                    handleAimUpdate(
+                      fallbackAimFromClientX(
+                        event.currentTarget,
+                        event.clientX,
+                      ),
+                    )
+                  }}
+                  onPointerUp={(event) => {
+                    const pointer = fallbackPointer.current
+                    if (!pointer || pointer.id !== event.pointerId) return
+                    fallbackPointer.current = null
+                    if (!pointer.moved) {
+                      const nextAim = fallbackAimFromClientX(
+                        event.currentTarget,
+                        event.clientX,
+                      )
+                      handleAimUpdate(nextAim)
+                      enqueueDrop(nextAim)
+                    }
+                  }}
+                  onPointerCancel={() => {
+                    fallbackPointer.current = null
+                  }}
+                  onLostPointerCapture={() => {
+                    fallbackPointer.current = null
                   }}
                 />
               </div>
@@ -975,101 +1070,6 @@ export function CoinPusherGame({
           </div>
         </section>
       </main>
-
-      {/* Tactile Arcade Control Console: Brass Aim Slider + Status + DROP Button */}
-      <footer className="relative z-30 mx-auto w-full max-w-[740px] px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.65rem)] pt-1.5 sm:px-4">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-game-border bg-game-surface-raised/95 px-3.5 py-2 shadow-md backdrop-blur-sm sm:gap-5 sm:px-5 sm:py-2.5">
-          {/* Left + Center: Aim Track + Live Payout/Status */}
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold uppercase tracking-wider text-game-muted">
-                Aim Drop
-              </span>
-              <div aria-live="polite" className="min-w-0 truncate text-right">
-                {failedRef.current && errorMessage ? (
-                  <button
-                    type="button"
-                    className="font-bold text-game-danger underline"
-                    onClick={() => {
-                      failedRef.current = false
-                      setErrorMessage(null)
-                      void flush()
-                    }}
-                  >
-                    Retry · {errorMessage}
-                  </button>
-                ) : errorMessage ? (
-                  <span className="font-bold text-game-danger">
-                    {errorMessage}
-                  </span>
-                ) : winBanner ? (
-                  <span className="font-extrabold text-game-teal">
-                    {winBanner}
-                  </span>
-                ) : (
-                  <span className="text-game-muted">
-                    Tap glass or slide to aim
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Tactile Brass Coin Aim Track */}
-            <div className="relative h-10 w-full rounded-full focus-within:ring-2 focus-within:ring-game-teal">
-              <div className="absolute inset-x-3 top-1/2 h-3 -translate-y-1/2 rounded-full border border-game-border bg-game-canvas shadow-inner" />
-              <div
-                className="pointer-events-none absolute top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/85 shadow-[0_4px_10px_rgba(18,38,38,0.28)]"
-                style={{
-                  left: `calc(16px + (100% - 32px) * ${aim})`,
-                  background: isHighStakes
-                    ? 'radial-gradient(circle at 34% 28%, #fde68a 0%, #d9a134 56%, #8f6012 100%)'
-                    : 'radial-gradient(circle at 34% 28%, #7be0d9 0%, #287f7a 56%, #144340 100%)',
-                }}
-              >
-                <span className="absolute left-1.5 top-1 size-2 rounded-full bg-white/60" />
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={Math.round(aim * 100)}
-                aria-label="Aim coin"
-                onChange={(event) =>
-                  handleAimUpdate(Number(event.target.value) / 100)
-                }
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-            </div>
-          </div>
-
-          {/* Right: Circular Arcade DROP Button */}
-          <div className="flex shrink-0 flex-col items-center gap-0.5">
-            <Button
-              type="button"
-              size="lg"
-              disabled={
-                closing || Boolean(result) || !canAfford || !predictionReady
-              }
-              onClick={() => enqueueDrop(aimRef.current)}
-              aria-label={
-                canAfford
-                  ? `Drop coin for ${cost.amount} ${currency?.name || 'tokens'}`
-                  : 'Not enough Fun Tokens'
-              }
-              className="size-[4.35rem] touch-none select-none flex-col gap-0.5 rounded-full border-b-[5px] border-game-ink/75 p-2 shadow-md transition-[transform,box-shadow] active:translate-y-0.5 active:border-b-[2px] motion-reduce:transition-none sm:size-[4.75rem] [-webkit-touch-callout:none]"
-            >
-              <span className="text-sm font-black tracking-wide leading-none">
-                {canAfford ? 'DROP' : 'EMPTY'}
-              </span>
-              {canAfford && (
-                <span className="text-[10px] font-bold uppercase leading-none tracking-wide opacity-90">
-                  {cost.amount} {cost.amount === 1 ? 'token' : 'tokens'}
-                </span>
-              )}
-            </Button>
-          </div>
-        </div>
-      </footer>
 
       {result && (
         <RewardResultOverlay

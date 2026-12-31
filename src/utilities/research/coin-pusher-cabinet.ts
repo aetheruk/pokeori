@@ -3,8 +3,18 @@
  * physics. At full retraction the shelf retains substantially more room for staggered coins.
  */
 export const COIN_PUSHER_CABINET = {
-  pusherRetractedZ: -0.86,
-  pusherExtendedZ: 0.82,
+  // Rear pegboard moved back, so even full retraction leaves two coin rows.
+  deckBackZ: -2.4,
+  backWallFrontZ: -2.15,
+  deflectorGlassZ: -1.86,
+  dropZ: -2.02,
+  dropY: 4.55,
+  pins: [
+    { y: 3.85, xs: [-2.2, -1.1, 0, 1.1, 2.2] },
+    { y: 3.05, xs: [-1.65, -0.55, 0.55, 1.65] },
+  ],
+  pusherRetractedZ: -0.66,
+  pusherExtendedZ: 0.7,
   payoutLipDepth: 0.24,
   payoutLipRise: 0.025,
   payoutLipThickness: 0.05,
