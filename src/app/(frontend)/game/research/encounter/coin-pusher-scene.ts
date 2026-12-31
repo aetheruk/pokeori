@@ -36,6 +36,7 @@ export interface CoinPusherSceneHandle {
   setCallbacks: (callbacks: CoinPusherPlaybackCallbacks) => void
   isPlaying: () => boolean
   queueDepth: () => number
+  remainingSeconds: () => number
   screenClientXToAim: (clientX: number) => number
   render: (dtSeconds: number) => void
   resize: () => void
@@ -1250,6 +1251,7 @@ export async function createCoinPusherScene(
     setCallbacks: (callbacks) => engine.setCallbacks(callbacks),
     isPlaying: () => engine.isPlaying,
     queueDepth: () => engine.queueDepth,
+    remainingSeconds: () => engine.remainingSeconds,
     screenClientXToAim,
     render,
     resize,

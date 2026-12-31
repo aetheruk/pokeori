@@ -27,6 +27,7 @@ export interface CoinPusher3DHandle {
   triggerDropPulse: () => void
   isPlaying: () => boolean
   queueDepth: () => number
+  remainingSeconds: () => number
 }
 
 interface CoinPusher3DProps {
@@ -99,6 +100,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
       },
       isPlaying: () => engineRef.current?.isPlaying() ?? false,
       queueDepth: () => engineRef.current?.queueDepth() ?? 0,
+      remainingSeconds: () => engineRef.current?.remainingSeconds() ?? 0,
     }))
 
     useEffect(() => {
