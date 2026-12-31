@@ -92,10 +92,14 @@ export interface CoinPusherPlaybackSegment {
   coinPayout: number
   prizesWon: string[]
   hasMotion: boolean
+  /** Prediction checkpoints are cosmetic, never an economy receipt. */
+  startBoard?: CoinPusherBoard
+  predictionBackend?: 'worker' | 'local'
 }
 
 export interface CoinPusherPlaybackCallbacks {
   onWinTick?: () => void
+  onNeedSegment?: () => CoinPusherPlaybackSegment | undefined
   onSegmentComplete?: (segment: CoinPusherPlaybackSegment) => void
 }
 
@@ -116,7 +120,9 @@ export function getPusherFrontZ(tick: number): number {
 
 export function aimToWorldX(aim: number): number {
   const c = clamp(aim, 0, 1)
-  return PUSHER_WORLD.dropMinX + c * (PUSHER_WORLD.dropMaxX - PUSHER_WORLD.dropMinX)
+  return (
+    PUSHER_WORLD.dropMinX + c * (PUSHER_WORLD.dropMaxX - PUSHER_WORLD.dropMinX)
+  )
 }
 
 export function getCoinPusherPalette(isHighStakes: boolean): CoinPusherPalette {
@@ -291,7 +297,7 @@ interface ActiveTrack {
 
 /**
  * Client-side 60fps 3D interpolation controller for Coin Pusher.
- * Streams back-to-back server-authoritative cannon-es segments with zero pause,
+ * Plays locally predicted windows (or legacy server segments),
  * smooth quaternion slerp, tumbling fall-off trails, and responsive dropper aim.
  */
 export class CoinPusherPlaybackEngine {
@@ -353,6 +359,11 @@ export class CoinPusherPlaybackEngine {
     this.dropPulseAge = 0
   }
 
+  confirmWin(): void {
+    this.celebrationAge = 0
+    this.winFlashAge = 0
+  }
+
   loadBoard(board: CoinPusherBoard): void {
     this.activeTrack = null
     this.queue = []
@@ -404,6 +415,14 @@ export class CoinPusherPlaybackEngine {
       nextPoses.set(id, { ...pose })
     }
 
+    if (segment.startBoard) {
+      // Replace speculative IDs/metadata with the rebased checkpoint. Keep old
+      // positions for matching bodies during the first interpolated frame.
+      prevPoses.clear()
+      for (const b of segment.startBoard.bodies) {
+        prevPoses.set(b.id, { ...b, denomination: b.denomination || 'bronze' })
+      }
+    }
     this.applyFrame(prevPoses, frames[0], false)
     nextPoses.clear()
     for (const [id, pose] of prevPoses) {
@@ -413,9 +432,22 @@ export class CoinPusherPlaybackEngine {
       this.applyFrame(nextPoses, frames[1], false)
     }
 
+    if (segment.startBoard) {
+      for (const [id, pose] of prevPoses) {
+        const prior = this.restingPoses.get(id)
+        if (prior?.kind === pose.kind && prior.prizeId === pose.prizeId) {
+          prevPoses.set(id, { ...prior })
+        }
+      }
+    }
+
     const startTick = frames[0].tick
     const endTick = frames[frames.length - 1].tick
-    const elapsedTicks = clamp(initialElapsedTicks, 0, Math.max(0, endTick - startTick))
+    const elapsedTicks = clamp(
+      initialElapsedTicks,
+      0,
+      Math.max(0, endTick - startTick),
+    )
     this.activeTrack = {
       segment,
       elapsedTicks,
@@ -501,7 +533,7 @@ export class CoinPusherPlaybackEngine {
             qw: pose.qw,
             age: 0,
           })
-          if (rem.outcome === 'win') {
+          if (rem.outcome === 'win' && !this.activeTrack?.segment.startBoard) {
             this.celebrationAge = 0
             this.winFlashAge = 0
             this.callbacks.onWinTick?.()
@@ -564,6 +596,10 @@ export class CoinPusherPlaybackEngine {
     }
 
     if (!this.activeTrack) {
+      const predicted = this.callbacks.onNeedSegment?.()
+      if (predicted) this.beginSegment(predicted)
+    }
+    if (!this.activeTrack) {
       // Gentle resting visual state aligned with the current board tick
       this.rebuildVisualListFromMap(this.restingPoses)
       return
@@ -577,8 +613,9 @@ export class CoinPusherPlaybackEngine {
     // - Accelerate slightly if player drops are pending or multiple segments queued
     // - Ease down gently in the last ~150ms if waiting on a slow mobile RTT so
     //   the pusher never freezes at a segment boundary
-    const speedFactor =
-      this.queuedDrops > 0 || this.queue.length >= 2
+    const speedFactor = track.segment.startBoard
+      ? 1
+      : this.queuedDrops > 0 || this.queue.length >= 2
         ? 1.45
         : this.queue.length === 1
           ? 1.04
@@ -587,7 +624,10 @@ export class CoinPusherPlaybackEngine {
             : 1.0
     track.elapsedTicks += dt * PUSHER_WORLD.ticksPerSecond * speedFactor
 
-    const currentTick = Math.min(track.endTick, track.startTick + track.elapsedTicks)
+    const currentTick = Math.min(
+      track.endTick,
+      track.startTick + track.elapsedTicks,
+    )
     this.visualTick = currentTick
     this.pusherFrontZ = getPusherFrontZ(currentTick)
 
@@ -686,9 +726,9 @@ export class CoinPusherPlaybackEngine {
       this.visualTick = completed.board.tick
       this.pusherFrontZ = getPusherFrontZ(completed.board.tick)
       this.activeTrack = null
-      this.callbacks.onSegmentComplete?.(completed)
+      if (!completed.startBoard) this.callbacks.onSegmentComplete?.(completed)
 
-      const next = this.queue.shift()
+      const next = this.queue.shift() ?? this.callbacks.onNeedSegment?.()
       if (next) {
         this.beginSegment(next, overflowTicks)
       }

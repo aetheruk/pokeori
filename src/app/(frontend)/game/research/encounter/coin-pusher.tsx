@@ -3,13 +3,7 @@
 import { Coins, DoorOpen, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameLoadingState } from '@/components/game/shared/GameLoadingState'
 import { useGridActivityReturn } from '@/components/game/shared/GridActivityReturnContext'
 import { RewardResultOverlay } from '@/components/game/shared/RewardResultOverlay'
@@ -22,10 +16,15 @@ import type { CoinPusherGameConfig } from '@/data/games/coin-pusher/types'
 import { useGameMusic } from '@/hooks/useGameMusic'
 import { cn } from '@/lib/utils'
 import { completeGame } from '@/utilities/games/client-action-recovery'
-import type {
-  CoinPusherBoard,
-  CoinPusherFrame,
-} from '@/utilities/research/coin-pusher-simulation'
+import type { CoinPusherBoard } from '@/utilities/research/coin-pusher-simulation'
+import {
+  COIN_PUSHER_MAX_PENDING_WINDOWS,
+  COIN_PUSHER_MAX_WINDOWS,
+  COIN_PUSHER_SYNC_WINDOWS,
+  COIN_PUSHER_WINDOW_TICKS,
+  type CoinPusherTimeline,
+} from '@/utilities/research/coin-pusher-protocol'
+import type { CoinPusherPredictionClient } from './coin-pusher-prediction-client'
 import { advanceCoinPusherGame } from '../games/coin-pusher'
 import {
   CoinPusher3D,
@@ -52,6 +51,7 @@ type AdvanceRequest = {
   revision: number
   actionId: string
   drops: number[]
+  timeline?: CoinPusherTimeline
 }
 
 export interface CoinPusherActions {
@@ -64,18 +64,22 @@ const defaultActions: CoinPusherActions = {
   complete: completeGame,
 }
 
-const DEFAULT_DENOMINATIONS: CoinPusherGameConfig['settings']['coinDenominations'] = {
-  bronze: { value: 1, weight: 76 },
-  silver: { value: 10, weight: 20 },
-  gold: { value: 25, weight: 4 },
-}
+const DEFAULT_DENOMINATIONS: CoinPusherGameConfig['settings']['coinDenominations'] =
+  {
+    bronze: { value: 1, weight: 76 },
+    silver: { value: 10, weight: 20 },
+    gold: { value: 25, weight: 4 },
+  }
 
 function drawFallbackBoard(
   ctx: CanvasRenderingContext2D,
   board: CoinPusherBoard,
   aim: number,
   isHighStakes: boolean,
-  prizeRarities: Map<string, CoinPusherGameConfig['settings']['prizePool'][number]['rarity']>,
+  prizeRarities: Map<
+    string,
+    CoinPusherGameConfig['settings']['prizePool'][number]['rarity']
+  >,
   denominations: CoinPusherGameConfig['settings']['coinDenominations'],
 ) {
   const w = 360
@@ -98,7 +102,9 @@ function drawFallbackBoard(
   ctx.strokeRect(padX, padTop, deckW, deckH)
 
   const toCanvas = (x: number, z: number) => ({
-    cx: padX + ((x + PUSHER_WORLD.deckWidth / 2) / PUSHER_WORLD.deckWidth) * deckW,
+    cx:
+      padX +
+      ((x + PUSHER_WORLD.deckWidth / 2) / PUSHER_WORLD.deckWidth) * deckW,
     cy:
       padTop +
       ((z - PUSHER_WORLD.backWallFrontZ) /
@@ -110,7 +116,12 @@ function drawFallbackBoard(
   const pusherFront = getPusherFrontZ(board.tick)
   const pusherBottomY = toCanvas(0, pusherFront).cy
   ctx.fillStyle = isHighStakes ? '#d9a13455' : '#287f7a44'
-  ctx.fillRect(padX + 2, padTop + 2, deckW - 4, Math.max(12, pusherBottomY - padTop))
+  ctx.fillRect(
+    padX + 2,
+    padTop + 2,
+    deckW - 4,
+    Math.max(12, pusherBottomY - padTop),
+  )
   ctx.fillStyle = '#cf9442'
   ctx.fillRect(padX + 2, pusherBottomY - 4, deckW - 4, 6)
 
@@ -143,7 +154,8 @@ function drawFallbackBoard(
       ctx.textBaseline = 'middle'
       ctx.fillText(String(denominations[denom].value), p.cx, p.cy + 0.5)
     } else {
-      const rarity = (body.prizeId && prizeRarities.get(body.prizeId)) || 'common'
+      const rarity =
+        (body.prizeId && prizeRarities.get(body.prizeId)) || 'common'
       const hex = PRIZE_BUBBLE_STYLE[rarity].cupHex
       ctx.fillStyle = `#${hex.toString(16).padStart(6, '0')}`
       ctx.beginPath()
@@ -185,7 +197,10 @@ export function CoinPusherGame({
   const cost = settings.cost
   const currency = getCurrency(cost.currencyType)
   const isHighStakes = cost.amount >= 10
-  const palette = useMemo(() => getCoinPusherPalette(isHighStakes), [isHighStakes])
+  const palette = useMemo(
+    () => getCoinPusherPalette(isHighStakes),
+    [isHighStakes],
+  )
   const denominations = settings.coinDenominations || DEFAULT_DENOMINATIONS
   const prizeRarities = useMemo(
     () => new Map(settings.prizePool.map((prize) => [prize.id, prize.rarity])),
@@ -215,7 +230,13 @@ export function CoinPusherGame({
   const queueRef = useRef<number[]>([])
   const busyRef = useRef(false)
   const failedRef = useRef(false)
-  const settleCyclesRef = useRef(0)
+  const predictorRef = useRef<CoinPusherPredictionClient | null>(null)
+  const recoveringRef = useRef(false)
+  const pausingRef = useRef(false)
+  const [predictionReady, setPredictionReady] = useState(false)
+  const [fallbackBoard, setFallbackBoard] = useState<CoinPusherBoard | null>(
+    null,
+  )
   const requestRef = useRef<AdvanceRequest | null>(null)
   const collectedItemRewards = useRef(
     new Map<string, { id: string; name: string; quantity: number }>(),
@@ -226,7 +247,8 @@ export function CoinPusherGame({
   const userBalance = Number((user?.currency as any)?.[cost.currencyType] || 0)
   const balance = displayBalance ?? userBalance
   const threeReady = threeStatus === 'ready'
-  const showLoadingOverlay = threeStatus === 'loading' && Boolean(session)
+  const showLoadingOverlay =
+    (threeStatus === 'loading' || !predictionReady) && Boolean(session)
 
   useEffect(() => {
     try {
@@ -236,10 +258,28 @@ export function CoinPusherGame({
     } catch {
       requestRef.current = null
     }
+    recoveringRef.current = Boolean(requestRef.current)
+    let active = true
+    void import('./coin-pusher-prediction-client')
+      .then(({ CoinPusherPredictionClient }) => {
+        if (!active || !sessionRef.current) return
+        predictorRef.current = new CoinPusherPredictionClient(
+          sessionRef.current.board,
+          settings,
+        )
+        setPredictionReady(true)
+      })
+      .catch(() => {
+        if (active)
+          setErrorMessage('The machine could not load. Please reopen it.')
+      })
     return () => {
+      active = false
+      predictorRef.current?.dispose()
+      predictorRef.current = null
       if (winBannerTimerRef.current) clearTimeout(winBannerTimerRef.current)
     }
-  }, [storageKey])
+  }, [settings, storageKey])
 
   // Render 2D fallback canvas whenever session or aim updates in fallback mode
   useEffect(() => {
@@ -250,13 +290,21 @@ export function CoinPusherGame({
     ctx.setTransform(2, 0, 0, 2, 0, 0)
     drawFallbackBoard(
       ctx,
-      session.board,
+      fallbackBoard ?? session.board,
       aim,
       isHighStakes,
       prizeRarities,
       denominations,
     )
-  }, [aim, denominations, isHighStakes, prizeRarities, session, threeStatus])
+  }, [
+    aim,
+    denominations,
+    fallbackBoard,
+    isHighStakes,
+    prizeRarities,
+    session,
+    threeStatus,
+  ])
 
   const showTimedWinBanner = useCallback((text: string) => {
     setWinBanner(text)
@@ -278,207 +326,321 @@ export function CoinPusherGame({
             : ''
         showTimedWinBanner(`${firstLabel}${extra}!`)
         playSfx('good')
-        void refreshUser(true)
       } else if (segment.coinPayout > 0) {
         showTimedWinBanner(
           `+${segment.coinPayout.toLocaleString()} ${currency?.name || 'tokens'}!`,
         )
-        void refreshUser(true)
       }
     },
-    [currency?.name, playSfx, prizeLabels, refreshUser, showTimedWinBanner],
+    [currency?.name, playSfx, prizeLabels, showTimedWinBanner],
   )
 
   const handleWinTick = useCallback(() => {
     playSfx('good')
   }, [playSfx])
 
-  const flush = useCallback(async () => {
-    if (busyRef.current || failedRef.current || !sessionRef.current) return false
-
-    const oldRequest = requestRef.current
-    const hasQueuedDrops = queueRef.current.length > 0
-    const shouldStreamIdle = settleCyclesRef.current > 0
-
-    if (!oldRequest && !hasQueuedDrops && !shouldStreamIdle) {
-      return false
+  // The renderer asks for the next tiny physics window at the animation
+  // boundary, not when an HTTP response arrives. No simulation is paid for
+  // or credited on the client. The visual timeline is reconciled on each ack.
+  const nextPrediction = useCallback(():
+    | CoinPusherPlaybackSegment
+    | undefined => {
+    const predictor = predictorRef.current
+    if (
+      !predictor ||
+      recoveringRef.current ||
+      failedRef.current ||
+      pausingRef.current ||
+      predictor.pending.length >= COIN_PUSHER_MAX_PENDING_WINDOWS
+    )
+      return undefined
+    const sim = predictor.consume()
+    if (!sim) return undefined
+    return {
+      startBoard: sim.startBoard,
+      predictionBackend: predictor.backend,
+      board: sim.board,
+      frames: sim.frames,
+      rewards: null,
+      wonCoins: 0,
+      coinPayout: 0,
+      prizesWon: [],
+      hasMotion: sim.hasMotion,
     }
+  }, [])
 
-    // Just-in-time idle prefetch: start fetching the next idle settle segment
-    // ~340ms before playback runs out so the response arrives before the current
-    // 0.5s segment ends (zero pauses) without stacking extra idle segments ahead
-    // of the player's next coin drop.
-    const remaining = pusher3dRef.current?.remainingSeconds() ?? 0
-    if (!oldRequest && !hasQueuedDrops && remaining > 0.34) {
-      return false
+  useEffect(() => {
+    if (!predictionReady || threeStatus === 'loading') return
+    const prepare = () => {
+      const predictor = predictorRef.current
+      if (
+        !predictor?.canPrepare ||
+        recoveringRef.current ||
+        failedRef.current ||
+        pausingRef.current ||
+        document.hidden ||
+        predictor.pending.length >= COIN_PUSHER_MAX_PENDING_WINDOWS
+      )
+        return
+      if (
+        threeStatus === 'ready' &&
+        (pusher3dRef.current?.remainingSeconds() ?? 0) > 0.105
+      )
+        return
+      predictor.prepare(queueRef.current.shift() ?? null)
     }
+    prepare()
+    const timer = window.setInterval(prepare, 16)
+    return () => window.clearInterval(timer)
+  }, [predictionReady, threeStatus])
 
-    busyRef.current = true
-    const drops = oldRequest ? oldRequest.drops : queueRef.current.splice(0, 3)
-    setPendingCount(queueRef.current.length + drops.length)
-    pusher3dRef.current?.setQueuedDrops(queueRef.current.length + drops.length)
+  const outstandingDrops = useCallback(() => {
+    const pending =
+      predictorRef.current?.pending.filter((x) => x !== null).length ?? 0
+    return (
+      queueRef.current.length +
+      pending +
+      (recoveringRef.current ? (requestRef.current?.drops.length ?? 0) : 0)
+    )
+  }, [])
 
-    const request: AdvanceRequest = oldRequest || {
-      encounterId: encounter.id,
-      revision: sessionRef.current.board.revision,
-      actionId: crypto.randomUUID(),
-      drops,
-    }
-    requestRef.current = request
+  const flush = useCallback(
+    async (force = false) => {
+      const predictor = predictorRef.current
+      if (
+        !predictor ||
+        busyRef.current ||
+        failedRef.current ||
+        !sessionRef.current
+      )
+        return false
 
-    try {
-      try {
-        sessionStorage.setItem(storageKey, JSON.stringify(request))
-      } catch {
-        // Server receipt still protects retries.
+      const oldRequest = requestRef.current
+      const pending = predictor.pending
+      const hasDrops = pending.some((x) => x !== null)
+      const threshold = hasDrops
+        ? COIN_PUSHER_SYNC_WINDOWS
+        : COIN_PUSHER_MAX_WINDOWS
+      if (
+        !oldRequest &&
+        (!pending.length || (!force && pending.length < threshold))
+      )
+        return false
+      const timeline = pending.slice(0, COIN_PUSHER_MAX_WINDOWS)
+      const request: AdvanceRequest = oldRequest || {
+        encounterId: encounter.id,
+        revision: sessionRef.current.board.revision,
+        actionId: crypto.randomUUID(),
+        drops: timeline.filter((x): x is number => x !== null),
+        timeline,
       }
+      requestRef.current = request
+      busyRef.current = true
+      const recovering = recoveringRef.current
+      const previous = sessionRef.current
 
-      const response = await actions.advance(request)
-      if (!response.success) {
-        if (response.error === 'Not enough currency to drop a coin.') {
-          requestRef.current = null
-          try {
-            sessionStorage.removeItem(storageKey)
-          } catch {}
-          setPendingCount(queueRef.current.length)
-          pusher3dRef.current?.setQueuedDrops(queueRef.current.length)
+      try {
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify(request))
+        } catch {
+          // Server receipt still protects retries.
+        }
+        const response = await actions.advance(request)
+        if (!response.success) {
+          if (response.error === 'Not enough currency to drop a coin.') {
+            requestRef.current = null
+            recoveringRef.current = false
+            try {
+              sessionStorage.removeItem(storageKey)
+            } catch {}
+            // Unpaid speculative drops must never linger on the board.
+            predictor.reset(previous.board)
+            queueRef.current = []
+            pusher3dRef.current?.loadBoard(previous.board)
+            setFallbackBoard(previous.board)
+            setPendingCount(0)
+            setDisplayBalance(null)
+            void refreshUser(true)
+            setErrorMessage(response.error)
+            return false
+          }
+          failedRef.current = true
           setErrorMessage(response.error)
           return false
         }
-        failedRef.current = true
-        setErrorMessage(response.error)
-        return false
-      }
 
-      setErrorMessage(null)
+        setErrorMessage(null)
+        if (!response.replayed && response.rewards) {
+          const awardedItems =
+            (
+              response.rewards as {
+                items?: Array<{ id: string; name: string; quantity: number }>
+              } | null
+            )?.items || []
+          for (const item of awardedItems) {
+            const existing = collectedItemRewards.current.get(item.id)
+            collectedItemRewards.current.set(item.id, {
+              id: item.id,
+              name: item.name,
+              quantity: (existing?.quantity || 0) + item.quantity,
+            })
+          }
+        }
 
-      if (!response.replayed && response.rewards) {
-        const awardedItems =
-          (
-            response.rewards as {
-              items?: Array<{ id: string; name: string; quantity: number }>
-            } | null
-          )?.items || []
-        for (const item of awardedItems) {
-          const existing = collectedItemRewards.current.get(item.id)
-          collectedItemRewards.current.set(item.id, {
-            id: item.id,
-            name: item.name,
-            quantity: (existing?.quantity || 0) + item.quantity,
+        const wonCoins =
+          'coinsWon' in response ? Number(response.coinsWon || 0) : 0
+        const coinPayout =
+          'coinPayout' in response ? Number(response.coinPayout || 0) : 0
+        const prizesWon =
+          'prizesWon' in response && Array.isArray(response.prizesWon)
+            ? (response.prizesWon as string[])
+            : []
+        // Only confirmed payouts may trigger reward UI/sounds.
+        if (!response.replayed && (coinPayout > 0 || prizesWon.length > 0)) {
+          pusher3dRef.current?.confirmWin()
+          handleSegmentComplete({
+            frames: [],
+            board: response.session.board,
+            rewards: response.rewards,
+            wonCoins,
+            coinPayout,
+            prizesWon,
+            hasMotion: false,
           })
         }
-      }
 
-      const frames =
-        'frames' in response && Array.isArray(response.frames)
-          ? (response.frames as CoinPusherFrame[])
-          : []
-      const hasMotion =
-        'hasMotion' in response ? Boolean(response.hasMotion) : false
-      const wonCoins = 'coinsWon' in response ? Number(response.coinsWon || 0) : 0
-      const coinPayout =
-        'coinPayout' in response ? Number(response.coinPayout || 0) : 0
-      const prizesWon =
-        'prizesWon' in response && Array.isArray(response.prizesWon)
-          ? (response.prizesWon as string[])
-          : []
+        if (recovering) {
+          predictor.reset(response.session.board)
+          if (response.replayed && request.drops.length)
+            queueRef.current.unshift(...request.drops)
+          pusher3dRef.current?.loadBoard(response.session.board)
+        } else {
+          // All later local inputs remain pending. A competing/stale revision
+          // means this request wasn't accepted, so replay the full pending input.
+          predictor.acknowledge(
+            response.session.board,
+            response.replayed ? 0 : (request.timeline?.length ?? 0),
+          )
+        }
+        recoveringRef.current = false
+        sessionRef.current = response.session
+        setSession(response.session)
+        requestRef.current = null
+        try {
+          sessionStorage.removeItem(storageKey)
+        } catch {}
+        setPendingCount(outstandingDrops())
 
-      // Keep streaming smoothly while drops are tumbling or coins are still settling
-      if (drops.length > 0 || hasMotion || wonCoins > 0 || prizesWon.length > 0) {
-        settleCyclesRef.current = Math.max(settleCyclesRef.current, drops.length > 0 ? 6 : 3)
-      } else {
-        settleCyclesRef.current = Math.max(0, settleCyclesRef.current - 1)
+        // Use confirmed cumulative totals, including interrupted transaction
+        // recovery. Never debit a rejected/duplicate request twice.
+        const received = (session: Session) =>
+          (session.totalRewards?.currency || [])
+            .filter(
+              (entry: { type: string }) => entry.type === cost.currencyType,
+            )
+            .reduce(
+              (sum: number, entry: { quantity: number }) =>
+                sum + entry.quantity,
+              0,
+            )
+        const balanceDelta =
+          -(response.session.totalCost - previous.totalCost) +
+          received(response.session) -
+          received(previous)
+        if (
+          balanceDelta !== 0 ||
+          request.drops.length ||
+          coinPayout > 0 ||
+          prizesWon.length
+        ) {
+          setDisplayBalance((prev) =>
+            Math.max(0, (prev ?? userBalance) + balanceDelta),
+          )
+          void refreshUser(true)
+        }
+        return true
+      } catch {
+        failedRef.current = true
+        setErrorMessage('Connection interrupted. Tap retry to continue.')
+        return false
+      } finally {
+        busyRef.current = false
       }
-
-      const segment: CoinPusherPlaybackSegment = {
-        frames,
-        board: response.session.board,
-        rewards: response.rewards,
-        wonCoins,
-        coinPayout,
-        prizesWon,
-        hasMotion,
-      }
-
-      if (threeStatus === 'ready' && pusher3dRef.current && frames.length > 0) {
-        pusher3dRef.current.enqueueSegment(segment)
-      } else {
-        handleSegmentComplete(segment)
-      }
-
-      sessionRef.current = response.session
-      setSession(response.session)
-      if (response.replayed && drops.length > 0) {
-        queueRef.current.unshift(...drops)
-      }
-      requestRef.current = null
-      try {
-        sessionStorage.removeItem(storageKey)
-      } catch {}
-      setPendingCount(queueRef.current.length)
-      pusher3dRef.current?.setQueuedDrops(queueRef.current.length)
-
-      // Refresh optimistic display balance cleanly after paid drops or payouts
-      if (drops.length > 0 || coinPayout > 0) {
-        setDisplayBalance((prev) => {
-          const base = prev ?? userBalance
-          return Math.max(0, base - drops.length * cost.amount + coinPayout)
-        })
-        void refreshUser(true)
-      }
-      return true
-    } catch {
-      failedRef.current = true
-      setErrorMessage('Connection interrupted. Tap retry to continue.')
-      return false
-    } finally {
-      busyRef.current = false
-      if (queueRef.current.length > 0 && !failedRef.current) {
-        queueMicrotask(() => {
-          void flush()
-        })
-      }
-    }
-  }, [
-    actions,
-    cost.amount,
-    encounter.id,
-    handleSegmentComplete,
-    refreshUser,
-    storageKey,
-    threeStatus,
-    userBalance,
-  ])
+    },
+    [
+      actions,
+      cost.currencyType,
+      encounter.id,
+      handleSegmentComplete,
+      outstandingDrops,
+      refreshUser,
+      storageKey,
+      userBalance,
+    ],
+  )
 
   useEffect(() => {
+    if (!predictionReady) return
     void flush()
     const timer = window.setInterval(() => {
       if (!closing && !result) void flush()
-    }, 40)
+    }, 100)
+    const settleWhenHidden = () => {
+      if (document.hidden && !closing && !result) void flush(true)
+    }
+    document.addEventListener('visibilitychange', settleWhenHidden)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', settleWhenHidden)
+    }
+  }, [closing, flush, predictionReady, result])
+
+  // Reduced-motion and WebGL-loss fallback use the same prediction and sync
+  // protocol, but draw the compact 2D snapshots at a modest cadence.
+  useEffect(() => {
+    if (threeStatus !== 'fallback' || !predictionReady) return
+    const timer = window.setInterval(
+      () => {
+        if (document.hidden) return
+        const next = nextPrediction()
+        if (next) setFallbackBoard(next.board)
+      },
+      (COIN_PUSHER_WINDOW_TICKS / PUSHER_WORLD.ticksPerSecond) * 1000,
+    )
     return () => window.clearInterval(timer)
-  }, [closing, flush, result])
+  }, [nextPrediction, predictionReady, threeStatus])
 
   const enqueueDrop = useCallback(
     (position: number) => {
-      if (closing || result || failedRef.current) return
-      const outstanding =
-        queueRef.current.length + (requestRef.current?.drops.length || 0)
+      if (
+        closing ||
+        result ||
+        failedRef.current ||
+        !predictionReady ||
+        recoveringRef.current
+      )
+        return
+      const outstanding = outstandingDrops()
       if (balance < cost.amount * (outstanding + 1)) {
         setErrorMessage('Not enough currency to drop a coin.')
         return
       }
-      if (queueRef.current.length >= 12) return
-
+      if (outstanding >= 12) return
       setErrorMessage(null)
       playSfx('select')
       pusher3dRef.current?.triggerDropPulse()
       queueRef.current.push(position)
-      settleCyclesRef.current = Math.max(settleCyclesRef.current, 3)
       setPendingCount(outstanding + 1)
-      pusher3dRef.current?.setQueuedDrops(outstanding + 1)
-      void flush()
     },
-    [balance, closing, cost.amount, flush, playSfx, result],
+    [
+      balance,
+      closing,
+      cost.amount,
+      outstandingDrops,
+      playSfx,
+      predictionReady,
+      result,
+    ],
   )
 
   const handleAimUpdate = useCallback((nextAim: number) => {
@@ -518,15 +680,31 @@ export function CoinPusherGame({
 
   const leave = async () => {
     if (closing || result) return
-    setClosing(true)
-    if (busyRef.current || requestRef.current || queueRef.current.length > 0) {
-      setClosing(false)
+    if (
+      queueRef.current.length > 0 ||
+      recoveringRef.current ||
+      failedRef.current
+    ) {
       setErrorMessage('Please wait for your coins to settle.')
       return
+    }
+    pausingRef.current = true
+    setClosing(true)
+    // Wait for the in-flight idempotent request, then commit every remaining
+    // preview window before ending the authoritative session.
+    while (busyRef.current)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    while (requestRef.current || predictorRef.current?.pending.length) {
+      if (!(await flush(true))) {
+        pausingRef.current = false
+        setClosing(false)
+        return
+      }
     }
     const res = await actions.complete(encounter.id, true)
     if (!res.success) {
       setErrorMessage(res.error || 'Could not leave the machine.')
+      pausingRef.current = false
       setClosing(false)
       return
     }
@@ -602,6 +780,7 @@ export function CoinPusherGame({
     <div
       className="game-activity-chrome relative grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-game-canvas text-game-ink"
       data-three-status={threeStatus}
+      data-confirmed-tick={session.board.tick}
     >
       {showLoadingOverlay && (
         <GameLoadingState
@@ -733,6 +912,7 @@ export function CoinPusherGame({
                 enqueueDrop(dropAim)
               }}
               onWinTick={handleWinTick}
+              onNeedSegment={nextPrediction}
               onSegmentComplete={handleSegmentComplete}
               onStatusChange={setThreeStatus}
               className={cn(
@@ -859,7 +1039,9 @@ export function CoinPusherGame({
             <Button
               type="button"
               size="lg"
-              disabled={closing || Boolean(result) || !canAfford}
+              disabled={
+                closing || Boolean(result) || !canAfford || !predictionReady
+              }
               onClick={() => enqueueDrop(aimRef.current)}
               aria-label={
                 canAfford

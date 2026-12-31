@@ -28,9 +28,11 @@ export function CoinPusherFixture({
 }) {
   const encounter =
     variant === 'high-stakes'
-      ? coinPusherGames.find(
+      ? (coinPusherGames.find(
           (game) => game.id === 'celadon-high-stakes-coin-pusher',
-        ) ?? coinPusherGames[1] ?? coinPusherGames[0]
+        ) ??
+        coinPusherGames[1] ??
+        coinPusherGames[0])
       : coinPusherGames[0]
 
   const startBalance = variant === 'high-stakes' ? 1200 : 250
@@ -38,6 +40,7 @@ export function CoinPusherFixture({
   const boardRef = useRef<CoinPusherBoard | null>(null)
   const balanceRef = useRef(startBalance)
   const totalCostRef = useRef(0)
+  const totalPayoutRef = useRef(0)
   const rngRef = useRef(createSeededRandom(variant === 'high-stakes' ? 77 : 42))
 
   useEffect(() => {
@@ -45,6 +48,7 @@ export function CoinPusherFixture({
     rngRef.current = createSeededRandom(variant === 'high-stakes' ? 77 : 42)
     balanceRef.current = startBalance
     totalCostRef.current = 0
+    totalPayoutRef.current = 0
 
     void (async () => {
       const { createCoinPusherBoard } = await import(
@@ -74,6 +78,11 @@ export function CoinPusherFixture({
         const { advanceCoinPusher, createCoinPusherBoard } = await import(
           '@/utilities/research/coin-pusher-simulation'
         )
+        const { advanceCoinPusherTimeline } = await import(
+          '@/utilities/research/coin-pusher-timeline'
+        )
+        // Exercise real local prediction despite a slow acknowledgement.
+        await new Promise((resolve) => setTimeout(resolve, 900))
         const currentBoard =
           boardRef.current ||
           createCoinPusherBoard(encounter.settings, rngRef.current)
@@ -84,15 +93,24 @@ export function CoinPusherFixture({
             error: 'Not enough currency to drop a coin.',
           }
         }
-        const sim = advanceCoinPusher(
-          currentBoard,
-          encounter.settings,
-          input.drops,
-          rngRef.current,
-        )
+        const sim = input.timeline
+          ? advanceCoinPusherTimeline(
+              currentBoard,
+              encounter.settings,
+              input.timeline,
+              rngRef.current,
+              totalCostRef.current > 0,
+            )
+          : advanceCoinPusher(
+              currentBoard,
+              encounter.settings,
+              input.drops,
+              rngRef.current,
+            )
         const payout = sim.coinPayout * encounter.settings.payout.amount
         balanceRef.current = balanceRef.current - cost + payout
         totalCostRef.current += cost
+        totalPayoutRef.current += payout
         boardRef.current = sim.board
 
         const rewards =
@@ -129,7 +147,15 @@ export function CoinPusherFixture({
           session: {
             board: sim.board,
             totalCost: totalCostRef.current,
-            totalRewards: rewards || {},
+            totalRewards: {
+              currency: [
+                {
+                  type: encounter.settings.payout.currencyType,
+                  quantity: totalPayoutRef.current,
+                },
+              ],
+              items: rewards?.items || [],
+            },
           },
           rewards,
           frames: sim.frames,

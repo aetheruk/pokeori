@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-} from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import type {
   CoinPusherPrize,
   CoinPusherSettings,
@@ -25,6 +20,7 @@ export interface CoinPusher3DHandle {
   setAim: (normalizedX: number) => void
   setQueuedDrops: (count: number) => void
   triggerDropPulse: () => void
+  confirmWin: () => void
   isPlaying: () => boolean
   queueDepth: () => number
   remainingSeconds: () => number
@@ -39,6 +35,7 @@ interface CoinPusher3DProps {
   onAimChange?: (normalizedX: number) => void
   onTapDrop?: (normalizedX: number) => void
   onWinTick?: () => void
+  onNeedSegment?: () => CoinPusherPlaybackSegment | undefined
   onSegmentComplete?: (segment: CoinPusherPlaybackSegment) => void
   onStatusChange?: (status: CoinPusher3DStatus) => void
   className?: string
@@ -55,6 +52,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
       onAimChange,
       onTapDrop,
       onWinTick,
+      onNeedSegment,
       onSegmentComplete,
       onStatusChange,
       className,
@@ -68,7 +66,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
     const aimRef = useRef(aim)
     aimRef.current = aim
     const callbacksRef = useRef<CoinPusherPlaybackCallbacks>({})
-    callbacksRef.current = { onWinTick, onSegmentComplete }
+    callbacksRef.current = { onWinTick, onNeedSegment, onSegmentComplete }
     const onAimChangeRef = useRef(onAimChange)
     onAimChangeRef.current = onAimChange
     const onTapDropRef = useRef(onTapDrop)
@@ -98,6 +96,7 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
       triggerDropPulse: () => {
         engineRef.current?.triggerDropPulse()
       },
+      confirmWin: () => engineRef.current?.confirmWin(),
       isPlaying: () => engineRef.current?.isPlaying() ?? false,
       queueDepth: () => engineRef.current?.queueDepth() ?? 0,
       remainingSeconds: () => engineRef.current?.remainingSeconds() ?? 0,
@@ -172,6 +171,26 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
           engineRef.current = next
           next.setCallbacks({
             onWinTick: () => callbacksRef.current.onWinTick?.(),
+            onNeedSegment: () => {
+              const segment = callbacksRef.current.onNeedSegment?.()
+              if (segment) {
+                container.dataset.predictedTick = String(segment.board.tick)
+                container.dataset.predictionBackend =
+                  segment.predictionBackend || 'local'
+                const added = segment.frames.reduce(
+                  (count, frame) =>
+                    count +
+                    (frame.added?.filter((body) => body.kind === 'coin')
+                      .length ?? 0),
+                  0,
+                )
+                if (added)
+                  container.dataset.predictedDrops = String(
+                    Number(container.dataset.predictedDrops || 0) + added,
+                  )
+              }
+              return segment
+            },
             onSegmentComplete: (seg) =>
               callbacksRef.current.onSegmentComplete?.(seg),
           })
@@ -221,10 +240,8 @@ export const CoinPusher3D = forwardRef<CoinPusher3DHandle, CoinPusher3DProps>(
         if (!engineRef.current) return
         if (pointer && e.pointerId === pointer.id) {
           if (
-            Math.hypot(
-              e.clientX - pointer.startX,
-              e.clientY - pointer.startY,
-            ) > 12
+            Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY) >
+            12
           ) {
             pointer.moved = true
           }

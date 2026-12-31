@@ -33,6 +33,7 @@ export interface CoinPusherSceneHandle {
   setAim: (normalizedX: number) => void
   setQueuedDrops: (count: number) => void
   triggerDropPulse: () => void
+  confirmWin: () => void
   setCallbacks: (callbacks: CoinPusherPlaybackCallbacks) => void
   isPlaying: () => boolean
   queueDepth: () => number
@@ -1248,6 +1249,7 @@ export async function createCoinPusherScene(
       engine.queuedDrops = count
     },
     triggerDropPulse: () => engine.triggerDropPulse(),
+    confirmWin: () => engine.confirmWin(),
     setCallbacks: (callbacks) => engine.setCallbacks(callbacks),
     isPlaying: () => engine.isPlaying,
     queueDepth: () => engine.queueDepth,
