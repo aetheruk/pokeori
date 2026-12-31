@@ -73,7 +73,7 @@ export class CoinPusherPrediction {
     this.board = board
   }
 
-  next(drop: number | null) {
+  next(drop: number | null, captureFrames = true) {
     const startBoard = this.board
     const simulation = advanceCoinPusher(
       startBoard,
@@ -82,6 +82,7 @@ export class CoinPusherPrediction {
       () => 0.5,
       COIN_PUSHER_WINDOW_TICKS,
       'prediction',
+      captureFrames,
     )
     this.board = simulation.board
     this.pending.push(drop)
@@ -89,20 +90,36 @@ export class CoinPusherPrediction {
     return { startBoard, ...simulation }
   }
 
-  /** Retain input made during network latency and replay it over the verified
-   * checkpoint. Client-only predictions are never credited as winnings. */
-  acknowledge(board: CoinPusherBoard, windows: number) {
+  /** Trim confirmed inputs immediately. If physics diverged (e.g. the server
+   * generated a capsule), build a replacement cursor from the trusted board.
+   * The worker may replay it incrementally while the existing cursor continues
+   * to produce visual-only frames. Neither cursor can grant a payout. */
+  beginRebase(board: CoinPusherBoard, windows: number) {
     const outstanding = this.pending.slice(windows)
     const checkpoint = this.checkpoints[windows - 1]
-    if (checkpoint && JSON.stringify(checkpoint) === JSON.stringify(board)) {
-      this.pending = outstanding
-      this.checkpoints = this.checkpoints.slice(windows)
-      if (!outstanding.length) this.board = board
-      return
+    this.pending = outstanding
+    this.checkpoints = this.checkpoints.slice(windows)
+    if (!outstanding.length) {
+      this.board = board
+      return undefined
     }
-    this.pending = []
-    this.checkpoints = []
-    this.board = board
-    for (const drop of outstanding) this.next(drop)
+    if (checkpoint && JSON.stringify(checkpoint) === JSON.stringify(board))
+      return undefined
+    return {
+      predictor: new CoinPusherPrediction(board, this.settings),
+      // Do not share the mutable active pending queue.
+      drops: [...outstanding],
+    }
+  }
+
+  /** Synchronous fallback and test path. The browser worker instead yields
+   * between individual replay windows to keep producing live movement. */
+  acknowledge(board: CoinPusherBoard, windows: number) {
+    const rebase = this.beginRebase(board, windows)
+    if (!rebase) return
+    for (const drop of rebase.drops) rebase.predictor.next(drop, false)
+    this.board = rebase.predictor.board
+    this.pending = rebase.predictor.pending
+    this.checkpoints = rebase.predictor.checkpoints
   }
 }

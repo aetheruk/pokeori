@@ -1,7 +1,10 @@
 /** One 1/6-second local simulation window, with at most one aimed drop. */
 export const COIN_PUSHER_WINDOW_TICKS = 6
 export const COIN_PUSHER_SYNC_WINDOWS = 8
-export const COIN_PUSHER_MAX_WINDOWS = 12
+// Allow a catch-up batch after a slow response, without increasing the
+// normal 8-window paid / 12-window idle cadence or server elapsed-time lead.
+export const COIN_PUSHER_IDLE_SYNC_WINDOWS = 12
+export const COIN_PUSHER_MAX_WINDOWS = 24
 export const COIN_PUSHER_MAX_PENDING_WINDOWS = 60
 
 export type CoinPusherTimeline = (number | null)[]

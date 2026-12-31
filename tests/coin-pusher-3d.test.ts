@@ -546,6 +546,59 @@ describe('Coin Pusher cannon-es 3D rigid-body simulation', () => {
 })
 
 describe('Coin Pusher client 60fps playback interpolation', () => {
+  test('consumes multiple prepared windows on slow render frames without losing simulation time', async () => {
+    const { CoinPusherPrediction } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const initial: CoinPusherBoard = {
+      version: 2,
+      revision: 0,
+      nextId: 1,
+      tick: 0,
+      lastDropTick: 0,
+      pusherTick: 0,
+      bodies: [],
+    }
+    const predictor = new CoinPusherPrediction(initial, standard.settings)
+    const engine = new CoinPusherPlaybackEngine()
+    engine.loadBoard(initial)
+    engine.setCallbacks({
+      onNeedSegment: () => ({
+        ...predictor.next(null),
+        rewards: null,
+        wonCoins: 0,
+      }),
+    })
+    // Four frames per second, more than one six-tick window each frame.
+    for (let i = 0; i < 12; i++) engine.step(0.25)
+    expect(engine.visualTick).toBeCloseTo(108, 5)
+    expect(engine.pusherFrontZ).toBeCloseTo(getPusherFrontZ(108), 5)
+  })
+
+  test('checkpoint replay without frame encoding retains identical physics', () => {
+    const initial = createCoinPusherBoard(standard.settings, createRng(67))
+    const full = advanceCoinPusher(
+      initial,
+      standard.settings,
+      [0.6],
+      () => 0.5,
+      6,
+      'prediction',
+    )
+    const replay = advanceCoinPusher(
+      initial,
+      standard.settings,
+      [0.6],
+      () => 0.5,
+      6,
+      'prediction',
+      false,
+    )
+    expect(replay.frames).toEqual([])
+    expect(replay.board).toEqual(full.board)
+    expect(replay.coinPayout).toBe(full.coinPayout)
+  })
+
   test('interpolates server 3D segments smoothly to completion and fires callbacks', () => {
     const rng = createRng(42)
     const initial = createCoinPusherBoard(standard.settings, rng)
@@ -697,6 +750,37 @@ describe('Hybrid coin pusher input replay and local prediction', () => {
     expected.next(null)
     expected.next(0.7)
     expect(prediction.board).toEqual(expected.board)
+  }, 30000)
+
+  test('incremental reconciliation preserves live inputs and switches at the same tick', async () => {
+    const { CoinPusherPrediction, advanceCoinPusherTimeline } = await import(
+      '@/utilities/research/coin-pusher-timeline'
+    )
+    const settings = { ...standard.settings, bubbleChance: 1, maxBubbles: 10 }
+    const board = createCoinPusherBoard(settings, createRng(123))
+    const visual = new CoinPusherPrediction(board, settings)
+    for (const drop of [0.4, null, 0.6, null]) visual.next(drop)
+    const authority = advanceCoinPusherTimeline(
+      board,
+      settings,
+      [0.4],
+      createRng(4),
+      true,
+    )
+    const rebase = visual.beginRebase(authority.board, 1)!
+    expect(rebase).toBeDefined()
+    expect(visual.pending).toEqual([null, 0.6, null])
+    // A new input arrives while the first reconciliation slice is processing.
+    rebase.predictor.next(rebase.drops.shift() ?? null, false)
+    const live = visual.next(0.2)
+    rebase.drops.push(0.2)
+    expect(live.frames.length).toBeGreaterThan(0)
+    for (const drop of rebase.drops) rebase.predictor.next(drop, false)
+    const expected = new CoinPusherPrediction(authority.board, settings)
+    for (const drop of [null, 0.6, null, 0.2]) expected.next(drop)
+    expect(rebase.predictor.pending).toEqual(expected.pending)
+    expect(rebase.predictor.board).toEqual(expected.board)
+    expect(rebase.predictor.board.tick).toEqual(visual.board.tick)
   }, 30000)
 
   test('machine continues moving and drops locally across a simulated two-second network stall without crediting preview wins', async () => {
