@@ -286,7 +286,7 @@ async function createSession(params: {
       femaleChance: selected.femaleWins / selected.simulations,
       maleChance: 1 - selected.femaleWins / selected.simulations,
       pricingPending: false,
-      fixedOdds: game.settings.fixedOdds ?? 1.5,
+      fixedOdds: game.settings.fixedOdds ?? 1.85,
       createdAt,
       expiresAt: createdAt + SESSION_TTL_SECONDS * 1000,
       fixture: selected.fixture,

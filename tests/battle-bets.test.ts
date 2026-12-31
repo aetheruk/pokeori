@@ -21,7 +21,7 @@ import { makePvpBattleState } from './helpers/battle-fixtures'
 describe('Battle Bets', () => {
   test('authors the classic roster, bounded search and fixed gross return without a buy-in', () => {
     expect(battleBetsGames[0].settings).toEqual({
-      fixedOdds: 1.5,
+      fixedOdds: 1.85,
       minimumBaseStatTotal: 450,
       maximumSpeciesId: 386,
       matchmakingSimulationBudget: 48,
@@ -76,6 +76,10 @@ describe('Battle Bets', () => {
   })
 
   test('fixed gross return is exact, whole-token and zero for a loss', () => {
+    expect(calculateBattleBetsFixedPayout({ stake: 100, fixedOdds: 1.85 })).toBe(185)
+    expect(calculateBattleBetsFixedPayout({ stake: 101, fixedOdds: 1.85 })).toBe(186)
+    expect(calculateBattleBetsFixedPayout({ stake: 100, fixedOdds: 1.85, won: false })).toBe(0)
+    // Existing sessions retain their previously quoted 1.5x return.
     expect(calculateBattleBetsFixedPayout({ stake: 100, fixedOdds: 1.5 })).toBe(
       150,
     )
