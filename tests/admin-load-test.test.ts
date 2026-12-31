@@ -15,6 +15,9 @@ describe('administrator load test', () => {
   test('strictly bounds inputs and requires an allowlisted profile', () => {
     const config = { users: 100, seconds: 30, profile: 'mixed' as const }
     expect(parseLoadConfig(config)).toEqual(config)
+    for (const users of [250, 500, 1000, 2000]) {
+      expect(parseLoadConfig({ ...config, users })).toEqual({ ...config, users })
+    }
     for (const input of [
       { ...config, users: LOAD_TEST_MAX_USERS + 1 },
       { ...config, users: 0 },
@@ -91,6 +94,33 @@ describe('administrator load test', () => {
     expect(rows.filter((r) => r.kind === 'pokemon')).toHaveLength(
       3 * LOAD_TEST_BOX_SIZE,
     )
+  })
+
+  test('large setup batches retain actor IDs and omit unused profile documents', () => {
+    const config = { users: 2000, seconds: 30, profile: 'mixed' as const }
+    const finalBatch = syntheticRows('run', config, 0, 1998, 4)
+    expect(finalBatch).toHaveLength(2 * (LOAD_TEST_BOX_SIZE + 3))
+    expect(new Set(finalBatch.map((row) => row.actor))).toEqual(new Set([1998, 1999]))
+    expect(finalBatch.every((row) => row._id.startsWith('run:'))).toBe(true)
+    expect(syntheticRows('run', { ...config, profile: 'battle' })).toEqual([])
+    const gameplay = syntheticRows('run', { ...config, profile: 'gameplay' }, 0, 1750, 250)
+    expect(gameplay).toHaveLength(500)
+    expect(gameplay.every((row) => row.kind === 'account' || row.kind === 'inventory')).toBe(true)
+  })
+
+  test('large runs stop and drain when the concurrency ceiling is reached', async () => {
+    const result = await runLoadTest(
+      { users: 2000, seconds: 5, profile: 'battle' },
+      async () => Bun.sleep(40),
+      () => {},
+      async () => false,
+      { thinkMs: 1, durationMs: 80, sampleMs: 10, maxInFlight: 16 },
+    )
+    expect(result.reason).toContain('concurrency ceiling')
+    expect(result.sample.peak).toBe(16)
+    expect(result.sample.active).toBe(0)
+    expect(result.sample.completed).toBe(16)
+    expect(result.sample.failed).toBe(0)
   })
 
   test('mixed workload has the documented distribution and percentiles use nearest rank', () => {
