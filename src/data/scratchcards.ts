@@ -1,4 +1,5 @@
 import { Reward, TaskIcon } from './types'
+import { AZALEA_HARVEST_CARD_ID, AZALEA_HARVEST_PRIZE_IDS } from './azalea-harvest'
 
 export interface ScratchCardConfig {
   id: string
@@ -9,6 +10,14 @@ export interface ScratchCardConfig {
     reward?: Reward[] // undefined if "nothing"
     icon: TaskIcon
   }[]
+}
+
+function harvestPrize(chance: number, targetId: string, min: number, max: number): ScratchCardConfig['rewards'][number] {
+  return {
+    chance,
+    reward: [{ type: 'item', targetId, quantity: { min, max } }],
+    icon: { type: 'item', id: targetId },
+  }
 }
 
 export const scratchCards: Record<string, ScratchCardConfig> = {
@@ -315,5 +324,12 @@ export const scratchCards: Record<string, ScratchCardConfig> = {
         icon: { type: 'item', id: 'hard-stone' },
       },
     ],
+  },
+  [AZALEA_HARVEST_CARD_ID]: {
+    id: AZALEA_HARVEST_CARD_ID,
+    name: 'Harvest Scratchcard',
+    background: '/backgrounds/johto-azalea-town.avif',
+    rewards: AZALEA_HARVEST_PRIZE_IDS.map(id =>
+      harvestPrize(100 / AZALEA_HARVEST_PRIZE_IDS.length, id, 1, 3)),
   },
 }

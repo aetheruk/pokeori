@@ -6,6 +6,7 @@ import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { GS_BALL_ITEM_ID, KURT_MYTHICAL_BALL_TASK_ID, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
 import { AZALEA_BUGSY_ICON, AZALEA_SPINARAK_ICON_ID, AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '@/data/johto-azalea-gym'
 import type { Task } from '../types'
+import { AZALEA_GIVING_TOWN_TASK_ID } from '@/data/azalea-harvest'
 import {
   AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
   SLOWPOKE_CHASING_TAIL_TASK_ID, slowpokeRoundupWin,
@@ -15,6 +16,7 @@ const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
 const kurtIcon = { type: 'trainer', id: 'kurt' } as const
 const lassIcon = { type: 'trainer', id: 'lass' } as const
+const azaleaResidentIcon = { type: 'trainer', id: 'expert-f' } as const
 const charcoalMakerIcon = { type: 'trainer', id: 'firebreather' } as const
 const charcoalIcon = { type: 'item', id: 'unstable-charcoal' } as const
 const charcoalWorkshopBackground = KURT_WORKSHOP_BACKGROUND
@@ -268,6 +270,33 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'Kurt', background, icon: kurtIcon, closeButtonText: 'Continue',
       message: 'Nice work, I really appreciate your help with all this. Come by my workshop when you get a chance so I can give you something to say thanks. Those trainers you met in the well were asking where you’d got to as well. It might be worth hearing them out.',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_GIVING_TOWN_TASK_ID,
+    name: 'A Lucky Harvest',
+    description: 'Hey, that’s strange. This town doesn’t have a Poké Mart.',
+    icon: azaleaResidentIcon,
+    completeButtonText: 'Ask around',
+    requirements: [{ type: 'task_completed', targetId: AZALEA_SLOW_SUCCESS_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      ['Looking for the Poké Mart, Trainer?', 'Sure am!'],
+      ['You may be looking a while, I’m afraid. The Azalea Poké Mart shut down a few years back, not enough interest you see. We’re fairly self-sufficient here. We grow all our own herbs, berries and veggies. Not to mention the tasty Slowpoke Tails!', 'And Poké Balls?'],
+      ['We’ve got a local expert in the village that crafts them for us! We really do love the good life! And any extra resources we keep for our Harvest Raffle.', 'Harvest Raffle?'],
+      ['Oh yes, we pool all our harvest together as a town. Any leftover goes straight into the raffle. It’s our main source of Pokédollars for things we can’t grow ourselves.', 'How’s it work?'],
+      ['It’s simple, nearly anyone in town will be able to sell you a ticket. Scratch it off and claim your prize, it’s that simple!', 'Why not just sell it?'],
+      ['Well, the funny thing is, we did try to just sell our berries, herbs and Apricorns before, but we had very little interest. Quite amazing really. It was actually me neighbour that had the idea. Rather than selling it, we’ll sell tickets and you don’t even choose what you get. For some reason sales went through the roof! People love a mystery, I guess.', 'I do love surprises…'],
+    ].map(([message, text], i, lines) => ({
+      id: i + 1, background, title: 'Azalea Resident', icon: azaleaResidentIcon, message,
+      buttons: i === lines.length - 1
+        ? [{ text, type: 'success' as const }]
+        : [{ text, type: 'navigate' as const, id: i + 2 }],
+    })),
+    exitModal: {
+      title: 'A Lucky Harvest', background, icon: azaleaResidentIcon, closeButtonText: 'Continue',
+      message: 'For only 500 Pokédollars I can try my luck in the Harvest Raffle, where I can walk away with berries, Apricorns and local herbs.',
     },
   },
   {
