@@ -28,8 +28,8 @@ export const scratchCardItems: Item[] = [
   },
   {
     id: AZALEA_HARVEST_CARD_ID,
-    name: 'Azalea Harvest Lottery Ticket',
-    description: 'Scratch to reveal a share of Azalea’s harvest. Every ticket contains natural resources.',
+    name: 'Harvest Scratchcard',
+    description: 'A scratchcard from Azalea’s Harvest Raffle. Every ticket wins a share of the local harvest.',
     category: 'scratch-card',
     spriteId: 'scratchcard',
     scratchCardId: AZALEA_HARVEST_CARD_ID,

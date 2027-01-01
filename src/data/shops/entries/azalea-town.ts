@@ -26,8 +26,8 @@ export const azaleaTownShops: ShopConfig[] = [
   },
   {
     id: AZALEA_HARVEST_LOTTERY_ID,
-    name: 'Azalea Harvest Lottery',
-    description: 'A small contribution to Azalea’s communal harvest earns you a guaranteed share of the town’s surplus. Three tickets per day.',
+    name: 'Harvest Raffle',
+    description: 'Try your luck with Azalea’s surplus harvest. Every scratchcard wins a share of the town’s natural resources. Three tickets per day.',
     category: 'Johto',
     subCategory: 'Azalea Town',
     icon: { type: 'item', id: 'scratchcard' },
@@ -35,8 +35,8 @@ export const azaleaTownShops: ShopConfig[] = [
     requirements: [{ type: 'task_completed', targetId: AZALEA_GIVING_TOWN_TASK_ID }],
     items: [{
       id: AZALEA_HARVEST_CARD_ID,
-      name: 'Azalea Harvest Lottery Ticket',
-      description: 'Every card wins berries, wood, Apricorns, nature herbs or a bumper harvest. Scratch it in your inventory!',
+      name: 'Harvest Scratchcard',
+      description: 'Every card wins 1–3 of an Apricorn, herb, berry or natural medicine. Scratch it in your inventory!',
       icon: { type: 'item', id: AZALEA_HARVEST_CARD_ID },
       cost: [{ type: 'currency', id: 'pokedollars', amount: AZALEA_HARVEST_TICKET_PRICE }],
       stock: AZALEA_HARVEST_DAILY_STOCK,
