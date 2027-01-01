@@ -39,12 +39,15 @@ describe('Azalea Harvest Raffle', () => {
     expect(checkShopRequirements(snapshot(intro.id), shop)).toBe(true)
     expect(exploreTasks.find(t => t.id === intro.id)).toMatchObject({ requirements: intro.requirements })
   })
-  test('tickets cost 500 Pokédollars, restock by UTC day and open via the scratch-card system', () => {
-    expect(ticket).toMatchObject({ cost: [{ type: 'currency', id: 'pokedollars', amount: 500 }], stock: 3, daily: true, rewards: [{ type: 'item', targetId: AZALEA_HARVEST_CARD_ID, quantity: 1, dropChance: 100 }] })
+  test('tickets cost 500 Pokédollars, have unlimited stock and open via the scratch-card system', () => {
+    expect(ticket).toMatchObject({ cost: [{ type: 'currency', id: 'pokedollars', amount: 500 }], rewards: [{ type: 'item', targetId: AZALEA_HARVEST_CARD_ID, quantity: 1, dropChance: 100 }] })
+    expect(ticket.stock).toBeUndefined()
+    expect(ticket.daily).toBeUndefined()
     const now = new Date().toISOString()
-    expect(getRemainingStock(ticket, { count: 2, lastPurchasedAt: now })).toBe(1)
-    expect(isOutOfStock(ticket, { count: 3, lastPurchasedAt: now })).toBe(true)
-    expect(getRemainingStock(ticket, { count: 3, lastPurchasedAt: '2000-01-01T12:00:00Z' })).toBe(3)
+    for (const purchased of [{ count: 3, lastPurchasedAt: now }, { count: 100, lastPurchasedAt: now }, { count: 100, lastPurchasedAt: '2000-01-01T12:00:00Z' }]) {
+      expect(getRemainingStock(ticket, purchased)).toBeUndefined()
+      expect(isOutOfStock(ticket, purchased)).toBe(false)
+    }
     expect(card.name).toBe('Harvest Scratchcard')
     expect(getItemById(AZALEA_HARVEST_CARD_ID)).toMatchObject({ name: 'Harvest Scratchcard', category: 'scratch-card', scratchCardId: AZALEA_HARVEST_CARD_ID })
     expect(getItemSpriteUrl(AZALEA_HARVEST_CARD_ID)).toBe('/sprites/items/scratchcard.avif')

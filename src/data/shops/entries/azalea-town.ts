@@ -1,6 +1,6 @@
 import { KURT_APRICORN_RECIPES, KURT_RECIPE_PRICE, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_SHOP_ID, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
 import type { ShopConfig } from '../types'
-import { AZALEA_GIVING_TOWN_TASK_ID, AZALEA_HARVEST_LOTTERY_ID, AZALEA_HARVEST_CARD_ID, AZALEA_HARVEST_TICKET_PRICE, AZALEA_HARVEST_DAILY_STOCK } from '@/data/azalea-harvest'
+import { AZALEA_GIVING_TOWN_TASK_ID, AZALEA_HARVEST_LOTTERY_ID, AZALEA_HARVEST_CARD_ID, AZALEA_HARVEST_TICKET_PRICE } from '@/data/azalea-harvest'
 
 export const azaleaTownShops: ShopConfig[] = [
   {
@@ -27,7 +27,7 @@ export const azaleaTownShops: ShopConfig[] = [
   {
     id: AZALEA_HARVEST_LOTTERY_ID,
     name: 'Harvest Raffle',
-    description: 'Try your luck with Azalea’s surplus harvest. Every scratchcard wins a share of the town’s natural resources. Three tickets per day.',
+    description: 'Try your luck with Azalea’s surplus harvest. Every scratchcard wins a share of the town’s natural resources.',
     category: 'Johto',
     subCategory: 'Azalea Town',
     icon: { type: 'item', id: 'scratchcard' },
@@ -39,8 +39,6 @@ export const azaleaTownShops: ShopConfig[] = [
       description: 'Every card wins 1–3 of an Apricorn, herb, berry or natural medicine. Scratch it in your inventory!',
       icon: { type: 'item', id: AZALEA_HARVEST_CARD_ID },
       cost: [{ type: 'currency', id: 'pokedollars', amount: AZALEA_HARVEST_TICKET_PRICE }],
-      stock: AZALEA_HARVEST_DAILY_STOCK,
-      daily: true,
       rewards: [{ type: 'item', targetId: AZALEA_HARVEST_CARD_ID, quantity: 1, dropChance: 100 }],
     }],
   },
