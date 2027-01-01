@@ -6,6 +6,7 @@ import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { GS_BALL_ITEM_ID, KURT_MYTHICAL_BALL_TASK_ID, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
 import { AZALEA_BUGSY_ICON, AZALEA_SPINARAK_ICON_ID, AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '@/data/johto-azalea-gym'
 import type { Task } from '../types'
+import { AZALEA_GIVING_TOWN_TASK_ID } from '@/data/azalea-harvest'
 import {
   AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
   SLOWPOKE_CHASING_TAIL_TASK_ID, slowpokeRoundupWin,
@@ -82,6 +83,31 @@ export const azaleaTownTasks: Task[] = [
       background: '/backgrounds/johto-azalea-town.avif',
       icon: { type: 'local', id: '/sprites/sign.avif' },
       closeButtonText: 'Continue',
+    },
+  },
+  {
+    ...storyTask,
+    id: AZALEA_GIVING_TOWN_TASK_ID,
+    name: 'The Giving Town',
+    description: 'There’s not a Poké Mart in sight. How does everyone manage without one?',
+    icon: lassIcon,
+    completeButtonText: 'Ask around',
+    requirements: [{ type: 'task_completed', targetId: EXPLORE_AZALEA_TOWN_TASK_ID }],
+    rewards: [],
+    enterModal: [
+      ['A Poké Mart? Oh, you won’t find one of those in Azalea!', 'How come?'],
+      ['We grow our own berries, gather our own herbs and Apricorns, and make nearly everything else ourselves. We’ve been doing it that way for generations.', 'What about visitors?'],
+      ['Well, it wouldn’t be very fair to expect someone passing through to spend weeks growing their own supplies, would it? We put a little of everyone’s surplus into the harvest lottery.', 'A lottery?'],
+      ['Everyone gets something! Just a small contribution to help with the next harvest, and you can draw up to three tickets a day. You never quite know what’s in the basket until you open it.', 'Sounds good!'],
+    ].map(([message, text], i, lines) => ({
+      id: i + 1, background, title: 'Townsperson', icon: lassIcon, message,
+      buttons: i === lines.length - 1
+        ? [{ text, type: 'success' as const }]
+        : [{ text, type: 'navigate' as const, id: i + 2 }],
+    })),
+    exitModal: {
+      title: 'The Giving Town', background, icon: lassIcon, closeButtonText: 'Continue',
+      message: 'Imagine that. A whole town making do with what they have, and they’ve still got enough to share with me. I might try my luck with the harvest lottery.',
     },
   },
   {

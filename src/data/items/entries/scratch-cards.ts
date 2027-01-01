@@ -1,4 +1,5 @@
 import { Item } from '../types'
+import { AZALEA_HARVEST_CARD_ID } from '@/data/azalea-harvest'
 
 export const scratchCardItems: Item[] = [
   {
@@ -24,5 +25,13 @@ export const scratchCardItems: Item[] = [
     category: 'scratch-card',
     spriteId: 'scratchcard',
     scratchCardId: 'moon-scratch',
+  },
+  {
+    id: AZALEA_HARVEST_CARD_ID,
+    name: 'Azalea Harvest Lottery Ticket',
+    description: 'Scratch to reveal a share of Azalea’s harvest. Every ticket contains natural resources.',
+    category: 'scratch-card',
+    spriteId: 'scratchcard',
+    scratchCardId: AZALEA_HARVEST_CARD_ID,
   },
 ]

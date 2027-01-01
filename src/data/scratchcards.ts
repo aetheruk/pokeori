@@ -1,4 +1,5 @@
 import { Reward, TaskIcon } from './types'
+import { AZALEA_HARVEST_CARD_ID, AZALEA_HARVEST_BERRIES, AZALEA_HARVEST_APRICORNS, AZALEA_HARVEST_HERBS } from './azalea-harvest'
 
 export interface ScratchCardConfig {
   id: string
@@ -9,6 +10,14 @@ export interface ScratchCardConfig {
     reward?: Reward[] // undefined if "nothing"
     icon: TaskIcon
   }[]
+}
+
+function harvestPrize(chance: number, targetId: string, min: number, max: number): ScratchCardConfig['rewards'][number] {
+  return {
+    chance,
+    reward: [{ type: 'item', targetId, quantity: { min, max } }],
+    icon: { type: 'item', id: targetId },
+  }
 }
 
 export const scratchCards: Record<string, ScratchCardConfig> = {
@@ -313,6 +322,26 @@ export const scratchCards: Record<string, ScratchCardConfig> = {
           },
         ],
         icon: { type: 'item', id: 'hard-stone' },
+      },
+    ],
+  },
+  [AZALEA_HARVEST_CARD_ID]: {
+    id: AZALEA_HARVEST_CARD_ID,
+    name: 'Azalea Harvest Lottery',
+    background: '/backgrounds/johto-azalea-town.avif',
+    rewards: [
+      ...AZALEA_HARVEST_BERRIES.map(berry => harvestPrize(6, `${berry}-berry`, 5, 8)),
+      harvestPrize(14, 'wood-scraps-t1', 5, 10),
+      ...AZALEA_HARVEST_APRICORNS.map(color => harvestPrize(4, `nut-${color}`, 4, 6)),
+      ...AZALEA_HARVEST_HERBS.map(nature => harvestPrize(1, `${nature}-herb`, 1, 2)),
+      {
+        chance: 1,
+        reward: [
+          ...AZALEA_HARVEST_APRICORNS.map(color => ({ type: 'item' as const, targetId: `nut-${color}`, quantity: 3 })),
+          { type: 'item', targetId: 'sitrus-berry', quantity: 5 },
+          { type: 'item', targetId: 'wood-scraps-t1', quantity: 10 },
+        ],
+        icon: { type: 'item', id: 'pouch-of-nuts' },
       },
     ],
   },
