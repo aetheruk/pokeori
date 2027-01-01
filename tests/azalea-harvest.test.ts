@@ -67,7 +67,7 @@ describe('Azalea Harvest Raffle', () => {
       expect(item).toBeDefined()
       expect(item?.unique).not.toBe(true)
       expect(['golden-apricorn', 'silver-apricorn']).not.toContain(String(reward.targetId))
-      expect(outcome.icon).toEqual({ type: 'item', id: reward.targetId })
+      expect(outcome.icon).toEqual({ type: 'item', id: String(reward.targetId) })
     }
   })
   test('covers the full authored ordinary Apricorn, encounter herb, healing berry, EV berry and bitter medicine pools', () => {
@@ -78,6 +78,6 @@ describe('Azalea Harvest Raffle', () => {
       return effect?.type === 'heal' || effect?.type === 'berry-move-use' || Boolean(effect?.healPercent)
     }).map(item => item.id).sort())
     expect(AZALEA_HARVEST_EV_BERRIES.map(berry => `${berry}-berry`).sort()).toEqual(berryItems.filter(item => item.effects?.decreaseEv).map(item => item.id).sort())
-    expect([...AZALEA_HARVEST_MEDICINES].sort()).toEqual(healingItems.filter(item => item.battleEffect?.bitterMedicine).map(item => item.id).sort())
+    expect(Array.from(AZALEA_HARVEST_MEDICINES, String).sort()).toEqual(healingItems.filter(item => item.battleEffect?.bitterMedicine).map(item => item.id).sort())
   })
 })
