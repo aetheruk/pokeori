@@ -5,6 +5,7 @@ import { tasks } from '@/data/tasks'
 import { allGames } from '@/data/games'
 import { validateGameItem } from '@/data/games/schemas'
 import { JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID } from '@/data/dark-cave-east'
+import { protonMewtwoActivityId } from '@/data/proton-mewtwo-chronicle'
 import { rockTunnelEchoMapGames, type RockTunnelEchoMapSettings } from '@/data/games/rock-tunnel-echo-map'
 import {
   JOHTO_AQUATIC_MELODY_TASK_ID,
@@ -57,9 +58,12 @@ function shortestRoute(settings: RockTunnelEchoMapSettings) {
 }
 
 describe('Dark Cave Flash maze', () => {
-  test('opts the Dark Cave boards into half light and leaves the existing boards off', () => {
+  test('opts only the authored Dark Cave and Chronicle ruins boards into half light', () => {
     const litIds = rockTunnelEchoMapGames.filter(({ settings }) => settings.light).map(({ id }) => id)
-    expect(litIds.sort()).toEqual([JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID, ...storyFlashIds].sort())
+    expect(litIds.sort()).toEqual([
+      JOHTO_DARK_CAVE_FLASH_GAME_ID, JOHTO_DARK_CAVE_EAST_FLASH_GAME_ID, ...storyFlashIds,
+      protonMewtwoActivityId('trace-the-ruins'),
+    ].sort())
     const entry = allGames.find(({ id }) => id === game.id)!
     expect(validateGameItem(entry).success).toBe(true)
     expect(validateGameItem({ ...entry, settings: { ...entry.settings, light: false } }).success).toBe(true)
