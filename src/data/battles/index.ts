@@ -52,6 +52,7 @@ import { newBarkTownBattles } from './entries/new-bark-town'
 import { pvpBattles } from './entries/pvp'
 import { secretBattles } from './entries/secret'
 import { specialEventBattles } from './entries/special-events'
+import { protonChronicleBattles } from './entries/proton-chronicle'
 import { gymLeaderChronicleBattles } from './entries/gym-leader-chronicles'
 import { BATTLE_LEVEL_CAP_OVERRIDES } from './level-cap-overrides'
 
@@ -110,6 +111,7 @@ const authoredBattles: BattleConfig[] = [
   ...secretBattles,
   ...specialEventBattles,
   ...gymLeaderChronicleBattles,
+  ...protonChronicleBattles,
 ]
 
 /**

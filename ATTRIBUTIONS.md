@@ -28,7 +28,7 @@ The Lucas and Dawn overworld sheets in `public/games/trainers/` were supplied by
 
 The Violet Trainer Academy portrait is the [Earl Dervish artwork from Pokémon Stadium 2](https://bulbapedia.bulbagarden.net/wiki/File:S2_Earl_Dervish_artwork.png), sourced from Bulbagarden Archives and converted to transparent AVIF.
 
-Proton's HeartGold/SoulSilver battle portrait is sourced from the [Pokémon Showdown trainer sprite archive](https://play.pokemonshowdown.com/sprites/trainers/proton.png) and converted to transparent AVIF. Pokémon artwork remains the property of the respective rights holders.
+Proton's HeartGold/SoulSilver battle portrait is sourced from the [Pokémon Showdown trainer sprite archive](https://play.pokemonshowdown.com/sprites/trainers/proton.png) and converted to transparent AVIF. Petrel and Archer use the same archive ([Petrel](https://play.pokemonshowdown.com/sprites/trainers/petrel.png), [Archer](https://play.pokemonshowdown.com/sprites/trainers/archer.png)). Pokémon artwork remains the property of the respective rights holders.
 
 Kurt’s official [HeartGold/SoulSilver artwork](https://bulbapedia.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Kurt.png) is sourced from [WikiDex](https://www.wikidex.net/wiki/Kurt), resized onto a transparent AVIF portrait canvas. His original four-direction sheet (NPC 21.png) is from the [Gen 4 overworld collection on Eevee Expo](https://eeveeexpo.com/resources/404/) by Neo-Spriteman, VanillaSunshine, PurpleZaffre & Maicerochico, and AtomicReactor. Pokémon artwork remains the property of the respective rights holders.
 

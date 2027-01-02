@@ -6,6 +6,14 @@ export interface ProcedureOrderConstraint {
 }
 
 const PROCEDURE_ORDER_SOLUTIONS: Record<string, ProcedureOrderConstraint[]> = {
+  'proton-good-old-days-load-the-deliveries': [
+    { before: 'check-orders', after: 'pick-medicine' },
+    { before: 'pick-medicine', after: 'pick-other-stock' },
+    { before: 'pick-other-stock', after: 'pack-cerulean' },
+    { before: 'pack-cerulean', after: 'pack-pewter' },
+    { before: 'pack-pewter', after: 'sign-manifest' },
+    { before: 'sign-manifest', after: 'dispatch' },
+  ],
   [JOHTO_TRACING_STEPS_GAME_ID]: [
     { before: 'arrived-johto', after: 'got-directions' },
     { before: 'got-directions', after: 'met-elm' },

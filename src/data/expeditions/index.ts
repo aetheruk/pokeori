@@ -7,6 +7,7 @@ import { ssAnneExpeditions } from './entries/ss-anne'
 import { route9Expeditions } from './entries/route-9'
 import { pokemonTowerExpeditions } from './entries/pokemon-tower'
 import { gymLeaderChronicleExpeditions } from './entries/gym-leader-chronicles'
+import { protonChronicleExpeditions } from './entries/proton-chronicle'
 import { blackoutChronicleExpeditions } from './entries/blackout-chronicles'
 import { fuchsiaCityExpeditions } from './entries/fuchsia-city'
 import { safariZoneExpeditions } from './entries/safari-zone'
@@ -24,6 +25,7 @@ export const expeditions: ExpeditionConfig[] = [
   ...pokemonTowerExpeditions,
   ...gymLeaderChronicleExpeditions,
   ...blackoutChronicleExpeditions,
+  ...protonChronicleExpeditions,
   ...fuchsiaCityExpeditions,
   ...safariZoneExpeditions,
 ]
