@@ -143,6 +143,10 @@ export interface ExpeditionChronicleConfig {
   activityLoadouts?: Record<
     string,
     {
+      /** Historical viewpoint for a specific activity, e.g. recorded exhibition footage. */
+      playerName?: string
+      playerIcon?: string
+      playerTitle?: string
       battleTeam?: ExpeditionChroniclePokemonConfig[]
       battleItems?: Record<string, number>
       balls?: Record<string, number>

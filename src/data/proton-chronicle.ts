@@ -12,6 +12,11 @@ export const protonChronicleBackgrounds = {
   silph: '/backgrounds/silph.avif',
   lab: '/backgrounds/chronicle-sabrina-teleport-lab.avif',
   plant: '/backgrounds/power-plant.avif',
+  ruins: '/backgrounds/overgrown-ruins.avif',
+  jungle: '/backgrounds/forest.avif',
+  cinnabarLab: '/backgrounds/chronicle-blaine-cinnabar-lab.avif',
+  news: '/backgrounds/violet-tv-studio.avif',
+  arena: '/backgrounds/crystal-stadium.avif',
 } as const
 
 const speakers = {
@@ -22,6 +27,12 @@ const speakers = {
   archer: ['Archer', 'archer'],
   researcher: ['Silph Researcher', 'researcher-m'],
   worker: ['Depot Worker', 'engineer'],
+  expeditionLead: ['Expedition Leader', 'ruin-maniac'],
+  fieldResearcher: ['Field Researcher', 'researcher-f'],
+  blaine: ['Blaine', 'gym-kanto-blaine'],
+  aether: ['Aether Foundation Research Lead', 'researcher-f'],
+  newResearcher: ['Researcher', 'researcher-m'],
+  reporter: ['News Presenter', 'socialite'],
 } as const
 
 export interface ProtonPanel {
@@ -29,7 +40,7 @@ export interface ProtonPanel {
   message: string
 }
 type Background = keyof typeof protonChronicleBackgrounds
-type ProtonBeat = {
+export type ProtonBeat = {
   id: string
   phase: ChronicleNarrativePhase
   phaseTitle: string
@@ -43,7 +54,7 @@ type ProtonBeat = {
   type: 'game' | 'battle'
 })
 
-const say = (speaker: ProtonPanel['speaker'], message: string): ProtonPanel => ({ speaker, message })
+export const say = (speaker: ProtonPanel['speaker'], message: string): ProtonPanel => ({ speaker, message })
 export const protonSpeaker = (speaker: ProtonPanel['speaker'], sceneTitle: string) =>
   speaker === 'narrator'
     ? { title: sceneTitle, icon: { type: 'item' as const, id: 'incense-memory' } }

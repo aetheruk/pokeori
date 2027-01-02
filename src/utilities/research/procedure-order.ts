@@ -6,6 +6,14 @@ export interface ProcedureOrderConstraint {
 }
 
 const PROCEDURE_ORDER_SOLUTIONS: Record<string, ProcedureOrderConstraint[]> = {
+  'proton-most-powerful-pokemon-assemble-the-record': [
+    { before: 'source-note', after: 'sample-register' },
+    { before: 'sample-register', after: 'original-readings' },
+    { before: 'original-readings', after: 'independent-findings' },
+    { before: 'independent-findings', after: 'compare-findings' },
+    { before: 'compare-findings', after: 'write-summary' },
+    { before: 'write-summary', after: 'present-record' },
+  ],
   'proton-good-old-days-load-the-deliveries': [
     { before: 'check-orders', after: 'pick-medicine' },
     { before: 'pick-medicine', after: 'pick-other-stock' },

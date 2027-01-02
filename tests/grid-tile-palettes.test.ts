@@ -595,7 +595,7 @@ describe('shared grid sprite sets', () => {
           if (game.id === 'chronicle-v2-sabrina-enter-the-quiet-room') {
             return settings.tilePaletteId === 'psychic-quiet-room'
           }
-          if (game.id === 'chronicle-v2-koga-cross-the-unmarked-roofs') {
+          if (game.id === 'chronicle-v2-koga-cross-the-unmarked-roofs' || game.id === 'proton-most-powerful-pokemon-trace-the-ruins') {
             return settings.tilePaletteId === 'grass'
           }
           return game.id === 'chronicle-v2-blaine-evacuate-the-lab'
