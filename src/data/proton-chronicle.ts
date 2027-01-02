@@ -17,6 +17,7 @@ export const protonChronicleBackgrounds = {
   cinnabarLab: '/backgrounds/chronicle-blaine-cinnabar-lab.avif',
   news: '/backgrounds/violet-tv-studio.avif',
   arena: '/backgrounds/crystal-stadium.avif',
+  training: '/backgrounds/chronicle-koga-training-courtyard.avif',
 } as const
 
 const speakers = {
@@ -33,6 +34,9 @@ const speakers = {
   aether: ['Aether Foundation Research Lead', 'researcher-f'],
   newResearcher: ['Researcher', 'researcher-m'],
   reporter: ['News Presenter', 'socialite'],
+  gruntM: ['Rocket Recruit', 'rocket-grunt-m'],
+  gruntF: ['Rocket Recruit', 'rocket-grunt-f'],
+  kera: ['Lass Kera', 'lass'],
 } as const
 
 export interface ProtonPanel {

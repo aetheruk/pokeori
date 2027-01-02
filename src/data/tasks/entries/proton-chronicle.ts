@@ -3,6 +3,7 @@ import {
   protonChronicleRequirement, protonSpeaker, type ProtonBeat,
 } from '@/data/proton-chronicle'
 import type { Task } from '../types'
+import { protonDepartureActivityId, protonDepartureBeats, protonDepartureRequirement } from '@/data/proton-departure-chronicle'
 import { protonMewtwoActivityId, protonMewtwoBeats, protonMewtwoRequirement } from '@/data/proton-mewtwo-chronicle'
 
 function scenesToTasks(beats: ProtonBeat[], activityId: (id: string) => string, requirements: Task['requirements'], subCategory: string): Task[] {
@@ -42,4 +43,5 @@ function scenesToTasks(beats: ProtonBeat[], activityId: (id: string) => string, 
 export const protonChronicleTasks: Task[] = [
   ...scenesToTasks(protonChronicleBeats, protonChronicleActivityId, protonChronicleRequirement, 'Proton Chronicle'),
   ...scenesToTasks(protonMewtwoBeats, protonMewtwoActivityId, protonMewtwoRequirement, 'Proton Chronicle II'),
+  ...scenesToTasks(protonDepartureBeats, protonDepartureActivityId, protonDepartureRequirement, 'Proton Chronicle III'),
 ]
