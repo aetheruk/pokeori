@@ -22,6 +22,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'not-on-the-list', phase: 'development', phaseTitle: 'Never Enough',
     name: 'Not on the List', description: 'A routine delivery request is redirected.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'petrel' },
     panels: [
       say('proton', 'I’ve just had one of the depot lads ask me about a delivery to the Mewtwo lab. Who’s expecting it?'),
       say('petrel', 'Send him to me. We’re handling everything for that site directly now.'),
@@ -69,6 +70,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-call', phase: 'conflict', phaseTitle: 'The Incident',
     name: 'The Call', description: 'An ordinary day is interrupted by news from the laboratory.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'proton' },
     panels: [
       say('narrator', 'Sometime later, Proton is at his desk. A worker rushes in.'),
       say('worker', 'Sir, there’s been an incident at the laboratory. I’ve just heard from one of the supply teams. The building’s gone.'),
@@ -81,6 +83,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'no-answers', phase: 'conflict', phaseTitle: 'The Incident',
     name: 'No Answers', description: 'Proton finally gets a chance to speak to Petrel and Archer.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'proton' },
     panels: [
       say('proton', 'What the hell happened?'),
       say('petrel', 'There was an incident. I’m still dealing with the aftermath.'),
@@ -107,6 +110,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'business-as-usual', phase: 'conflict', phaseTitle: 'Business as Usual',
     name: 'Three Months Later', description: 'The executive office is busy, but Giovanni’s chair remains empty.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'ariana' },
     panels: [
       say('narrator', 'Three months after the incident. Ariana and Archer have been attending more and more meetings together. On this occasion, Proton finds them reviewing the commercial figures.'),
       say('ariana', 'The Game Corners are doing well enough, but there’s a great deal more we could get out of them. Increase the stakes. I want figures from every branch next week.'),
@@ -122,6 +126,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'new-instructions', phase: 'conflict', phaseTitle: 'Business as Usual',
     name: 'New Instructions', description: 'The changes begin to reach the people Proton has trained.', background: 'training',
+    narrationIcon: { type: 'trainer', id: 'rocket-grunt-f' },
     panels: [
       say('gruntF', 'Boss, can I ask you something? We’ve been told to go around the shops on the list. They’ve all got to pay us now. Some of them haven’t even got a contract with Rocket.'),
       say('proton', 'Who told you to do that?'),
@@ -136,6 +141,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'empty-calendar', phase: 'contemplation', phaseTitle: 'Business as Usual',
     name: 'Not Invited', description: 'Proton discovers that the other executives are meeting without him.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'proton' },
     panels: [
       say('worker', 'Sorry, sir, I thought you were upstairs with the other Executives.'),
       say('proton', 'What meeting?'),
@@ -149,6 +155,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'enough', phase: 'resolution', phaseTitle: 'Enough',
     name: 'Enough', description: 'Proton confronts the other three Executives.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'proton' },
     panels: [
       say('proton', 'I’ve got a recruitment list I didn’t approve, a stack of complaints from people we’re supposedly doing business with and about half my department asking me what’s going on.'),
       say('ariana', 'We’re restructuring. It’s necessary if the organisation is going to keep growing.'),
@@ -165,6 +172,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-last-day', phase: 'resolution', phaseTitle: 'Enough',
     name: 'The Last Day', description: 'Word spreads quickly through the training department.', background: 'training',
+    narrationIcon: { type: 'trainer', id: 'rocket-grunt-m' },
     panels: [
       say('gruntM', 'Is it true? You’re leaving?'),
       say('proton', 'I am. Don’t think this means you have to do the same. You’ve all got your own lives to get on with.'),
@@ -178,6 +186,7 @@ export const protonDepartureBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'a-life-on-the-road', phase: 'reflection', phaseTitle: 'A Life on the Road',
     name: 'A Life on the Road', description: 'The story returns to the present, and the fire has burned low.', background: 'town',
+    narrationIcon: { type: 'item', id: 'slowpoke-tail' },
     panels: [
       say('proton', 'Power-hungry. That’s what they are. We lose a great man, and it’s all swept under the rug so they can each claim a bigger slice of the pie. Disgusting.'),
       say('proton', 'Since then? I’ve just been travelling. See a new town, do the odd bit of work, move on when I feel like it. Turns out I’m not very good at saving Pokédollars.'),

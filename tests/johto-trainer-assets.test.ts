@@ -15,7 +15,7 @@ describe('Johto trainer art', () => {
       expect(trainerClasses.filter((trainer) => trainer.id === id)).toHaveLength(1)
       expect(getTrainerClass(id).special).toBe(false)
       const portrait = await sharp(`public${getTrainerSpriteUrl(id)}`).metadata()
-      const portraitSize = id.startsWith('ace-trainer-') || id === 'firebreather' ? 80 : 64
+      const portraitSize = id.startsWith('ace-trainer-') || id === 'firebreather' || id === 'ruin-maniac' ? 80 : 64
       expect(portrait).toMatchObject({ width: portraitSize, height: portraitSize, hasAlpha: true })
 
       const spriteId = getTrainerOverworldSpriteId(id)
@@ -49,6 +49,17 @@ describe('Johto trainer art', () => {
       }
     })
   }
+
+  test('the Ruin Maniac portrait retains its native pixel palette without resampling blur', async () => {
+    const src = `public${getTrainerSpriteUrl('ruin-maniac')}`
+    const { data, info } = await sharp(src).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    expect(info).toMatchObject({ width: 80, height: 80, channels: 4 })
+    const colors = new Set<string>()
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 0) colors.add(data.subarray(i, i + 4).toString('hex'))
+    }
+    expect(colors.size).toBeLessThanOrEqual(32)
+  })
 
   test('Li is a special trainer with his own portrait', async () => {
     expect(getTrainerClass('li')).toMatchObject({ name: 'Li', kind: 'special', special: true })

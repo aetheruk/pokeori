@@ -1,4 +1,5 @@
 import type { ChronicleNarrativePhase } from '@/data/expeditions/types'
+import type { TaskIcon } from '@/data/tasks/types'
 
 export const PROTON_GOOD_OLD_DAYS_ID = 'proton-good-old-days'
 export const PROTON_CAMPFIRE_TASK_ID = 'azalea-the-boss-man'
@@ -31,7 +32,7 @@ const speakers = {
   expeditionLead: ['Expedition Leader', 'ruin-maniac'],
   fieldResearcher: ['Field Researcher', 'researcher-f'],
   blaine: ['Blaine', 'gym-kanto-blaine'],
-  aether: ['Aether Foundation Research Lead', 'researcher-f'],
+  aether: ['Aether Foundation Research Lead', 'aether-research-lead'],
   newResearcher: ['Researcher', 'researcher-m'],
   reporter: ['News Presenter', 'socialite'],
   gruntM: ['Rocket Recruit', 'rocket-grunt-m'],
@@ -53,15 +54,16 @@ export type ProtonBeat = {
   name: string
   description: string
   background: Background
+  narrationIcon?: TaskIcon
   panels: ProtonPanel[]
 } | {
   type: 'game' | 'battle'
 })
 
 export const say = (speaker: ProtonPanel['speaker'], message: string): ProtonPanel => ({ speaker, message })
-export const protonSpeaker = (speaker: ProtonPanel['speaker'], sceneTitle: string) =>
+export const protonSpeaker = (speaker: ProtonPanel['speaker'], sceneTitle: string, narrationIcon: TaskIcon = { type: 'item', id: 'poke-ball' }) =>
   speaker === 'narrator'
-    ? { title: sceneTitle, icon: { type: 'item' as const, id: 'incense-memory' } }
+    ? { title: sceneTitle, icon: narrationIcon }
     : { title: speakers[speaker][0], icon: { type: 'trainer' as const, id: speakers[speaker][1] } }
 
 export const protonChronicleBeats: ProtonBeat[] = [
@@ -77,6 +79,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-depot', phase: 'backstory', phaseTitle: 'A Business, Not an Empire',
     name: 'The Morning Manifest', description: 'An early morning at a Rocket freight depot.', background: 'warehouse',
+    narrationIcon: { type: 'trainer', id: 'engineer' },
     panels: [
       say('narrator', 'Years earlier. A freight depot outside Viridian City. The loading doors have barely opened when Giovanni arrives. Proton is already there.'),
       say('worker', 'The Cerulean delivery is ready, but the Pewter Mart called again. They’re down to their last few Antidotes. I can send a second van if you want?'),
@@ -114,6 +117,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-silph-contract', phase: 'development', phaseTitle: 'A New Direction',
     name: 'Beyond the Loading Bay', description: 'A routine meeting at Silph Co. takes an unexpected turn.', background: 'silph',
+    narrationIcon: { type: 'trainer', id: 'researcher-m' },
     panels: [
       say('researcher', 'The freight contract looks fine. Before you go, Mr. Giovanni, would you like to see where some of those components actually end up?'),
       say('giovanni', 'I’m not much of a scientist, I’m afraid. But I have a few minutes.'),
@@ -139,6 +143,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'buying-in', phase: 'development', phaseTitle: 'A New Direction',
     name: 'More Than a Contract', description: 'Giovanni makes a much larger commitment to Silph Co.', background: 'office',
+    narrationIcon: { type: 'trainer', id: 'gym-kanto-giovanni' },
     panels: [
       say('proton', 'I’d never seen him take an interest in anything quite like this. At first, we were just moving the equipment. Then he wanted updates. Then he wanted to know what the researchers needed to go further.'),
       say('giovanni', 'We have the capital. Silph has the people and the expertise. There’s no reason the work should stop at a promising theory.'),
@@ -176,6 +181,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'first-porygon', phase: 'resolution', phaseTitle: 'The First Artificial Pokémon',
     name: 'Hello, Porygon', description: 'A seemingly impossible experiment finally works.', background: 'lab',
+    narrationIcon: { type: 'pokemon', id: '137' },
     panels: [
       say('researcher', 'Power is stable. Starting the trial.'),
       say('narrator', 'The terminal flickers. A small angular figure appears in the observation chamber. It turns towards the glass, tilts its head and makes a curious sound.'),
@@ -190,6 +196,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'an-ordinary-pokemon', phase: 'resolution', phaseTitle: 'The First Artificial Pokémon',
     name: 'Just Another Pokémon', description: 'The researchers want to see how Porygon responds in a normal Pokémon battle.', background: 'lab',
+    narrationIcon: { type: 'pokemon', id: '137' },
     panels: [
       say('researcher', 'It’s settled in surprisingly well, but we haven’t tested its response to a trainer in a battle yet. Would you mind helping? Just a friendly match with my Charmander.'),
       say('proton', 'What? Me? I usually move the equipment, not the things coming out of it.'),
@@ -240,6 +247,7 @@ export const protonChronicleBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'back-by-the-fire', phase: 'reflection', phaseTitle: 'Changing Priorities',
     name: 'Back to the Campfire', description: 'Proton finishes his first story as the Slowpoke Tails cook.', background: 'town',
+    narrationIcon: { type: 'trainer', id: 'proton' },
     panels: [
       say('proton', 'Funny, isn’t it? You probably thought I was going to tell you how we used to steal Pokémon. But for a long time it was trucks, paperwork and a room full of people trying to work out whether something they’d built could really be alive.'),
       say('proton', 'Don’t get me wrong, we weren’t saints. Giovanni was no pushover and neither were we. But we were building something, and I was proud to be part of it.'),

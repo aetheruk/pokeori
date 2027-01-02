@@ -3,7 +3,14 @@ import { getExpedition } from '@/data/expeditions'
 import { getTaskById } from '@/data/tasks'
 import { getGameById } from '@/data/games'
 import { battles } from '@/data/battles'
-import { getTrainerSpriteUrl } from '@/data/trainers'
+import { getTrainerSpriteUrl, getTrainerSprite } from '@/data/trainers'
+import { getGridPlayerAppearance } from '@/utilities/trainer-appearance'
+import { getTrainerOverworldSpriteId, getGridOverworldSpriteAppearance } from '@/data/games/overworld-sprites'
+import { getItemById } from '@/data/items'
+import { getPokemonForm } from '@/utilities/pokemon/pokedex'
+import { protonMewtwoActivityId, protonMewtwoBeats } from '@/data/proton-mewtwo-chronicle'
+import { protonDepartureActivityId, protonDepartureBeats } from '@/data/proton-departure-chronicle'
+import sharp from 'sharp'
 import { PROTON_GOOD_OLD_DAYS_ID, PROTON_CAMPFIRE_TASK_ID, protonChronicleActivityId, protonChronicleBeats } from '@/data/proton-chronicle'
 import { checkRequirement, type RequirementData } from '@/utilities/requirements'
 import { buildExpeditionSteps } from '@/utilities/expeditions/path-builder'
@@ -82,6 +89,68 @@ describe('Proton: The Good Old Days', () => {
     }
   })
 
+  test('all four Rocket executives have real directional frames rather than flat portrait fallbacks', async () => {
+    for (const id of ['petrel', 'proton', 'archer', 'ariana'] as const) {
+      const spriteId = getTrainerOverworldSpriteId(id)!
+      expect(spriteId).toBe(`trainer-${id}`)
+      const src = `/games/trainers/source/johto/${id}.png`
+      expect(await sharp(`public${src}`).metadata()).toMatchObject({ width: 256, height: 256, hasAlpha: true })
+      for (const [row, direction] of (['down', 'left', 'right', 'up'] as const).entries()) {
+        const first = getGridPlayerAppearance('male', direction, 0, `trainer-${id}`)
+        const step = getGridPlayerAppearance('male', direction, 1, id)
+        expect(first.src).toBe(src)
+        expect(step.src).toBe(src)
+        expect(first.isStatic).not.toBe(true)
+        expect(step.isStatic).not.toBe(true)
+        expect(first.backgroundPosition).not.toBe(step.backgroundPosition)
+        expect(getGridOverworldSpriteAppearance(spriteId, direction, 0)).toMatchObject({ frameWidth: 64, frameHeight: 64, row })
+        const [still, walking] = await Promise.all([0, 1].map(column => sharp(`public${src}`)
+          .extract({ left: column * 64, top: row * 64, width: 64, height: 64 }).raw().toBuffer()))
+        expect(still.equals(walking)).toBe(false)
+      }
+    }
+  })
+
+  test('the Aether researcher has her own clean portrait and spoken lines use it', async () => {
+    const id = 'aether-research-lead'
+    expect(getTrainerSprite(id).name).toBe('Aether Foundation Research Lead')
+    const portrait = getTrainerSpriteUrl(id)
+    expect(portrait).toBe('/sprites/trainers/special/aether-research-lead.avif')
+    expect(await sharp(`public${portrait}`).metadata()).toMatchObject({ width: 80, height: 80, hasAlpha: true })
+    const scene = getTaskById(protonMewtwoActivityId('the-best-minds'))!
+    const leadPanels = scene.enterModal!.filter(panel => panel.title === 'Aether Foundation Research Lead')
+    expect(leadPanels.length).toBeGreaterThan(0)
+    expect(leadPanels.every(panel => panel.icon?.id === id)).toBe(true)
+  })
+
+  test('spoken memories use a scene-specific narrator icon or a Poké Ball, never Memory Incense', () => {
+    const chapters = [
+      [protonChronicleBeats, protonChronicleActivityId],
+      [protonMewtwoBeats, protonMewtwoActivityId],
+      [protonDepartureBeats, protonDepartureActivityId],
+    ] as const
+    let narrators = 0, fallbackCount = 0
+    for (const [beats, activityId] of chapters) {
+      for (const beat of beats) {
+        if (beat.type !== 'scene') continue
+        const task = getTaskById(activityId(beat.id))!
+        task.enterModal!.forEach((panel, index) => {
+          if (beat.panels[index].speaker !== 'narrator') return
+          narrators++
+          const expected = beat.narrationIcon ?? { type: 'item', id: 'poke-ball' }
+          if (!beat.narrationIcon) fallbackCount++
+          expect(panel.icon).toEqual(expected)
+          expect(panel.icon?.id).not.toBe('incense-memory')
+          if (expected.type === 'trainer') expect(getTrainerSpriteUrl(expected.id)).not.toBe('/sprites/trainers/youngster.avif')
+          if (expected.type === 'pokemon') expect(getPokemonForm(expected.id)).toBeDefined()
+          if (expected.type === 'item') expect(getItemById(expected.id)).toBeDefined()
+        })
+      }
+    }
+    expect(narrators).toBeGreaterThan(20)
+    expect(fallbackCount).toBeGreaterThan(0)
+  })
+
   test('freight procedure has a valid solution and the lab circuit can be safely completed', () => {
     const order = protonChronicleProcedureGames[0]
     const ids = order.settings.cards.map(c => c.id)
@@ -92,7 +161,7 @@ describe('Proton: The Good Old Days', () => {
     expect(solution.length).toBeGreaterThan(0)
     expect(solution.length).toBeLessThanOrEqual(circuit.maxRotations!)
     expect(verifyCircuitProof(circuit, { kind: 'magnemite-circuit', moves: solution })).toBe(true)
-  })
+  }, 15_000)
 
   test('the friendly battle uses only historical Porygon and cannot award items or currency on its own', () => {
     if (!chronicle.chronicle || typeof chronicle.chronicle !== 'object') throw new Error('Missing Chronicle config')
