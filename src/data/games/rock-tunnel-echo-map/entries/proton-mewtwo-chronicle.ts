@@ -35,6 +35,7 @@ export const protonMewtwoEchoGames: RockTunnelEchoMapGameConfig[] = [{
     playerStart: point('S'), exit: point('E'),
     walls: tiles.filter(t => t.kind === '#' && t.y > 0).map(({ x, y }) => ({ x, y })),
     holes: tiles.filter(t => t.kind === 'o').map(({ x, y }) => ({ x, y })),
+    flashCompanionFormId: '181',
     timeLimit: 95, maxMoves: 36, revealDurationMs: 1800, winRate: 1,
   },
 }]

@@ -9,7 +9,12 @@ export type EchoMapFlashCompanion = {
 /** Only the display fields needed by the Flash intro leave the server. */
 export function getEchoMapFlashCompanion(
   companion?: Pick<Pokemon, 'name' | 'formId' | 'speciesId' | 'shiny' | 'gender'> | null,
+  historicalFormId?: string,
 ): EchoMapFlashCompanion | null {
+  if (historicalFormId) {
+    const form = getPokemonForm(historicalFormId)
+    return form ? { name: form.name, sprite: getPokemonImageUrl(historicalFormId, 'home', false) } : null
+  }
   if (!companion) return null
 
   const formId = companion.formId || String(companion.speciesId)

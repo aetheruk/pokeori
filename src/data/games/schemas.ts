@@ -952,6 +952,7 @@ const gridPuzzleSettingsSchema = z.union([
       timeLimit: z.number().positive().optional(),
       maxMoves: z.number().int().positive().optional(),
       revealDurationMs: z.number().int().min(250).max(10000).optional(),
+      flashCompanionFormId: z.string().min(1).optional(),
       light: z.boolean().optional(),
       winRate: z.number().positive().optional(),
       themeColour: z.string().min(1).optional(),

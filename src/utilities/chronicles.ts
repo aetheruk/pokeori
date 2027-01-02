@@ -62,13 +62,14 @@ export async function getActiveChronicleContext(params: {
   const chronicle = normalizeChronicleConfig(expedition?.chronicle)
   if (!chronicle) return null
 
+  const activityChronicle = resolveChronicleActivityLoadout(chronicle, params.activityId)
   return {
     expeditionId: activeRun.expeditionId,
     expeditionName: activeRun.expeditionName,
     playerIconId:
-      expedition?.icon.type === 'trainer'
+      activityChronicle.playerIconId ?? (expedition?.icon.type === 'trainer'
         ? `trainer-${String(expedition.icon.id)}`
-        : undefined,
-    chronicle: resolveChronicleActivityLoadout(chronicle, params.activityId),
+        : undefined),
+    chronicle: activityChronicle,
   }
 }

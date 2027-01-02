@@ -57,7 +57,8 @@ describe('battle expedition progress icon', () => {
       />,
     )
 
-    expect(markup).toContain(encodeURIComponent(getTrainerSpriteUrl('gym-kanto-brock')))
+    expect(markup).toContain(`src="${getTrainerSpriteUrl('gym-kanto-brock')}"`)
+    expect(markup).not.toContain('/_next/image')
     expect(markup).not.toContain('lucide-map')
   })
 

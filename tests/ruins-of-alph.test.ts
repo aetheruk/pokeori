@@ -69,7 +69,7 @@ describe('Ruins of Alph opening', () => {
   test('the researcher uses the Ruin Maniac portrait in cards and dialogue', () => {
     const portrait = { type: 'trainer', id: 'ruin-maniac' } as const
     const smeargle = { type: 'pokemon', id: '235' } as const
-    expect(getTrainerSpriteUrl(portrait.id)).toBe('/sprites/trainers/ruin-maniac.avif')
+    expect(getTrainerSpriteUrl(portrait.id)).toBe('/sprites/trainers/ruin-maniac-crisp.avif')
     for (const task of [introduction, followup]) {
       expect(task.icon).toEqual(portrait)
       const dialogue = task.enterModal?.filter(({ title }) => title === 'Researcher') ?? []

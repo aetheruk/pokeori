@@ -136,6 +136,7 @@ export function TaskIconDisplay({
       >
         <Image
           src={getTrainerSpriteUrl(icon.id)}
+          unoptimized
           alt="Icon"
           width={48}
           height={48}

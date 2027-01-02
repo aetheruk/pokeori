@@ -136,6 +136,8 @@ export interface ExpeditionChronicleConfig {
   completionMessage?: string
   playerName?: string
   playerIcon?: string
+  /** Optional directional overworld identity for historical grid activities. */
+  playerIconId?: string
   playerTitle?: string
   battleTeam?: ExpeditionChroniclePokemonConfig[]
   battleItems?: Record<string, number>
@@ -146,6 +148,7 @@ export interface ExpeditionChronicleConfig {
       /** Historical viewpoint for a specific activity, e.g. recorded exhibition footage. */
       playerName?: string
       playerIcon?: string
+      playerIconId?: string
       playerTitle?: string
       battleTeam?: ExpeditionChroniclePokemonConfig[]
       battleItems?: Record<string, number>

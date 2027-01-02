@@ -16,6 +16,10 @@ import { protonMewtwoSlidingGames } from '@/data/games/sliding-puzzle/entries/pr
 import { validateGameItem } from '@/data/games/schemas'
 import { getMove } from '@/data/moves'
 import { resolveChronicleActivityLoadout } from '@/utilities/chronicle-loadout'
+import { getGridPlayerAppearance } from '@/utilities/trainer-appearance'
+import { TaskIconDisplay } from '@/components/game/shared/TaskIconDisplay'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 const chronicle = getExpedition(PROTON_MOST_POWERFUL_ID)!
 const snapshot = (bossMan = false, firstComplete = false, secondComplete = false) => ({
@@ -120,7 +124,21 @@ describe('Proton II: The Most Powerful Pokémon', () => {
     const battle = battles.find(b => b.id === protonMewtwoActivityId('world-tour-exhibition'))!
     const battleView = resolveChronicleActivityLoadout(chronicle.chronicle, battle.id)
     expect(battleView).toMatchObject({ playerName: 'Giovanni', playerIcon: '/sprites/trainers/gym/kanto/giovanni.avif' })
-    expect(resolveChronicleActivityLoadout(chronicle.chronicle, protonMewtwoActivityId('trace-the-ruins')).playerName).toBe('Proton')
+    expect(resolveChronicleActivityLoadout(chronicle.chronicle, protonMewtwoActivityId('trace-the-ruins'))).toMatchObject({ playerName: 'Expedition Leader', playerIconId: 'trainer-ruin-maniac' })
+    expect(protonMewtwoEchoGames[0].settings.flashCompanionFormId).toBe('181')
+    const view = resolveChronicleActivityLoadout(chronicle.chronicle, protonMewtwoActivityId('trace-the-ruins'))
+    for (const facing of ['down', 'left', 'right', 'up'] as const) {
+      expect(getGridPlayerAppearance('male', facing, 0, view.playerIconId)).toMatchObject({
+        src: '/games/trainers/source/johto/ruin-maniac.png',
+      })
+      expect(getGridPlayerAppearance('male', facing, 0, view.playerIconId).isStatic).not.toBe(true)
+    }
+    const header = renderToStaticMarkup(createElement(TaskIconDisplay, {
+      icon: protonMewtwoEchoGames[0].icon, normalizeVisibleBounds: true, priority: true,
+    }))
+    expect(header).toContain('src="/sprites/trainers/ruin-maniac-crisp.avif"')
+    expect(header).not.toContain('/_next/image')
+    expect(resolveChronicleActivityLoadout(chronicle.chronicle, 'other').playerName).toBe('Proton')
     const team = battleView.battleTeam!
     expect(team).toHaveLength(1)
     expect(team[0]).toMatchObject({ speciesId: 150, level: 85 })
