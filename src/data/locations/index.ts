@@ -37,6 +37,7 @@ import { route31Locations } from './entries/route-31'
 import { route32Locations } from './entries/route-32'
 import { unionCaveLocations } from './entries/union-cave'
 import { route33Locations } from './entries/route-33'
+import { ilexForestLocations } from './entries/ilex-forest'
 import { slowpokeWellLocations } from './entries/slowpoke-well'
 import { ruinsOfAlphLocations } from './entries/ruins-of-alph'
 import { sproutTowerLocations } from './entries/sprout-tower'
@@ -81,6 +82,7 @@ export const locations: Location[] = [
   ...route32Locations,
   ...unionCaveLocations,
   ...route33Locations,
+  ...ilexForestLocations,
   ...slowpokeWellLocations,
   ...ruinsOfAlphLocations,
   ...sproutTowerLocations,

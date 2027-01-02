@@ -93,6 +93,20 @@ describe('Proton II: The Most Powerful Pokémon', () => {
     }
   })
 
+  test('the unnamed researcher Giovanni recruits uses Fuji’s established portrait throughout', () => {
+    const expectedScenes = ['a-new-researcher', 'first-awakening']
+    const scenes = protonMewtwoBeats.filter(beat => beat.type === 'scene' && beat.panels.some(panel => panel.speaker === 'newResearcher'))
+    expect(scenes.map(scene => scene.id)).toEqual(expectedScenes)
+    for (const scene of scenes) {
+      if (scene.type !== 'scene') throw new Error('Missing scene')
+      const task = getTaskById(protonMewtwoActivityId(scene.id))!
+      scene.panels.forEach((panel, index) => {
+        if (panel.speaker !== 'newResearcher') return
+        expect(task.enterModal![index]).toMatchObject({ title: 'Researcher', icon: { type: 'trainer', id: 'fuji' } })
+      })
+    }
+  })
+
   test('the ruins route has a real safe solution and the image and record puzzles are configured', () => {
     const settings = protonMewtwoEchoGames[0].settings
     const key = (x: number, y: number) => `${x},${y}`

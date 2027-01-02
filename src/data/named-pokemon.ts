@@ -1,3 +1,4 @@
+import { ILEX_FAR_AND_FETCHD_TASK_ID, ilexForestDay, ilexForestNight } from './ilex-forest'
 import { JOHTO_IT_HATCHED_TASK_ID } from './johto-crystal-investigation'
 import type { TaskCondition } from './types'
 import { POKEMON_EV_CAPS, type PokemonEvBlock } from '@/utilities/pokemon/evs'
@@ -28,6 +29,8 @@ export interface NamedPokemonDefinition extends NamedPokemonEncounter {
 export const OLIGARCH_RON_ID = 'oligarch-ron'
 export const RAPID_JIM_ID = 'rapid-jim'
 export const COCO_ID = 'coco'
+export const FAR_ID = 'far'
+export const FETCHD_ID = 'fetchd'
 export const namedPokemon: readonly NamedPokemonDefinition[] = [
   {
     id: RAPID_JIM_ID,
@@ -75,6 +78,32 @@ export const namedPokemon: readonly NamedPokemonDefinition[] = [
     innateMoveIds: ['fire-blast'],
     ivs: { hp: 25, attack: 20, defense: 24, specialAttack: 31, specialDefense: 22, speed: 18 },
     evs: { hp: 0, attack: 0, defense: 0, specialAttack: 0, specialDefense: 0, speed: 0 },
+  },
+  {
+    id: FAR_ID,
+    name: 'Far',
+    speciesId: 83,
+    formId: '83',
+    locationId: 'ilex-forest',
+    chance: 35,
+    requirements: [
+      ilexForestDay,
+      { type: 'task_completed', targetId: ILEX_FAR_AND_FETCHD_TASK_ID, inverse: true },
+      { type: 'pokemon_owned', pokemonCriteria: { speciesId: 83, namedPokemonId: FAR_ID }, inverse: true },
+    ],
+  },
+  {
+    id: FETCHD_ID,
+    name: 'Fetchd',
+    speciesId: 83,
+    formId: '83',
+    locationId: 'ilex-forest',
+    chance: 35,
+    requirements: [
+      ilexForestNight,
+      { type: 'task_completed', targetId: ILEX_FAR_AND_FETCHD_TASK_ID, inverse: true },
+      { type: 'pokemon_owned', pokemonCriteria: { speciesId: 83, namedPokemonId: FETCHD_ID }, inverse: true },
+    ],
   },
 ]
 

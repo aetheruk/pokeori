@@ -33,7 +33,7 @@ const speakers = {
   fieldResearcher: ['Field Researcher', 'researcher-f'],
   blaine: ['Blaine', 'gym-kanto-blaine'],
   aether: ['Aether Foundation Research Lead', 'aether-research-lead'],
-  newResearcher: ['Researcher', 'researcher-m'],
+  newResearcher: ['Researcher', 'fuji'],
   reporter: ['News Presenter', 'socialite'],
   gruntM: ['Rocket Recruit', 'rocket-grunt-m'],
   gruntF: ['Rocket Recruit', 'rocket-grunt-f'],

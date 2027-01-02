@@ -11,7 +11,7 @@ import type { TaskExitModal } from '@/data/tasks'
 import {
   checkTaskRequirements,
   checkTaskCriteria,
-  isPokemonEligible,
+  isPokemonEligibleForConsumption,
   type UserTaskData,
 } from '@/utilities/tasks/task-logic'
 import { grantRewards, type Reward, type RewardSummary } from '@/utilities/rewards/reward-logic'
@@ -31,7 +31,6 @@ import { isExpeditionTaskId } from '@/utilities/expeditions/activity-catalog'
 import { redis } from '@/utilities/redis'
 import { resolveTaskPokemonOrigin } from '@/utilities/pokemon/origin'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
-import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { getActiveEggCount } from '@/utilities/day-care/eggs'
 import { PRIMO_TV_FINALE_ID, PRIMO_TV_HANDOVER_IDS } from '@/data/primo-tv'
 import { primoStudioEggReward, settlePrimoEggHandover } from '@/utilities/day-care/primo-eggs'
@@ -296,12 +295,7 @@ export async function completeTask(
 
     if (crit.type === 'pokemon_owned') {
       const countNeeded = crit.count || 1
-      const matches = userData.pokemon.filter((p) => {
-        if (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
-        if (crit.pokemonCriteria) return isPokemonEligible(p, crit.pokemonCriteria)
-        if (crit.targetId) return p.speciesId === Number(crit.targetId)
-        return true
-      })
+      const matches = userData.pokemon.filter((p) => isPokemonEligibleForConsumption(p, crit))
 
       if (matches.length < countNeeded) {
         return { success: false, message: `Not enough eligible Pokemon for ${crit.type}` }

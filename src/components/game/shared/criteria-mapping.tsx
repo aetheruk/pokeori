@@ -363,7 +363,7 @@ export function mapCriteriaToDisplayItem(
               normalizeVisibleBounds
             />
           ),
-          label: `${verb} ${countLabel(count)}${traitLabel}${species?.name || 'Pokemon'}${originLabel}`,
+          label: condition.label || `${verb} ${countLabel(count)}${traitLabel}${species?.name || 'Pokemon'}${originLabel}`,
           subLabel: 'Collection Requirement',
         }
       }

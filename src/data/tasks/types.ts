@@ -150,6 +150,8 @@ export interface TaskCondition {
   count?: number
   progress?: number // Used for explicit progress tracking (like dailies)
   consume?: boolean
+  /** Allows an explicitly identified named Pokémon to be returned by this hand-in only. */
+  allowNamedPokemonHandover?: boolean
   unique?: boolean
   secret?: boolean // If true, shows as "???" in the UI
   pokemonCriteria?: PokemonCriteria

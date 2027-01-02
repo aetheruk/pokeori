@@ -1,4 +1,8 @@
 import { mock } from 'bun:test'
+import { ilexForestTasks } from '@/data/tasks/entries/ilex-forest'
+import { ILEX_FAR_AND_FETCHD_TASK_ID, ILEX_SEARCHING_FAR_AND_WIDE_TASK_ID } from '@/data/ilex-forest'
+import { AZALEA_MYSTERIOUS_GIRL_TASK_ID } from '@/data/route-33'
+import { AZALEA_HARVEST_CARD_ID } from '@/data/azalea-harvest'
 import { strict as assert } from 'node:assert'
 import { AZALEA_FOREST_FIRES_TASK_ID, AZALEA_CHARCOAL_EXCHANGE_TASK_ID, azaleaTownTasks } from '@/data/tasks/entries/azalea-town'
 import { AZALEA_SLOW_SUCCESS_TASK_ID } from '@/data/slowpoke-well'
@@ -18,9 +22,12 @@ const proofs = new Map<string, unknown>()
 const completedTasks: Record<string, any> = {}
 let inventory: Record<string, number> = {}
 let grants = 0
+let pokemon: any[] = []
+let explorerXp = 0
 const payload: any = {
   findByID: async ({ collection }: any) => collection === 'users' ? structuredClone(user) : null,
   find: async () => ({ docs: [] }),
+  delete: async ({ collection, id }: any) => { assert.equal(collection, 'pokemon'); assert(pokemon.some(p => p.id === id)); pokemon = pokemon.filter(p => p.id !== id) },
   update: async ({ data }: any) => Object.assign(user, structuredClone(data)),
 }
 mock.module('server-only', () => ({}))
@@ -29,14 +36,15 @@ mock.module('payload', () => ({ getPayload: async () => payload }))
 mock.module('@/payload.config', () => ({ default: {} }))
 mock.module('next/cache', () => ({ revalidatePath() {} }))
 mock.module('@/utilities/auth/server-auth', () => ({ checkUserAuth: async () => ({ user }) }))
-mock.module('@/data/tasks', () => ({ tasks: [passwordTask, ...newBarkTownTasks, ...azaleaTownTasks] }))
+mock.module('@/data/tasks', () => ({ tasks: [passwordTask, ...newBarkTownTasks, ...azaleaTownTasks, ...ilexForestTasks] }))
 mock.module('@/utilities/rewards/reward-logic', () => ({
   grantRewards: async (_user: any, rewards: any[]) => {
     grants++;
     for (const reward of rewards ?? []) {
-      if (reward.type === 'item' && reward.targetId === 'unstable-charcoal') {
+      if (reward.type === 'item' && ['unstable-charcoal', AZALEA_HARVEST_CARD_ID].includes(reward.targetId)) {
         inventory[reward.targetId] = (inventory[reward.targetId] || 0) + reward.quantity
       }
+      if (reward.type === 'xp' && reward.skill === 'catching') explorerXp += reward.quantity
     }
     return { summary: {} }
   },
@@ -44,7 +52,7 @@ mock.module('@/utilities/rewards/reward-logic', () => ({
 mock.module('@/utilities/rewards/conditional-rewards', () => ({ filterEligibleRewards: (rewards: any) => rewards }))
 mock.module('@/utilities/game-data', () => ({ getGameUserData: async () => ({
   user, completedTasks: Object.entries(completedTasks).map(([taskId, completion]) => ({ taskId, ...completion })),
-  pokemon: [], inventory: Object.entries(inventory).map(([itemId, quantity]) => ({ itemId, quantity })),
+  pokemon: [...pokemon], inventory: Object.entries(inventory).map(([itemId, quantity]) => ({ itemId, quantity })),
 }) }))
 mock.module('@/utilities/requirements/analysis', () => ({ analyzeRequirements: () => [] }))
 mock.module('@/utilities/expeditions/server', () => ({
@@ -133,3 +141,23 @@ assert.equal((await completeTask(AZALEA_CHARCOAL_EXCHANGE_TASK_ID, [], 'exchange
 assert.equal(grants, charcoalGrants + 2)
 assert.equal(inventory['unstable-charcoal'], 2)
 assert.equal(completedTasks[AZALEA_CHARCOAL_EXCHANGE_TASK_ID]?.count, 2)
+
+// The real task action must accept only the two exact named identities,
+// preserve ordinary Farfetch'd and prevent duplicate settlement with fresh IDs.
+const named = (id: string, namedPokemonId: string) => ({ id, speciesId: 83, formId: '83', name: namedPokemonId, namedPokemonId, releaseLocked: true, level: 35 })
+pokemon = [named('far-1', 'far'), named('fetchd-1', 'fetchd'), { id: 'ordinary', speciesId: 83, formId: '83', name: 'Far', level: 40 }]
+assert.equal((await completeTask(ILEX_SEARCHING_FAR_AND_WIDE_TASK_ID, [], 'not-in-forest')).success, false)
+completedTasks[AZALEA_MYSTERIOUS_GIRL_TASK_ID] = { count: 1 }
+assert.equal((await completeTask(ILEX_FAR_AND_FETCHD_TASK_ID, ['far-1', 'fetchd-1'], 'skip-search')).success, false)
+assert.equal((await completeTask(ILEX_SEARCHING_FAR_AND_WIDE_TASK_ID, [], 'start-search')).success, true)
+assert.equal((await completeTask(ILEX_FAR_AND_FETCHD_TASK_ID, ['ordinary', 'fetchd-1'], 'wrong-bird')).success, false)
+assert.equal((await completeTask(ILEX_FAR_AND_FETCHD_TASK_ID, ['far-1'], 'missing-bird')).success, false)
+assert.equal(pokemon.length, 3)
+const previousXp = explorerXp
+assert.equal((await completeTask(ILEX_FAR_AND_FETCHD_TASK_ID, ['far-1', 'fetchd-1'], 'return-birds')).success, true)
+assert.deepEqual(pokemon.map(p => p.id), ['ordinary'])
+assert.equal(inventory[AZALEA_HARVEST_CARD_ID], 25)
+assert.equal(explorerXp - previousXp, 2500)
+assert.equal(completedTasks[ILEX_FAR_AND_FETCHD_TASK_ID]?.count, 1)
+assert.equal((await completeTask(ILEX_FAR_AND_FETCHD_TASK_ID, ['far-1', 'fetchd-1'], 'replay-return')).success, false)
+assert.equal(inventory[AZALEA_HARVEST_CARD_ID], 25)

@@ -2,7 +2,7 @@ import type { User, Pokemon } from '@/payload-types'
 import type { StoryState } from '@/utilities/story-state'
 import { resolvePokemonRarity } from '@/utilities/pokemon/rarity-effects'
 import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
-import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
+import { isPokemonReleaseLocked, isShadowMagikarpGift } from '@/utilities/pokemon/release-lock'
 import { getRegionTimeZone, getTimeZoneMinutes } from './region-time'
 export { getRegionTimeZone, getRegionTimeLabel, getTimeZoneClockTime } from './region-time'
 import type {
@@ -329,6 +329,18 @@ export function isPokemonEligible(
   if (criteria.ivs && !checkStats(pokemon.ivs, criteria.ivs)) return false
   if (criteria.evs && !checkStats(pokemon.evs, criteria.evs)) return false
 
+  return true
+}
+
+/** Shared validation for requirement progress, the picker and authoritative hand-in. */
+export function isPokemonEligibleForConsumption(pokemon: Pokemon, condition: TaskCondition): boolean {
+  if (condition.type !== 'pokemon_owned' || !condition.consume || pokemon.locked || isFirstPartnerPokemon(pokemon)) return false
+  if (isPokemonReleaseLocked(pokemon)) {
+    const namedId = condition.pokemonCriteria?.namedPokemonId
+    if (!condition.allowNamedPokemonHandover || !namedId || pokemon.namedPokemonId !== namedId || isShadowMagikarpGift(pokemon)) return false
+  }
+  if (condition.pokemonCriteria) return isPokemonEligible(pokemon, condition.pokemonCriteria)
+  if (condition.targetId) return pokemon.speciesId === Number(condition.targetId)
   return true
 }
 
@@ -674,8 +686,9 @@ export function getRequirementProgress(
 
       let count = 0
       for (const p of candidates) {
-        if (condition.consume && (isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p))) continue
-        if (condition.pokemonCriteria && !isPokemonEligible(p, condition.pokemonCriteria)) continue
+        if (condition.consume) {
+          if (!isPokemonEligibleForConsumption(p, condition)) continue
+        } else if (condition.pokemonCriteria && !isPokemonEligible(p, condition.pokemonCriteria)) continue
         count += 1
       }
       current = count
