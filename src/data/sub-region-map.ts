@@ -5,7 +5,7 @@ import { SPROUT_TOWER_BACKGROUND, SPROUT_TOWER_LI_ICON, SPROUT_TOWER_UNLOCK_REQU
 import { roadToCherrygroveTaskId } from './route-29'
 import { route31Requirements } from './route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from './route-32'
-import { AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from './route-33'
+import { AZALEA_IMPRESSED_ONLOOKER_TASK_ID, AZALEA_MYSTERIOUS_GIRL_TASK_ID } from './route-33'
 import { alphOutsideActivity } from './ruins-of-alph'
 import { UNION_CAVE_EXIT_TASK_ID } from './union-cave'
 
@@ -516,6 +516,7 @@ export const subCategories: Record<string, RegionData> = {
     icon: { type: 'pokemon', id: '251' },
     music: '/music/johto-ilex-forest.m4a',
     description: 'An old forest west of Azalea Town, watched over by a shrine.',
+    unlockRequirements: [{ type: 'task_completed', targetId: AZALEA_MYSTERIOUS_GIRL_TASK_ID }],
   },
   'Goldenrod City': {
     category: 'Goldenrod City',

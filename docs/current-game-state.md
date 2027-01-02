@@ -92,6 +92,7 @@ Explore combines static entries from `src/data/{tasks,locations,battles,games,sh
      - **Only You Can Start Forest Fires**: meet Azalea’s charcoal maker and unlock a repeatable exchange of 30 basic Wood Scraps for one Unstable Charcoal.
      - **Kurt's Workshop**: Apricorn crafting lessons and **GS Ball** creation (`KURT_MYTHICAL_BALL_TASK_ID`) from the golden and silver Apricorns.
      - **Azalea Gym** (`docs/features/azalea-gym.md`): `Talk of the Town` grants the Spinarak icon (equip to wear costume; puzzle has no team type restriction) → 8-room **Web Routing** silk-reel & rope-ladder Grid Adventure → **Bugsy** (Bug-only Battle Team including reserves, 3v3 active, Lv. 50 cap: Scyther, Butterfree, Beedrill) → **Hive Badge** & **TM: Shed**.
+   - Once the player has the Hive Badge and completes Proton’s third Chronicle, **The Mysterious Girl… Again?** reprises the encounter from Violet City. Following her unlocks the **Ilex Forest** subregion.
 
 ---
 

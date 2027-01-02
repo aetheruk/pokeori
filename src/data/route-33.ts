@@ -7,6 +7,7 @@ export const AZALEA_EAVESDROPPING_TASK_ID = 'azalea-eavesdropping'
 export const AZALEA_RED_HAIRED_BOY_BATTLE_ID = 'azalea-red-haired-boy-battle'
 export const AZALEA_SILVER_TASK_ID = 'azalea-silver'
 export const AZALEA_IMPRESSED_ONLOOKER_TASK_ID = 'azalea-impressed-onlooker'
+export const AZALEA_MYSTERIOUS_GIRL_TASK_ID = 'azalea-mysterious-girl'
 
 export const azaleaStory = {
   category: 'Johto',
