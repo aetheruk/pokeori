@@ -43,6 +43,7 @@ import { ruinsOfAlphTasks } from './entries/ruins-of-alph'
 import { sproutTowerStoryTasks } from './entries/sprout-tower'
 import { darkCaveTasks } from './entries/dark-cave'
 import { unionCaveTasks } from './entries/union-cave'
+import { protonChronicleTasks } from './entries/proton-chronicle'
 import { azaleaTownTasks } from './entries/azalea-town'
 import { slowpokeWellTasks } from './entries/slowpoke-well'
 
@@ -93,6 +94,7 @@ export const tasks: Task[] = [
   ...darkCaveTasks,
   ...unionCaveTasks,
   ...azaleaTownTasks,
+  ...protonChronicleTasks,
   ...slowpokeWellTasks,
   ...rumbleTestTasks,
 ]

@@ -1,17 +1,19 @@
 import {
-  EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID,
+  EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_MYSTERIOUS_GIRL_TASK_ID, AZALEA_EAVESDROPPING_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID,
   azaleaStory, azaleaSilverWin, route33Activity, route33AnthonyWin, ROUTE_33_ANTHONY_TASK_ID,
 } from '../../route-33'
 import { GOLDEN_APRICORN_ID, SILVER_APRICORN_ID } from '@/data/headbutt'
 import { GS_BALL_ITEM_ID, KURT_MYTHICAL_BALL_TASK_ID, KURT_WORKSHOP_BACKGROUND, KURT_WORKSHOP_TASK_ID } from '@/data/kurt-workshop'
 import { AZALEA_BUGSY_ICON, AZALEA_SPINARAK_ICON_ID, AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '@/data/johto-azalea-gym'
 import type { Task } from '../types'
+import { PROTON_DEPARTURE_ID } from '@/data/proton-departure-chronicle'
 import { AZALEA_GIVING_TOWN_TASK_ID } from '@/data/azalea-harvest'
 import {
   AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID,
   SLOWPOKE_CHASING_TAIL_TASK_ID, slowpokeRoundupWin,
 } from '../../slowpoke-well'
 
+const kimonoGirlIcon = { type: 'trainer', id: 'kimono-girl' } as const
 const silverIcon = { type: 'trainer', id: 'chronicle-silver' } as const
 const protonIcon = { type: 'trainer', id: 'proton' } as const
 const kurtIcon = { type: 'trainer', id: 'kurt' } as const
@@ -489,6 +491,37 @@ export const azaleaTownTasks: Task[] = [
     exitModal: {
       title: 'The Mythical Ball', background: KURT_WORKSHOP_BACKGROUND, icon: { type: 'item', id: GS_BALL_ITEM_ID }, closeButtonText: 'Continue',
       message: 'Wow, that is a nice Poké Ball. I’m going to have to trust Kurt on this one as I have absolutely no idea right now when I need to use it.',
+    },
+  },
+
+  {
+    ...storyTask,
+    id: AZALEA_MYSTERIOUS_GIRL_TASK_ID,
+    name: 'The Mysterious Girl… Again?',
+    description: 'There’s a strange girl behind me. Wait a minute, that’s the same girl from Violet City! I swear she’s following me…',
+    icon: kimonoGirlIcon,
+    completeButtonText: 'It’s you!',
+    requirements: [
+      { type: 'expedition_result', targetId: PROTON_DEPARTURE_ID, expeditionStatus: 'completed', count: 1 },
+      { type: 'item_owned', targetId: 'badge-johto-hive', count: 1 },
+    ],
+    rewards: [],
+    enterModal: [
+      ['You’ve seen it, haven’t you?', 'Seen it?'],
+      ['No, something more. You’ve been blessed. I can tell by your aura.', 'My aura?'],
+      ['The spirit of the forest. It lingers on you like a divine fragrance.', 'I smell?'],
+      ['Come, stranger. I wish to show you something.', 'Wait!'],
+    ].map(([message, text], i, lines) => ({
+      id: i + 1, background, title: 'Mysterious Girl', icon: kimonoGirlIcon,
+      message,
+      buttons: i === lines.length - 1
+        ? [{ text, type: 'success' as const }]
+        : [{ text, type: 'navigate' as const, id: i + 2 }],
+    })),
+    exitModal: {
+      title: 'The Mysterious Girl… Again?',
+      message: 'The strange woman disappeared. Well, she walked off towards Ilex Forest. It’s not like she vanished. This time, I think I’m going to follow her.',
+      background, icon: kimonoGirlIcon, closeButtonText: 'Continue',
     },
   },
 ]

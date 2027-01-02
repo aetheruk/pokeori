@@ -11,9 +11,11 @@ export type {
 
 import { MagnemiteCircuitGameConfig } from './types'
 import { testMagnemiteCircuitEntries } from './entries/test'
+import { protonChronicleCircuitGames } from './entries/proton-chronicle'
 import { gymLeaderChronicleCircuitEntries } from './entries/gym-leader-chronicles'
 
 export const magnemiteCircuitGames: MagnemiteCircuitGameConfig[] = [
   ...testMagnemiteCircuitEntries,
   ...gymLeaderChronicleCircuitEntries,
+  ...protonChronicleCircuitGames,
 ]

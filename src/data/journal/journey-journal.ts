@@ -17,7 +17,7 @@ import { JOHTO_BOY_AT_HARBOUR_TASK_ID, JOHTO_DARK_CAVE_BREAK_THROUGH_TASK_ID, JO
 import { route30JohnPokemonTaskId, route30MrPokemonHouseTaskId } from '../route-30'
 import { roadToVioletCityTaskId } from '../route-31'
 import { EXPLORE_UNION_CAVE_TASK_ID } from '../route-32'
-import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID } from '../route-33'
+import { EXPLORE_AZALEA_TOWN_TASK_ID, AZALEA_SILVER_TASK_ID, AZALEA_IMPRESSED_ONLOOKER_TASK_ID, AZALEA_MYSTERIOUS_GIRL_TASK_ID } from '../route-33'
 import { AZALEA_TALK_OF_THE_TOWN_TASK_ID } from '../johto-azalea-gym'
 import { KURT_WORKSHOP_TASK_ID, KURT_MYTHICAL_BALL_TASK_ID } from '../kurt-workshop'
 import { SLEEPY_SLOWPOKE_TASK_ID, WELL_WELL_WELL_TASK_ID, SLOWPOKE_SLEEP_TASK_ID, SLOWPOKE_CHASING_TAIL_TASK_ID, AZALEA_SLOWPOKE_SOLUTION_TASK_ID, AZALEA_SLOW_SUCCESS_TASK_ID } from '../slowpoke-well'
@@ -524,5 +524,9 @@ export const journalEntries = [
   {
     taskId: AZALEA_BOSS_MAN_TASK_ID,
     message: 'Proton, the trainers’ ex-boss, confirmed he left Team Rocket. Giovanni is gone and Ariana is running things now. He offered me food and stories, but I’m keeping Shadow Pokémon, the poison and the Saffron incident to myself.',
+  },
+  {
+    taskId: AZALEA_MYSTERIOUS_GIRL_TASK_ID,
+    message: 'That mysterious Kimono Girl from Violet City appeared again. She said the same things about my aura and the spirit of the forest, then walked off towards Ilex Forest. This time I’m going to follow her.',
   },
 ] as const

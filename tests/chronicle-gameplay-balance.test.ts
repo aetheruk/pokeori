@@ -5,6 +5,10 @@ import { evaluateCircuit } from '@/utilities/research/magnemite-circuit'
 import { findSafeCircuitSolution } from './helpers/circuit-solver'
 import { verifyCircuitProof } from '@/utilities/research/puzzle-verification'
 import type { GridPuzzleVoltorbGameConfig } from '@/data/games/grid-puzzle'
+import { protonDepartureBattles } from '@/data/battles/entries/proton-departure-chronicle'
+import { protonDepartureExpeditions } from '@/data/expeditions/entries/proton-departure-chronicle'
+import { protonMewtwoBattles } from '@/data/battles/entries/proton-mewtwo-chronicle'
+import { protonMewtwoExpeditions } from '@/data/expeditions/entries/proton-mewtwo-chronicle'
 import { gymLeaderChronicleBattles } from '@/data/battles/entries/gym-leader-chronicles'
 import {
   KANTO_GYM_CHRONICLES,
@@ -1107,6 +1111,28 @@ describe('Chronicle gameplay balance', () => {
         `${battle.id} must be winnable with its authored team`,
       ).toBe(true)
     }
+  })
+
+  test('Mewtwo can win the televised exhibition using its historical loadout', () => {
+    const battle = protonMewtwoBattles[0]
+    const chronicle = protonMewtwoExpeditions[0].chronicle
+    if (!chronicle || typeof chronicle !== 'object') throw new Error('Missing Chronicle')
+    const loadout = chronicle.activityLoadouts![battle.id]
+    expect(chronicleBattleIsWinnable(
+      loadout.battleTeam!.map(pokemon => ({ speciesId: pokemon.speciesId, formId: pokemon.formId, level: pokemon.level, moves: pokemon.assignedMoves || [] })),
+      battle.enemyTeam, loadout.battleItems || {},
+    )).toBe(true)
+  })
+
+  test('Proton can win the recruit training match with his historical loadout', () => {
+    const battle = protonDepartureBattles[0]
+    const chronicle = protonDepartureExpeditions[0].chronicle
+    if (!chronicle || typeof chronicle !== 'object') throw new Error('Missing Chronicle')
+    const loadout = chronicle.activityLoadouts![battle.id]
+    expect(chronicleBattleIsWinnable(
+      loadout.battleTeam!.map(pokemon => ({ speciesId: pokemon.speciesId, formId: pokemon.formId, level: pokemon.level, moves: pokemon.assignedMoves || [] })),
+      battle.enemyTeam, loadout.battleItems || {},
+    )).toBe(true)
   })
 
   test('Chronicle games use deliberate mid-to-late challenge budgets', () => {

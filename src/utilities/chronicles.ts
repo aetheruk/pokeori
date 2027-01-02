@@ -7,6 +7,8 @@ import {
   type ExpeditionGeneratedStep,
 } from '@/data/expeditions'
 
+import { resolveChronicleActivityLoadout } from '@/utilities/chronicle-loadout'
+
 interface ExpeditionRunDoc {
   expeditionId: string
   expeditionName: string
@@ -67,15 +69,6 @@ export async function getActiveChronicleContext(params: {
       expedition?.icon.type === 'trainer'
         ? `trainer-${String(expedition.icon.id)}`
         : undefined,
-    chronicle: (() => {
-      const loadout = chronicle.activityLoadouts?.[params.activityId]
-      if (!loadout) return chronicle
-      return {
-        ...chronicle,
-        battleTeam: loadout.battleTeam ?? chronicle.battleTeam,
-        battleItems: loadout.battleItems ?? chronicle.battleItems,
-        balls: loadout.balls ?? chronicle.balls,
-      }
-    })(),
+    chronicle: resolveChronicleActivityLoadout(chronicle, params.activityId),
   }
 }
