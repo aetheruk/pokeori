@@ -193,7 +193,7 @@ describe('overworld sprite registry', () => {
     expect(getOverworldSpriteIdForProfileIcon('pokemon-1012')).toBe('1012')
     expect(pokemonSprites['1012'].normal).toContain('POLTCHAGEIST.png')
     expect(getTrainerOverworldSpriteId('bill')).toBe('trainer-pokemaniac')
-    expect(getTrainerOverworldSpriteId('ariana')).toBe('trainer-rocket-grunt-f')
+    expect(getTrainerOverworldSpriteId('ariana')).toBe('trainer-ariana')
     expect(getTrainerOverworldSpriteId('detective')).toBe('trainer-gentleman')
     expect(getTrainerOverworldSpriteId('old-couple')).toBe('trainer-expert-m')
     expect(getTrainerOverworldSpriteId('tcg-kid')).toBe('trainer-pokemaniac')

@@ -34,6 +34,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'southern-isles', phase: 'development', phaseTitle: 'A Strand of Hair',
     name: 'A Report from the Southern Isles', description: 'A field report arrives from a team investigating a suspected sighting.', background: 'ruins',
+    narrationIcon: { type: 'trainer', id: 'ruin-maniac' },
     panels: [
       say('narrator', 'The field report describes an overgrown complex of ruins on the southern isles. An island resident reported a small, unfamiliar Pokémon slipping into the foliage.'),
       say('expeditionLead', 'We’ve marked the ruins where the sighting was reported. There’s a lot of vegetation between here and the inner chambers, and part of the original path has collapsed.'),
@@ -46,6 +47,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'an-old-depiction', phase: 'development', phaseTitle: 'A Strand of Hair',
     name: 'A Familiar Shape', description: 'The team records a weathered image inside the ruins.', background: 'ruins',
+    narrationIcon: { type: 'item', id: 'researchers-journal-page' },
     panels: [
       say('fieldResearcher', 'There’s a carving over here. It’s not in great condition, but that looks like a Pokémon to me. Look at the tail.'),
       say('expeditionLead', 'Photograph the fragments before we go any further. We can put the image back together from the photographs.'),
@@ -56,6 +58,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-foliage', phase: 'development', phaseTitle: 'A Strand of Hair',
     name: 'Nothing More Than a Hair', description: 'A tiny trace from the jungle changes everything.', background: 'jungle',
+    narrationIcon: { type: 'trainer', id: 'researcher-f' },
     panels: [
       say('narrator', 'The team carefully searches the vegetation near the reported sighting. Much of what they collect is ordinary material from the jungle. Among the samples is one very fine strand of hair.'),
       say('fieldResearcher', 'I don’t recognise this one. It was caught in the foliage near that opening. I’ll label where we found it.'),
@@ -67,6 +70,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-best-minds', phase: 'development', phaseTitle: 'Origin DNA',
     name: 'All Around One Table', description: 'The most promising sample is brought to a specialist laboratory.', background: 'cinnabarLab',
+    narrationIcon: { type: 'trainer', id: 'aether-research-lead' },
     panels: [
       say('narrator', 'Blaine, researchers from Silph Co. and senior specialists from the Aether Foundation are brought together. The work is confidential.'),
       say('blaine', 'The initial readings are unlike anything I’ve seen in the specimens we normally handle. I want another team to check them independently.'),
@@ -104,6 +108,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-recreation-project', phase: 'conflict', phaseTitle: 'Years of Failure',
     name: 'The Recreation Experiments', description: 'The organisation attempts to recreate a mythical Pokémon.', background: 'cinnabarLab',
+    narrationIcon: { type: 'item', id: 'researchers-journal-page' },
     panels: [
       say('narrator', 'The confidential research programme changes direction. Years pass. New reports arrive, but the intended result never appears.'),
       say('petrel', 'We’re going to need more space for the project. The latest series of trials has produced more specimens, but we still haven’t achieved the form we’re aiming for.'),
@@ -142,6 +147,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'first-awakening', phase: 'resolution', phaseTitle: 'The Birth of Mewtwo',
     name: 'The Birth of Mewtwo', description: 'The new project succeeds where the old programme could not.', background: 'cinnabarLab',
+    narrationIcon: { type: 'pokemon', id: '150' },
     panels: [
       say('narrator', 'A later research briefing. Behind the observation glass, a new Pokémon rests. It is neither Mew nor another failed replica. It opens its eyes.'),
       say('blaine', 'The readings are stable. We have a living Pokémon. The energy signature matches Pokémon Energy, and its physical form is stable. This is nothing like the specimens from the previous project.'),
@@ -167,6 +173,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'the-exhibition', phase: 'resolution', phaseTitle: 'The World Tours',
     name: 'Watch the Exhibition', description: 'An international exhibition match showcases Mewtwo’s extraordinary strength.', background: 'arena',
+    narrationIcon: { type: 'pokemon', id: '150' },
     panels: [
       say('reporter', 'The arena is full. On one side, a highly experienced challenger with three powerful Pokémon. On the other, Giovanni has elected to bring just one.'),
       say('giovanni', 'Mewtwo, are you ready?'),
@@ -177,6 +184,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'a-new-celebrity', phase: 'reflection', phaseTitle: 'The World Tours',
     name: 'The Most Powerful Pokémon', description: 'Giovanni and Mewtwo become known far beyond Kanto.', background: 'arena',
+    narrationIcon: { type: 'trainer', id: 'gym-kanto-giovanni' },
     panels: [
       say('reporter', 'An extraordinary performance! Mewtwo has defeated all three of its opponents without Giovanni needing a second Pokémon. You could hear a pin drop throughout the final exchange.'),
       say('giovanni', 'Thank you for the match. And thank you, Mewtwo.'),
@@ -198,6 +206,7 @@ export const protonMewtwoBeats: ProtonBeat[] = [
   {
     type: 'scene', id: 'one-mewtwo', phase: 'reflection', phaseTitle: 'The World Tours',
     name: 'Just the One?', description: 'Proton leaves you with an uncomfortable question.', background: 'town',
+    narrationIcon: { type: 'item', id: 'slowpoke-tail' },
     panels: [
       say('proton', 'So there you have it. From a hair in a jungle to the most famous Pokémon in the world. Not bad for a logistics company.'),
       say('proton', 'Mind you, that’s the Mewtwo the world knows about. The one on the news, the one that toured with Giovanni.'),

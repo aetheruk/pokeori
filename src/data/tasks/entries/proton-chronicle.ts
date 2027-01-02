@@ -29,7 +29,7 @@ function scenesToTasks(beats: ProtonBeat[], activityId: (id: string) => string, 
       completeButtonText: 'Continue',
       enterModal: beat.panels.map((panel, index) => ({
         id: index + 1,
-        ...protonSpeaker(panel.speaker, beat.name),
+        ...protonSpeaker(panel.speaker, beat.name, beat.narrationIcon),
         message: panel.message,
         background,
         buttons: [index < beat.panels.length - 1
