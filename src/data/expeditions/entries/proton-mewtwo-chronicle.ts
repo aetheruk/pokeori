@@ -39,5 +39,8 @@ export const protonMewtwoExpeditions: ExpeditionConfig[] = [{
     { type: 'expedition_result', targetId: PROTON_MOST_POWERFUL_ID, expeditionStatus: 'completed', count: 1, inverse: true },
   ],
   activityPool, path,
-  rewards: [{ type: 'xp', skill: 'catching', quantity: 1000, dropChance: 100 }],
+  rewards: [
+    { type: 'xp', skill: 'catching', quantity: 1000, dropChance: 100 },
+    { type: 'pokemon_research_xp', targetId: '151', quantity: 1, dropChance: 100 },
+  ],
 }]
