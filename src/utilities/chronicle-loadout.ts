@@ -11,6 +11,7 @@ export function resolveChronicleActivityLoadout(
     ...chronicle,
     playerName: loadout.playerName ?? chronicle.playerName,
     playerIcon: loadout.playerIcon ?? chronicle.playerIcon,
+    playerIconId: loadout.playerIconId ?? chronicle.playerIconId,
     playerTitle: loadout.playerTitle ?? chronicle.playerTitle,
     battleTeam: loadout.battleTeam ?? chronicle.battleTeam,
     battleItems: loadout.battleItems ?? chronicle.battleItems,

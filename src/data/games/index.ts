@@ -329,6 +329,7 @@ export interface GameSettings {
   teleporterSprite?: string
   playerSprite?: string
   playerIconId?: string
+  flashCompanionFormId?: string
   // Run game specific
   winScore?: number
   speed?: number

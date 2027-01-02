@@ -25,6 +25,8 @@ export interface RockTunnelEchoMapSettings {
   timeLimit?: number
   maxMoves?: number
   revealDurationMs?: number
+  /** Authored historical Flash user; otherwise use the current trainer companion. */
+  flashCompanionFormId?: string
   /** Keep the eight neighbouring tiles half lit after the opening Flash. Defaults to false. */
   light?: boolean
   winRate?: number

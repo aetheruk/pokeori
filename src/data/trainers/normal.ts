@@ -52,7 +52,7 @@ export const normalTrainerClasses = [
   { id: 'rocket-grunt-m', name: 'Team Rocket Grunt', spriteId: '/sprites/trainers/rocket-grunt-m.avif', overworldSpriteId: 'trainer-rocket-grunt-m', payoutModifier: 30, gender: 'm', kind: 'normal', special: false },
   { id: 'rocket-grunt', name: 'Team Rocket Grunt', spriteId: '/sprites/trainers/rocket-grunt-m.avif', overworldSpriteId: 'trainer-rocket-grunt-m', payoutModifier: 30, gender: 'm', kind: 'normal', special: false },
   { id: 'runner', name: 'Runner', spriteId: '/sprites/trainers/runner.avif', overworldSpriteId: 'trainer-runner', payoutModifier: 20, gender: 'f', kind: 'normal', special: false, vsSeeker: true },
-  { id: 'ruin-maniac', name: 'Ruin Maniac', spriteId: '/sprites/trainers/ruin-maniac.avif', overworldSpriteId: 'trainer-ruin-maniac', payoutModifier: 48, gender: 'm', kind: 'normal', special: false },
+  { id: 'ruin-maniac', name: 'Ruin Maniac', spriteId: '/sprites/trainers/ruin-maniac-crisp.avif', overworldSpriteId: 'trainer-ruin-maniac', payoutModifier: 48, gender: 'm', kind: 'normal', special: false },
   { id: 'sage', name: 'Sage', spriteId: '/sprites/trainers/sage.avif', overworldSpriteId: 'trainer-sage', payoutModifier: 32, gender: 'm', kind: 'normal', special: false },
   { id: 'sailor', name: 'Sailor', spriteId: '/sprites/trainers/sailor.avif', overworldSpriteId: 'trainer-sailor', payoutModifier: 30, gender: 'm', kind: 'normal', special: false, vsSeeker: true },
   { id: 'school-kid-f', name: 'School Kid', spriteId: '/sprites/trainers/school-kid-f.avif', overworldSpriteId: 'trainer-school-kid-f', payoutModifier: 15, gender: 'f', kind: 'normal', special: false, vsSeeker: true },

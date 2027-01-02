@@ -27,6 +27,10 @@ export const protonMewtwoExpeditions: ExpeditionConfig[] = [{
     completionMessage: 'Mewtwo was the result of years of secret research, and Giovanni became world-famous because of it. But what did Proton mean about not stopping at one?',
     battleTeam: [], battleItems: {}, balls: {},
     activityLoadouts: {
+      [protonMewtwoActivityId('trace-the-ruins')]: {
+        playerName: 'Expedition Leader', playerIcon: '/sprites/trainers/ruin-maniac-crisp.avif',
+        playerIconId: 'trainer-ruin-maniac', playerTitle: 'Field Researcher',
+      },
       [protonMewtwoActivityId('world-tour-exhibition')]: {
         playerName: 'Giovanni', playerIcon: '/sprites/trainers/gym/kanto/giovanni.avif', playerTitle: 'Team Rocket Founder',
         battleTeam: [{ speciesId: 150, formId: '150', name: 'Mewtwo', level: 85, assignedMoves: ['psystrike', 'ice-beam', 'thunderbolt', 'recover'], ivs: { hp: 31, attack: 31, defense: 31, specialAttack: 31, specialDefense: 31, speed: 31 }, nature: 'modest' }],

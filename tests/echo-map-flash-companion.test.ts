@@ -23,6 +23,12 @@ describe('Flash intro companion', () => {
     })
   })
 
+  test('a historical Flash scene always uses its authored Pokémon, including restored sessions', () => {
+    const expected = { name: 'Ampharos', sprite: '/sprites/pokemon/home/normal/181.avif' }
+    expect(getEchoMapFlashCompanion({ speciesId: 405, formId: '405', name: 'Current companion', shiny: true }, '181')).toEqual(expected)
+    expect(getEchoMapFlashCompanion(null, '181')).toEqual(expected)
+  })
+
   test('does not invent a Pokémon if none is available', () => {
     expect(getEchoMapFlashCompanion()).toBeNull()
   })

@@ -1635,6 +1635,8 @@ export async function startGameActivity(
       encounter = await applyChronicleGridPlayerIcon(encounter, user.id, true)
 
       const isEchoMap = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'echo-map'
+      const historicalFlashFormId = encounter.gameType === 'grid-puzzle' && encounter.settings.variant === 'echo-map'
+        ? encounter.settings.flashCompanionFormId : undefined
       const readActiveCompanion = async () => {
         const result = await payload.find({
           collection: 'pokemon',
@@ -1864,7 +1866,7 @@ export async function startGameActivity(
             success: true,
             restored: true,
             ...(isEchoMap && {
-              flashCompanion: getEchoMapFlashCompanion(await readActiveCompanion()),
+              flashCompanion: getEchoMapFlashCompanion(historicalFlashFormId ? null : await readActiveCompanion(), historicalFlashFormId),
             }),
             encounterId: existingState.encounterId,
             nextPokemonId: existingState.currentPokemonId,
@@ -2724,7 +2726,7 @@ export async function startGameActivity(
       return {
         success: true,
         ...(isEchoMap && {
-          flashCompanion: getEchoMapFlashCompanion(activeCompanion),
+          flashCompanion: getEchoMapFlashCompanion(activeCompanion, historicalFlashFormId),
         }),
         nextPokemonId: state.currentPokemonId,
         nextItemId: state.currentItemId,
@@ -4710,7 +4712,7 @@ export async function getGameActivityState(domain: GameActivityDomain) {
 
     let encounter = state.eventConfigSnapshot || getGameById(state.encounterId)
     if (!encounter) return null
-    encounter = await applyChronicleGridPlayerIcon(encounter, user.id)
+    encounter = await applyChronicleGridPlayerIcon(encounter, user.id, true)
     if (!isGameActivityDomainAllowed(encounter.gameType, domain)) return null
 
     const timeLimit = getResearchSessionTimeLimit(encounter)
