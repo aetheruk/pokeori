@@ -35,7 +35,10 @@ describe('Proton II: The Most Powerful Pokémon', () => {
     expect(visible(snapshot(true))).toBe(false)
     expect(visible(snapshot(true, true))).toBe(true)
     expect(visible(snapshot(true, true, true))).toBe(false)
-    expect(chronicle.rewards).toEqual([{ type: 'xp', skill: 'catching', quantity: 1000, dropChance: 100 }])
+    expect(chronicle.rewards).toEqual([
+      { type: 'xp', skill: 'catching', quantity: 1000, dropChance: 100 },
+      { type: 'pokemon_research_xp', targetId: '151', quantity: 1, dropChance: 100 },
+    ])
   })
 
   test('real expedition builder returns the fixed route and private rewardless activities', () => {
