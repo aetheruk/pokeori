@@ -3,6 +3,7 @@ import {
   checkRequirement,
   getRequirementProgress,
   isPokemonEligible,
+  isPokemonEligibleForConsumption,
   RequirementData,
 } from '@/utilities/requirements'
 import { isToday } from '@/utilities/date-utils'
@@ -11,7 +12,7 @@ export type UserTaskData = RequirementData
 
 // Re-export for backward compatibility if needed, or just use checkRequirement directly
 export const checkCondition = checkRequirement
-export { checkRequirement, isPokemonEligible }
+export { checkRequirement, isPokemonEligible, isPokemonEligibleForConsumption }
 
 export function checkTaskRequirements(data: UserTaskData, task: Task): boolean {
   return task.requirements.every((req) =>

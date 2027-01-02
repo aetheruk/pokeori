@@ -4,6 +4,7 @@ export const areaLoaders: Record<string, () => Promise<Details>> = {
   'johto-azalea-town': () => import('./johto-azalea-town.json').then(m => m.default),
   'johto-cherrygrove-city': () => import('./johto-cherrygrove-city.json').then(m => m.default),
   'johto-dark-cave': () => import('./johto-dark-cave.json').then(m => m.default),
+  'johto-ilex-forest': () => import('./johto-ilex-forest.json').then(m => m.default),
   'johto-new-bark-town': () => import('./johto-new-bark-town.json').then(m => m.default),
   'johto-ruins-of-alph': () => import('./johto-ruins-of-alph.json').then(m => m.default),
   'johto-slowpoke-well': () => import('./johto-slowpoke-well.json').then(m => m.default),

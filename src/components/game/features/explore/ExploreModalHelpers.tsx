@@ -30,8 +30,6 @@ import { isDefencePokemonEligible, getDefenceDefender } from '@/utilities/resear
 import { PokemonSelectionList } from '@/components/game/shared/PokemonSelectionList'
 import { DefenceEnergyIcon } from '@/components/game/shared/DefenceEnergyIcon'
 import { PokemonRosterCarousel } from '@/components/game/shared/PokemonRosterCarousel'
-import { isFirstPartnerPokemon } from '@/utilities/pokemon/first-partner'
-import { isPokemonReleaseLocked } from '@/utilities/pokemon/release-lock'
 import { mapRewardToDisplayItem } from '@/components/game/shared/reward-mapping'
 import { Button } from '@/components/ui/button'
 import { ItemSprite } from '@/components/ui/item-sprite'
@@ -62,7 +60,7 @@ import {
 import { canUseItemWithSkillRequirements } from '@/utilities/skills/unlocks'
 import {
   getTaskProgress,
-  isPokemonEligible,
+  isPokemonEligibleForConsumption,
 } from '@/utilities/tasks/task-logic'
 import {
   getExpeditionDisplayName,
@@ -2153,12 +2151,7 @@ export function ExploreModalContent({ item, userData, loadingId }: ModalHelperPr
       )
       const eligiblePokemon = userData.pokemon.filter((p) => {
         if (encounterData.gameType === 'tower-defence') return isDefencePokemonEligible(p)
-        if (p.locked || isFirstPartnerPokemon(p) || isPokemonReleaseLocked(p)) return false
-        return consumePokemonCriteria.some((c: any) => {
-          if (c.pokemonCriteria) return isPokemonEligible(p, c.pokemonCriteria)
-          if (c.targetId) return p.speciesId === Number(c.targetId)
-          return true
-        })
+        return consumePokemonCriteria.some((c: any) => isPokemonEligibleForConsumption(p, c))
       })
 
       if (encounterData.gameType === 'tower-defence') {

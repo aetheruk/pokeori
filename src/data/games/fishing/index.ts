@@ -43,6 +43,7 @@ import { darkCaveWestFishing } from './entries/dark-cave-west'
 import { darkCaveEastFishing } from './entries/dark-cave-east'
 import { route29Headbutt } from './entries/route-29-headbutt'
 import { route31Headbutt } from './entries/route-31-headbutt'
+import { ilexForestHeadbutt } from './entries/ilex-forest-headbutt'
 
 export const fishingGames: FishingGameConfig[] = [
   ...palletTownFishing,
@@ -78,6 +79,7 @@ export const fishingGames: FishingGameConfig[] = [
   ...cherrygroveCityFishing,
   ...route31Fishing,
   route31Headbutt,
+  ilexForestHeadbutt,
   ...route32Fishing,
   ...unionCaveFishing,
   ...slowpokeWellFishing,

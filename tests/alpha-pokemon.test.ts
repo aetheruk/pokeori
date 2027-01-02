@@ -349,6 +349,7 @@ describe('Alpha Pokémon', () => {
         'dark-cave-east-battle',
         'dark-cave-west-battle',
         'digletts-cave-battle',
+        'ilex-forest-battle',
         'mt-moon-1f',
         'mt-moon-b1f',
         'mt-moon-b2f',
